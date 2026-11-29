@@ -22,20 +22,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Battery6Bar
 import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Route
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.TrendingDown
-import androidx.compose.material.icons.outlined.TrendingFlat
-import androidx.compose.material.icons.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,9 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -63,51 +57,31 @@ import androidx.compose.ui.unit.sp
 import com.bydmate.app.R
 import com.bydmate.app.data.nativestack.VehicleKind
 import com.bydmate.app.domain.BatteryThresholds
-import com.bydmate.app.domain.calculator.Trend
-import com.bydmate.app.ui.components.socColor as componentsSocColor
 import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.AccentOrange
 import com.bydmate.app.ui.theme.CardSurface
 import com.bydmate.app.ui.theme.SocRed
 import com.bydmate.app.ui.theme.SocYellow
 import com.bydmate.app.ui.theme.TextMuted
 import com.bydmate.app.ui.theme.TextPrimary
-import kotlinx.coroutines.delay
 
 /**
- * v3.1 layout — 260 × 108 dp, 3 rows, SOC row vertically centered.
+ * Owner's layout (gogadiak, 2026-11-29) — 3 rows, each cell a colored badge + label on top and the
+ * value below; English labels, orange accent, border colored by charge as before.
  *
- * Row 1 (top, service, three equal slots):
- *   left — trip duration (⏱), center — trip distance (🗺 route), right — range per 1% SOC (km/%). 13sp.
- * Row 2 (center, main): SOC% (18sp, status color) · range km (28sp bold white) · consumption + trend (18sp).
- * Row 3 (bottom, service): cabin temp (🚗), battery temperature (🔋), 12V (⚡) — 13sp.
+ * Row 1: Total range (orange, large) · Battery % + range · Fuel % + range.
+ * Row 2: Engine rpm (0 with the engine off) · Coolant °C · Battery °C.
+ * Row 3: Motor front / rear °C · Inverter front / rear °C.
  *
- * Icons are muted gray, values are white in service rows. Km is always white
- * regardless of SOC status (only the border + SOC % + trend text colorize).
- *
- * DM-i hybrid (#184, [kind] HYBRID): the top right slot shows the tank level, the middle right
- * slot the car's range on fuel; [rangeKm] then carries the car's range on battery.
+ * Every value the car does not report is a dash, never a made-up number.
  */
 @Composable
 fun FloatingWidgetView(
-    soc: Int?,
-    rangeKm: Double?,
-    consumption: Double?,
-    trend: Trend,
-    sessionStartedAt: Long?,
-    tripDistanceKm: Double?,
-    insideTemp: Int?,
-    batTemp: Int?,
-    voltage12v: Double?,
+    data: WidgetData,
     alpha: Float,
     scaleFactor: Float = 1.0f,
     listening: Boolean = false,
-    kind: VehicleKind = VehicleKind.EV,
-    fuelPercent: Int? = null,
-    fuelRangeKm: Int? = null,
 ) {
-    val showFuel = widgetShowsFuel(kind)
-    val status = widgetStatus(soc, voltage12v)
+    val status = widgetStatus(data.soc, data.voltage12v)
     val borderColor = when (status) {
         Status.OK -> AccentGreen
         Status.WARN -> SocYellow
@@ -138,39 +112,147 @@ fun FloatingWidgetView(
                 .shadow(elevation = 8.dp, shape = RoundedCornerShape(14.dp))
                 .background(CardSurface, RoundedCornerShape(14.dp))
                 .then(borderModifier)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            RowTrip(
-                sessionStartedAt = sessionStartedAt,
-                tripDistanceKm = tripDistanceKm,
-                soc = soc,
-                rangeKm = rangeKm,
-                fuelPercent = if (showFuel) fuelPercent else null,
-                showFuel = showFuel,
-            )
+            Row(Modifier.fillMaxWidth()) {
+                Cell(Icons.Outlined.Route, "Total", WColor.total, Modifier.weight(1f)) {
+                    Value(widgetRangeText(data.totalRangeKm), "km", hero = true)
+                }
+                Cell(Icons.Outlined.Battery6Bar, "Battery", WColor.battery, Modifier.weight(1f)) {
+                    Value(widgetFuelPercentText(data.soc), widgetSubKm(data.evRangeKm))
+                }
+                Cell(Icons.Outlined.LocalGasStation, "Fuel", WColor.fuel, Modifier.weight(1f)) {
+                    Value(widgetFuelPercentText(data.fuelPercent), widgetSubKm(data.fuelRangeKm))
+                }
+            }
             WidgetDivider()
-            // First 300 m of an active session: the trend stat is still based on the
-            // PREVIOUS trip's buffer (current trip hasn't moved enough to enter the
-            // 2-km short window yet). A confident DOWN/UP arrow here would imply
-            // "your driving right now is going green/red", which misleads the user
-            // when they've just started or are idle. Suppress the trend until they've
-            // actually driven 300 m — by then the buffer has fresh rows for this trip.
-            // The numeric value still renders (Trend.NONE colors it muted gray) so
-            // the user can still eyeball range, just without a confident verdict.
-            val effectiveTrend = if (
-                sessionStartedAt != null &&
-                (tripDistanceKm ?: 0.0) < TRIP_DISTANCE_TREND_THRESHOLD_KM
-            ) Trend.NONE else trend
-            RowEnergy(
-                soc = soc, rangeKm = rangeKm, consumption = consumption, trend = effectiveTrend,
-                fuelRangeKm = if (showFuel) fuelRangeKm else null, showFuel = showFuel,
-            )
+            Row(Modifier.fillMaxWidth()) {
+                Cell(Icons.Outlined.Settings, "Engine", WColor.engine, Modifier.weight(1f)) {
+                    Value(data.engineRpm?.toString() ?: "—", "rpm")
+                }
+                Cell(Icons.Outlined.Thermostat, "Coolant", WColor.coolant, Modifier.weight(1f)) {
+                    Value(data.coolantC?.toString() ?: "—", "°C")
+                }
+                Cell(Icons.Outlined.Battery6Bar, "Battery", WColor.battery, Modifier.weight(1f)) {
+                    Value(data.batteryTempC?.toString() ?: "—", "°C")
+                }
+            }
             WidgetDivider()
-            RowService(insideTemp = insideTemp, batTemp = batTemp, voltage12v = voltage12v)
+            Row(Modifier.fillMaxWidth()) {
+                Cell(Icons.Outlined.Bolt, "Motor F/R", WColor.motor, Modifier.weight(1f)) {
+                    Value(widgetPairText(data.motorFrontC, data.motorRearC), null)
+                }
+                Cell(Icons.Outlined.Memory, "Inverter F/R", WColor.inverter, Modifier.weight(1f)) {
+                    Value(widgetPairText(data.inverterFrontC, data.inverterRearC), null)
+                }
+            }
         }
     }
 }
+
+/** Everything the widget draws; null = the car did not report it (a dash on screen). */
+@androidx.compose.runtime.Immutable
+data class WidgetData(
+    val soc: Int? = null,
+    val evRangeKm: Int? = null,
+    val fuelPercent: Int? = null,
+    val fuelRangeKm: Int? = null,
+    val engineRpm: Int? = null,
+    val coolantC: Int? = null,
+    val batteryTempC: Int? = null,
+    val motorFrontC: Int? = null,
+    val motorRearC: Int? = null,
+    val inverterFrontC: Int? = null,
+    val inverterRearC: Int? = null,
+    val voltage12v: Double? = null,
+) {
+    /** Electric + fuel range; null only when the car reports neither. */
+    val totalRangeKm: Int?
+        get() = if (evRangeKm == null && fuelRangeKm == null) null else (evRangeKm ?: 0) + (fuelRangeKm ?: 0)
+}
+
+/** Per-category badge colors of the owner's layout. */
+private object WColor {
+    val total = Color(0xFFFB923C)
+    val battery = Color(0xFF22C55E)
+    val fuel = Color(0xFFFBBF24)
+    val engine = Color(0xFF3B82F6)
+    val coolant = Color(0xFF38BDF8)
+    val motor = Color(0xFFA78BFA)
+    val inverter = Color(0xFF2DD4BF)
+    val badgeInk = Color(0xFF0D1016)
+}
+
+/** Badge + colored label on top, the value below. */
+@Composable
+private fun Cell(
+    icon: ImageVector,
+    label: String,
+    color: Color,
+    modifier: Modifier,
+    value: @Composable () -> Unit,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.size(18.dp).background(color, RoundedCornerShape(5.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(imageVector = icon, contentDescription = null, tint = WColor.badgeInk, modifier = Modifier.size(13.dp))
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = label.uppercase(),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.6.sp,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        value()
+    }
+}
+
+/** Main number (white; orange and larger for the hero) with an optional muted tail. */
+@Composable
+private fun Value(main: String, tail: String?, hero: Boolean = false) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = main,
+            fontSize = if (hero) 24.sp else 19.sp,
+            fontWeight = if (hero) FontWeight.ExtraBold else FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            color = if (hero) WColor.total else TextPrimary,
+            maxLines = 1,
+            softWrap = false,
+        )
+        if (tail != null) {
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = tail,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                color = TextMuted,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
+    }
+}
+
+/** "~570" or a dash. */
+internal fun widgetRangeText(km: Int?): String = km?.let { "~$it" } ?: "~—"
+
+/** "~90 km" tail under a percent, or null when the range is unknown. */
+internal fun widgetSubKm(km: Int?): String? = km?.let { "~$it km" }
+
+/** "32° / 28°", a dash for each missing side. */
+internal fun widgetPairText(front: Int?, rear: Int?): String =
+    "${front?.let { "$it°" } ?: "—"} / ${rear?.let { "$it°" } ?: "—"}"
 
 internal const val TRIP_DISTANCE_TREND_THRESHOLD_KM = 0.3
 
@@ -231,176 +313,6 @@ internal fun snakeSegment(phase: Float, length: Float, fraction: Float): Pair<Fl
     val rawEnd = start + segmentLength
     val end = if (rawEnd > length) rawEnd - length else rawEnd
     return start to end
-}
-
-@Composable
-private fun RowEnergy(
-    soc: Int?,
-    rangeKm: Double?,
-    consumption: Double?,
-    trend: Trend,
-    fuelRangeKm: Int? = null,
-    showFuel: Boolean = false,
-) {
-    val trendColor = when (trend) {
-        Trend.DOWN -> AccentGreen
-        Trend.UP -> SocYellow
-        Trend.FLAT -> TextPrimary
-        Trend.NONE -> TextMuted
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = soc?.let { "$it%" } ?: "—",
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
-            color = socColor(soc),
-        )
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = rangeKm?.let { "~${"%.0f".format(it)}" } ?: "~—",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace,
-                color = TextPrimary,
-            )
-            Spacer(Modifier.width(3.dp))
-            Text(
-                text = stringResource(R.string.widget_unit_km),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
-                color = TextPrimary,
-                modifier = Modifier.padding(bottom = 2.dp),
-            )
-        }
-        if (showFuel) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.LocalGasStation,
-                    contentDescription = null,
-                    tint = AccentOrange,
-                    modifier = Modifier.size(14.dp),
-                )
-                Spacer(Modifier.width(3.dp))
-                Text(
-                    text = widgetFuelRangeText(fuelRangeKm),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                    color = TextPrimary,
-                    maxLines = 1,
-                )
-            }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (trend != Trend.NONE) {
-                    Icon(
-                        imageVector = when (trend) {
-                            Trend.DOWN -> Icons.Outlined.TrendingDown
-                            Trend.UP -> Icons.Outlined.TrendingUp
-                            else -> Icons.Outlined.TrendingFlat
-                        },
-                        contentDescription = null,
-                        tint = trendColor,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Spacer(Modifier.width(3.dp))
-                }
-                Text(
-                    text = consumption?.let { "%.1f".format(it) } ?: "—",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                    color = if (trend == Trend.NONE) TextMuted else trendColor,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RowTrip(
-    sessionStartedAt: Long?,
-    tripDistanceKm: Double?,
-    soc: Int?,
-    rangeKm: Double?,
-    fuelPercent: Int? = null,
-    showFuel: Boolean = false,
-) {
-    val context = LocalContext.current
-    val durationText by produceState(initialValue = formatDurationShort(context, sessionStartedAt), sessionStartedAt) {
-        while (true) {
-            value = formatDurationShort(context, sessionStartedAt)
-            delay(15_000L)
-        }
-    }
-    // Three equal slots so long labels ("1ч 25м", "287 км", "3.0 км/%") never collide.
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            IconText(icon = Icons.Outlined.Schedule, text = durationText)
-        }
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            IconText(icon = Icons.Outlined.Route, text = formatTripKm(context, tripDistanceKm))
-        }
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            if (showFuel) {
-                IconText(icon = Icons.Outlined.LocalGasStation, text = widgetFuelPercentText(fuelPercent))
-            } else {
-                IconText(
-                    icon = Icons.Outlined.Speed,
-                    text = formatKmPerPercent(context, widgetKmPerPercent(rangeKm, soc)),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RowService(
-    insideTemp: Int?,
-    batTemp: Int?,
-    voltage12v: Double?,
-) {
-    val context = LocalContext.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconText(icon = Icons.Outlined.DirectionsCar, text = insideTemp?.let { "$it°" } ?: "—")
-        IconText(icon = Icons.Outlined.Battery6Bar, text = batTemp?.let { "$it°" } ?: "—")
-        IconText(icon = Icons.Outlined.Bolt, text = voltage12v?.let {
-            context.getString(R.string.widget_voltage_value, it)
-        } ?: "—")
-    }
-}
-
-/** Icon muted gray, value white, 13sp. */
-@Composable
-private fun IconText(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = TextMuted,
-            modifier = Modifier.size(13.dp),
-        )
-        Spacer(Modifier.width(5.dp))
-        Text(
-            text = text,
-            fontSize = 13.sp,
-            fontFamily = FontFamily.Monospace,
-            color = TextPrimary,
-        )
-    }
 }
 
 @Composable
@@ -489,7 +401,3 @@ private fun severity(s: Status): Int = when (s) {
     Status.WARN -> 1
     Status.CRIT -> 2
 }
-
-// Same coloring as DashboardScreen's SOC ring and the widget border (BatteryThresholds).
-private fun socColor(soc: Int?): Color =
-    if (soc == null) TextMuted else componentsSocColor(soc)
