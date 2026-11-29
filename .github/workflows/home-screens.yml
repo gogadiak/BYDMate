@@ -7,6 +7,9 @@ on:
     branches: [screens]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   capture:
     runs-on: ubuntu-latest
@@ -47,3 +50,12 @@ jobs:
         with:
           name: home-screens
           path: screens/
+
+      - name: Publish screens as a prerelease
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete screens --yes --cleanup-tag || true
+          gh release create screens screens/*.png --target "$GITHUB_SHA" --prerelease \
+            --title "Скриншоты главной" --notes "Главная во всех стилях, демо-данные, 2560x1208."
