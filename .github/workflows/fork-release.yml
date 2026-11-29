@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   apk:
-    if: github.repository == 'bolatbekb/BYDMate'
+    if: github.repository == 'gogadiak/BYDMate'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
