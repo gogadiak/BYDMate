@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 
 adb wait-for-device
 adb shell settings put system accelerometer_rotation 0
-adb shell wm size 2560x1208
+adb shell settings put system user_rotation 0
 adb shell wm density 320
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
