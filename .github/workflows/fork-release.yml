@@ -101,6 +101,20 @@ jobs:
           gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk \
             --title "BYDMate ${GITHUB_REF_NAME#v} (fork)" --notes-file "release-notes/${GITHUB_REF_NAME}.md" $flag
 
+      # Personal fork: every main build is published as the prerelease "build" with a fixed
+      # download link (…/releases/download/build/BYDMate-v<version>.apk). Prerelease keeps it
+      # off /releases/latest, so the in-app update check never offers it.
+      - name: Latest build release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete build --yes --cleanup-tag || true
+          gh release create build app/build/outputs/apk/release/*.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Свежая сборка (main)" \
+            --notes "Сборка из main, коммит ${GITHUB_SHA::7}. Перед установкой удалите прежнюю версию BYD Mate."
+
       - name: Clean up the key
         if: always()
         run: rm -f keystore.properties "$RUNNER_TEMP/release.jks"
