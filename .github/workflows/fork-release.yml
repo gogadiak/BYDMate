@@ -48,13 +48,14 @@ jobs:
         env:
           STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           # Personal fork: CI generates its own keystore each build, so no
           # pasted base64 secret can corrupt the signing step. Passwords fall
           # back to defaults so the build works even with no secrets set.
           STORE_PASSWORD="${STORE_PASSWORD:-bydmate}"
-          KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
+          # PKCS12 has one password for the store and the key: keytool silently ignores a
+          # different -keypass, so Gradle must use the store password for the key too.
+          KEY_PASSWORD="$STORE_PASSWORD"
           KEY_ALIAS="${KEY_ALIAS:-bydmate}"
           keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 \
             -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
