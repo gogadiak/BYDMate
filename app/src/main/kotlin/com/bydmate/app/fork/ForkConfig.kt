@@ -6,7 +6,7 @@ package com.bydmate.app.fork
  */
 object ForkConfig {
     /** GitHub "owner/repo" whose latest release the in-app updater offers. */
-    const val UPDATE_REPO = "bolatbekb/BYDMate"
+    const val UPDATE_REPO = "gogadiak/BYDMate"
 
     /** The author's donation prompt never pops up on its own; it stays reachable from Settings. */
     const val DONATION_PROMPT = false
@@ -16,5 +16,5 @@ object ForkConfig {
      * true, the author's inline «download + install» dialog on app open is disabled (manual check
      * in Settings stays); the fork's `ForkUpdateGate` drives the flow instead.
      */
-    const val BACKGROUND_UPDATE = true
+    const val BACKGROUND_UPDATE = false
 }

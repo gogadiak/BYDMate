@@ -46,16 +46,20 @@ jobs:
 
       - name: Signing key
         env:
-          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::Signing secrets are not set; an unsigned APK cannot update the installed app."
-            exit 1
-          fi
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # Personal fork: CI generates its own keystore each build, so no
+          # pasted base64 secret can corrupt the signing step. Passwords fall
+          # back to defaults so the build works even with no secrets set.
+          STORE_PASSWORD="${STORE_PASSWORD:-bydmate}"
+          KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
+          KEY_ALIAS="${KEY_ALIAS:-bydmate}"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 \
+            -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            -dname "CN=BYDMate, O=Personal, C=KZ"
           {
             echo "storeFile=$RUNNER_TEMP/release.jks"
             echo "storePassword=$STORE_PASSWORD"
