@@ -441,7 +441,7 @@ object WidgetController {
                 insideTempState.value = snap.data?.insideTemp
                 batTempState.value = snap.data?.avgBatTemp
                 voltsState.value = snap.data?.voltage12v
-                engineRpmState.value = snap.data?.engineRpm?.let(kotlin.math::abs)
+                engineRpmState.value = snap.data?.engineRpm?.let { kotlin.math.abs(it) }
                 hybridState.value = hybridState.value.withData(snap.data)
                 sessionStartedAtState.value = snap.sessionStartedAt
                 tripDistanceKmState.value = snap.tripDistanceKm
