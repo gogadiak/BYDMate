@@ -1,16 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- fork-local strings: background update, install offered only on P. Kept out of strings.xml so upstream merges do not conflict. -->
 <resources>
-    <string name="fork_update_prompt_title">Обновление готово</string>
-    <string name="fork_update_prompt_ready">Версия %1$s скачана и готова к установке.</string>
-    <string name="fork_update_install_button">Установить обновление %1$s</string>
-    <string name="fork_update_later_button">Позже</string>
-    <string name="fork_update_notify_title">Обновление %1$s скачано</string>
-    <string name="fork_update_notify_text">Установить можно на стоянке</string>
-    <string name="fork_update_nightly_toggle_label">Устанавливать тестовые (nightly) сборки</string>
-    <string name="fork_update_nightly_toggle_description">Это тестовые сборки (prerelease), могут работать нестабильно. По умолчанию выключено.</string>
-    <string name="fork_update_ready_title">Обновление загружено</string>
-    <string name="fork_update_ready_desc">BYDMate %1$s · готово к установке</string>
-    <string name="fork_update_ready_install">Установить</string>
-    <string name="fork_update_none">Загруженных обновлений нет</string>
 </resources>
