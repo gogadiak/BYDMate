@@ -83,6 +83,8 @@ open class SettingsRepository @Inject constructor(
         const val KEY_ALICE_ENDPOINT = "alice_endpoint"
         const val KEY_ALICE_API_KEY = "alice_api_key"
         const val KEY_ALICE_ENABLED = "alice_enabled"
+        /** Fuel tank volume, litres (was kept by the removed fuel ledger). */
+        const val KEY_TANK_CAPACITY_L = "tank_capacity_l"
         // Automatic backup (#237). Period = AutoBackupPeriod.key; last_ts = 0 until the first export.
         const val KEY_AUTO_BACKUP_PERIOD = "auto_backup_period"
         const val KEY_AUTO_BACKUP_LAST_TS = "auto_backup_last_ts"
@@ -227,6 +229,13 @@ open class SettingsRepository @Inject constructor(
         val consumptionKwhPer100Km: Double,
         val rangeKmAt100Soc: Double? = null,
     )
+
+    /** Fuel tank volume set in «Мой автомобиль», litres; null when not set (owner, 2026-11-30). */
+    suspend fun tankCapacityL(): Double? =
+        getString(KEY_TANK_CAPACITY_L, "").replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
+
+    suspend fun setTankCapacityL(liters: Double?) =
+        setString(KEY_TANK_CAPACITY_L, liters?.takeIf { it > 0.0 }?.toString() ?: "")
 
     suspend fun getString(key: String, default: String): String =
         settingsDao.get(key) ?: default

@@ -54,8 +54,6 @@ class BYDMateApp : Application(), Configuration.Provider {
     @Inject lateinit var trunkRuleMigration: TrunkRuleMigration
     @Inject lateinit var powerStateRuleMigration: PowerStateRuleMigration
     @Inject lateinit var traceJournal: TraceJournal
-    @Inject lateinit var ledgerDatabase: com.bydmate.app.fork.ledger.data.LedgerDatabase // fork: ledger
-    @Inject lateinit var ledgerLiveWatcher: com.bydmate.app.fork.ledger.live.LedgerLiveWatcher // fork: ledger
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -70,8 +68,6 @@ class BYDMateApp : Application(), Configuration.Provider {
         com.bydmate.app.ui.home.HomeStyleState.init(this)
         com.bydmate.app.fork.DisplayInfo.init(this) // fork: window size for the diagnostic dump
         com.bydmate.app.fork.hud.HudCustomIcons.init(this) // fork: custom HUD icons switch
-        if (!com.bydmate.app.demo.DemoMode.isOn(this)) com.bydmate.app.fork.ledger.backup.LedgerBackup.provider = { ledgerDatabase } // fork: ledger in backups, never the demo one
-        if (!com.bydmate.app.demo.DemoMode.isOn(this)) ledgerLiveWatcher.start() // fork: refuel drafts from the tank level
         com.bydmate.app.fork.cells.collect.CellsStartup.start(this) // fork: battery check — cell collector (idle until a car profile is chosen)
         Trace.install(traceJournal)
         Trace.event(TraceArea.APP, "start", "version" to BuildConfig.VERSION_CODE, "name" to BuildConfig.VERSION_NAME)

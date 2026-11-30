@@ -9,7 +9,6 @@ import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.fork.cells.data.CarProfile
 import com.bydmate.app.fork.cells.data.CellsSettings
-import com.bydmate.app.fork.ledger.data.LedgerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +31,6 @@ class MyCarViewModel @Inject constructor(
     private val myCar: MyCarSettings,
     private val cells: CellsSettings,
     private val settings: SettingsRepository,
-    private val ledger: LedgerRepository,
     vehicleKind: VehicleKindMonitor,
     private val helper: HelperClient,
 ) : ViewModel() {
@@ -55,7 +53,7 @@ class MyCarViewModel @Inject constructor(
         viewModelScope.launch {
             batteryState.value =
                 settings.getString(SettingsRepository.KEY_BATTERY_CAPACITY, SettingsRepository.DEFAULT_BATTERY_CAPACITY)
-            tankState.value = ledger.tankCapacityL()?.let(::trimNumber) ?: ""
+            tankState.value = settings.tankCapacityL()?.let(::trimNumber) ?: ""
             reserveState.value =
                 settings.getString(SettingsRepository.KEY_BATTERY_RESERVE_PCT, SettingsRepository.DEFAULT_BATTERY_RESERVE_PCT)
         }
@@ -87,7 +85,7 @@ class MyCarViewModel @Inject constructor(
 
     fun setTankCapacity(value: String) {
         tankState.value = value
-        viewModelScope.launch { ledger.setTankCapacityL(value.replace(',', '.').toDoubleOrNull()) }
+        viewModelScope.launch { settings.setTankCapacityL(value.replace(',', '.').toDoubleOrNull()) }
     }
 }
 

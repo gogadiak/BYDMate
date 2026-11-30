@@ -14,7 +14,6 @@ import com.bydmate.app.demo.DemoMode
 import com.bydmate.app.domain.battery.BatteryStateRepository
 import com.bydmate.app.fork.cells.coolant.CoolantReader
 import com.bydmate.app.fork.cells.motors.MotorTempsReader
-import com.bydmate.app.fork.ledger.data.LedgerRepository
 import com.bydmate.app.fork.range.ConsumptionModel
 import com.bydmate.app.fork.range.ConsumptionStore
 import com.bydmate.app.fork.range.RangeEstimator
@@ -51,7 +50,6 @@ import kotlinx.coroutines.flow.stateIn
 @Suppress("LongParameterList") // Hilt constructor injection
 class GraphiteViewModel @Inject constructor(
     private val tripDao: TripDao,
-    ledger: LedgerRepository,
     settings: SettingsRepository,
     private val battery: BatteryStateRepository,
     private val pm25Reader: Pm25Reader,
@@ -211,9 +209,9 @@ class GraphiteViewModel @Inject constructor(
         .map { it ?: SettingsRepository.DEFAULT_PRESSURE_UNIT }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.DEFAULT_PRESSURE_UNIT)
 
-    val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { ledger.tankCapacityL() }) }
+    val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { settings.tankCapacityL() }) }
         .onEach { r -> r.onSuccess { GraphiteWarm.tankL = it } } // a cleared capacity (null) is forgotten too
-        // fork (gogadiak): no tank volume set in the ledger → the Leopard 5's 83 L, so litres always show.
+        // fork (gogadiak): no tank volume set in «Мой автомобиль» → the Leopard 5's 83 L, so litres always show.
         .map { it.getOrNull() ?: LEOPARD5_TANK_L }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GraphiteWarm.tankL ?: LEOPARD5_TANK_L)
@@ -250,7 +248,7 @@ class GraphiteViewModel @Inject constructor(
     }
 }
 
-/** Fuel tank of the Leopard 5 (方程豹 豹5), litres: the default when the ledger has no tank volume. */
+/** Fuel tank of the Leopard 5 (方程豹 豹5), litres: the default when no tank volume is set. */
 internal const val LEOPARD5_TANK_L = 83.0
 
 /** Temperatures move slowly: the Temperature card re-reads them this often. */

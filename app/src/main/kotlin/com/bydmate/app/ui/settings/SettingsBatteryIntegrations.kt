@@ -70,14 +70,6 @@ internal fun BatterySection(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SettingsTextField(
-                label = stringResource(R.string.settings_battery_capacity_label),
-                value = state.batteryCapacity,
-                onValueChange = { viewModel.saveBatteryCapacity(it) },
-                keyboardType = KeyboardType.Decimal
-            )
-            SettingHint(stringResource(R.string.settings_battery_capacity_desc))
-            SettingDivider()
             SettingChipRow(
                 title = stringResource(R.string.settings_charge_connector_label),
                 description = stringResource(R.string.settings_charge_connector_desc),
