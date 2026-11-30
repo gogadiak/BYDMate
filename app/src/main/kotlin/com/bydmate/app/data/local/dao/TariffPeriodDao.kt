@@ -23,10 +23,6 @@ interface TariffPeriodDao {
     @Query("SELECT * FROM tariff_periods ORDER BY start_ts ASC")
     suspend fun getAllAsc(): List<TariffPeriodEntity>
 
-    /** The period already sitting on that date, if any: `start_ts` is unique. */
-    @Query("SELECT * FROM tariff_periods WHERE start_ts = :startTs LIMIT 1")
-    suspend fun getByStartTs(startTs: Long): TariffPeriodEntity?
-
     @Query("SELECT COUNT(*) FROM tariff_periods")
     suspend fun count(): Int
 }

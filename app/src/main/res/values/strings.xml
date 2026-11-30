@@ -4,7 +4,7 @@
     <string name="cluster_a11y_description">Перехват кнопок руля для проекции навигации на приборную панель. Включается вручную, работает только при включённой функции.</string>
     <string name="settings_language_title">Язык</string>
     <string name="settings_font_scale_title">Размер текста</string>
-    <string name="settings_font_scale_desc">Действует на экраны приложения и окна голосового агента. Виджет и приборка не меняются.</string>
+    <string name="settings_font_scale_desc">Действует на экраны приложения. Приборка не меняется.</string>
     <string name="settings_font_scale_normal">Обычный</string>
     <string name="settings_font_scale_large">Крупный</string>
     <string name="settings_font_scale_xlarge">Очень крупный</string>
@@ -121,7 +121,6 @@
     <string name="range_table_dialog_save">Сохранить</string>
 
     <!-- Settings: Trips section -->
-    <string name="settings_datasource_done">Готово</string>
 
     <!-- Settings: Recalculate confirmation dialog -->
     <string name="settings_cancel_button">Отмена</string>
@@ -131,8 +130,6 @@
     <!-- Settings: Model picker dialog -->
 
     <!-- Settings: Widget section -->
-    <string name="orb_you">Ты:</string>
-    <string name="orb_agent">Агент:</string>
 
 
     <!-- Settings: Application section -->
@@ -512,7 +509,6 @@
     <string name="settings_auto_backup_last">Последнее: %1$s · %2$s</string>
     <string name="settings_backup_share">Поделиться</string>
     <string name="settings_backup_close">Закрыть</string>
-    <string name="settings_backup_share_hint">В архиве ключи и история поездок, делитесь только с тем, кому доверяете.</string>
     <string name="settings_config_header">Конфигурация</string>
     <string name="settings_config_save_title">Сохранить конфигурацию</string>
     <string name="settings_config_save_desc">История поездок и зарядок, настройки, автоматизации и места. Файл в папке Download.</string>
@@ -523,7 +519,7 @@
     <string name="settings_backup_part_tables">Таблицы</string>
     <string name="settings_backup_part_tables_desc">Поездки, зарядки, статистика</string>
     <string name="settings_backup_part_settings">Настройки машины и приложения</string>
-    <string name="settings_backup_part_settings_desc">Настройки, тарифы, автоматизации, места, голос</string>
+    <string name="settings_backup_part_settings_desc">Настройки, автоматизации, места</string>
     <string name="settings_backup_part_keys">Ключи и токены</string>
     <string name="settings_backup_part_keys_desc">Ключи AI-сервисов: OpenRouter, Exa, MiniMax и другие. Снимите, если отдаёте файл другому человеку.</string>
     <string name="settings_backup_part_absent">В архиве нет</string>

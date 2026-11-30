@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.bydmate.app.ui.theme.SkinPalette
 import com.bydmate.app.ui.theme.SkinState
 import androidx.compose.material3.Switch as M3Switch
 
@@ -87,38 +86,6 @@ fun Switch(
         GraphiteSwitchFace(look = look, checked = checked, pressed = pressed, modifier = face)
     } else {
         SwitchFace(look = look, checked = checked, pressed = pressed, modifier = face)
-    }
-}
-
-/**
- * A switch of [style] drawn in [palette], not interactive: the skin picker shows other skins'
- * switches with it. The live Switch draws through the same code, so the two always match.
- * MATERIAL is the M3 switch in the app's own colours (bydSwitchColors, from [palette]).
- */
-@Composable
-internal fun SkinSwitchFace(style: SwitchStyle, palette: SkinPalette, checked: Boolean, modifier: Modifier = Modifier) {
-    val look = switchLook(style, checked, enabled = true, palette)
-    if (look == null) {
-        M3Switch(
-            checked = checked,
-            onCheckedChange = null,
-            modifier = modifier,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = palette.navyMid,
-                checkedTrackColor = palette.accentGreen,
-                checkedBorderColor = Color.Transparent,
-                uncheckedThumbColor = palette.navyMid,
-                uncheckedTrackColor = palette.textMuted,
-                uncheckedBorderColor = Color.Transparent,
-            ),
-        )
-        return
-    }
-    val face = modifier.requiredSize(SwitchWidth, SwitchHeight)
-    if (style == SwitchStyle.GRAPHITE) {
-        GraphiteSwitchFace(look = look, checked = checked, pressed = null, modifier = face)
-    } else {
-        SwitchFace(look = look, checked = checked, pressed = null, modifier = face)
     }
 }
 

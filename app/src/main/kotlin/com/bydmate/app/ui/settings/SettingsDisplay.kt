@@ -148,15 +148,6 @@ internal fun DisplaySection() {
     }
 }
 
-/** App label for the cluster picker row; falls back to the package name when not installed/resolvable. */
-internal fun resolveAppLabel(context: Context, pkg: String): String =
-    try {
-        val pm = context.packageManager
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-    } catch (e: Exception) {
-        pkg
-    }
-
 /** Human label for a steering-wheel keycode: known name, else "Кнопка (код N)". */
 @Composable
 internal fun steeringButtonLabel(keyCode: Int): String {

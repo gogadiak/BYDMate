@@ -92,18 +92,3 @@ object CassetteRotation {
     }
 }
 
-/**
- * What is written on the cassette label: "artist — title", the title alone without an artist.
- */
-fun NowPlaying.labelLine(): String {
-    val t = title?.trim().orEmpty()
-    val a = artist?.trim().orEmpty()
-    return when {
-        t.isEmpty() -> "Нет музыки"
-        a.isEmpty() -> t
-        else -> "$a — $t"
-    }
-}
-
-/** The tape counter's text: the running time. */
-fun NowPlaying.counterText(): String = positionMs.tapeTime()

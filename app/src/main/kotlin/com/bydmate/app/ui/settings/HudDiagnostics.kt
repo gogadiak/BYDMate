@@ -2,7 +2,6 @@ package com.bydmate.app.ui.settings
 
 import com.bydmate.app.data.autoservice.FidRegistry.TX_GET_INT
 import com.bydmate.app.data.vehicle.BatchReadItem
-import com.bydmate.app.data.vehicle.WriteAllowlist
 
 /**
  * READ-side HUD content gates for the diagnostic dump (#269), from the Setting device (dev=1023):
@@ -32,18 +31,4 @@ internal object HudDiagnostics {
         if (status == 0) value.toString() else "e$status"
     }
 
-    /** The HUD master switch (#292): its status feedback and whether a HUD is fitted, read only. */
-    private val SWITCH_FIDS: List<Pair<String, Int>> = listOf(
-        "status" to WriteAllowlist.HUD_SWITCH_STATUS_FID,  // 1 = on, 2 = off
-        "config" to WriteAllowlist.HUD_CONFIG_FID,         // 1 = W-HUD, 2 = AR-HUD, else no HUD
-    )
-
-    fun switchBatchItems(): List<BatchReadItem> = SWITCH_FIDS.map { (_, fid) -> BatchReadItem(TX_GET_INT, DEV, fid) }
-
-    /** One `hud_switch:` line from raw (status, value) pairs in [SWITCH_FIDS] order. */
-    fun switchLine(readings: List<Pair<Int, Int>>?): String {
-        val rows = SWITCH_FIDS.withReadings(readings) ?: return "hud_switch: (unavailable)"
-        return "hud_switch: " +
-            rows.joinToString(" ") { (row, reading) -> fidDumpRow(row.first, DEV, row.second, reading) }
-    }
 }

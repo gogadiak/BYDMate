@@ -3,7 +3,7 @@
     <string name="app_name">BYDMate</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_font_scale_title">Text size</string>
-    <string name="settings_font_scale_desc">Applies to the app screens and the voice agent windows. The widget and the cluster stay unchanged.</string>
+    <string name="settings_font_scale_desc">Applies to the app screens. The cluster stays unchanged.</string>
     <string name="settings_font_scale_normal">Normal</string>
     <string name="settings_font_scale_large">Large</string>
     <string name="settings_font_scale_xlarge">Extra large</string>
@@ -114,11 +114,8 @@
     <string name="range_table_dialog_save">Save</string>
 
     <!-- Settings: Trips section -->
-    <string name="settings_datasource_done">Done</string>
 
     <string name="settings_cancel_button">Cancel</string>
-    <string name="orb_you">You:</string>
-    <string name="orb_agent">Agent:</string>
     <string name="settings_app_units_header">Units and currency</string>
     <string name="settings_app_distance_label">Distance</string>
     <string name="settings_app_pressure_unit_label">Tire pressure</string>
@@ -368,7 +365,6 @@
     <string name="settings_auto_backup_last">Last: %1$s · %2$s</string>
     <string name="settings_backup_share">Share</string>
     <string name="settings_backup_close">Close</string>
-    <string name="settings_backup_share_hint">The archive holds your keys and trip history, share it only with someone you trust.</string>
     <string name="settings_config_header">Configuration</string>
     <string name="settings_config_save_title">Save configuration</string>
     <string name="settings_config_save_desc">Trip and charging history, settings, automations and places. The file goes to the Download folder.</string>
@@ -379,7 +375,7 @@
     <string name="settings_backup_part_tables">Tables</string>
     <string name="settings_backup_part_tables_desc">Trips, charging, statistics</string>
     <string name="settings_backup_part_settings">Car and app settings</string>
-    <string name="settings_backup_part_settings_desc">Settings, tariffs, automations, places, voice</string>
+    <string name="settings_backup_part_settings_desc">Settings, automations, places</string>
     <string name="settings_backup_part_keys">Keys and tokens</string>
     <string name="settings_backup_part_keys_desc">AI service keys: OpenRouter, Exa, MiniMax and others. Uncheck if you give the file to someone else.</string>
     <string name="settings_backup_part_absent">Not in the archive</string>

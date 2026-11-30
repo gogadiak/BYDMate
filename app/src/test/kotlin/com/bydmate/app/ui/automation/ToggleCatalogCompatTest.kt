@@ -55,11 +55,10 @@ class ToggleCatalogCompatTest {
         assertEquals(trunkToggle.toJson().toString(), actionDefFor(fromCatalog, app).toJson().toString())
     }
 
-    @Test fun `all targets are reachable — catalog plus the two control rows`() {
-        // Sentry and cluster projection have their own on/off rows, where «Переключить»
-        // is the third state instead of a catalog entry.
+    @Test fun `all targets are reachable — catalog plus the sentry row`() {
+        // Sentry has its own on/off row, where «Переключить» is the third state instead of a catalog entry.
         val inCatalog = catalogToggles.mapNotNull { it.toggleTarget }.toSet()
-        val onControlRows = setOf(ActionDispatcher.TOGGLE_SENTRY, ActionDispatcher.TOGGLE_CLUSTER)
+        val onControlRows = setOf(ActionDispatcher.TOGGLE_SENTRY)
         assertEquals(ActionDispatcher.TOGGLE_TARGETS.toSet(), inCatalog + onControlRows)
         assertTrue(inCatalog.intersect(onControlRows).isEmpty())
     }

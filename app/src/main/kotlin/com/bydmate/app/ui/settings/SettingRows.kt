@@ -30,8 +30,6 @@ import androidx.compose.material3.FilterChipDefaults
 import com.bydmate.app.ui.skin.HorizontalDivider // fork: skin
 import androidx.compose.material3.Icon
 import com.bydmate.app.ui.skin.OutlinedButton // fork: skin
-import com.bydmate.app.ui.skin.Slider // fork: skin
-import androidx.compose.material3.SliderDefaults
 import com.bydmate.app.ui.skin.Switch // fork: skin
 import com.bydmate.app.ui.skin.Text // fork: skin
 import androidx.compose.runtime.Composable
@@ -44,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -146,52 +143,6 @@ fun SettingInfoRow(title: String, description: String) {
     }
 }
 
-/** Row "title + hint + slider with value label on the right". */
-@Composable
-fun SettingSliderRow(
-    title: String,
-    description: String? = null,
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    valueRange: ClosedFloatingPointRange<Float>,
-    valueLabel: String,
-    steps: Int = 0,
-    enabled: Boolean = true,
-    onValueChangeFinished: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLabel(title, description, enabled, Modifier.weight(1f))
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            enabled = enabled,
-            onValueChangeFinished = onValueChangeFinished,
-            colors = SliderDefaults.colors(
-                thumbColor = AccentGreen,
-                activeTrackColor = AccentGreen,
-                inactiveTrackColor = CardBorder,
-            ),
-            modifier = Modifier.width(280.dp),
-        )
-        Text(
-            text = valueLabel,
-            color = if (enabled) AccentGreen else TextMuted,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(64.dp),
-        )
-    }
-}
-
 /** Row "title + hint + one or two buttons on the right". */
 @Composable
 fun SettingActionRow(
@@ -256,39 +207,6 @@ private fun SettingRowButton(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentOrange),
             border = BorderStroke(1.dp, AccentOrange.copy(alpha = 0.45f)),
         ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-    }
-}
-
-/** Row "title + hint + current value with chevron", opens a dialog/picker. */
-@Composable
-fun SettingValueRow(
-    title: String,
-    description: String? = null,
-    value: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLabel(title, description, enabled, Modifier.weight(1f))
-        Text(
-            text = value,
-            color = if (enabled) AccentGreen else TextMuted,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        Text(
-            text = "›",
-            color = TextMuted,
-            fontSize = 18.sp,
-            modifier = Modifier.padding(start = 8.dp),
-        )
     }
 }
 

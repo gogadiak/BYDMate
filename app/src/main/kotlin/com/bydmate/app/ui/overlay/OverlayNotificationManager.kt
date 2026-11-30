@@ -62,7 +62,7 @@ object OverlayNotificationManager {
         lifecycleOwner.onCreate()
 
         val composeView = ComposeView(context).apply {
-            // Dispose on view detach to avoid attach-vs-onDestroy race (see ListeningOverlay).
+            // Dispose on view detach to avoid attach-vs-onDestroy race.
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
         }
         composeView.setViewTreeLifecycleOwner(lifecycleOwner)

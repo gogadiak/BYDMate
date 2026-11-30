@@ -31,9 +31,6 @@ object HomeBitmaps {
     @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant") // the photo-backed retro stacks are gone
     fun idsFor(style: HomeStyle): Set<Int> = emptySet()
 
-    internal fun cassetteIds(c: PhotoCassette): Set<Int> =
-        setOfNotNull(c.face, c.hubLImage, c.hubRImage, c.layers?.back)
-
     /** Drops what [style] does not need and starts decoding what it does. */
     fun preload(context: Context, style: HomeStyle) {
         val app = context.applicationContext

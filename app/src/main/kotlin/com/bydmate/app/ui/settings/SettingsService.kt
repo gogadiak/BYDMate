@@ -137,7 +137,7 @@ internal fun ServiceSection(
         BackupPartsDialog(
             title = stringResource(R.string.settings_config_restore_dialog_title),
             initial = choice.parts,
-            available = choice.parts,
+            available = choice.parts intersect SHOWN_BACKUP_PARTS,
             confirmLabel = stringResource(R.string.settings_config_restore_confirm_ok),
             confirmColor = SocRed,
             warning = stringResource(R.string.settings_config_restore_warning),
@@ -151,7 +151,7 @@ internal fun ServiceSection(
         BackupPartsDialog(
             title = stringResource(R.string.settings_config_save_dialog_title),
             initial = state.manualBackupParts,
-            available = BackupPart.ALL,
+            available = SHOWN_BACKUP_PARTS,
             confirmLabel = stringResource(R.string.settings_config_save_button),
             confirmColor = PrimaryColor,
             warning = null,
@@ -168,7 +168,6 @@ internal fun ServiceSection(
     state.savedBackup?.let { saved ->
         SavedBackupDialog(
             saved = saved,
-            withKeys = BackupPart.KEYS in state.manualBackupParts,
             onShare = { viewModel.shareExportedBackup() },
             onDismiss = { viewModel.dismissExportedBackup() },
         )
@@ -596,7 +595,7 @@ private fun AutoBackupRows(state: SettingsUiState, viewModel: SettingsViewModel)
                 modifier = Modifier.padding(top = 8.dp),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
-                BackupPart.entries.forEach { part ->
+                SHOWN_BACKUP_PARTS.forEach { part ->
                     val label = stringResource(
                         when (part) {
                             BackupPart.TABLES -> R.string.settings_backup_chip_tables
@@ -644,7 +643,7 @@ private fun BackupPartsDialog(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    BackupPart.entries.forEach { part ->
+                    SHOWN_BACKUP_PARTS.forEach { part ->
                         val enabled = part in available
                         val (titleRes, descRes) = when (part) {
                             BackupPart.TABLES -> R.string.settings_backup_part_tables to R.string.settings_backup_part_tables_desc
@@ -708,9 +707,15 @@ private fun BackupPartsDialog(
     )
 }
 
+/**
+ * The parts offered in the backup dialogs. The AI-service keys part stays readable in old archives,
+ * but this build has no AI services, so it is not offered.
+ */
+private val SHOWN_BACKUP_PARTS: Set<BackupPart> = linkedSetOf(BackupPart.TABLES, BackupPart.SETTINGS)
+
 /** «Сохранено»: file name and size, «Поделиться» and «Закрыть». */
 @Composable
-private fun SavedBackupDialog(saved: SavedBackup, withKeys: Boolean, onShare: () -> Unit, onDismiss: () -> Unit) {
+private fun SavedBackupDialog(saved: SavedBackup, onShare: () -> Unit, onDismiss: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val sizeMb = remember(saved.file, locale) {
         String.format(locale, "%.1f", saved.file.length() / (1024.0 * 1024.0))
@@ -725,9 +730,6 @@ private fun SavedBackupDialog(saved: SavedBackup, withKeys: Boolean, onShare: ()
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(R.string.settings_config_saved_file, saved.file.name, sizeMb), color = TextPrimary)
-                if (withKeys) {
-                    Text(stringResource(R.string.settings_backup_share_hint), color = TextSecondary, fontSize = 13.sp)
-                }
             }
         },
         confirmButton = {

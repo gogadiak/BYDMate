@@ -192,6 +192,3 @@ private fun FontScaleBlock(
         }
     }
 }
-
-/** Preset for the custom connection card: fills URL and model, key stays the user's. */
-internal data class CustomPreset(val name: String, val baseUrl: String, val model: String, val hintRes: Int)

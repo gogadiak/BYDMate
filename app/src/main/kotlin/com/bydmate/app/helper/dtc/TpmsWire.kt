@@ -11,7 +11,6 @@ import android.os.Parcel
 @Suppress("TooManyFunctions") // one builder per fixed request plus the parsers and checks
 object TpmsWire {
     const val ADDR = 0x720
-    const val REPLY = 0x728
     const val DID_FL = 0x3305
     const val DID_FR = 0x3306
     const val DID_RL = 0x3307

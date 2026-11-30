@@ -45,8 +45,8 @@ class RuleDraftValidatorAuditTest {
     // An import accepts the unassigned key, so it must be the last verdict: nothing else hides behind it.
     @Test fun `an unassigned key is reported after every other check`() {
         assertEquals(
-            TriggerValidationError.VoicePhraseEmpty,
-            validate(of(AutomationEngine.TRIGGER_KIND_STEERING_KEY, "0"), of("voice", " ")),
+            TriggerValidationError.ValueNotNumber("SOC"),
+            validate(of(AutomationEngine.TRIGGER_KIND_STEERING_KEY, "0"), param("SOC", "abc")),
         )
     }
 

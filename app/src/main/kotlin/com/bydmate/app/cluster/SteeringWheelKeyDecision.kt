@@ -3,13 +3,6 @@
 package com.bydmate.app.cluster
 
 /**
- * Right steering-wheel star, SHORT press (KEYCODE_AUTO_R_CUSTOM_KEY). Validated on Leopard 3:
- * short=351, long=352 are DIFFERENT keycodes the MCU emits, so a long-press never matches the
- * trigger and reaches the native hold-menu. This is the DEFAULT trigger; the user may reassign it.
- */
-const val RIGHT_STAR_KEYCODE = 351
-
-/**
  * Keycodes that must NOT be assignable as the trigger — assigning one would steal an important or
  * safety-critical function while the feature is on. Pure literals (no android.view.KeyEvent import)
  * so this module stays unit-testable without Robolectric. Numbers are the standard Android keycodes.

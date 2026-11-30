@@ -59,5 +59,4 @@ app/src/main/kotlin/com/bydmate/app/ui/welcome/WelcomeScreen.kt
 # (their own ComposeView/setContent, no app theme). The tool ignores them; SkinImportsTest fails on an
 # author file that uses a swapped name and is in neither [imports] nor here.
 app/src/main/kotlin/com/bydmate/app/data/automation/ConfirmOverlayManager.kt
-app/src/main/kotlin/com/bydmate/app/ui/overlay/ListeningOverlay.kt
 app/src/main/kotlin/com/bydmate/app/ui/overlay/OverlayNotificationManager.kt

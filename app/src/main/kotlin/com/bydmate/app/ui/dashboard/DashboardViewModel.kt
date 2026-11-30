@@ -178,11 +178,6 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    fun setPeriod(period: DashboardPeriod) {
-        _uiState.update { it.copy(period = period) }
-        loadPeriodSummary()
-    }
-
     /**
      * Collect live DiPars data and service running status
      * from TrackingService companion StateFlows.
@@ -450,11 +445,6 @@ class DashboardViewModel @Inject constructor(
     /** Long-press reset; the anchor logic lives in [TripCounterResets.reset]. */
     fun resetTripCounter(n: Int) {
         viewModelScope.launch { tripCounterResets.reset(n) }
-    }
-
-    /** Chip tap in the TRIP popup; the observed setting updates the state. */
-    fun setTripAutoReset(n: Int, mode: TripAutoResetMode) {
-        viewModelScope.launch { settingsRepository.setTripAutoResetMode(n, mode) }
     }
 
     fun toggleTripExpanded(n: Int) {

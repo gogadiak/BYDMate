@@ -140,7 +140,7 @@ class RuleTextTest {
     }
 
     @Test fun `a long quoted text is cut`() {
-        val a = newSpeakAction(ctx).withSpeakText("а".repeat(60))
+        val a = newNotificationAction(ctx).withNotification("а".repeat(60), "")
         assertTrue(phrase(listOf(param("Speed", ">", "0")), listOf(a)).endsWith("…»"))
     }
 

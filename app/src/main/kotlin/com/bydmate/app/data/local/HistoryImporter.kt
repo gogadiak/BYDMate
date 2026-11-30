@@ -843,12 +843,6 @@ class HistoryImporter @Inject @Suppress("LongParameterList") constructor( // Hil
         }
     }
 
-    /**
-     * Re-read energydata from the start on the next sync (Settings reset, #348). Rows already
-     * imported stop at bydId, deleted ones at the tombstone.
-     */
-    suspend fun resetImportWatermark() = syncMutex.withLock { clearImportWatermark() }
-
     /** Import watermark to 0 and the source fingerprint forgotten, so the unchanged-file gate passes. */
     private suspend fun clearImportWatermark() {
         settingsRepository.setLastEnergyImportTs(0L)

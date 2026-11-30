@@ -9,15 +9,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** A tab the retro homes draw as a key on the deck: the author's bottom-bar items minus Home. */
-@Immutable
-data class RetroTab(
-    val route: String,
-    val label: String,
-    /** The same icon as the author's bottom-bar item. */
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
-)
-
 /** One line of the day's log on the retro screens. */
 @Immutable
 data class HomeEvent(val time: String, val title: String, val cost: String, val fuel: Boolean)
@@ -182,13 +173,3 @@ data class HomeData(
 
 /** "21°" or "—". */
 fun Int?.deg(): String = this?.let { "$it°" } ?: "—"
-
-/** "540" or "—". */
-fun Int?.orDash(): String = this?.toString() ?: "—"
-
-/** "02.31" from milliseconds, the way tape counters read. */
-fun Long?.tapeTime(): String {
-    val ms = this ?: return "--.--"
-    val s = (ms / 1000).toInt()
-    return String.format(Locale.US, "%02d.%02d", s / 60, s % 60)
-}

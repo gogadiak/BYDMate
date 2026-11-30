@@ -58,7 +58,7 @@ object BackupParts {
         SettingsRepository.KEY_ENERGY_KWH_SANITY_DONE,
         SettingsRepository.KEY_NATIVE_KWH_SANITY_DONE,
         SettingsRepository.KEY_MIGRATION_V2_4_17,
-        SettingsRepository.KEY_INSIGHT_CACHE_V2_MIGRATION_DONE,
+        "insight_cache_v2_migration_done", // written by versions with AI insights
         SettingsRepository.KEY_MIGRATION_V281_DATA_SOURCE,
     ) + (1..2).flatMap { n ->
         listOf("reset_ts", "corr_km", "corr_kwh", "corr_ms", "corr_excl").map { "trip${n}_$it" }

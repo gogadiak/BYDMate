@@ -219,11 +219,6 @@ class GraphiteViewModel @Inject constructor(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GraphiteWarm.capacityKwh)
 
-    /** EV reserve floor (%), set in «Мой автомобиль»; used by the honest range estimate. */
-    val batteryReservePct: StateFlow<Int> = flow { emit(runCatching { settings.getBatteryReservePct() }.getOrDefault(18)) }
-        .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 18)
-
     private val consumptionStore = ConsumptionStore(prefs)
 
     /** The driver's learned consumption from ~90 days of trips; persisted so it's ready on the first frame. */

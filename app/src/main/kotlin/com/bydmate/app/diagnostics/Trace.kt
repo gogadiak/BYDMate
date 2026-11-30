@@ -59,10 +59,6 @@ object Trace {
         return event(area, payload.substringBefore(' '), "d" to rest.ifEmpty { null })
     }
 
-    /** Model and speech calls are many per turn: only a failed one or one slower than this is
-     *  worth a line. */
-    const val SLOW_CALL_MS = 5_000L
-
     /** Writes the pending events to disk now (service stop, app going to the background). */
     fun flush() {
         journal?.flush()

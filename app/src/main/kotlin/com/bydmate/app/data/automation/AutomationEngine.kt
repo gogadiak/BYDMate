@@ -895,9 +895,6 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
     /** Journal retention, run at service start: 30 days, 2000 rows. */
     suspend fun pruneJournal() = journal.prune(nowMs())
 
-    /** The `--- automation journal ---` dump section: the newest entries with their reasons. */
-    suspend fun journalDumpLines(): List<String> = journal.dumpLines()
-
     /** Every one of [params] as a condition reads it now, for the dump. */
     fun paramSnapshotLine(params: List<String>): String {
         val data = liveData() ?: return "(no data yet)"
