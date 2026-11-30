@@ -14,11 +14,12 @@ class HomeStyleTest {
         assertSame(HomeStyle.STANDARD, HomeStyle.fromId("radio"))
     }
 
-    @Test fun theRemovedRsStackOpensCDrive() {
-        assertSame(HomeStyle.CDRIVE, HomeStyle.fromId("hybrid"))
+    @Test fun theRemovedRetroStacksOpenPro() {
+        assertSame(HomeStyle.GRAPHITE, HomeStyle.fromId("hybrid"))
+        for (old in listOf("kenwood", "onkyo", "cdrive")) assertSame(HomeStyle.GRAPHITE, HomeStyle.fromId(old))
     }
 
-    @Test fun rsIsGone() {
-        assertEquals(listOf("standard", "kenwood", "onkyo", "cdrive", "graphite"), HomeStyle.entries.map { it.id })
+    @Test fun onlyStandardAndProRemain() {
+        assertEquals(listOf("standard", "graphite"), HomeStyle.entries.map { it.id })
     }
 }

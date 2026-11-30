@@ -1,5 +1,8 @@
 package com.bydmate.app.ui.home
 
+import androidx.annotation.StringRes
+import com.bydmate.app.R
+
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,21 +11,23 @@ import com.bydmate.app.ui.home.graphite.GraphiteLookState
 import com.bydmate.app.ui.home.graphite.GraphiteWarm
 import com.bydmate.app.ui.home.graphite.LiveTrip
 
-/** Which home screen the Dashboard tab shows. fork-local; stored in its own prefs file. */
-enum class HomeStyle(val id: String, val title: String) {
-    STANDARD("standard", "Стандартная"),
-    KENWOOD("kenwood", "Стойка KX"),
-    ONKYO("onkyo", "Стойка Integra"),
-    CDRIVE("cdrive", "Стойка C-Drive"),
-    GRAPHITE("graphite", "Graphite"),
+/**
+ * Which home screen the Dashboard tab shows. fork-local; stored in its own prefs file.
+ * Owner's build (2026-11-30): the standard screen and Graphite, shown as «Pro» (its id stays
+ * "graphite" so a stored choice survives); the retro stacks are gone.
+ */
+enum class HomeStyle(val id: String, @StringRes val titleRes: Int) {
+    STANDARD("standard", R.string.home_style_standard),
+    GRAPHITE("graphite", R.string.home_style_pro),
     ;
 
     companion object {
-        /** «Стойка RS» (hybrid) was removed in favour of C-Drive; anything unknown is the author's screen. */
+        /** A removed retro stack reads Pro; anything else unknown is the author's screen. */
         fun fromId(id: String?): HomeStyle =
-            if (id == REMOVED_RS) CDRIVE else entries.firstOrNull { it.id == id } ?: STANDARD
+            if (id in REMOVED) GRAPHITE else entries.firstOrNull { it.id == id } ?: STANDARD
 
         internal const val REMOVED_RS = "hybrid"
+        internal val REMOVED = setOf(REMOVED_RS, "kenwood", "onkyo", "cdrive")
     }
 }
 
@@ -38,7 +43,7 @@ object HomeStyleState {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
         }.getOrNull()
         current = HomeStyle.fromId(id)
-        if (id == HomeStyle.REMOVED_RS) select(context, current)
+        if (id in HomeStyle.REMOVED) select(context, current)
         CassetteRotation.init(context)
         HomeBitmaps.preload(context, current)
         DayMileage.init(context)

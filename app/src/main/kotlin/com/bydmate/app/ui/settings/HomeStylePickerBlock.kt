@@ -43,7 +43,7 @@ internal fun HomeStylePickerBlock() {
             SettingChipRow(
                 title = stringResource(R.string.settings_home_title),
                 description = stringResource(R.string.settings_home_desc),
-                options = styles.map { it.title },
+                options = styles.map { stringResource(it.titleRes) },
                 selectedIndex = styles.indexOf(HomeStyleState.current),
                 onSelect = { idx -> HomeStyleState.select(context, styles[idx]) },
             )

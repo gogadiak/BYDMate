@@ -43,4 +43,6 @@
     <string name="home_gr_engine_title">Engine</string>
     <string name="home_gr_engine_running">Running</string>
     <string name="home_gr_engine_off">Off</string>
+    <string name="home_style_standard">Standard</string>
+    <string name="home_style_pro">Pro</string>
 </resources>
