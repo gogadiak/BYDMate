@@ -11,6 +11,8 @@ import com.bydmate.app.data.local.dao.TripDao
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.demo.DemoMode
 import com.bydmate.app.domain.battery.BatteryStateRepository
+import com.bydmate.app.fork.cells.coolant.CoolantReader
+import com.bydmate.app.fork.cells.motors.MotorTempsReader
 import com.bydmate.app.fork.ledger.data.LedgerRepository
 import com.bydmate.app.fork.range.ConsumptionModel
 import com.bydmate.app.fork.range.ConsumptionStore
@@ -20,6 +22,14 @@ import com.bydmate.app.ui.home.cdrive.ChartBuckets
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -35,13 +45,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.util.Locale
-import javax.inject.Inject
 
 @HiltViewModel
 @Suppress("LongParameterList") // Hilt constructor injection
@@ -52,6 +55,8 @@ class GraphiteViewModel @Inject constructor(
     private val battery: BatteryStateRepository,
     private val pm25Reader: Pm25Reader,
     private val adb: AdbOnDeviceClient,
+    private val motorTemps: MotorTempsReader,
+    private val coolant: CoolantReader,
     @ApplicationContext ctx: Context,
 ) : ViewModel() {
     private val prefs = ctx.getSharedPreferences("bydmate_home", Context.MODE_PRIVATE)
@@ -173,6 +178,19 @@ class GraphiteViewModel @Inject constructor(
 
     private fun warmPm(): Pm25? = (GraphiteWarm.pm25 as? Pm25Memo.Reading)?.pm
 
+    /** Motor / inverter and coolant °C for the Temperature card: read-only, every 3 s while it is shown. */
+    @Suppress("TooGenericExceptionCaught") // a failed read is a dash, never a crash of the home
+    val powertrain: StateFlow<GrPowertrain> = flow {
+        while (true) {
+            val temps = try { motorTemps.read() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            val coolantC = try { coolant.readC() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            emit(GrPowertrain(temps, coolantC))
+            delay(POWERTRAIN_POLL_MS)
+        }
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GrPowertrain())
+
     val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { ledger.tankCapacityL() }) }
         .onEach { r -> r.onSuccess { GraphiteWarm.tankL = it } } // a cleared capacity (null) is forgotten too
         // fork (gogadiak): no tank volume set in the ledger → the Leopard 5's 83 L, so litres always show.
@@ -214,3 +232,6 @@ class GraphiteViewModel @Inject constructor(
 
 /** Fuel tank of the Leopard 5 (方程豹 豹5), litres: the default when the ledger has no tank volume. */
 internal const val LEOPARD5_TANK_L = 83.0
+
+/** Temperatures move slowly: the Temperature card re-reads them this often. */
+internal const val POWERTRAIN_POLL_MS = 3_000L
