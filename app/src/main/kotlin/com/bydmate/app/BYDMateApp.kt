@@ -3,10 +3,8 @@ package com.bydmate.app
 import android.app.Activity
 import android.app.Application
 import android.app.Application.ActivityLifecycleCallbacks
-import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -28,8 +26,6 @@ import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.diagnostics.TraceJournal
-import com.bydmate.app.ui.widget.WidgetController
-import com.bydmate.app.ui.widget.WidgetPreferences
 import com.bydmate.app.util.CrashLog
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -139,7 +135,7 @@ class BYDMateApp : Application(), Configuration.Provider {
                 BuildConfig.VERSION_NAME,
             )
         }
-        registerActivityLifecycleCallbacks(WidgetLifecycleCallbacks(this, splitOverlayController))
+        registerActivityLifecycleCallbacks(AppForegroundCallbacks(splitOverlayController))
         // Start split-screen overlay observers (mirrors WidgetController init pattern).
         splitOverlayController.start(appScope)
     }
@@ -205,24 +201,18 @@ class BYDMateApp : Application(), Configuration.Provider {
         }
     }
 
-    private class WidgetLifecycleCallbacks(
-        private val app: Context,
+    private class AppForegroundCallbacks(
         private val splitOverlay: com.bydmate.app.split.SplitOverlayController,
     ) : ActivityLifecycleCallbacks {
         private val counter = ForegroundActivityCounter()
 
-        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-        override fun onActivityStarted(activity: Activity) {}
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityStarted(activity: Activity) = Unit
 
         override fun onActivityResumed(activity: Activity) {
             if (!counter.onResumed(activity.javaClass)) return
             Trace.event(TraceArea.USER, "app-open")
-            // User opened BYDMate → widget hides; also clear the
-            // "hidden until app launch" long-press flag so it reappears
-            // next time the app goes to background.
-            WidgetPreferences(app).setHiddenUntilAppLaunch(false)
-            WidgetController.setAppForegrounded(true)
-            // Same edge hides the split pill (390-4) — the session keeps running.
+            // Opening BYDMate hides the split pill (390-4) — the session keeps running.
             splitOverlay.setOwnAppForegrounded(true)
         }
 
@@ -231,17 +221,12 @@ class BYDMateApp : Application(), Configuration.Provider {
             Trace.event(TraceArea.USER, "app-background")
             // A backgrounded process is the one the system kills first.
             Trace.flush()
-            WidgetController.setAppForegrounded(false)
             splitOverlay.setOwnAppForegrounded(false)
-            val prefs = WidgetPreferences(app)
-            if (prefs.isEnabled() && Settings.canDrawOverlays(app)) {
-                WidgetController.attach(app, "app_backgrounded")
-            }
         }
 
-        override fun onActivityStopped(activity: Activity) {}
-        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-        override fun onActivityDestroyed(activity: Activity) {}
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
     }
 
     companion object {

@@ -362,12 +362,8 @@ class AgentToolsAutomationTest {
                 existing = listOf(rule(id = 7L, name = "Voice rule", enabled = true).copy(
                     triggers = TriggerDef.listToJson(listOf(voiceTrigger)))),
                 errorContains = "уже использ"),
-            RefusedCase("button_press with button 0",
-                createArgs(trigger = """{"kind":"button_press","button":0}""")),
-            RefusedCase("button_press with button 5",
-                createArgs(trigger = """{"kind":"button_press","button":5}""")),
-            RefusedCase("button_press without a button",
-                createArgs(trigger = """{"kind":"button_press"}""")),
+            RefusedCase("button_press (the widget is gone)",
+                createArgs(trigger = """{"kind":"button_press","button":2}""")),
             RefusedCase("app_launch with an unknown app",
                 createArgs(actions = """[{"kind":"app_launch","app":"тетрис"}]"""),
                 apps = listOf("Шахматы" to "com.example.chess"), errorContains = "не найдено"),
@@ -477,19 +473,6 @@ class AgentToolsAutomationTest {
         assertTrue(out.toString(), out.getString("error").contains("уже используется"))
         assertTrue(out.toString(), out.getString("error").contains(command))
         coVerify(exactly = 0) { ruleDao.insert(any()) }
-    }
-
-    @Test fun `create with button press trigger saves button number`() = runTest {
-        coEvery { ruleDao.getAllList() } returns emptyList()
-        val saved = slot<RuleEntity>()
-        coEvery { ruleDao.insert(capture(saved)) } returns 1L
-        val out = JSONObject(tools().execute(call("create_automation",
-            createArgs(trigger = """{"kind":"button_press","button":2}"""))))
-        assertTrue(out.getBoolean("ok"))
-        val t = TriggerDef.listFromJson(saved.captured.triggers).single()
-        assertEquals("button_press", t.kind)
-        assertEquals("button", t.param)
-        assertEquals("2", t.value)
     }
 
     // --- create_automation: app_launch action and time_range weekdays ---

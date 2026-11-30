@@ -2209,16 +2209,6 @@ class AgentTools @Inject constructor(
                     value = phrase, displayName = phrase, kind = "voice",
                 ))
             }
-            // Mirrors newButtonPressTrigger in AutomationViewModel.kt: value is button number
-            // as string; displayName is "Кнопка N".
-            "button_press" -> {
-                val button = t.optInt("button", -1)
-                if (button !in 1..4) return Built.Error("номер кнопки виджета должен быть от 1 до 4 (поле button)")
-                Built.Value(TriggerDef(
-                    param = "button", chineseName = "", operator = "==",
-                    value = button.toString(), displayName = "Кнопка $button", kind = "button_press",
-                ))
-            }
             else -> Built.Error("недопустимый тип триггера: $kind")
         }
     }

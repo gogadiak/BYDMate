@@ -458,53 +458,13 @@ class TrackingService : Service(), LocationListener {
         private val _vehicleDataConnected = MutableStateFlow(true)
         val vehicleDataConnected: StateFlow<Boolean> = _vehicleDataConnected
 
-        /**
-         * True while the BYD built-in camera surface (`com.byd.avc`) is in
-         * foreground — covers reverse, slow-forward auto-pop, 360° button and
-         * the parking app. Widget hides itself while this is true so the camera
-         * UI is never occluded.
-         */
-        private val _cameraActive = MutableStateFlow(false)
-        val cameraActive: StateFlow<Boolean> = _cameraActive
-
-        private val _youtubeForeground = MutableStateFlow(false)
-        val youtubeForeground: StateFlow<Boolean> = _youtubeForeground
-
-        /** Raw foreground package — widget hides itself in the user-picked apps. */
-        private val _foregroundPackage = MutableStateFlow<String?>(null)
-        val foregroundPackage: StateFlow<String?> = _foregroundPackage
-
-        // Live reference to the running service so the floating widget can reach
-        // the singleton AutomationEngine without binding. Mirrors how widget data
-        // flows out through this companion. Set in onCreate, cleared in onDestroy.
+        // Live reference to the running service so the key filter can reach the singleton
+        // AutomationEngine without binding. Set in onCreate, cleared in onDestroy.
         @Volatile private var instance: TrackingService? = null
 
         /**
-         * Widget → engine bridge. Runs button N's rules through the live engine on
-         * the service scope and reports the matched-rule count (0 ⇒ caller shows the
-         * "no rules for button N" toast). No running service ⇒ onResult(0), fail-soft.
-         * onResult may be invoked off the main thread; callers marshal UI work.
-         */
-        fun fireAutomationButton(buttonId: Int, onResult: (matched: Int) -> Unit) {
-            val svc = instance
-            if (svc == null) {
-                onResult(0)
-                return
-            }
-            svc.serviceScope.launch {
-                val matched = try {
-                    svc.automationEngine.onButtonPress(buttonId)
-                } catch (e: Exception) {
-                    Log.w(TAG, "fireAutomationButton failed: ${e.message}")
-                    0
-                }
-                onResult(matched)
-            }
-        }
-
-        /**
          * A11y key filter → engine bridge for a steering-wheel key bound to a rule.
-         * Same shape as [fireAutomationButton]; matched count is diagnostics only
+         * Runs on the service scope; matched count is diagnostics only
          * (the key was already consumed by the time the rules run).
          */
         fun fireSteeringKey(
@@ -1071,7 +1031,6 @@ class TrackingService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         if (coldBootGuard.armed != wasArmed) Trace.event(TraceArea.APP, "cold-boot guard", "armed" to coldBootGuard.armed)
-        maybeAttachWidget()
         return START_STICKY
     }
 
@@ -1082,15 +1041,6 @@ class TrackingService : Service(), LocationListener {
         Trace.event(TraceArea.APP, "service-stop", "reason" to "cold_boot", "at" to reason)
         ColdBootDeferral.arm(this, "cold_boot_guard")
         stopSelf()
-    }
-
-    private fun maybeAttachWidget() {
-        val prefs = com.bydmate.app.ui.widget.WidgetPreferences(this)
-        if (prefs.isEnabled() && android.provider.Settings.canDrawOverlays(this)) {
-            // ActivityLifecycleCallbacks detaches the widget when an Activity is resumed,
-            // so calling attach unconditionally here is safe.
-            com.bydmate.app.ui.widget.WidgetController.attach(this, "service_start")
-        }
     }
 
     /**
@@ -1291,7 +1241,6 @@ class TrackingService : Service(), LocationListener {
     override fun onDestroy() {
         Log.i(TAG, "onDestroy: stopping TrackingService")
         Trace.event(TraceArea.APP, "service-stop")
-        com.bydmate.app.ui.widget.WidgetController.detach("service_destroy")
         ChainLog.append(this, "TrackingService onDestroy")
         pollingJob?.cancel()
         hudController.stop()
@@ -1318,9 +1267,6 @@ class TrackingService : Service(), LocationListener {
         blindSpotController.stop()
         clusterMusicBridge.stop()
         cameraStateMonitor.stop()
-        _cameraActive.value = false
-        _youtubeForeground.value = false
-        _foregroundPackage.value = null
         networkAvailableMonitor.stop()
         bluetoothTracker.stop(this)
         automationEngine.connectedBtAddresses = { emptySet() }
@@ -1758,8 +1704,7 @@ class TrackingService : Service(), LocationListener {
 
     /**
      * Grants GET_USAGE_STATS appop via the on-device ADB shell uid (no-op if
-     * already granted) and starts the camera-foreground poller. Mirrors monitor
-     * state into the [cameraActive] companion flow so the widget can react.
+     * already granted) and starts the camera-foreground poller (the blind-spot camera reads it).
      */
     private fun startCameraMonitor() {
         serviceScope.launch {
@@ -1795,15 +1740,6 @@ class TrackingService : Service(), LocationListener {
             cloudOverWifiManager.requestAttempt("service_start")
         }
         cameraStateMonitor.start()
-        serviceScope.launch {
-            cameraStateMonitor.active.collect { _cameraActive.value = it }
-        }
-        serviceScope.launch {
-            cameraStateMonitor.youtubeForeground.collect { _youtubeForeground.value = it }
-        }
-        serviceScope.launch {
-            cameraStateMonitor.foregroundPackage.collect { _foregroundPackage.value = it }
-        }
     }
 
     /**

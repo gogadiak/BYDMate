@@ -36,7 +36,7 @@ private const val MAX_FILTER_CONCURRENT = 4 // max parallel isAppSplitSupported 
  * Lifecycle contract:
  *   - [show] / [hide]: called by [SplitSessionManager] to show/hide the backdrop.
  *   - [start]: called once from the application scope (BYDMateApp.onCreate) to wire
- *              state/event observers. Mirrors the WidgetController init call site.
+ *              state/event observers.
  *   - [showFirstPairPicker]: public API for Task 5 (split widget / settings entry point).
  */
 @Singleton
@@ -598,7 +598,7 @@ class SplitOverlayController @Inject constructor(
 
     /**
      * Tears down the pill and immediately re-attaches it so the new locale is picked up.
-     * Called by [com.bydmate.app.ui.widget.WidgetController.relocale] when the user changes
+     * Called by [SplitUserToggle.relocale] when the user changes
      * the app language in Settings. No-op when no pill is currently attached.
      *
      * [tearDownPill] nulls [pillView]; [ensurePillAttached] then creates a new [SplitPillView]

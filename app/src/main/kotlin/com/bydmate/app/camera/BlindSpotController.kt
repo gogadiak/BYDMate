@@ -36,7 +36,6 @@ import com.bydmate.app.data.vehicle.BatchReadItem
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
-import com.bydmate.app.ui.widget.WidgetController
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -825,7 +824,6 @@ class BlindSpotController @Inject constructor(
         } else {
             Log.i(TAG, "show $previous -> $side target=${shownTarget(side)} reason=$routingReason")
         }
-        syncWidgetSuppression()
         // The compositor follows whether the shown side sits on the cluster: a flip between two
         // cluster windows (#240) keeps it up, so the panel never drops to the stock frame between
         // them; the window going off screen is what hides the old side.
@@ -836,18 +834,6 @@ class BlindSpotController @Inject constructor(
         }
         if (side != BlindSpotSide.LEFT) clusterWindow?.setGlow(false)
         if (side != BlindSpotSide.RIGHT) pipWindow?.setGlow(false)
-    }
-
-    /**
-     * Keeps the floating dashboard widget out of the camera image: it is drawn above our window
-     * on the main screen (VadimV, 2026-09-12). Nothing is persisted — the release just lets the
-     * widget's own rules decide again, and a teardown releases it too, so it can never stay hidden.
-     */
-    private fun syncWidgetSuppression() {
-        WidgetController.setSuppressed(
-            WIDGET_SUPPRESS_REASON,
-            blindSpotCoversMainScreen(shownSide, clusterOnMainScreen, !pipOnCluster),
-        )
     }
 
     /** Fire-and-forget compositor switch for the show path; one job at a time. */
@@ -970,8 +956,6 @@ class BlindSpotController @Inject constructor(
         } finally {
             // No windows left, so nothing is shown regardless of where the flips left them.
             shownSide = BlindSpotSide.NONE
-            // Nothing is shown any more, so the widget comes back even if applyShow above failed.
-            syncWidgetSuppression()
             windowsAttachedAt = 0L
             cameraOpenedAt = 0L
             coolingSince = 0L
@@ -1259,8 +1243,6 @@ class BlindSpotController @Inject constructor(
 
     private companion object {
         const val TAG = BLIND_SPOT_TAG
-        /** Suppression key handed to WidgetController while a window covers the main screen. */
-        const val WIDGET_SUPPRESS_REASON = "blind-spot camera"
 
         const val INDEX_BLINK = 0
         const val INDEX_SPEED = 1

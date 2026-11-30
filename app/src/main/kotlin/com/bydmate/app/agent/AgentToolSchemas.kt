@@ -434,7 +434,7 @@ internal suspend fun agentToolSchemas(
                 "несколько действий. Триггеры: точное время и расписание (kind=time_range, value=\"HH:MM-HH:MM\", " +
                 "одинаковые начало и конец = сработать ровно в это время, weekdays = дни недели; пример: " +
                 "\"каждый будний день в 8:00\" -> value=\"08:00-08:00\", weekdays=[1,2,3,4,5]), " +
-                "голосовая фраза (kind=voice, поле phrase), кнопка виджета (kind=button_press, поле button), " +
+                "голосовая фраза (kind=voice, поле phrase), " +
                 "параметр машины (kind=param), въезд/выезд из места, время суток (kind=time_of_day).",
             JSONObject()
                 .put("name", JSONObject().put("type", "string")
@@ -448,7 +448,7 @@ internal suspend fun agentToolSchemas(
                             .put("enum", JSONArray(listOf(
                                 "param", "place_enter", "place_exit", "time_of_day",
                                 "time_range", "service_start", "network_available",
-                                "voice", "button_press")))
+                                "voice")))
                             .put("description", "Тип триггера"))
                         .put("param", JSONObject()
                             .put("type", "string")
@@ -477,8 +477,6 @@ internal suspend fun agentToolSchemas(
                             .put("description", "Только для kind=place_enter/place_exit: имя сохранённого места"))
                         .put("phrase", JSONObject().put("type", "string")
                             .put("description", "Только для kind=voice: фраза, после которой сработает правило"))
-                        .put("button", JSONObject().put("type", "integer")
-                            .put("description", "Только для kind=button_press: номер кнопки виджета, 1-4"))
                         .put("weekdays", JSONObject().put("type", "array")
                             .put("items", JSONObject().put("type", "integer"))
                             .put("description", "Только для kind=time_range: дни недели, 1=понедельник .. 7=воскресенье. Не указано = каждый день")))

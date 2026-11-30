@@ -460,10 +460,6 @@ internal fun AddTriggerButton(
                     onClick = { add(newNetworkAvailableTrigger(context)) }
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.automation_trigger_type_button_press), fontSize = EDITOR_TEXT) },
-                    onClick = { add(newButtonPressTrigger(1)) }
-                )
-                DropdownMenuItem(
                     text = { Text(stringResource(R.string.automation_trigger_type_steering_key), fontSize = EDITOR_TEXT) },
                     onClick = { add(newSteeringKeyTrigger(0)) }
                 )

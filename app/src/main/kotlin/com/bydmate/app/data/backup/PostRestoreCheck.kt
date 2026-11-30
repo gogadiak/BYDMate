@@ -36,7 +36,6 @@ data class PostRestoreReport(
 
 /** Restored toggles the check cares about. */
 data class RestoredToggles(
-    val widget: Boolean,
     val blindSpot: Boolean,
     val voice: Boolean,
     val agent: Boolean,
@@ -55,7 +54,6 @@ interface PostRestoreProbes {
     fun asrModelReady(): Boolean
     fun ttsVoiceReady(voiceId: String): Boolean
     suspend fun grantOverlayViaDaemon(): Boolean
-    suspend fun attachWidget()
 }
 
 /**
@@ -86,10 +84,7 @@ class PostRestoreCheck(
             var overlay = probes.canDrawOverlays()
             if (!overlay && needsOverlay(toggles)) {
                 overlay = probes.grantOverlayViaDaemon() && probes.canDrawOverlays()
-                if (overlay) {
-                    Log.i(TAG, "PostRestore: overlay granted via daemon")
-                    if (toggles.widget) probes.attachWidget()
-                }
+                if (overlay) Log.i(TAG, "PostRestore: overlay granted via daemon")
             }
             return publish(gen, evaluate(toggles, overlay), toggles, overlay)
         }
@@ -99,10 +94,9 @@ class PostRestoreCheck(
     suspend fun recheck() {
         mutex.withLock {
             val gen = synchronized(lock) { generation }
-            val hadOverlayItem = _report.value?.items?.contains(PostRestoreItem.Overlay) ?: return
+            if (_report.value == null) return
             val toggles = probes.toggles()
             val overlay = probes.canDrawOverlays()
-            if (hadOverlayItem && overlay && toggles.widget) probes.attachWidget()
             publish(gen, evaluate(toggles, overlay), toggles, overlay)
         }
     }
@@ -115,7 +109,7 @@ class PostRestoreCheck(
         }
     }
 
-    private fun needsOverlay(t: RestoredToggles) = t.widget || t.blindSpot || t.voice || t.agent
+    private fun needsOverlay(t: RestoredToggles) = t.blindSpot || t.voice || t.agent
 
     private fun needsContacts(t: RestoredToggles) = SHOW_CONTACTS_PERMISSION_REQUEST && t.agent &&
         !probes.hasPermission(Manifest.permission.READ_CONTACTS)

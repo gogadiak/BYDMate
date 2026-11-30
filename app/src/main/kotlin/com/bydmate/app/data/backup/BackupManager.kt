@@ -94,7 +94,6 @@ class BackupManager(
         /** SharedPreferences files carried by a backup. */
         val PREFS_FILES = listOf(
             "bydmate_locale",
-            "bydmate_widget",
             ClusterProjectionManager.PREFS_NAME,
             "automation",
             "update_prefs",

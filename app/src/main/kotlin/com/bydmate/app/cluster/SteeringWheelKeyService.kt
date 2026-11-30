@@ -19,7 +19,7 @@ import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.media.KnobPlayPause
 import com.bydmate.app.navdata.NavA11yFeed
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.widget.toggleSplitByUser
+import com.bydmate.app.split.toggleSplitByUser
 import com.bydmate.app.util.appLocalizedContext
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
@@ -254,7 +254,7 @@ class SteeringWheelKeyService : AccessibilityService() {
                 keyScope.launch {
                     // A press while the previous start/exit still runs would decide on a stale state.
                     val ran = splitKeyGuard.runIfIdle {
-                        toggleSplitByUser(applicationContext.appLocalizedContext(), fromWidget = false)
+                        toggleSplitByUser(applicationContext.appLocalizedContext())
                     }
                     if (!ran) Log.i(TAG, "split key $keyCode: ignored, previous toggle still running")
                 }

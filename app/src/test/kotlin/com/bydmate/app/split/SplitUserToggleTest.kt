@@ -1,11 +1,6 @@
-package com.bydmate.app.ui.widget
+package com.bydmate.app.split
 
 import com.bydmate.app.R
-import com.bydmate.app.split.SplitPair
-import com.bydmate.app.split.SplitSessionManager
-import com.bydmate.app.split.SplitSessionState
-import com.bydmate.app.split.SplitSide
-import com.bydmate.app.split.SplitStartResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -13,18 +8,15 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Widget left-tap in SPLIT mode is an inverse toggle (W6-F5):
- * no session -> start the last pair, session -> exit (including a zombie Active,
- * whose panes are already dead — the tap is the manual recovery path).
- * On firmware whose panes are the vehicle's own (UI7) the exit half is dropped: the tap
- * always starts or restores the pair.
+ * The split steering key is an inverse toggle (W6-F5): no session -> start the last pair,
+ * session -> exit (including a zombie Active, whose panes are already dead — the key is the
+ * manual recovery path), also on UI7 native panes (owner: second press closes).
  */
-class WidgetSplitTapTest {
+class SplitUserToggleTest {
 
     private val manager = mockk<SplitSessionManager>(relaxed = true)
     private val pair = SplitPair("pkg.narrow", "pkg.wide", SplitSide.RIGHT)
@@ -36,13 +28,12 @@ class WidgetSplitTapTest {
         every { manager.state } returns MutableStateFlow(s)
     }
 
-    private fun tap(adbBlocked: Boolean = false, alwaysStart: Boolean = false) = runTest {
-        WidgetController.runSplitTap(
+    private fun tap(adbBlocked: Boolean = false) = runTest {
+        SplitUserToggle.runSplitTap(
             manager = manager,
             onNoPair = { noPairCalls++ },
             onError = { errors += it },
             adbBlocked = { adbBlocked },
-            alwaysStart = alwaysStart,
         )
     }
 
@@ -65,29 +56,6 @@ class WidgetSplitTapTest {
         tap()
         coVerify(exactly = 1) { manager.exit() }
         coVerify(exactly = 0) { manager.startLastPair() }
-        assertTrue(errors.isEmpty())
-    }
-
-    // ── alwaysStart (native panes, UI7) ─────────────────────────────────────────
-
-    @Test fun `tap on native panes restores the pair instead of exiting`() {
-        // On "platformized" firmware the tap has no exit half: a start over a live session
-        // reshuffles the panes in place, and leaving the split is the firmware's own slider.
-        stateIs(SplitSessionState.Active(pair, narrowTaskId = 11, wideTaskId = 10, nativePanes = true))
-        coEvery { manager.startLastPair() } returns SplitStartResult.OK
-        tap(alwaysStart = true)
-        coVerify(exactly = 1) { manager.startLastPair() }
-        coVerify(exactly = 0) { manager.exit() }
-        assertEquals(0, noPairCalls)
-        assertTrue(errors.isEmpty())
-    }
-
-    @Test fun `tap on native panes without a session still starts the last pair`() {
-        stateIs(SplitSessionState.Idle)
-        coEvery { manager.startLastPair() } returns SplitStartResult.OK
-        tap(alwaysStart = true)
-        coVerify(exactly = 1) { manager.startLastPair() }
-        coVerify(exactly = 0) { manager.exit() }
         assertTrue(errors.isEmpty())
     }
 
@@ -154,17 +122,10 @@ class WidgetSplitTapTest {
 
     // ── steering key (owner: second press closes, also on UI7) ─────────────────
 
-    @Test fun `steering key exits a native-panes session the widget tap would restore`() {
+    @Test fun `steering key exits a native-panes session`() {
         stateIs(SplitSessionState.Active(pair, narrowTaskId = 11, wideTaskId = 10, nativePanes = true))
-        tap(alwaysStart = WidgetController.splitAlwaysStart(fromWidget = false, nativePanes = true))
+        tap()
         coVerify(exactly = 1) { manager.exit() }
         coVerify(exactly = 0) { manager.startLastPair() }
-    }
-
-    @Test fun `only the widget tap on native panes drops the exit half`() {
-        assertTrue(WidgetController.splitAlwaysStart(fromWidget = true, nativePanes = true))
-        assertFalse(WidgetController.splitAlwaysStart(fromWidget = true, nativePanes = false))
-        assertFalse(WidgetController.splitAlwaysStart(fromWidget = false, nativePanes = true))
-        assertFalse(WidgetController.splitAlwaysStart(fromWidget = false, nativePanes = false))
     }
 }

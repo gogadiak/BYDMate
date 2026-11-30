@@ -478,9 +478,9 @@ class LogRecorder internal constructor(
             "EcuFw:*",
             // Fault-code texts: which description tables were loaded for which car type.
             "DtcDesc:*", "CarAutoType:*",
-            // Split-screen wave: session/watchdog decisions, pill+picker overlay, widget tap.
+            // Split-screen wave: session/watchdog decisions, pill+picker overlay, steering-key toggle.
             "SplitSessionMgr:*", "SplitOverlayCtrl:*", "SplitPillView:*",
-            "WidgetController:*",
+            "SplitUserToggle:*",
             // DiLink 4 a11y stuck-binding diagnostics: who force-stops / kills our process
             // ("Force stopping com.bydmate.app", "Killing ...") and the framework's own
             // accessibility bookkeeping around ignition off/on.

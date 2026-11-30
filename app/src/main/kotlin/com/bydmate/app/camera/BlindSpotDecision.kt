@@ -218,20 +218,6 @@ fun blindSpotRoutingReason(bothOnMain: Boolean, bothOnCluster: Boolean, hasClust
     }
 
 /**
- * Whether the shown window covers the main screen, where the floating widget lives: each side
- * only while its window sits there ([blindSpotScreen]) rather than on the cluster panel.
- */
-fun blindSpotCoversMainScreen(
-    side: BlindSpotSide,
-    leftOnMainScreen: Boolean,
-    rightOnMainScreen: Boolean,
-): Boolean = when (side) {
-    BlindSpotSide.LEFT -> leftOnMainScreen
-    BlindSpotSide.RIGHT -> rightOnMainScreen
-    BlindSpotSide.NONE -> false
-}
-
-/**
  * Optional cap on how long one show stays on screen (0 = no cap, the default). A long-held
  * blinker at a junction kept the window over the cluster map for up to 40 s (#397 log). The cap
  * only hides the window: the camera stays warm and cools down as it does after a signal goes off.

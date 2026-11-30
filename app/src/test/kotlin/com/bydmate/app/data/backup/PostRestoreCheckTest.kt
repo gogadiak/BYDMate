@@ -30,7 +30,7 @@ class PostRestoreCheckTest {
 
     private class FakeProbes : PostRestoreProbes {
         var toggles = RestoredToggles(
-            widget = false, blindSpot = false, voice = false, agent = false, tts = false, ttsOffline = true,
+            blindSpot = false, voice = false, agent = false, tts = false, ttsOffline = true,
             ttsVoiceId = "dmitri", nativeAssistantDisabled = false,
         )
         var overlay = true
@@ -38,7 +38,6 @@ class PostRestoreCheckTest {
         val granted = mutableSetOf<String>()
         var asrReady = true
         val readyVoices = mutableSetOf<String>()
-        var attachCalls = 0
         var daemonCalls = 0
         /** When set, toggles() suspends until it completes. */
         var gate: CompletableDeferred<Unit>? = null
@@ -59,7 +58,6 @@ class PostRestoreCheckTest {
             if (daemonGrants) overlay = true
             return daemonGrants
         }
-        override suspend fun attachWidget() { attachCalls++ }
     }
 
     @Before
@@ -82,7 +80,7 @@ class PostRestoreCheckTest {
     @Test
     fun `all fine - marker cleared, report empty`() = runBlocking {
         markPending()
-        probes.toggles = probes.toggles.copy(widget = true)
+        probes.toggles = probes.toggles.copy(blindSpot = true)
         val c = check
 
         val report = c.runIfPending()
@@ -94,15 +92,15 @@ class PostRestoreCheckTest {
     }
 
     @Test
-    fun `overlay missing, daemon grant works, widget on - widget attached, no item`() = runBlocking {
+    fun `overlay missing, daemon grant works - no item`() = runBlocking {
         markPending()
-        probes.toggles = probes.toggles.copy(widget = true)
+        probes.toggles = probes.toggles.copy(blindSpot = true)
         probes.overlay = false
         probes.daemonGrants = true
 
         val report = check.runIfPending()!!
 
-        assertEquals(1, probes.attachCalls)
+        assertEquals(1, probes.daemonCalls)
         assertFalse(PostRestoreItem.Overlay in report.items)
         assertFalse(pending())
     }
@@ -119,7 +117,6 @@ class PostRestoreCheckTest {
 
         assertEquals(listOf(PostRestoreItem.Overlay), report.items)
         assertEquals(report, c.report.value)
-        assertEquals(0, probes.attachCalls)
         assertTrue(pending())
     }
 
@@ -144,7 +141,6 @@ class PostRestoreCheckTest {
 
         assertEquals(1, probes.daemonCalls)
         assertEquals(listOf(PostRestoreItem.Overlay), report.items)
-        assertEquals(0, probes.attachCalls)
     }
 
     @Test
@@ -230,7 +226,7 @@ class PostRestoreCheckTest {
     @Test
     fun `recheck drops fixed items and clears marker once empty`() = runBlocking {
         markPending()
-        probes.toggles = probes.toggles.copy(voice = true, widget = true)
+        probes.toggles = probes.toggles.copy(voice = true)
         probes.overlay = false
         probes.asrReady = false
         val c = check
@@ -241,7 +237,6 @@ class PostRestoreCheckTest {
         c.recheck()
 
         assertEquals(listOf(PostRestoreItem.AsrModel), c.report.value!!.items)
-        assertEquals(1, probes.attachCalls)
         assertTrue(pending())
 
         probes.asrReady = true

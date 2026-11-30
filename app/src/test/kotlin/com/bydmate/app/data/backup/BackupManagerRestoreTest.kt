@@ -195,28 +195,28 @@ class BackupManagerRestoreTest {
 
     @Test
     fun `legacy prefs file absent from the backup is cleared, per-device keys stay`() {
-        prefs("bydmate_widget").edit().putBoolean("widget_enabled", true).commit()
+        prefs("bydmate_range_prefs").edit().putBoolean("x", true).commit()
         prefs("cluster_projection").edit().putInt("last_vd_id", 5).putBoolean("mirror_enabled", true).commit()
         // Older exports skipped empty files, so "absent" meant "empty" for these.
         val (zip, _) = backupZip()
 
         restoreWithProductionLists(zip)
 
-        assertTrue(prefs("bydmate_widget").all.isEmpty())
+        assertTrue(prefs("bydmate_range_prefs").all.isEmpty())
         assertEquals(mapOf("last_vd_id" to 5), prefs("cluster_projection").all)
     }
 
     @Test
     fun `explicit empty prefs file in the backup is cleared`() {
-        prefs("bydmate_widget").edit().putBoolean("widget_enabled", true).commit()
+        prefs("bydmate_range_prefs").edit().putBoolean("x", true).commit()
         prefs(BlindSpotPreferences.PREFS_NAME).edit().putBoolean(BlindSpotPreferences.KEY_ENABLED, true).commit()
         val (zip, _) = backupZip(
-            mapOf("bydmate_widget" to emptyMap(), BlindSpotPreferences.PREFS_NAME to emptyMap()),
+            mapOf("bydmate_range_prefs" to emptyMap(), BlindSpotPreferences.PREFS_NAME to emptyMap()),
         )
 
         restoreWithProductionLists(zip)
 
-        assertTrue(prefs("bydmate_widget").all.isEmpty())
+        assertTrue(prefs("bydmate_range_prefs").all.isEmpty())
         assertFalse(BlindSpotPreferences(context).enabled)
     }
 

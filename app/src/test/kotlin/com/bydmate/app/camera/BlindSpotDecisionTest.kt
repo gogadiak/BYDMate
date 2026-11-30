@@ -293,25 +293,6 @@ class BlindSpotScreenRoutingTest {
     }
 }
 
-class BlindSpotMainScreenCoverageTest {
-
-    @Test fun `the right window covers the main screen only while it sits there`() {
-        assertTrue(blindSpotCoversMainScreen(BlindSpotSide.RIGHT, leftOnMainScreen = false, rightOnMainScreen = true))
-        assertTrue(blindSpotCoversMainScreen(BlindSpotSide.RIGHT, leftOnMainScreen = true, rightOnMainScreen = true))
-        assertFalse(blindSpotCoversMainScreen(BlindSpotSide.RIGHT, leftOnMainScreen = false, rightOnMainScreen = false))
-    }
-
-    @Test fun `the left window covers it only as the mirrored fallback`() {
-        assertFalse(blindSpotCoversMainScreen(BlindSpotSide.LEFT, leftOnMainScreen = false, rightOnMainScreen = true))
-        assertTrue(blindSpotCoversMainScreen(BlindSpotSide.LEFT, leftOnMainScreen = true, rightOnMainScreen = true))
-    }
-
-    @Test fun `nothing shown covers nothing`() {
-        assertFalse(blindSpotCoversMainScreen(BlindSpotSide.NONE, leftOnMainScreen = false, rightOnMainScreen = true))
-        assertFalse(blindSpotCoversMainScreen(BlindSpotSide.NONE, leftOnMainScreen = true, rightOnMainScreen = true))
-    }
-}
-
 /** #409/#397: a second luma look at the camera picture, 1 s after the first valid frame, logged for the dump. */
 class BlindSpotLateLumaTest {
 

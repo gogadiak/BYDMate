@@ -87,7 +87,7 @@ data class DashboardUiState(
     val adbVerdict: AdbVerdict? = null,
     val adbChecking: Boolean = false,
     val currentSoh: Float? = null,
-    // Widget-style stats around SOC ring (mirror FloatingWidgetView bindings).
+    // Stats around the SOC ring.
     val insideTemp: Int? = null,
     val tripDistanceKm: Double? = null,
     val sessionStartedAt: Long? = null,
@@ -248,7 +248,7 @@ class DashboardViewModel @Inject constructor(
         }
         viewModelScope.launch {
             // combine() is typed only up to 5 flows — bundle data+connected and
-            // session+tripKm to stay under the limit (mirrors WidgetController).
+            // session+tripKm to stay under the limit.
             val dataConnFlow = TrackingService.lastData.combine(TrackingService.vehicleDataConnected) { d, c -> d to c }
             val tripFlow = TrackingService.sessionStartedAt.combine(TrackingService.tripDistanceKm) { s, t -> s to t }
             combine(

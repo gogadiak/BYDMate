@@ -1,8 +1,9 @@
 package com.bydmate.app.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.bydmate.app.data.autoservice.AdbRestoreState
 import com.bydmate.app.data.autoservice.CloudOverWifiState
-import com.bydmate.app.ui.widget.WidgetController
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
@@ -12,7 +13,6 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,14 +38,8 @@ import com.bydmate.app.ui.skin.OutlinedTextField // fork: skin
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import com.bydmate.app.ui.skin.Text // fork: skin
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +67,6 @@ import java.util.Date
 internal enum class SettingsSection(@StringRes val labelRes: Int, val icon: ImageVector) {
     MY_CAR(R.string.fork_my_car_title, Icons.Outlined.DirectionsCar), // fork: «Мой автомобиль», first
     VOICE(R.string.settings_section_voice_agent, Icons.Outlined.Mic),
-    WIDGET(R.string.settings_section_widget_title, Icons.Outlined.PhoneAndroid),
     DISPLAY(R.string.settings_section_display_title, Icons.Outlined.DirectionsCar),
     SPLIT(R.string.settings_section_split_title, Icons.Outlined.Apps),
     BATTERY(R.string.settings_section_auto_battery_title, Icons.Outlined.BatteryChargingFull),
@@ -127,21 +120,6 @@ fun SettingsScreen(
             },
             onDismiss = { viewModel.hideUpdateDialog() }
         )
-    }
-
-    val previewContext = LocalContext.current
-    val previewLifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(previewLifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) {
-                WidgetController.setPreviewMode(previewContext, false)
-            }
-        }
-        previewLifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            previewLifecycleOwner.lifecycle.removeObserver(observer)
-            WidgetController.setPreviewMode(previewContext, false)
-        }
     }
 
     Column(
@@ -199,7 +177,6 @@ fun SettingsScreen(
                         SettingsSection.VOICE -> VoiceSettingsContent(
                             state, viewModel, onNavigateToVoiceJournal, onNavigateToAgentChat, onNavigateToVoiceUserPhrases,
                         )
-                        SettingsSection.WIDGET -> WidgetSection()
                         SettingsSection.DISPLAY -> DisplaySection()
                         SettingsSection.SPLIT -> SplitSection(viewModel)
                         SettingsSection.LEDGER -> LedgerSection() // fork: fuel & expenses ledger

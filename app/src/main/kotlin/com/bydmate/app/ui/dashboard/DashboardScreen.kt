@@ -81,9 +81,6 @@ import com.bydmate.app.ui.components.adbVerdictText
 import com.bydmate.app.ui.components.consumptionColor
 import com.bydmate.app.ui.components.rememberSocGaugeMinSize
 import com.bydmate.app.ui.theme.*
-import com.bydmate.app.ui.widget.TRIP_DISTANCE_TREND_THRESHOLD_KM
-import com.bydmate.app.ui.widget.formatDurationShort
-import com.bydmate.app.ui.widget.formatTripKm
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
 
@@ -172,7 +169,7 @@ fun DashboardScreen(
                         .heightIn(min = contentMinHeight)
                         .padding(top = GaugeGlowRoom + 4.dp, bottom = 4.dp),
                 ) {
-                    // TOP: SOC gauge + 4 widget-style stats around it (mirrors FloatingWidgetView).
+                    // TOP: SOC gauge + 4 widget-style stats around it .
                     // Two symmetric rows wrap the gauge:
                     //   row mid    — duration | odometer | inside temp
                     //   row bottom — trip km | range km + label | consumption + trend
@@ -854,7 +851,7 @@ private fun PlaceholderText(text: String) {
 
 /**
  * Compact widget-style stat used in the top section of the dashboard left column.
- * Mirrors the IconText composable in FloatingWidgetView (icon muted gray + monospace value).
+ * Icon muted gray + monospace value.
  * Set iconLast=true for the right-aligned variant where the value comes before the icon.
  */
 /**

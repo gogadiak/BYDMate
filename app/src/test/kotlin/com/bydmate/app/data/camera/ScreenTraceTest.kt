@@ -4,10 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.diagnostics.TraceRecorder
-import com.bydmate.app.ui.widget.WidgetController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -17,8 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The screen and widget part of the trace: what took the screen, which hints were ignored,
- *  and why the widget hid, linked to the screen change that caused it. */
+/** The screen part of the trace: what took the screen and which hints were ignored. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
 class ScreenTraceTest {
@@ -33,44 +30,31 @@ class ScreenTraceTest {
         monitor = CameraStateMonitor(context)
     }
 
-    private fun widgetHideReason() = WidgetController.hideReason(monitor.active.value, false, false, monitor.foregroundPackage.value, emptySet())
-
     // --- Field log 28.09: the camera app's parking radar overlay read as the camera ---
 
-    @Test fun `an overlay window of the camera app is recorded as ignored once per run and the widget stays`() {
+    @Test fun `an overlay window of the camera app is recorded as ignored once per run`() {
         repeat(3) { monitor.onForegroundHint(CAMERA, RADAR_OVERLAY) }
 
         // One line, no repeat counter: the overlay firing on every gesture used to fill the ring.
         assertEquals(listOf("screen hint-ignored pkg=$CAMERA class=$RADAR_OVERLAY #1"), trace.events())
         assertFalse(monitor.active.value)
-        assertNull(widgetHideReason())
     }
 
-    @Test fun `the camera taking the screen hides the widget, caused by that screen change`() {
+    @Test fun `the camera taking the screen is recorded, later hints that are no screen are ignored`() {
         monitor.onForegroundHint(CAMERA, CAMERA_ACTIVITY)
         assertTrue(monitor.active.value)
-        val reason = widgetHideReason()
-        WidgetController.traceVisibility(reason, previous = null)
 
         monitor.onForegroundHint(NAVIGATOR, null) // not an activity: ignored, the camera stays
         monitor.onForegroundHint("com.android.systemui", "android.widget.FrameLayout") // never a screen
-        WidgetController.traceVisibility(null, previous = reason)
 
         assertEquals(
             listOf(
                 "screen foreground pkg=$CAMERA class=$CAMERA_ACTIVITY src=a11y display=unknown #1",
-                "widget hide reason=camera #2 by=#1",
-                "screen hint-ignored pkg=$NAVIGATOR #3",
-                "widget show was=camera #4 by=#1",
+                "screen hint-ignored pkg=$NAVIGATOR #2",
             ),
             trace.events(),
         )
-    }
-
-    @Test fun `a hide by our own overlay has no screen cause`() {
-        monitor.onForegroundHint(CAMERA, CAMERA_ACTIVITY)
-        WidgetController.traceVisibility("suppressed:blindspot", previous = null)
-        assertEquals("widget hide reason=suppressed:blindspot #2", trace.events().last())
+        assertTrue(monitor.active.value)
     }
 
     private companion object {

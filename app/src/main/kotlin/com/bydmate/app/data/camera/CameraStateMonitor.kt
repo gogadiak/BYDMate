@@ -33,8 +33,7 @@ import javax.inject.Singleton
  * ([onForegroundHint]) as the fast path — a poll can still be half a second behind the screen,
  * while the window-state event arrives as the native view opens. Requires the
  * GET_USAGE_STATS appop, which TrackingService grants at startup via the
- * on-device ADB. YouTube detection feeds [youtubeForeground]; hiding is opt-in
- * via WidgetPreferences.KEY_HIDE_ON_YOUTUBE.
+ * on-device ADB. YouTube detection feeds [youtubeForeground].
  */
 @Singleton
 class CameraStateMonitor @Inject constructor(
@@ -301,7 +300,7 @@ class CameraStateMonitor @Inject constructor(
         // scenario). Subsequent polls only fetch the delta since lastEventTs.
         private const val INITIAL_LOOKBACK_MS = 5L * 60_000L
 
-        // Known YouTube clients for the "hide widget over YouTube" toggle. anddea.youtube is
+        // Known YouTube clients. anddea.youtube is
         // the ReVanced build already preferred by the youtube automation action; extend the
         // list if the on-car client is missing from it.
         private val YOUTUBE_PACKAGES = setOf(

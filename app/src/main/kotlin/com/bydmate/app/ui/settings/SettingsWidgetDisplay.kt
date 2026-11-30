@@ -1,5 +1,7 @@
 package com.bydmate.app.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Context
 import android.provider.Settings as AndroidSettings
 import com.bydmate.app.camera.BlindSpotOverlayAccess
@@ -22,11 +24,7 @@ import dagger.hilt.android.EntryPointAccessors
 import kotlin.math.roundToInt
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
-import com.bydmate.app.ui.widget.LeftTapMode
-import com.bydmate.app.ui.widget.WidgetController
-import com.bydmate.app.ui.widget.WidgetPreferences
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,12 +43,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -61,234 +56,12 @@ import androidx.compose.ui.res.stringResource
 import com.bydmate.app.cluster.DEFAULT_TRIGGER_KEYCODE
 import com.bydmate.app.R
 import com.bydmate.app.ui.components.AppLaunchPickerDialog
-import com.bydmate.app.ui.components.MultiAppPickerDialog
 import com.bydmate.app.ui.theme.*
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.bydmate.app.hud.HudController
 import com.bydmate.app.split.SplitFreeformVerdict
-
-@Composable
-internal fun WidgetSection() {
-    val context = LocalContext.current
-    val prefs = remember { WidgetPreferences(context) }
-    val enabled by prefs.enabledFlow().collectAsStateWithLifecycle(initialValue = prefs.isEnabled())
-    // Read split feature state once at composition time to gate the left-tap mode chip.
-    val splitFeatureEnabled = remember {
-        EntryPointAccessors.fromApplication(context.applicationContext, ClusterEntryPoint::class.java)
-            .splitPreferences().isFeatureEnabled()
-    }
-    val alpha by prefs.alphaFlow().collectAsStateWithLifecycle(initialValue = prefs.getAlpha())
-    val scale by prefs.scaleFlow().collectAsStateWithLifecycle(initialValue = prefs.getScale())
-    val leftTapApp by prefs.leftTapAppFlow().collectAsStateWithLifecycle(
-        initialValue = WidgetPreferences.LeftTapAppState(
-            enabled = prefs.isLeftTapZoningEnabled(),
-            packageName = prefs.getLeftTapAppPackage(),
-            label = prefs.getLeftTapAppLabel(),
-        ),
-    )
-    val buttonsEnabled by prefs.buttonsEnabledFlow().collectAsStateWithLifecycle(
-        initialValue = prefs.isButtonsEnabled(),
-    )
-    val hideOnYoutube by prefs.hideOnYoutubeFlow()
-        .collectAsStateWithLifecycle(initialValue = prefs.isHideOnYoutube())
-    val homeOnly by prefs.homeOnlyFlow()
-        .collectAsStateWithLifecycle(initialValue = prefs.isHomeOnly())
-    val hideInApps by prefs.hideInAppsFlow()
-        .collectAsStateWithLifecycle(initialValue = prefs.getHideInApps())
-    var showLeftTapPicker by remember { mutableStateOf(false) }
-    var showHideInAppsPicker by remember { mutableStateOf(false) }
-
-    SectionHeader(text = stringResource(R.string.settings_widget_section_header))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_widget_show_soc_label),
-                traceId = "widget_show_soc",
-                description = stringResource(R.string.settings_widget_show_desc),
-                checked = enabled,
-                onCheckedChange = { requested ->
-                    if (requested) {
-                        if (AndroidSettings.canDrawOverlays(context)) {
-                            prefs.setEnabled(true)
-                            WidgetController.attach(context, "settings_toggle_on")
-                        } else {
-                            context.openOverlayPermissionOrToast()
-                        }
-                    } else {
-                        prefs.setEnabled(false)
-                        WidgetController.detach("settings_toggle_off")
-                    }
-                },
-            )
-            SettingHint(text = stringResource(R.string.settings_widget_hints))
-            SettingToggleRow(
-                title = stringResource(R.string.settings_widget_hide_youtube_label),
-                traceId = "widget_hide_youtube",
-                description = stringResource(R.string.settings_widget_hide_youtube_description),
-                checked = hideOnYoutube,
-                onCheckedChange = { prefs.setHideOnYoutube(it) },
-            )
-            SettingToggleRow(
-                title = stringResource(R.string.settings_widget_home_only_label),
-                traceId = "widget_home_only",
-                description = stringResource(R.string.settings_widget_home_only_description),
-                checked = homeOnly,
-                onCheckedChange = { prefs.setHomeOnly(it) },
-            )
-            SettingValueRow(
-                title = stringResource(R.string.settings_widget_hide_apps_label),
-                description = stringResource(R.string.settings_widget_hide_apps_description),
-                value = if (hideInApps.isEmpty()) {
-                    stringResource(R.string.settings_widget_hide_apps_none)
-                } else {
-                    stringResource(R.string.settings_widget_hide_apps_count, hideInApps.size)
-                },
-                onClick = { showHideInAppsPicker = true },
-            )
-            SettingSliderRow(
-                title = stringResource(R.string.settings_widget_opacity_label),
-                value = alpha,
-                onValueChange = {
-                    if (enabled) WidgetController.setPreviewMode(context, true)
-                    prefs.setAlpha(it)
-                },
-                valueRange = 0.3f..1.0f,
-                valueLabel = "${(alpha * 100).toInt()}%",
-                enabled = enabled,
-            )
-            SettingSliderRow(
-                title = stringResource(R.string.settings_widget_scale_label),
-                value = scale,
-                onValueChange = {
-                    if (enabled) WidgetController.setPreviewMode(context, true)
-                    prefs.setScale(it)
-                },
-                valueRange = WidgetPreferences.SCALE_MIN..WidgetPreferences.SCALE_MAX,
-                valueLabel = "${(scale * 100).toInt()}%",
-                enabled = enabled,
-            )
-            SettingActionRow(
-                title = stringResource(R.string.settings_widget_reset_position_button),
-                description = stringResource(R.string.settings_widget_reset_position_desc),
-                buttonLabel = stringResource(R.string.settings_widget_reset_position_button),
-                onClick = {
-                    prefs.resetPosition()
-                    if (enabled && AndroidSettings.canDrawOverlays(context)) {
-                        WidgetController.detach("reset_position")
-                        WidgetController.attach(context, "reset_position")
-                    }
-                },
-                style = SettingButtonStyle.Secondary,
-                enabled = enabled,
-            )
-        }
-    }
-
-    SectionHeader(text = stringResource(R.string.settings_widget_tap_section_header))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_widget_left_tap_zoning_label),
-                traceId = "widget_left_tap_zoning",
-                description = stringResource(R.string.settings_widget_left_tap_zoning_description),
-                checked = leftTapApp.enabled,
-                onCheckedChange = { prefs.setLeftTapZoningEnabled(it) },
-                enabled = enabled,
-            )
-            if (leftTapApp.enabled) {
-                SettingChipRow(
-                    title = stringResource(R.string.settings_widget_left_tap_mode_label),
-                    options = listOf(
-                        stringResource(R.string.settings_widget_left_tap_mode_app),
-                        stringResource(R.string.settings_widget_left_tap_mode_split),
-                    ),
-                    selectedIndex = if (leftTapApp.mode == LeftTapMode.APP) 0 else 1,
-                    onSelect = { idx ->
-                        if (leftTapModeSelectable(idx, splitFeatureEnabled)) {
-                            prefs.setLeftTapMode(if (idx == 0) LeftTapMode.APP else LeftTapMode.SPLIT)
-                        }
-                    },
-                    // Stays enabled with split off if SPLIT is still the saved mode, so the
-                    // user has a way to switch out of it (#188).
-                    enabled = leftTapModeChipEnabled(enabled, splitFeatureEnabled, leftTapApp.mode),
-                )
-            }
-            SettingToggleRow(
-                title = stringResource(R.string.settings_widget_buttons_label),
-                traceId = "widget_buttons",
-                description = stringResource(R.string.settings_widget_buttons_description),
-                checked = buttonsEnabled,
-                onCheckedChange = { prefs.setButtonsEnabled(it) },
-                enabled = enabled,
-            )
-            SettingValueRow(
-                title = stringResource(R.string.settings_widget_left_tap_label),
-                description = stringResource(R.string.settings_widget_left_tap_description),
-                value = leftTapApp.label,
-                onClick = { showLeftTapPicker = true },
-                enabled = leftTapApp.enabled && leftTapApp.mode == LeftTapMode.APP && enabled,
-            )
-        }
-    }
-
-    if (showLeftTapPicker) {
-        AppLaunchPickerDialog(
-            currentPackage = leftTapApp.packageName,
-            onDismiss = { showLeftTapPicker = false },
-            onSelect = { pkg, label ->
-                prefs.setLeftTapApp(pkg, label)
-                showLeftTapPicker = false
-            },
-            showMinimizeToggle = false,
-        )
-    }
-
-    if (showHideInAppsPicker) {
-        MultiAppPickerDialog(
-            title = stringResource(R.string.settings_widget_hide_apps_label),
-            selectedPackages = hideInApps,
-            onDismiss = { showHideInAppsPicker = false },
-            onConfirm = { picked ->
-                prefs.setHideInApps(picked)
-                showHideInAppsPicker = false
-            },
-        )
-    }
-}
-
-/**
- * Whether the "left tap mode" chip row should be interactive. With the split feature off the
- * row still stays enabled if SPLIT is the saved mode, so the user has a way to switch out of
- * it instead of being stuck (#188).
- */
-internal fun leftTapModeChipEnabled(
-    widgetEnabled: Boolean,
-    splitFeatureEnabled: Boolean,
-    mode: LeftTapMode,
-): Boolean = widgetEnabled && (splitFeatureEnabled || mode == LeftTapMode.SPLIT)
-
-/**
- * Whether a chip tap (idx 0 = APP, idx 1 = SPLIT) should be applied. APP is always accepted;
- * SPLIT is ignored while the split feature is disabled.
- */
-internal fun leftTapModeSelectable(idx: Int, splitFeatureEnabled: Boolean): Boolean =
-    idx == 0 || splitFeatureEnabled
 
 @Composable
 internal fun DisplaySection() {

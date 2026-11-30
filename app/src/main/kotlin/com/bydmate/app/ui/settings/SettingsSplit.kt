@@ -1,12 +1,11 @@
 package com.bydmate.app.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Context
 import com.bydmate.app.cluster.ClusterEntryPoint
 import com.bydmate.app.cluster.ClusterProjectionManager
 import dagger.hilt.android.EntryPointAccessors
-import com.bydmate.app.ui.widget.LeftTapMode
-import com.bydmate.app.ui.widget.WidgetPreferences
-import androidx.compose.material.icons.outlined.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,9 +23,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -313,8 +309,7 @@ internal fun splitKeyOccupiedReason(context: Context): (Int) -> String? = { code
 }
 
 /**
- * «Как запускать» block of the split section: the steering key that toggles the split, the
- * widget's left-third tap (a switch with restore over the Widget section's own setting), and where
+ * «Как запускать» block of the split section: the steering key that toggles the split, and where
  * voice and automation fit in. The key's learn dialog refuses keys of other features and of rules
  * that do something else; split rules already on the key are offered for turning off.
  */
@@ -325,7 +320,6 @@ private fun SplitLaunchBlock(viewModel: SettingsViewModel) {
         EntryPointAccessors.fromApplication(context.applicationContext, ClusterEntryPoint::class.java)
     }
     val splitPrefs = remember { entryPoint.splitPreferences() }
-    val widgetPrefs = remember { WidgetPreferences(context) }
     val scope = rememberCoroutineScope()
     var splitKey by remember { mutableIntStateOf(splitPrefs.getSteeringKeyCode()) }
     // Rules are read when the learn dialog opens: occupancy and conflicts are checked against them.
@@ -333,17 +327,6 @@ private fun SplitLaunchBlock(viewModel: SettingsViewModel) {
     var learningSplitKey by remember { mutableStateOf(false) }
     // Key, its companion codes, and the split rules on the key.
     var pendingKeyConflict by remember { mutableStateOf<Triple<Int, Set<Int>, List<RuleEntity>>?>(null) }
-    // Non-null while asking whether the split tap may replace the app the left tap opens now.
-    var replaceAppLabel by remember { mutableStateOf<String?>(null) }
-    val widgetOn by widgetPrefs.enabledFlow().collectAsStateWithLifecycle(initialValue = widgetPrefs.isEnabled())
-    val leftTap by widgetPrefs.leftTapAppFlow().collectAsStateWithLifecycle(
-        initialValue = WidgetPreferences.LeftTapAppState(
-            enabled = widgetPrefs.isLeftTapZoningEnabled(),
-            packageName = widgetPrefs.getLeftTapAppPackage(),
-            label = widgetPrefs.getLeftTapAppLabel(),
-            mode = widgetPrefs.getLeftTapMode(),
-        ),
-    )
 
     SectionHeader(text = stringResource(R.string.settings_split_launch_header))
     Card(
@@ -372,18 +355,6 @@ private fun SplitLaunchBlock(viewModel: SettingsViewModel) {
                     splitKey = 0
                 },
             )
-            SettingDivider()
-            SettingToggleRow(
-                title = stringResource(R.string.settings_split_tap_title),
-                traceId = "split_widget_tap",
-                checked = leftTap.enabled && leftTap.mode == LeftTapMode.SPLIT,
-                onCheckedChange = { on ->
-                    if (on && widgetPrefs.leftTapOpensApp()) replaceAppLabel = widgetPrefs.getLeftTapAppLabel()
-                    else widgetPrefs.setSplitTapOn(on)
-                },
-            )
-            // The widget itself is switched on only in its own section.
-            if (!widgetOn) SettingHint(text = stringResource(R.string.settings_split_tap_widget_off_hint))
             SettingDivider()
             SettingHint(text = stringResource(R.string.settings_split_voice_line))
             SettingHint(text = stringResource(R.string.settings_split_automation_line))
@@ -441,30 +412,6 @@ private fun SplitLaunchBlock(viewModel: SettingsViewModel) {
                     splitKey = code
                     pendingKeyConflict = null
                 }) { Text(stringResource(R.string.settings_split_key_rule_keep), color = TextSecondary) }
-            },
-        )
-    }
-
-    replaceAppLabel?.let { label ->
-        AppAlertDialog(
-            onDismissRequest = { replaceAppLabel = null },
-            containerColor = CardSurface,
-            text = {
-                Text(
-                    stringResource(R.string.settings_split_tap_replace_text, label),
-                    color = TextSecondary, fontSize = 14.sp, lineHeight = 19.sp,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    widgetPrefs.setSplitTapOn(true)
-                    replaceAppLabel = null
-                }) { Text(stringResource(R.string.settings_split_tap_replace_confirm), color = AccentGreen) }
-            },
-            dismissButton = {
-                TextButton(onClick = { replaceAppLabel = null }) {
-                    Text(stringResource(R.string.settings_split_tap_replace_cancel), color = TextSecondary)
-                }
             },
         )
     }
