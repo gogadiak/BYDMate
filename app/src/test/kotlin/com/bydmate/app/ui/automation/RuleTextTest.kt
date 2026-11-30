@@ -258,15 +258,11 @@ class RuleTextTest {
         assertEquals("Медиа: пауза не выполнено", journalLine(run(recorded(pause, success = false), success = false), ctx, now, zone).what)
     }
 
-    @Test fun `a screen step reads as its picker entry in all six languages, also in the journal`() {
+    @Test fun `a screen step reads as its picker entry in both languages, also in the journal`() {
         val off = ActionDef("screen", "x", "screen", "0")
         val on = ActionDef("screen", "x", "screen", "1")
         val labels = mapOf(
             "en" to ("Center screen: off" to "Center screen: on"),
-            "be" to ("Цэнтральны экран: выключыць" to "Цэнтральны экран: уключыць"),
-            "pl" to ("Ekran centralny: wyłącz" to "Ekran centralny: włącz"),
-            "pt" to ("Tela central: desligar" to "Tela central: ligar"),
-            "zh" to ("关闭中控屏" to "打开中控屏"),
             "ru" to ("Центральный экран: выключить" to "Центральный экран: включить"),
         )
         for ((tag, expected) in labels) {

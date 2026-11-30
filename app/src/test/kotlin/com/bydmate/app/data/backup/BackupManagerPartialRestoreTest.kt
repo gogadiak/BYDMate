@@ -92,7 +92,7 @@ class BackupManagerPartialRestoreTest {
             assertEquals("live", text(db, "SELECT name FROM automation_rules"))
             assertEquals("live", text(db, "SELECT name FROM places"))
             assertEquals("live", setting(db, "currency"))
-            assertEquals("live-token", setting(db, "tg_backup_token"))
+            assertEquals("live-token", setting(db, "openrouter_api_key"))
             // Runtime state of this head unit stays, the open trip no longer points into old history.
             assertEquals("live", setting(db, "last_known_soc"))
             assertEquals(1, count(db, "automation_log"))
@@ -117,7 +117,7 @@ class BackupManagerPartialRestoreTest {
             assertEquals("archive", setting(db, "currency"))
             assertEquals("live", text(db, "SELECT source FROM trips"))
             assertEquals("live", setting(db, "trip1_reset_ts"))
-            assertEquals("live-token", setting(db, "tg_backup_token"))
+            assertEquals("live-token", setting(db, "openrouter_api_key"))
             assertEquals("live", setting(db, "last_known_soc"))
             // History untouched: the open trip still points at the live one.
             assertEquals(1L, text(db, "SELECT open_trip_id FROM last_state")!!.toLong())
@@ -132,7 +132,7 @@ class BackupManagerPartialRestoreTest {
         manager().restore(zip, setOf(BackupPart.KEYS))
 
         live { db ->
-            assertEquals("archive-token", setting(db, "tg_backup_token"))
+            assertEquals("archive-token", setting(db, "openrouter_api_key"))
             assertEquals("live", setting(db, "currency"))
             assertEquals("live", text(db, "SELECT source FROM trips"))
         }
@@ -165,7 +165,7 @@ class BackupManagerPartialRestoreTest {
             assertEquals("0.31", setting(db, "home_tariff"))
             assertEquals(0, count(db, "automation_rules"))
             // Keys were not chosen: the live token stays.
-            assertEquals("live-token", setting(db, "tg_backup_token"))
+            assertEquals("live-token", setting(db, "openrouter_api_key"))
         }
     }
 

@@ -10,17 +10,15 @@
 # (stage 1-2) also have Text since stage 3; the notes below name the imports, not every use.
 app/src/main/kotlin/com/bydmate/app/ui/components/AppAlertDialog.kt            # AlertDialog: the dialogs built on AppAlertDialog (not the Dialog + Card ones)
 app/src/main/kotlin/com/bydmate/app/ui/navigation/AppNavigation.kt             # NavigationBar, NavigationBarItem (the bottom menu); Button, Card, RoundedCornerShape (the post-install dialog)
-app/src/main/kotlin/com/bydmate/app/ui/settings/DonateDialog.kt                # Button, Card, OutlinedButton, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/ManualRangeTableDialog.kt      # Button, Card, OutlinedButton, OutlinedTextField, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingRows.kt                 # Button, Card, FilterChip, HorizontalDivider, OutlinedButton, Slider, Switch, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsAppVoice.kt            # Button, Card, OutlinedButton, OutlinedTextField, RadioButton, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsBatteryIntegrations.kt # Card, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsScreen.kt              # Card, HorizontalDivider, OutlinedTextField, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsService.kt             # Button, Card, Checkbox, OutlinedButton, TextButton, RoundedCornerShape
-app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsSplit.kt               # Card, TextButton, RoundedCornerShape
+app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsLearnKey.kt            # Text, TextButton
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsWidgetDisplay.kt       # Card, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/TariffPeriodsScreen.kt         # Button, OutlinedTextField, TextButton, RoundedCornerShape
-app/src/main/kotlin/com/bydmate/app/ui/settings/UpdateDialog.kt                # Button, Card, OutlinedButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/VoiceUserPhrasesScreen.kt      # Card, OutlinedTextField, TextButton, RoundedCornerShape
 
 # stage 3: every other author screen under the app theme (MainActivity's BYDMateTheme)
@@ -35,7 +33,6 @@ app/src/main/kotlin/com/bydmate/app/ui/automation/AutomationRuleList.kt         
 app/src/main/kotlin/com/bydmate/app/ui/automation/AutomationScreen.kt           # Button, Text, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/automation/AutomationShareDialogs.kt     # Checkbox, OutlinedButton, Text, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/automation/AutomationShared.kt           # FilterChip, OutlinedTextField, Text, TextButton, RoundedCornerShape
-app/src/main/kotlin/com/bydmate/app/ui/automation/AutomationSplitControls.kt    # FilterChip, Text, TextButton, RoundedCornerShape
 # charges
 app/src/main/kotlin/com/bydmate/app/ui/charges/ChargeEditDialog.kt              # Button, Card, OutlinedTextField, RadioButton, Text, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/charges/ChargesScreen.kt                 # Button, FilterChip, HorizontalDivider, Text, TextButton, RoundedCornerShape
@@ -60,7 +57,6 @@ app/src/main/kotlin/com/bydmate/app/ui/restore/PostRestoreDialog.kt             
 # tech
 app/src/main/kotlin/com/bydmate/app/ui/tech/DtcEraseDialog.kt                   # Text
 app/src/main/kotlin/com/bydmate/app/ui/tech/DtcScanDialog.kt                    # Card, OutlinedButton, Text, RoundedCornerShape
-app/src/main/kotlin/com/bydmate/app/ui/tech/DtcSupportLine.kt                   # OutlinedButton, Text, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/tech/EcuFirmwareDialog.kt               # Card, Text, RoundedCornerShape (4.5.0)
 app/src/main/kotlin/com/bydmate/app/ui/tech/TechDtcCard.kt                      # Text
 app/src/main/kotlin/com/bydmate/app/ui/tech/TechPanelCards.kt                   # Text
@@ -94,10 +90,5 @@ app/src/main/kotlin/com/bydmate/app/ui/welcome/WelcomeScreen.kt
 # (their own ComposeView/setContent, no app theme). The tool ignores them; SkinImportsTest fails on an
 # author file that uses a swapped name and is in neither [imports] nor here.
 app/src/main/kotlin/com/bydmate/app/data/automation/ConfirmOverlayManager.kt
-app/src/main/kotlin/com/bydmate/app/split/SplitPillView.kt
-app/src/main/kotlin/com/bydmate/app/split/SplitStageActivity.kt
 app/src/main/kotlin/com/bydmate/app/ui/overlay/ListeningOverlay.kt
 app/src/main/kotlin/com/bydmate/app/ui/overlay/OverlayNotificationManager.kt
-app/src/main/kotlin/com/bydmate/app/ui/widget/FloatingWidgetView.kt
-app/src/main/kotlin/com/bydmate/app/ui/widget/TrashZoneView.kt
-app/src/main/kotlin/com/bydmate/app/ui/widget/WidgetButtonPanel.kt

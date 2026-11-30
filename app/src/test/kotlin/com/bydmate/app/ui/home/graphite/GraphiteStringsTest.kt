@@ -12,13 +12,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** strings_graphite.xml: the same keys and format arguments in all six languages; ru stays as it was. */
+/** strings_graphite.xml: the same keys and format arguments in both languages; ru stays as it was. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
 class GraphiteStringsTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    private val locales = listOf("values", "values-en", "values-zh", "values-pt", "values-pl", "values-be")
+    private val locales = listOf("values", "values-en")
     private val entry = Regex("""<string name="([a-z0-9_]+)"[^>]*>([^<]*)</string>""")
     private val arg = Regex("""%(\d+\$)?[sd]""")
 
@@ -29,7 +29,7 @@ class GraphiteStringsTest {
         return entry.findAll(file.readText()).associate { it.groupValues[1] to it.groupValues[2] }
     }
 
-    @Test fun sameKeysAndArgumentsInAllSixLanguages() {
+    @Test fun sameKeysAndArgumentsInBothLanguages() {
         val ru = strings("values")
         assertTrue("the pattern matched nothing", "home_gr_energy_title" in ru)
         assertTrue("keys are home_gr_*", ru.keys.all { it.startsWith("home_gr_") })
@@ -43,8 +43,8 @@ class GraphiteStringsTest {
         }
     }
 
-    @Test fun onlyRussianAndBelarusianUseCyrillic() {
-        for (dir in listOf("values-en", "values-zh", "values-pt", "values-pl")) {
+    @Test fun englishHasNoCyrillic() {
+        for (dir in listOf("values-en")) {
             for ((key, text) in strings(dir)) assertFalse("$dir/$key: $text", text.any { it in 'Ѐ'..'ӿ' })
         }
     }

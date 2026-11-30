@@ -53,6 +53,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -1456,7 +1457,16 @@ class SettingsViewModelTest {
                 .replace(Regex("(?s)--- live trip \\(fork\\) ---\\n.*?(?=--- trace ---)"), "")
             val reference = javaClass.getResourceAsStream("/diagnostic-dump/reference-header.txt")!!
                 .bufferedReader().use { it.readText() }
-            assertEquals(reference, normalized)
+            if (reference != normalized) {
+                // A readable diff instead of two whole headers: the lines only one side has.
+                val ref = reference.lines()
+                val got = normalized.lines()
+                fail(
+                    "header differs from reference-header.txt\n" +
+                        ref.filter { it !in got }.joinToString("\n") { "- $it" } + "\n" +
+                        got.filter { it !in ref }.joinToString("\n") { "+ $it" },
+                )
+            }
         } finally {
             java.util.TimeZone.setDefault(zone)
             io.mockk.unmockkObject(com.bydmate.app.cluster.ClusterProjectionManager)
