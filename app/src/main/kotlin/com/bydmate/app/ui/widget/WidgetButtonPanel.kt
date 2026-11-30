@@ -49,8 +49,8 @@ private const val ICON_DP = 26
  * pixels; dp constants are the logical design values.
  */
 object WidgetButtonLayout {
-    const val PANEL_WIDTH_DP = 260
-    const val PANEL_HEIGHT_DP = 108
+    const val PANEL_WIDTH_DP = 360
+    const val PANEL_HEIGHT_DP = 176
     const val BUTTON_DP = 50
     const val GAP_DP = 12
 

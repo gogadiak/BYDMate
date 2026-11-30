@@ -143,6 +143,10 @@ object WidgetController {
     private var insideTempState = mutableStateOf<Int?>(null)
     private var batTempState = mutableStateOf<Int?>(null)
     private var voltsState = mutableStateOf<Double?>(null)
+    // Engine rpm as a magnitude (the Leopard 5 reports it signed); 0 with the engine off.
+    private var engineRpmState = mutableStateOf<Int?>(null)
+    // Motor / inverter and coolant °C, polled by the widget itself (pollWidgetPowertrain).
+    private var powertrainState = mutableStateOf(WidgetPowertrain())
     private var hybridState = mutableStateOf(WidgetHybrid())
     private var alphaState = mutableStateOf(1.0f)
     private var scaleState = mutableStateOf(1.0f)
@@ -222,22 +226,25 @@ object WidgetController {
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setContent {
                 val hybrid = hybridState.value
+                val pt = powertrainState.value
                 FloatingWidgetView(
-                    soc = socState.value,
-                    rangeKm = hybrid.rangeKm(rangeState.value),
-                    consumption = consumptionState.value,
-                    trend = trendState.value,
-                    sessionStartedAt = sessionStartedAtState.value,
-                    tripDistanceKm = tripDistanceKmState.value,
-                    insideTemp = insideTempState.value,
-                    batTemp = batTempState.value,
-                    voltage12v = voltsState.value,
+                    data = WidgetData(
+                        soc = socState.value,
+                        evRangeKm = hybrid.rangeKm(rangeState.value)?.let { kotlin.math.round(it).toInt() },
+                        fuelPercent = hybrid.fuelPercent,
+                        fuelRangeKm = hybrid.fuelRangeKm,
+                        engineRpm = engineRpmState.value,
+                        coolantC = pt.coolantC,
+                        batteryTempC = batTempState.value,
+                        motorFrontC = pt.temps?.motorFront,
+                        motorRearC = pt.temps?.motorRear,
+                        inverterFrontC = pt.temps?.inverterFront,
+                        inverterRearC = pt.temps?.inverterRear,
+                        voltage12v = voltsState.value,
+                    ),
                     alpha = alphaState.value,
                     scaleFactor = scaleState.value,
                     listening = listeningState.value,
-                    kind = hybrid.kind,
-                    fuelPercent = hybrid.fuelPercent,
-                    fuelRangeKm = hybrid.fuelRangeKm,
                 )
             }
             setOnTouchListener(WidgetTouchListener(viewCtx, prefs, metrics))
@@ -434,6 +441,7 @@ object WidgetController {
                 insideTempState.value = snap.data?.insideTemp
                 batTempState.value = snap.data?.avgBatTemp
                 voltsState.value = snap.data?.voltage12v
+                engineRpmState.value = snap.data?.engineRpm?.let { kotlin.math.abs(it) }
                 hybridState.value = hybridState.value.withData(snap.data)
                 sessionStartedAtState.value = snap.sessionStartedAt
                 tripDistanceKmState.value = snap.tripDistanceKm
@@ -464,6 +472,14 @@ object WidgetController {
         }
 
         scope.launch { collectVehicleKind(appCtx) { hybridState.value = hybridState.value.copy(kind = it) } }
+
+        scope.launch {
+            pollWidgetPowertrain(
+                appCtx,
+                visible = { rootContainer?.visibility == View.VISIBLE },
+                onRead = { powertrainState.value = it },
+            )
+        }
 
         // Voice-session listening indicator (Wave B): reuses the existing ClusterEntryPoint Hilt
         // bridge (already used by SteeringWheelKeyService) to reach the @Singleton VoiceController

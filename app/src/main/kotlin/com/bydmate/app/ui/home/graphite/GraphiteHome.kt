@@ -85,8 +85,6 @@ fun GraphiteHome(
     val online = rememberOnline()
     val tankL by vm.tankCapacityL.collectAsStateWithLifecycle()
     val capacityKwh by vm.batteryCapacityKwh.collectAsStateWithLifecycle()
-    val consumption by vm.consumption.collectAsStateWithLifecycle()
-    val batteryReserve by vm.batteryReservePct.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(
         LocalGr provides GraphiteLookState.scheme.palette,
@@ -112,7 +110,7 @@ fun GraphiteHome(
                     @Composable
                     fun TopCard(card: SideCard, modifier: Modifier) = when (card) {
                         SideCard.RANGE ->
-                            RangeCard(data, soh, tankL, capacityKwh, consumption, batteryReserve, compact = pmSides != null, modifier)
+                            RangeCard(data, soh, tankL, capacityKwh, compact = pmSides != null, modifier)
                         SideCard.MEDIA -> MediaCard(music, controls, compact = pmSides != null, modifier)
                     }
                     Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {

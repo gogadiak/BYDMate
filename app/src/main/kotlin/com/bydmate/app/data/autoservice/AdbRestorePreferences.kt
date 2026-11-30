@@ -28,7 +28,8 @@ class AdbRestorePreferencesImpl(context: Context) : AdbRestorePreferences {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    override fun isEnabled(): Boolean = prefs.getBoolean(KEY_ENABLED, false)
+    // fork (gogadiak): on by default, so ADB comes back after every reboot without a trip to Settings.
+    override fun isEnabled(): Boolean = prefs.getBoolean(KEY_ENABLED, true)
 
     override fun setEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
