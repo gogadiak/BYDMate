@@ -215,9 +215,6 @@ private fun pickerSections(): List<PickerSection> {
             )),
             PickerSection(lc.getString(R.string.auto_ui_section_screen), listOf(
                 PickerTile(lc.getString(R.string.automation_action_cluster_projection)) { newClusterAction(it) },
-                PickerTile(lc.getString(R.string.automation_action_split_screen)) { newSplitScreenAction(it) },
-                PickerTile(lc.getString(R.string.automation_action_split_screen_close)) { newSplitScreenCloseAction(it) },
-                PickerTile(lc.getString(R.string.automation_action_split_screen_toggle)) { newSplitScreenToggleAction(it) },
             )),
             PickerSection(lc.getString(R.string.auto_ui_section_system), listOf(
                 PickerTile(lc.getString(R.string.automation_action_sentry)) { newSentryAction(it) },

@@ -125,7 +125,9 @@ class BYDMateApp : Application(), Configuration.Provider {
         }
         scheduleDataThinning()
         registerActivityLifecycleCallbacks(AppForegroundCallbacks(splitOverlayController))
-        // Start split-screen overlay observers (mirrors WidgetController init pattern).
+        // Split screen is switched off for good (owner, 2026-11-30): no settings section, key,
+        // automation or voice entry point turns it back on.
+        com.bydmate.app.split.SplitPreferencesImpl(this).setFeatureEnabled(false)
         splitOverlayController.start(appScope)
     }
 

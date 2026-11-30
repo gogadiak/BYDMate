@@ -7,7 +7,6 @@ import com.bydmate.app.data.autoservice.CloudOverWifiState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DirectionsCar
@@ -68,7 +67,6 @@ internal enum class SettingsSection(@StringRes val labelRes: Int, val icon: Imag
     MY_CAR(R.string.fork_my_car_title, Icons.Outlined.DirectionsCar), // fork: «Мой автомобиль», first
     VOICE(R.string.settings_section_voice_agent, Icons.Outlined.Mic),
     DISPLAY(R.string.settings_section_display_title, Icons.Outlined.DirectionsCar),
-    SPLIT(R.string.settings_section_split_title, Icons.Outlined.Apps),
     BATTERY(R.string.settings_section_auto_battery_title, Icons.Outlined.BatteryChargingFull),
     ALERTS(R.string.fork_alerts_settings_title, AlertsSectionIcon), // fork: problem-alerts (Предупреждения)
     INTEGRATIONS(R.string.settings_section_integrations_title, Icons.Outlined.Link),
@@ -162,7 +160,6 @@ fun SettingsScreen(
                             state, viewModel, onNavigateToVoiceJournal, onNavigateToAgentChat, onNavigateToVoiceUserPhrases,
                         )
                         SettingsSection.DISPLAY -> DisplaySection()
-                        SettingsSection.SPLIT -> SplitSection(viewModel)
                         SettingsSection.SERVICE -> ServiceSection(state, viewModel)
                         SettingsSection.APPEARANCE -> AppearanceSection() // fork: home screen, app colours
                         SettingsSection.APP -> AppSection(state, viewModel)

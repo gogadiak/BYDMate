@@ -403,30 +403,6 @@ internal suspend fun agentToolSchemas(
             .put("description", "true = включить экран, false = выключить")),
         listOf("on"),
     ))
-    put(tool(
-        "split_screen",
-        "Разделённый экран: два приложения рядом (1/3 + 2/3). " +
-            "action=start — запустить пару (без narrow_app/wide_app = восстановить последнюю пару); " +
-            "mirror — перенести узкую панель на другую сторону; " +
-            "swap — поменять приложения местами; " +
-            "change — заменить приложение в панели (side = сторона экрана, app = приложение); " +
-            "exit — выйти из разделённого режима.",
-        JSONObject()
-            .put("action", JSONObject().put("type", "string")
-                .put("enum", JSONArray(listOf("start", "mirror", "swap", "change", "exit")))
-                .put("description", "Операция над разделённым экраном"))
-            .put("narrow_app", JSONObject().put("type", "string")
-                .put("description", "Для action=start: приложение в узкой панели (1/3)"))
-            .put("wide_app", JSONObject().put("type", "string")
-                .put("description", "Для action=start: приложение в широкой панели (2/3)"))
-            .put("side", JSONObject().put("type", "string")
-                .put("enum", JSONArray(listOf("left", "right")))
-                .put("description", "Для action=start: сторона узкой панели (по умолчанию right). " +
-                    "Для action=change: сторона экрана заменяемой панели"))
-            .put("app", JSONObject().put("type", "string")
-                .put("description", "Только для action=change: новое приложение")),
-        listOf("action"),
-    ))
     if (includeAutomationTools) {
         put(tool(
             "create_automation",
@@ -494,10 +470,8 @@ internal suspend fun agentToolSchemas(
                                     "call", "navigate", "url",
                                     "yandex_music", "sentry", "hotspot", "screen", "app_launch", "app_close", "media_key",
                                     "cluster_projection", "speak", "agent_query",
-                                    "split_screen", "split_screen_close",
-                                    "split_screen_toggle", "youtube", "go_home", "go_back")))
-                                .put("description", "Тип действия. split_screen_close, " +
-                                    "split_screen_toggle, go_home и go_back дополнительных полей не требуют"))
+                                    "youtube", "go_home", "go_back")))
+                                .put("description", "Тип действия. go_home и go_back дополнительных полей не требуют"))
                             // No second enum: the same ~90 ids already ship with
                             // vehicle_control, and repeating them here cost ~2 kB of the
                             // static prefix on every single turn.
@@ -540,13 +514,6 @@ internal suspend fun agentToolSchemas(
                                 .put("enum", JSONArray(listOf("play", "pause")))
                                 .put("description", "Только для kind=media_key: play - играть, pause - пауза. " +
                                     "Плеер должен быть уже запущен"))
-                            .put("narrow_app", JSONObject().put("type", "string")
-                                .put("description", "Только для kind=split_screen: приложение в узкой панели (1/3), название как на домашнем экране"))
-                            .put("wide_app", JSONObject().put("type", "string")
-                                .put("description", "Только для kind=split_screen: приложение в широкой панели (2/3), название как на домашнем экране"))
-                            .put("side", JSONObject().put("type", "string")
-                                .put("enum", JSONArray(listOf("left", "right")))
-                                .put("description", "Только для kind=split_screen: сторона узкой панели, left или right (по умолчанию right)"))
                             .put("prompt", JSONObject().put("type", "string")
                                 .put("description", "Только для kind=agent_query: запрос агенту, ответ будет озвучен")))
                         .put("required", JSONArray(listOf("kind")))))
