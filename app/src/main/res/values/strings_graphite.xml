@@ -45,4 +45,24 @@
     <string name="home_gr_engine_off">Заглушён</string>
     <string name="home_style_standard">Стандартная</string>
     <string name="home_style_pro">Pro</string>
+    <string name="home_gr_terrain_snow">Снег</string>
+    <string name="home_gr_terrain_sand">Песок</string>
+    <string name="home_gr_terrain_mud">Грязь</string>
+    <string name="home_gr_terrain_mountain">Горы</string>
+    <string name="home_gr_terrain_rock">Камни</string>
+    <string name="home_gr_terrain_smart">Авто</string>
+    <string name="home_gr_nav_title">Яндекс Навигатор</string>
+    <string name="home_gr_nav_m">м</string>
+    <string name="home_gr_nav_camera">Камера</string>
+    <string name="home_gr_nav_arrival">прибытие</string>
+    <string name="home_gr_nav_left">осталось</string>
+    <string name="home_gr_nav_time_left">в пути</string>
+    <string name="home_gr_tires_title">Шины</string>
+    <string name="home_gr_tires_unit_bar">давление, бар · °C</string>
+    <string name="home_gr_tires_unit_psi">давление, psi · °C</string>
+    <string name="home_gr_tire_fl">ПЛ</string>
+    <string name="home_gr_tire_fr">ПП</string>
+    <string name="home_gr_tire_rl">ЗЛ</string>
+    <string name="home_gr_tire_rr">ЗП</string>
+    <string name="home_gr_rpm_k">тыс.</string>
 </resources>

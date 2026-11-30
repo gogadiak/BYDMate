@@ -1,6 +1,7 @@
 package com.bydmate.app.ui.home.graphite
 
 import android.content.Context
+import android.util.Log
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -182,14 +183,33 @@ class GraphiteViewModel @Inject constructor(
     @Suppress("TooGenericExceptionCaught") // a failed read is a dash, never a crash of the home
     val powertrain: StateFlow<GrPowertrain> = flow {
         while (true) {
-            val temps = try { motorTemps.read() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
-            val coolantC = try { coolant.readC() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            val temps = try {
+                motorTemps.read()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG_POWERTRAIN, "motor temps read failed", e)
+                null
+            }
+            val coolantC = try {
+                coolant.readC()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG_POWERTRAIN, "coolant read failed", e)
+                null
+            }
             emit(GrPowertrain(temps, coolantC))
             delay(POWERTRAIN_POLL_MS)
         }
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GrPowertrain())
+
+    /** Tyre pressure unit from Settings ("bar" / "psi"), live. */
+    val pressureUnit: StateFlow<String> = settings.observeString(SettingsRepository.KEY_PRESSURE_UNIT)
+        .map { it ?: SettingsRepository.DEFAULT_PRESSURE_UNIT }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.DEFAULT_PRESSURE_UNIT)
 
     val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { ledger.tankCapacityL() }) }
         .onEach { r -> r.onSuccess { GraphiteWarm.tankL = it } } // a cleared capacity (null) is forgotten too
@@ -235,3 +255,5 @@ internal const val LEOPARD5_TANK_L = 83.0
 
 /** Temperatures move slowly: the Temperature card re-reads them this often. */
 internal const val POWERTRAIN_POLL_MS = 3_000L
+
+private const val TAG_POWERTRAIN = "GraphitePowertrain"

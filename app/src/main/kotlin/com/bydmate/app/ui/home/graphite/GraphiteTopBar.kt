@@ -46,11 +46,19 @@ internal fun TopBar(data: HomeData, online: Boolean, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(14))) {
         // No clock: the car's own status bar shows the time.
         Text(grDate(today, lang), maxLines = 1, softWrap = false, style = grStyle(24f, 400, color = p.textSecondary), modifier = Modifier.padding(end = px(20)))
+        // Owner (2026-11-30): the mode, always there, comes first; the engine chip, shown only while it
+        // runs, after it. A terrain mode is highlighted with its own icon and name.
+        val terrain = isTerrain(data.driveProfile)
+        val names = terrainNames()
+        modeChip(data.driveMode, data.driveProfile) { names[it] }?.let { text ->
+            if (terrain) {
+                Chip(text, tint = TERRAIN_TINT, lead = { GrIcon(R.drawable.gr_ic_mountain, 24f, TERRAIN_TINT) })
+            } else {
+                Chip(text, lead = { GrIcon(R.drawable.gr_ic_leaf, 24f, p.electric) })
+            }
+        }
         engineChip(data.engineRpm, lang)?.let { text ->
             Chip(text, lead = { GrIcon(R.drawable.gr_ic_engine, 26f, p.fuel) })
-        }
-        modeChip(data.driveMode, data.driveProfile)?.let { text ->
-            Chip(text, lead = { GrIcon(R.drawable.gr_ic_leaf, 24f, p.electric) })
         }
         Spacer(Modifier.weight(1f))
         // The car's power state is the link cue too: no link, no state to trust.
@@ -143,3 +151,21 @@ private fun rememberReadyLamp(powerState: Int?): ReadyShown {
     }
     return shown
 }
+
+/** Amber of a terrain (off-road) mode chip. */
+private val TERRAIN_TINT = Color(0xFFF5B83D)
+
+/** Terrain mode names in the app's language, by the car's mode name. */
+@Composable
+private fun terrainNames(): Map<String, String> = mapOf(
+    "SNOW" to stringResource(R.string.home_gr_terrain_snow),
+    "SAND" to stringResource(R.string.home_gr_terrain_sand),
+    "MUD" to stringResource(R.string.home_gr_terrain_mud),
+    "MOUNTAIN" to stringResource(R.string.home_gr_terrain_mountain),
+    "ROCK" to stringResource(R.string.home_gr_terrain_rock),
+    "SMART" to stringResource(R.string.home_gr_terrain_smart),
+)
+
+/** True when [profile] is an off-road (terrain) mode: SNOW, SAND, MUD, MOUNTAIN, ROCK, SMART. */
+internal fun isTerrain(profile: String?): Boolean =
+    profile != null && com.bydmate.app.data.vehicle.DriveMode.entries.firstOrNull { it.name == profile }?.terrain == true

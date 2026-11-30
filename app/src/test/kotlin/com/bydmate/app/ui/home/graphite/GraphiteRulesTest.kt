@@ -47,6 +47,14 @@ class GraphiteRulesTest {
         assertEquals("EV", modeChip("EV", null))
         assertEquals("HEV", modeChip("HEV", null))
         assertNull(modeChip(null, "ECO"))
+        // A terrain mode reads in the app's language; everyday profiles stay as the car names them.
+        val ru = mapOf("MUD" to "Грязь")
+        assertEquals("HEV · Грязь", modeChip("HEV", "MUD") { ru[it] })
+        assertEquals("HEV · ECO", modeChip("HEV", "ECO") { ru[it] })
+        assertEquals(true, isTerrain("MUD"))
+        assertEquals(true, isTerrain("SMART"))
+        assertEquals(false, isTerrain("ECO"))
+        assertEquals(false, isTerrain(null))
     }
     @Test fun litres() {
         assertEquals(30, litresFromPercent(50, 60.0))

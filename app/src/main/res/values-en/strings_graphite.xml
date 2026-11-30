@@ -45,4 +45,24 @@
     <string name="home_gr_engine_off">Off</string>
     <string name="home_style_standard">Standard</string>
     <string name="home_style_pro">Pro</string>
+    <string name="home_gr_terrain_snow">Snow</string>
+    <string name="home_gr_terrain_sand">Sand</string>
+    <string name="home_gr_terrain_mud">Mud</string>
+    <string name="home_gr_terrain_mountain">Mountain</string>
+    <string name="home_gr_terrain_rock">Rock</string>
+    <string name="home_gr_terrain_smart">Smart</string>
+    <string name="home_gr_nav_title">Yandex Navigator</string>
+    <string name="home_gr_nav_m">m</string>
+    <string name="home_gr_nav_camera">Camera</string>
+    <string name="home_gr_nav_arrival">arrival</string>
+    <string name="home_gr_nav_left">left</string>
+    <string name="home_gr_nav_time_left">to go</string>
+    <string name="home_gr_tires_title">Tires</string>
+    <string name="home_gr_tires_unit_bar">pressure, bar · °C</string>
+    <string name="home_gr_tires_unit_psi">pressure, psi · °C</string>
+    <string name="home_gr_tire_fl">FL</string>
+    <string name="home_gr_tire_fr">FR</string>
+    <string name="home_gr_tire_rl">RL</string>
+    <string name="home_gr_tire_rr">RR</string>
+    <string name="home_gr_rpm_k">k</string>
 </resources>

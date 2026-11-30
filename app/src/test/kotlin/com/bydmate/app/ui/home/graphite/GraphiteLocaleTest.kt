@@ -12,7 +12,6 @@ import org.junit.Test
 /** The pure functions of the Graphite home in each app language; RU is what the home shows today. */
 class GraphiteLocaleTest {
     private val nnbsp = ' '
-    private val nbsp = ' '
 
     // 2026-11-16 is a Monday; the week window runs Tuesday..Monday.
     private val monday = ZonedDateTime.of(2026, 11, 16, 18, 42, 0, 0, ZoneId.of("Europe/Moscow"))
