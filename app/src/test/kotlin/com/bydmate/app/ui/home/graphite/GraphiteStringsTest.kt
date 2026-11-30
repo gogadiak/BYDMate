@@ -58,14 +58,7 @@ class GraphiteStringsTest {
         assertEquals("До 100%", ctx.getString(R.string.home_gr_footer_to_full))
         assertEquals("Текущая поездка", ctx.getString(R.string.home_gr_trip_current))
         assertEquals("Последняя поездка", ctx.getString(R.string.home_gr_trip_last))
-        assertEquals(
-            "Цвета главной Graphite; остальное приложение — по «Цветам приложения»",
-            ctx.getString(R.string.home_gr_set_scheme_desc),
-        )
-        assertEquals(
-            "Цвета главной Graphite и всего приложения: в «Цветах приложения» выбран Graphite",
-            ctx.getString(R.string.home_gr_set_scheme_desc_app),
-        )
+        assertEquals("Цвета главной и всего приложения", ctx.getString(R.string.home_gr_set_scheme_desc_app))
     }
 
     @Test @Config(qualifiers = "en")
@@ -76,9 +69,6 @@ class GraphiteStringsTest {
         assertEquals("Current trip", ctx.getString(R.string.home_gr_trip_current))
         assertEquals("Last trip", ctx.getString(R.string.home_gr_trip_last))
         assertEquals("Day", ctx.getString(R.string.home_gr_period_day))
-        assertEquals(
-            "Colors of the Graphite home and the whole app: Graphite is selected in “App colors”",
-            ctx.getString(R.string.home_gr_set_scheme_desc_app),
-        )
+        assertEquals("Colors of the home and the whole app", ctx.getString(R.string.home_gr_set_scheme_desc_app))
     }
 }

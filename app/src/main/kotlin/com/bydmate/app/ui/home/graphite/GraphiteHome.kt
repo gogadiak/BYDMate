@@ -45,8 +45,11 @@ internal const val SIDE_COLUMN = 805f
 /** Engine and Tires, the two small cards (owner, 2026-11-30). */
 internal const val SMALL_CARD_H = 138f
 
-/** Temps and Trip share one height: 366 with the PM2.5 line, 290 without. */
-internal fun bottomCardHeight(hasPmRow: Boolean): Float = if (hasPmRow) 366f else 290f
+/**
+ * Temps and Trip share one height, with or without the PM2.5 line: at 290 the trip card
+ * (bottom height minus the small card) was too short for its two rows of figures.
+ */
+internal const val BOTTOM_CARD_H = 366f
 
 /** The cards that swap places in the top row of the side columns. */
 internal enum class SideCard { RANGE, MEDIA }
@@ -108,7 +111,7 @@ fun GraphiteHome(
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px(20))) {
                     val hasFuelTank = data.fuelPercent != null || tankL != null
                     val (leftTop, rightTop) = topCards(GraphiteLookState.mediaLeft)
-                    val bottomH = px(bottomCardHeight(pmSides != null))
+                    val bottomH = px(BOTTOM_CARD_H)
                     // Both side columns: the top card takes the rest, Temps and Trip share one height
                     // (the PM2.5 line makes both taller; the top cards give the room).
                     @Composable

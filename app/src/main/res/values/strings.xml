@@ -14,7 +14,6 @@
     <string name="settings_rail_sections_label">Разделы</string>
 
     <!-- Settings: Section labels (left pane) -->
-    <string name="settings_section_auto_battery_title">Авто и батарея</string>
     <string name="settings_section_display_title">Дисплей</string>
     <!-- Settings: Display section (cluster projection) -->
     <string name="settings_display_state_on">Включено</string>

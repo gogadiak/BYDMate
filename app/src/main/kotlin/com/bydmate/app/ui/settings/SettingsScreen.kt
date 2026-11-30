@@ -6,7 +6,7 @@ import com.bydmate.app.data.autoservice.AdbRestoreState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Monitor
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Settings
@@ -60,8 +60,7 @@ import java.util.Date
 
 internal enum class SettingsSection(@StringRes val labelRes: Int, val icon: ImageVector) {
     MY_CAR(R.string.fork_my_car_title, Icons.Outlined.DirectionsCar), // fork: «Мой автомобиль», first
-    DISPLAY(R.string.settings_section_display_title, Icons.Outlined.DirectionsCar),
-    BATTERY(R.string.settings_section_auto_battery_title, Icons.Outlined.BatteryChargingFull),
+    DISPLAY(R.string.settings_section_display_title, Icons.Outlined.Monitor),
     SERVICE(R.string.settings_section_service_title, Icons.Outlined.Build),
     APPEARANCE(R.string.fork_settings_section_appearance, AppearanceSectionIcon), // fork: the Graphite look
     APP(R.string.settings_section_application_title, Icons.Outlined.Settings),
@@ -129,8 +128,10 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (selected) {
-                        SettingsSection.MY_CAR -> MyCarSection() // fork: «Мой автомобиль»
-                        SettingsSection.BATTERY -> BatterySection(state, viewModel)
+                        SettingsSection.MY_CAR -> {
+                            MyCarSection() // fork: «Мой автомобиль»
+                            BatterySection(state, viewModel) // the range calculation method
+                        }
                         SettingsSection.DISPLAY -> DisplaySection()
                         SettingsSection.SERVICE -> ServiceSection(state, viewModel)
                         SettingsSection.APPEARANCE -> AppearanceSection() // fork: the Graphite look

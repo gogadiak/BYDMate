@@ -9,7 +9,6 @@
     <string name="settings_font_scale_xlarge">Extra large</string>
     <string name="settings_title">Settings</string>
     <string name="settings_rail_sections_label">Sections</string>
-    <string name="settings_section_auto_battery_title">Car and battery</string>
     <string name="settings_section_display_title">Display</string>
     <!-- Settings: Display section (cluster projection) -->
     <string name="settings_display_state_on">On</string>

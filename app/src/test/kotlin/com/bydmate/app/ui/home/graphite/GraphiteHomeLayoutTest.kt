@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class GraphiteHomeLayoutTest {
-    @Test fun bottomCardsShareOneHeight() {
-        assertEquals(366f, bottomCardHeight(hasPmRow = true))
-        assertEquals(290f, bottomCardHeight(hasPmRow = false))
+    @Test fun bottomCardsKeepRoomForTheTripFigures() {
+        // The trip card is the bottom height minus the small card and the gap: 208 fits its rows.
+        assertEquals(366f, BOTTOM_CARD_H)
     }
 
     @Test fun swapPutsMediaLeft() {
