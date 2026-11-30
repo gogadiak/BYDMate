@@ -1,0 +1,61 @@
+# fork-only: renders the home screen in every style on an emulator (DEMO data) and uploads
+# the PNGs as an artifact. Runs on pushes to the `screens` branch or by hand.
+name: Home screens
+
+on:
+  push:
+    branches: [screens]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capture on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 2560x1208
+          disable-animations: true
+          script: bash .github/scripts/capture-homes.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-screens
+          path: screens/
+
+      - name: Publish screens as a prerelease
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete screens --yes --cleanup-tag || true
+          gh release create screens screens/*.png screens/*.xml screens/*.txt --target "$GITHUB_SHA" --prerelease \
+            --title "Скриншоты главной" --notes "Главная во всех стилях, демо-данные, 2560x1208."
