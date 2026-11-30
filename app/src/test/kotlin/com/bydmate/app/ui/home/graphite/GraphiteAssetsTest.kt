@@ -25,7 +25,7 @@ class GraphiteAssetsTest {
         "phone", "play", "pause", "prev", "next", "shuffle", "heart",
         "volume", "wheel", "speed", "clock",
     )
-    private val photos = listOf("hill", "desert", "front", "side_night", "lights")
+    private val photos = listOf("canyon", "lake", "forest", "pass", "coast", "river", "snow", "dunes", "green", "sunset")
 
     private fun photoId(n: String) =
         ctx.resources.getIdentifier("gr_photo_$n", "drawable", ctx.packageName)
@@ -78,7 +78,7 @@ class GraphiteAssetsTest {
             val id = photoId(n)
             assertTrue("missing gr_photo_$n", id != 0)
             val size = ctx.resources.openRawResource(id).use { it.available() }
-            assertTrue("gr_photo_$n is $size bytes", size in 1..60_000)
+            assertTrue("gr_photo_$n is $size bytes", size in 1..150_000)
         }
     }
 

@@ -3,7 +3,6 @@ package com.bydmate.app.ui.home.graphite
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GalleryPickTest {
@@ -14,9 +13,8 @@ class GalleryPickTest {
     }
 
     @Test
-    fun delayInRange() {
-        val rnd = Random(7)
-        repeat(1000) { assertTrue(nextDelayMs(rnd) in 120_000L..240_000L) }
+    fun photoEveryMinute() {
+        assertEquals(60_000L, PHOTO_PERIOD_MS)
     }
 
     @Test

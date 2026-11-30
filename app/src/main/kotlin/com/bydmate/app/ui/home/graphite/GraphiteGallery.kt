@@ -45,11 +45,16 @@ import kotlinx.coroutines.delay
 
 
 private val Photos = intArrayOf(
-    R.drawable.gr_photo_hill,
-    R.drawable.gr_photo_desert,
-    R.drawable.gr_photo_front,
-    R.drawable.gr_photo_side_night,
-    R.drawable.gr_photo_lights,
+    R.drawable.gr_photo_canyon,
+    R.drawable.gr_photo_lake,
+    R.drawable.gr_photo_forest,
+    R.drawable.gr_photo_pass,
+    R.drawable.gr_photo_coast,
+    R.drawable.gr_photo_river,
+    R.drawable.gr_photo_snow,
+    R.drawable.gr_photo_dunes,
+    R.drawable.gr_photo_green,
+    R.drawable.gr_photo_sunset,
 )
 
 private const val FADE_MS = 1400
@@ -106,10 +111,10 @@ internal fun nextPhoto(current: Int, count: Int, rnd: Random): Int {
     return if (n >= current) n + 1 else n
 }
 
-/** 2 to 4 minutes between photos. */
-internal fun nextDelayMs(rnd: Random): Long = 120_000L + rnd.nextLong(120_001L)
+/** A new photo every minute (owner, 2026-11-30). */
+internal const val PHOTO_PERIOD_MS = 60_000L
 
-/** The «Leopard 5» photo card: a random photo, a new one every 2-4 minutes, slow zoom. */
+/** The «Leopard 5» photo card: a random photo, a new one every minute, slow zoom. */
 @Composable
 fun GalleryCard(modifier: Modifier) {
     val p = LocalGr.current
@@ -117,7 +122,7 @@ fun GalleryCard(modifier: Modifier) {
     LaunchedEffect(Unit) {
         val rnd = Random.Default
         while (true) {
-            delay(nextDelayMs(rnd))
+            delay(PHOTO_PERIOD_MS)
             index = nextPhoto(index, Photos.size, rnd)
         }
     }
