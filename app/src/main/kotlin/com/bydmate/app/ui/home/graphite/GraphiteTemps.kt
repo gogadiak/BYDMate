@@ -52,10 +52,10 @@ data class GrPowertrain(val temps: MotorTemps? = null, val coolantC: Int? = null
 internal fun TempsCard(data: HomeData, pm25: List<Pm25Side>?, power: GrPowertrain, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    CardBody(modifier, bottom = 24) {
+    CardBody(modifier, bottom = 16) {
         CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title))
         // Top row lines up with the bottom one: Motor over Outside, Inverter over Inside, Battery over PM2.5.
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(20))) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(14))) {
             BigTemp(Modifier.weight(1f), false, R.drawable.gr_ic_bolt, p.cold, stringResource(R.string.home_gr_motor_fr),
                 pairText(power.temps?.motorFront, power.temps?.motorRear, lang), unit = false, strong = false)
             BigTemp(Modifier.weight(1f), true, R.drawable.gr_ic_flow, p.heat, stringResource(R.string.home_gr_inverter_fr),
@@ -63,8 +63,8 @@ internal fun TempsCard(data: HomeData, pm25: List<Pm25Side>?, power: GrPowertrai
             BigTemp(Modifier.weight(PM_WEIGHT), true, R.drawable.gr_ic_battery, p.electric, stringResource(R.string.home_gr_battery),
                 data.batteryTemp?.let { grInt(it, lang) }, unit = true, strong = true)
         }
-        Box(Modifier.padding(top = px(22)).fillMaxWidth().height(px(1)).background(p.divider))
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(20))) {
+        Box(Modifier.padding(top = px(14)).fillMaxWidth().height(px(1)).background(p.divider))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(12))) {
             SmallTemp(
                 Modifier.weight(1f), false, R.drawable.gr_ic_tree, lang.words.outside,
                 data.outsideTemp?.let { grDec(it.toDouble(), lang = lang) }, data.outsideTemp?.let { tempFraction(TempKind.OUTSIDE, it) },
@@ -167,9 +167,9 @@ private fun SmallTemp(
                 )
             }
         }
-        TempBar(fraction, stops, Modifier.padding(top = px(10)))
+        TempBar(fraction, stops, Modifier.padding(top = px(8)))
         if (note != null) {
-            Row(Modifier.padding(top = px(10)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = px(8)), verticalAlignment = Alignment.CenterVertically) {
                 GrIcon(note.first, 17f, note.third)
                 Spacer(Modifier.width(px(7)))
                 Text(
