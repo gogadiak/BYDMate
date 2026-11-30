@@ -82,10 +82,6 @@ internal fun modeChip(driveMode: String?, profile: String?, terrainName: (String
     return if (profile == null) base else "$base · ${terrainName(profile) ?: profile}"
 }
 
-/** True when [profile] is an off-road (terrain) mode: SNOW, SAND, MUD, MOUNTAIN, ROCK, SMART. */
-internal fun isTerrain(profile: String?): Boolean =
-    profile != null && com.bydmate.app.data.vehicle.DriveMode.entries.firstOrNull { it.name == profile }?.terrain == true
-
 internal object ChargeEta {
     fun minutesToFull(charging: Boolean, socPercent: Int?, capacityKwh: Double?, powerKw: Double?): Int? {
         if (!charging || socPercent == null || socPercent >= 100) return null

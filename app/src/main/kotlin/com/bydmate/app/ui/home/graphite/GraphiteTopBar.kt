@@ -165,3 +165,7 @@ private fun terrainNames(): Map<String, String> = mapOf(
     "ROCK" to stringResource(R.string.home_gr_terrain_rock),
     "SMART" to stringResource(R.string.home_gr_terrain_smart),
 )
+
+/** True when [profile] is an off-road (terrain) mode: SNOW, SAND, MUD, MOUNTAIN, ROCK, SMART. */
+internal fun isTerrain(profile: String?): Boolean =
+    profile != null && com.bydmate.app.data.vehicle.DriveMode.entries.firstOrNull { it.name == profile }?.terrain == true
