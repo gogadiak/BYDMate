@@ -1,0 +1,159 @@
+package com.bydmate.app.ui.home.graphite
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.res.stringResource
+import com.bydmate.app.R
+import com.bydmate.app.ui.home.HomeData
+import com.bydmate.app.ui.home.common.fs
+import com.bydmate.app.ui.home.common.px
+
+/* ---------------------------------------------------------------- «Engine» (owner, 2026-11-30) */
+
+/** Top of the rpm scale. */
+internal const val ENGINE_SCALE_RPM = 6_000
+
+/** Scale labels every 1 000 rpm. */
+private val ENGINE_TICKS = (0..ENGINE_SCALE_RPM step 1_000).toList()
+
+/** Fill of the rpm scale, 0..1; 0 for an unknown or stopped engine. */
+internal fun rpmScaleFraction(rpm: Int?): Float = ((rpm ?: 0).coerceIn(0, ENGINE_SCALE_RPM)).toFloat() / ENGINE_SCALE_RPM
+
+/**
+ * Small card under the gallery: «Engine» with its state, the rpm large in orange, a green → red rpm
+ * scale (colour tied to the rpm, not to the fill length) and the coolant °C on the right.
+ */
+@Composable
+internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val rpm = data.engineRpm?.let { kotlin.math.abs(it) }
+    val running = rpm != null && rpm > 0
+    Row(
+        modifier.grCard(p).padding(start = px(34), top = px(16), end = px(34), bottom = px(16)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GrIcon(R.drawable.gr_ic_engine, 26f, p.fuel)
+                Spacer(Modifier.width(px(12)))
+                Text(
+                    stringResource(R.string.home_gr_engine_title), maxLines = 1, softWrap = false,
+                    style = grStyle(22f, 450, 0.1f, p.textSecondary, tnum = false),
+                )
+                Spacer(Modifier.width(px(14)))
+                EngineState(running)
+            }
+            Row(Modifier.padding(top = px(4)), verticalAlignment = Alignment.Bottom) {
+                Text(
+                    rpm?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
+                    style = grStyle(56f, 600, -1f, if (running) p.fuel else p.textTertiary).copy(lineHeight = fs(60f)),
+                )
+                Spacer(Modifier.width(px(10)))
+                Text(
+                    "RPM", maxLines = 1, softWrap = false,
+                    style = grStyle(23f, 600, 0.5f, if (running) p.fuel else p.textTertiary, tnum = false),
+                    modifier = Modifier.padding(bottom = px(8)),
+                )
+            }
+        }
+        Spacer(Modifier.width(px(36)))
+        RpmScale(rpm, Modifier.weight(1f).padding(top = px(26)))
+        Spacer(Modifier.width(px(30)))
+        Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
+        Spacer(Modifier.width(px(30)))
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GrIcon(R.drawable.gr_ic_therm, 22f, p.electric)
+                Spacer(Modifier.width(px(9)))
+                Text(
+                    stringResource(R.string.home_gr_coolant), maxLines = 1, softWrap = false,
+                    style = grStyle(20f, 450, 0.1f, p.textSecondary, tnum = false),
+                )
+            }
+            Row(Modifier.padding(top = px(4))) {
+                Text(
+                    power.coolantC?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
+                    style = grStyle(60f, 650, -1f, p.textPrimary).copy(lineHeight = fs(62f)),
+                )
+                if (power.coolantC != null) {
+                    Text(
+                        "°C", maxLines = 1, softWrap = false,
+                        style = grStyle(24f, 400, color = p.textSecondary, tnum = false),
+                        modifier = Modifier.padding(start = px(3), top = px(8)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** «● Running» in orange, or «Off» dimmed. */
+@Composable
+private fun EngineState(running: Boolean) {
+    val p = LocalGr.current
+    val tint = if (running) p.fuel else p.textTertiary
+    Row(
+        Modifier.clip(RoundedCornerShape(px(20))).background(tint.copy(alpha = 0.10f)).padding(horizontal = px(12), vertical = px(4)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(px(8)).clip(CircleShape).background(tint))
+        Spacer(Modifier.width(px(8)))
+        Text(
+            stringResource(if (running) R.string.home_gr_engine_running else R.string.home_gr_engine_off),
+            maxLines = 1, softWrap = false, style = grStyle(17f, 500, color = tint, tnum = false),
+        )
+    }
+}
+
+/** 12 px track; the fill's green → yellow → red gradient spans the whole scale, so a colour is an rpm. */
+@Composable
+private fun RpmScale(rpm: Int?, modifier: Modifier) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val frac by animatedValue(rpmScaleFraction(rpm), "rpmScale")
+    val stops = listOf(0f to p.electric, 0.5f to Color(0xFFE6D84A), 1f to p.heat)
+    Column(modifier) {
+        Canvas(Modifier.fillMaxWidth().height(px(12))) {
+            val r = CornerRadius(size.height / 2)
+            drawRoundRect(p.track, size = size, cornerRadius = r)
+            val w = size.width * frac.coerceIn(0f, 1f)
+            if (w > 0f) {
+                val brush = ShaderBrush(
+                    LinearGradientShader(Offset.Zero, Offset(size.width, 0f), stops.map { it.second }, stops.map { it.first }),
+                )
+                drawRoundRect(brush, size = Size(w, size.height), cornerRadius = CornerRadius(minOf(r.x, w / 2), minOf(r.y, w / 2)))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = px(8)), horizontalArrangement = Arrangement.SpaceBetween) {
+            ENGINE_TICKS.forEach {
+                Text(grInt(it, lang), maxLines = 1, softWrap = false, style = grStyle(16f, 400, color = p.textTertiary))
+            }
+        }
+    }
+}

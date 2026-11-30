@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -43,7 +44,7 @@ internal fun chartHeight(extra: Float): Float = 266f + extra * CHART_SHARE
  * (and on the first one). [grow] holds the elapsed ms of that grow-in, read only while drawing.
  */
 @Composable
-internal fun EnergyChart(series: EnergySeries?, hasFuelTank: Boolean) {
+internal fun EnergyChart(series: EnergySeries?, hasFuelTank: Boolean, fill: Boolean = false) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val measurer = rememberTextMeasurer()
@@ -71,7 +72,8 @@ internal fun EnergyChart(series: EnergySeries?, hasFuelTank: Boolean) {
             onDrawBehind { drawEnergy(content, grow.value) }
         }
     }
-    Canvas(Modifier.fillMaxWidth().height(px(chartHeight(LocalMockupExtra.current))).then(chart)) {}
+    val box = if (fill) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(px(chartHeight(LocalMockupExtra.current)))
+    Canvas(box.then(chart)) {}
 }
 
 /** One bucket's bars, mockup px: kWh on the left, litres on the right; [fuelW] 0 = no litres bar. */

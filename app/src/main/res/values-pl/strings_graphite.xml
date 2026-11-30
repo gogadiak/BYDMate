@@ -40,4 +40,7 @@
     <string name="home_gr_coolant">Płyn chłodzący</string>
     <string name="home_gr_motor_fr">Silniki P/T</string>
     <string name="home_gr_inverter_fr">Falowniki P/T</string>
+    <string name="home_gr_engine_title">Silnik</string>
+    <string name="home_gr_engine_running">Pracuje</string>
+    <string name="home_gr_engine_off">Wyłączony</string>
 </resources>

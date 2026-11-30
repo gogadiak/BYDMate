@@ -120,7 +120,9 @@ fun GraphiteHome(
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
                         GalleryCard(Modifier.fillMaxWidth().height(px(404)))
-                        EnergyCard(energy, period, vm::select, hasFuelTank, Modifier.fillMaxWidth().weight(1f))
+                        // Owner (2026-11-30): a small Engine card takes what is left; Energy matches Temperature.
+                        EngineCard(data, power, Modifier.fillMaxWidth().weight(1f))
+                        EnergyCard(energy, period, vm::select, hasFuelTank, Modifier.fillMaxWidth().height(bottomH))
                     }
                     Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
                         TopCard(rightTop, Modifier.fillMaxWidth().weight(1f))
