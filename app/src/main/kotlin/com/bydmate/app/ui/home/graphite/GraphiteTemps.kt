@@ -41,7 +41,7 @@ import com.bydmate.app.ui.home.common.px
 /* ---------------------------------------------------------------- «Temperature» (owner, 2026-11-30) */
 
 /** Motor / inverter and coolant °C polled for this card; null = not read (a dash). */
-internal data class GrPowertrain(val temps: MotorTemps? = null, val coolantC: Int? = null)
+data class GrPowertrain(val temps: MotorTemps? = null, val coolantC: Int? = null)
 
 /**
  * Header «Temperature»; on top, larger and bolder, Coolant · Battery · Motor F/R · Inverter F/R; below,
