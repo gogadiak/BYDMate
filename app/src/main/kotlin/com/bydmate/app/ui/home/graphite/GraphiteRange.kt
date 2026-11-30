@@ -6,6 +6,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -41,8 +46,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import com.bydmate.app.R
-import com.bydmate.app.fork.range.ConsumptionModel
-import com.bydmate.app.fork.range.RealRangePredictor
 import com.bydmate.app.fork.range.kwhFromPercent
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.common.LocalMockupExtra
@@ -60,8 +63,6 @@ fun RangeCard(
     sohPercent: Float?,
     tankL: Double?,
     capacityKwh: Double?,
-    consumption: ConsumptionModel,
-    floorSoc: Int,
     compact: Boolean,
     modifier: Modifier,
 ) {
@@ -69,10 +70,6 @@ fun RangeCard(
     val lang = LocalGrLang.current
     val w = lang.words
     val total = data.totalRangeKm?.takeIf { it > 0 }
-    val real = RealRangePredictor.compute(
-        consumption, data.socPercent, data.fuelPercent, capacityKwh, tankL,
-        data.evRangeKm, data.fuelRangeKm, floorSoc,
-    )
     // Compact: the card is 76 shorter (the PM2.5 line below); only the gaps shrink.
     val g = (if (compact) RangeGaps.Compact else RangeGaps.Regular).stretched(LocalMockupExtra.current)
     CardBody(modifier, bottom = g.bottom) {
@@ -98,17 +95,9 @@ fun RangeCard(
                     modifier = Modifier.alignByBaseline(),
                 )
             }
-            // Honest forecast next to the car's number, smaller and dimmer (never above the car's);
-            // only when the car shows a real total, so "реально" never sits beside a "—".
-            if (total != null) real.totalKm?.let {
-                Spacer(Modifier.width(px(22)))
-                Text(
-                    stringResource(R.string.home_gr_range_real_total, grInt(it, lang)), maxLines = 1, softWrap = false,
-                    style = grStyle(26f, 400, color = p.textTertiary, tnum = false),
-                    modifier = Modifier.alignByBaseline(),
-                )
-            }
         }
+        RangeBar(total, data.evRangeKm, Modifier.padding(top = px(g.bar)))
+        if (total != null) RangeScaleRow(rangeScale(total).ticks, total, Modifier.padding(top = px(g.scale)))
         Box(Modifier.padding(top = px(g.divider)).fillMaxWidth().height(px(1)).background(p.divider))
         // A car with a tank keeps room for the rpm line under both gauges.
         val rpmSlot = data.fuelPercent != null
@@ -117,10 +106,10 @@ fun RangeCard(
                 Modifier.weight(1f), R.drawable.gr_ic_battery, R.drawable.gr_ic_bolt, stringResource(R.string.home_gr_battery),
                 data.socPercent,
                 p.electric,
-                kmLine(data.evRangeKm, kwhFromPercent(data.socPercent, capacityKwh)?.let { "($it ${w.kwh})" }, lang),
+                kmLine(data.evRangeKm, null, lang),
+                amount = kwhFromPercent(data.socPercent, capacityKwh)?.let { "${grInt(it, lang)} ${w.kwh}" },
                 shimmer = data.chargingStatus == 2,
                 rpmSlot = rpmSlot,
-                realLine = real.evKm?.let { stringResource(R.string.home_gr_range_real, grInt(it, lang)) },
             )
             Box(Modifier.width(px(26)))
             Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
@@ -129,39 +118,93 @@ fun RangeCard(
                 Modifier.weight(1f), R.drawable.gr_ic_fuel, R.drawable.gr_ic_fuel, stringResource(R.string.home_gr_fuel),
                 data.fuelPercent,
                 p.fuel,
-                kmLine(data.fuelRangeKm, litresFromPercent(data.fuelPercent, tankL)?.let { "($it ${w.litre})" }, lang),
+                kmLine(data.fuelRangeKm, null, lang),
+                amount = litresFromPercent(data.fuelPercent, tankL)?.let { "${grInt(it, lang)} ${w.litre}" },
                 rpm = data.engineRpm,
                 rpmSlot = rpmSlot,
-                realLine = real.fuelKm?.let { stringResource(R.string.home_gr_range_real, grInt(it, lang)) },
             )
         }
         RangeFooter(data, sohPercent, capacityKwh, g.footerPad, Modifier.padding(top = px(g.footer)))
     }
 }
 
-/** The range card's vertical gaps, mockup px; Compact takes 58 off (the card loses 76). */
+/** The range card's vertical gaps, mockup px; Compact takes 78 off (the card loses 76). */
 internal data class RangeGaps(
-    val number: Int, val divider: Int, val gauges: Int, val footer: Int,
+    val number: Int, val bar: Int, val scale: Int, val divider: Int, val gauges: Int, val footer: Int,
     val footerPad: Int, val bottom: Int,
 ) {
     companion object {
-        val Regular = RangeGaps(number = 10, divider = 26, gauges = 24, footer = 24, footerPad = 18, bottom = 30)
-        val Compact = RangeGaps(number = 0, divider = 14, gauges = 14, footer = 12, footerPad = 12, bottom = 22)
+        val Regular = RangeGaps(number = 10, bar = 26, scale = 12, divider = 26, gauges = 24, footer = 24, footerPad = 18, bottom = 30)
+        val Compact = RangeGaps(number = 0, bar = 16, scale = 8, divider = 14, gauges = 14, footer = 12, footerPad = 12, bottom = 22)
     }
 }
 
-/** Spreads the row's extra height (0..232 mockup px) evenly over the four gaps; the remainder goes to [bottom]. */
+/** Spreads the row's extra height (0..232 mockup px) evenly over the six gaps; the remainder goes to [bottom]. */
 internal fun RangeGaps.stretched(extra: Float): RangeGaps {
-    val each = (extra / 4f).toInt()
-    val rest = extra.toInt() - each * 4
+    val each = (extra / 6f).toInt()
+    val rest = extra.toInt() - each * 6
     return copy(
-        number = number + each, divider = divider + each,
+        number = number + each, bar = bar + each, scale = scale + each, divider = divider + each,
         gauges = gauges + each, footer = footer + each, bottom = bottom + rest,
     )
 }
 
 private fun kmLine(km: Int?, tail: String?, lang: GrLang): Pair<String, String?> =
     (if (km == null) "—" else "${grInt(km, lang)} ${lang.words.km}") to tail
+
+/** EV then fuel share of [total] with a 3 px gap, rounded ends; the split eases to new values. */
+@Composable
+private fun RangeBar(total: Int?, ev: Int?, modifier: Modifier) {
+    val p = LocalGr.current
+    val evKm = (ev ?: 0).coerceAtLeast(0)
+    val fuelKm = if (total == null) 0 else (total - evKm).coerceAtLeast(0)
+    val share by animatedValue(if (evKm + fuelKm > 0) evKm.toFloat() / (evKm + fuelKm) else null, "rangeSplit")
+    val known = total != null
+    Canvas(modifier.fillMaxWidth().height(px(14)).clip(RoundedCornerShape(px(7)))) {
+        if (!known) {
+            drawRect(p.track)
+            return@Canvas
+        }
+        val f = share
+        val gap = if (f > 0.001f && f < 0.999f) px(3).toPx() else 0f
+        val evW = (size.width - gap) * f
+        if (evW > 0f) drawRect(p.electric, size = Size(evW, size.height))
+        val fx = evW + gap
+        if (fx < size.width) {
+            drawRect(
+                Brush.horizontalGradient(listOf(p.fuel, p.fuelDeep), startX = fx, endX = size.width),
+                topLeft = Offset(fx, 0f), size = Size(size.width - fx, size.height),
+            )
+        }
+    }
+}
+
+/** Tick labels at value/total of the width; the first hugs the left edge, the last the right; a middle label too close to a neighbour is skipped. */
+@Composable
+private fun RangeScaleRow(ticks: List<Int>, total: Int, modifier: Modifier) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val style = grStyle(19f, 400, color = p.textTertiary)
+    Layout(
+        content = { ticks.forEach { Text(grInt(it, lang), maxLines = 1, softWrap = false, style = style) } },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, c ->
+        val placeables = measurables.map { it.measure(c.copy(minWidth = 0, minHeight = 0)) }
+        val w = c.maxWidth
+        val h = placeables.maxOfOrNull { it.height } ?: 0
+        val lefts = placeables.mapIndexed { i, pl ->
+            when (i) {
+                0 -> 0
+                placeables.lastIndex -> w - pl.width
+                else -> (ticks[i].toFloat() / total * w - pl.width / 2f).toInt().coerceIn(0, w - pl.width)
+            }
+        }
+        val show = visibleTicks(lefts.map { it.toFloat() }, placeables.map { it.width.toFloat() }, px(16).toPx())
+        layout(w, h) {
+            show.forEach { placeables[it].place(IntOffset(lefts[it], 0)) }
+        }
+    }
+}
 
 @Composable
 private fun RangeGauge(
@@ -172,10 +215,10 @@ private fun RangeGauge(
     percent: Int?,
     accent: Color,
     line: Pair<String, String?>,
+    amount: String? = null,
     shimmer: Boolean = false,
     rpm: Int? = null,
     rpmSlot: Boolean = false,
-    realLine: String? = null,
 ) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
@@ -192,11 +235,22 @@ private fun RangeGauge(
                 // Line boxes here and in the footer: Chinese lines must not grow the card (see FitText).
                 FitText(label, grStyle(22f, 450, 0.1f, p.textSecondary, tnum = false), 22f, 22f, Modifier, lineBox = true)
             }
-            Text(
-                percentText(percent, p), maxLines = 1, softWrap = false,
-                style = grStyle(58f, 300, -2f, p.textPrimary).copy(lineHeight = fs(58f)),
-                modifier = Modifier.padding(top = px(12)),
-            )
+            // Percent, and to its right what is left in the pack / tank (kWh / L), smaller and dimmer.
+            Row(Modifier.padding(top = px(12))) {
+                Text(
+                    percentText(percent, p), maxLines = 1, softWrap = false,
+                    style = grStyle(58f, 300, -2f, p.textPrimary).copy(lineHeight = fs(58f)),
+                    modifier = Modifier.alignByBaseline(),
+                )
+                if (amount != null) {
+                    Spacer(Modifier.width(px(16)))
+                    Text(
+                        amount, maxLines = 1, softWrap = false,
+                        style = grStyle(28f, 400, color = p.textSecondary, tnum = true),
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
             FitText(
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(500))) { append(line.first) }
@@ -205,12 +259,6 @@ private fun RangeGauge(
                 grStyle(22f, 400, color = p.textSecondary, tnum = false), 22f, 18f,
                 Modifier.padding(top = px(10)), lineBox = true,
             )
-            realLine?.let {
-                FitText(
-                    it, grStyle(19f, 400, color = p.textTertiary, tnum = false), 19f, 15f,
-                    Modifier.padding(top = px(6)), lineBox = true,
-                )
-            }
             // The rpm line has a fixed slot (in both gauges), so the engine starting moves nothing.
             if (rpmSlot || engineOn) {
                 Box(Modifier.padding(top = px(6)).height(px(RPM_LINE_H)).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
