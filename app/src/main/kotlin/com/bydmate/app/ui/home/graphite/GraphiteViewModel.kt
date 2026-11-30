@@ -175,9 +175,10 @@ class GraphiteViewModel @Inject constructor(
 
     val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { ledger.tankCapacityL() }) }
         .onEach { r -> r.onSuccess { GraphiteWarm.tankL = it } } // a cleared capacity (null) is forgotten too
-        .map { it.getOrNull() }
+        // fork (gogadiak): no tank volume set in the ledger → the Leopard 5's 83 L, so litres always show.
+        .map { it.getOrNull() ?: LEOPARD5_TANK_L }
         .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GraphiteWarm.tankL)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GraphiteWarm.tankL ?: LEOPARD5_TANK_L)
 
     val batteryCapacityKwh: StateFlow<Double?> = flow { emit(runCatching { settings.getBatteryCapacity() }.getOrNull()) }
         .onEach { v -> v?.let { GraphiteWarm.capacityKwh = it } }
@@ -210,3 +211,6 @@ class GraphiteViewModel @Inject constructor(
         val DEMO_PM25 = Pm25(inside = 12, outside = 35, levelIn = 1, levelOut = 2)
     }
 }
+
+/** Fuel tank of the Leopard 5 (方程豹 豹5), litres: the default when the ledger has no tank volume. */
+internal const val LEOPARD5_TANK_L = 83.0

@@ -107,7 +107,7 @@ fun RangeCard(
                 data.socPercent,
                 p.electric,
                 kmLine(data.evRangeKm, null, lang),
-                amount = kwhFromPercent(data.socPercent, capacityKwh)?.let { "${grInt(it, lang)} ${w.kwh}" },
+                amount = kwhFromPercent(data.socPercent, capacityKwh)?.let { grInt(it, lang) to w.kwh },
                 shimmer = data.chargingStatus == 2,
                 rpmSlot = rpmSlot,
             )
@@ -119,7 +119,7 @@ fun RangeCard(
                 data.fuelPercent,
                 p.fuel,
                 kmLine(data.fuelRangeKm, null, lang),
-                amount = litresFromPercent(data.fuelPercent, tankL)?.let { "${grInt(it, lang)} ${w.litre}" },
+                amount = litresFromPercent(data.fuelPercent, tankL)?.let { grInt(it, lang) to w.litre },
                 rpm = data.engineRpm,
                 rpmSlot = rpmSlot,
             )
@@ -215,7 +215,7 @@ private fun RangeGauge(
     percent: Int?,
     accent: Color,
     line: Pair<String, String?>,
-    amount: String? = null,
+    amount: Pair<String, String>? = null,
     shimmer: Boolean = false,
     rpm: Int? = null,
     rpmSlot: Boolean = false,
@@ -235,20 +235,25 @@ private fun RangeGauge(
                 // Line boxes here and in the footer: Chinese lines must not grow the card (see FitText).
                 FitText(label, grStyle(22f, 450, 0.1f, p.textSecondary, tnum = false), 22f, 22f, Modifier, lineBox = true)
             }
-            // Percent, and to its right what is left in the pack / tank (kWh / L), smaller and dimmer.
-            Row(Modifier.padding(top = px(12))) {
+            // Percent, and to its right what is left in the pack / tank: the number over its unit
+            // (kWh / L), so it fits beside a 3-digit percent in the gauge's column.
+            Row(Modifier.padding(top = px(12)), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     percentText(percent, p), maxLines = 1, softWrap = false,
                     style = grStyle(58f, 300, -2f, p.textPrimary).copy(lineHeight = fs(58f)),
-                    modifier = Modifier.alignByBaseline(),
                 )
                 if (amount != null) {
-                    Spacer(Modifier.width(px(16)))
-                    Text(
-                        amount, maxLines = 1, softWrap = false,
-                        style = grStyle(28f, 400, color = p.textSecondary, tnum = true),
-                        modifier = Modifier.alignByBaseline(),
-                    )
+                    Spacer(Modifier.width(px(14)))
+                    Column {
+                        Text(
+                            amount.first, maxLines = 1, softWrap = false,
+                            style = grStyle(30f, 400, color = p.textPrimary, tnum = true).copy(lineHeight = fs(32f)),
+                        )
+                        Text(
+                            amount.second, maxLines = 1, softWrap = false,
+                            style = grStyle(17f, 400, color = p.textSecondary, tnum = false).copy(lineHeight = fs(20f)),
+                        )
+                    }
                 }
             }
             FitText(
