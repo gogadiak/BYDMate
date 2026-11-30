@@ -61,5 +61,13 @@ for lang in ${LANGS:-ru en}; do
     echo "captured ${style}_$lang: $(stat -c %s "$OUT/${style}_$lang.png") bytes"
   done
 done
+# Route guidance shown in place of the photos (demo route, screens branch only).
+for lang in ${LANGS:-ru en}; do
+  set_lang "$lang"
+  adb shell "run-as $PKG sh -c 'touch files/demo_nav'"
+  put_pref bydmate_home "<string name=\"home_style\">graphite</string>"
+  launch; sleep 30
+  adb exec-out screencap -p > "$OUT/graphite_nav_$lang.png"
+done
 adb logcat -d -t 400 > "$OUT/logcat.txt" 2>&1 || true
 ls -la "$OUT"
