@@ -270,7 +270,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     private val energyDataDeadDetector: com.bydmate.app.data.local.EnergyDataDeadDetector,
     private val logRecorder: LogRecorder,
     private val dumpWriter: DiagnosticDumpWriter,
-    private val splitPreferences: com.bydmate.app.split.SplitPreferences,
     private val driverMemory: com.bydmate.app.agent.DriverMemory,
     private val dayMemory: com.bydmate.app.agent.DayMemory,
     private val ruleDao: com.bydmate.app.data.local.dao.RuleDao,
@@ -1065,26 +1064,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
 
     /** Rules for the split key's occupancy and conflict checks, read when its learn dialog opens. */
     suspend fun automationRulesSnapshot(): List<RuleEntity> = ruleDao.getAllList()
-
-    /**
-     * Saves the split key with [companions] (other codes of the same press, always replacing the
-     * stored ones); [disableRuleIds] are the split rules on it the user chose to turn off.
-     */
-    fun saveSplitKey(keyCode: Int, companions: Set<Int>, disableRuleIds: List<Long>) {
-        splitPreferences.setSteeringKeyCode(keyCode)
-        splitPreferences.setSteeringKeyCompanions(companions)
-        Log.i(TAG, "split key=$keyCode companions=${voiceCompanionsToCsv(companions).ifEmpty { "-" }} " +
-            "rules_off=$disableRuleIds")
-        if (disableRuleIds.isNotEmpty()) {
-            viewModelScope.launch { disableRuleIds.forEach { ruleDao.setEnabled(it, false) } }
-        }
-    }
-
-    fun clearSplitKey() {
-        splitPreferences.setSteeringKeyCode(0)
-        splitPreferences.setSteeringKeyCompanions(emptySet())
-        Log.i(TAG, "split key cleared")
-    }
 
     // --- TTS (offline synthesis of agent replies) ---
 

@@ -206,7 +206,6 @@ class SettingsViewModelConnectionsTest {
         }
         val localePreferences = LocalePreferences(ctx)
         val energyDataDeadDetector: com.bydmate.app.data.local.EnergyDataDeadDetector = mockk(relaxed = true)
-        val splitPreferences: com.bydmate.app.split.SplitPreferences = mockk(relaxed = true)
         val ruleDao: com.bydmate.app.data.local.dao.RuleDao = mockk(relaxed = true)
         val costCalculator: com.bydmate.app.domain.cost.CostCalculator = mockk(relaxed = true)
         val adbVerdictMonitor: com.bydmate.app.data.autoservice.AdbVerdictMonitor = mockk(relaxed = true) {
@@ -228,9 +227,6 @@ class SettingsViewModelConnectionsTest {
             energyDataDeadDetector = energyDataDeadDetector,
             hudController = mockk(relaxed = true),
             fidPushChannel = mockk(relaxed = true),
-            splitPreferences = splitPreferences,
-            splitSessionManager = mockk(relaxed = true),
-            splitJournal = com.bydmate.app.split.NoSplitJournal,
             adbRestoreManager = com.bydmate.app.data.autoservice.AdbRestoreManager(
                 com.bydmate.app.data.autoservice.AdbRestorePreferencesImpl(ctx),
                 mockk(relaxed = true),
@@ -270,7 +266,6 @@ class SettingsViewModelConnectionsTest {
             energyDataDeadDetector = energyDataDeadDetector,
             logRecorder = logRecorder,
             dumpWriter = dumpWriter,
-            splitPreferences = splitPreferences,
             driverMemory = com.bydmate.app.agent.DriverMemory(
                 ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
             ),

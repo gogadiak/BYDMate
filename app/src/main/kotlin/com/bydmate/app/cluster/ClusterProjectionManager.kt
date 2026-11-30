@@ -26,9 +26,6 @@ import com.bydmate.app.data.vehicle.SplitTaskState
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.helper.HelperBinderProtocol
-import com.bydmate.app.split.DisabledSplitPreferences
-import com.bydmate.app.split.SplitFreeformVerdict
-import com.bydmate.app.split.SplitPreferences
 import com.bydmate.app.ui.overlay.OverlayNotificationManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -191,47 +188,6 @@ object ClusterProjectionManager {
     @Volatile
     var currentMode: ClusterMode = ClusterMode.OFF
         private set
-
-    /**
-     * Split-screen feature preferences. Set by AppModule.provideSplitPreferences so the freeform
-     * flag computation includes the split consumer. Defaults to the disabled no-op, which
-     * keeps freeformFlagValue() byte-identical to the pre-split behavior.
-     */
-    @Volatile
-    var splitPreferences: SplitPreferences = DisabledSplitPreferences
-
-    /**
-     * Called synchronously before [helper.launchFreeform] in the direct-projection path so
-     * [SplitSessionManager] can arm a departure-grace window for the pane being transferred
-     * (Q1 / F-1). Set by the DI container; null when split is not active.
-     *
-     * **Lock-order contract:** the caller ([tryDirectProjection]) holds [ClusterProjectionManager.mutex]
-     * when it invokes this callback. The implementation ([SplitSessionManager.beginClusterSend])
-     * is intentionally lock-free — it reads StateFlow.value and writes @Volatile fields without
-     * acquiring [SplitSessionManager.mutex], so there is NO lock-order inversion here.
-     * The inverse direction (SSM.mutex → CPM.mutex) exists in the watchdog path via
-     * [applyCalibratedBoundsToTask]; that SSM → CPM direction is the ONLY permitted order.
-     * NEVER acquire CPM.mutex from inside a callback that was called while already holding it.
-     */
-    @Volatile
-    var onBeforeClusterSend: ((String) -> Unit)? = null
-
-    /**
-     * Called on every terminal VD failure (surface timeout, stale-VD release failure,
-     * createVirtualDisplay failure, launchAndForce=false, or exception) where the task is
-     * confirmed NOT on the cluster, releasing the departure grace armed by [onBeforeClusterSend]
-     * early rather than waiting for the full [SplitSessionManager.DEPARTURE_GRACE_MS] backstop.
-     * UNAVAILABLE and FAILED results from [tryDirectProjection] do NOT invoke this callback —
-     * those paths fall through to the VD pipeline, so grace must remain active until the VD
-     * pipeline itself terminates. Set by the DI container alongside [onBeforeClusterSend]; null
-     * when split is not active.
-     *
-     * Same lock-order contract as [onBeforeClusterSend]: invoked while holding
-     * [ClusterProjectionManager.mutex] — the implementation ([SplitSessionManager.endClusterSend])
-     * must NOT acquire [SplitSessionManager.mutex].
-     */
-    @Volatile
-    var onClusterSendFailed: ((String) -> Unit)? = null
 
     /** Why the last FULLSCREEN attempt failed, for honest voice answers; null after success/OFF.
      *  "daemon" = helper daemon unreachable (transient, retry later); anything else is a free-form
@@ -402,16 +358,15 @@ object ClusterProjectionManager {
     }
 
     /**
-     * What the projection starts from (#288, #259): whether split is on and the windowing mode and
-     * display of the navigator's task before it moves. Empty for OFF: one task read per press.
+     * What the projection starts from (#288, #259): the windowing mode and display of the
+     * navigator's task before it moves. Empty for OFF: one task read per press.
      */
     private suspend fun moveContext(context: Context, mode: ClusterMode, helper: HelperClient): String {
         if (mode != ClusterMode.FULLSCREEN) return ""
-        val split = if (splitPreferences.isFeatureEnabled()) "on" else "off"
         val state = readTaskState(helper, targetPackage(context))
         val task = if (state == null || state.taskId <= 0) "navi_wm=none"
                    else "navi_wm=${state.windowingMode} navi_display=${state.displayId}"
-        return " split=$split $task"
+        return " $task"
     }
 
     /**
@@ -440,7 +395,6 @@ object ClusterProjectionManager {
                 ) return@withLock
                 Log.e(TAG, "verify found the task off the VD ($splitMiss)")
                 log("verify: task not on vd=$vdId pkg=$target $splitMiss")
-                onClusterSendFailed?.invoke(target)
                 hideOverlay(helper)
                 failProjectionLocked(context, helper, "projection")
             }
@@ -459,8 +413,7 @@ object ClusterProjectionManager {
             state.taskId <= 0 -> "task=none"
             else -> "task_display=${state.displayId} wm=${state.windowingMode}"
         }
-        val split = if (splitPreferences.isFeatureEnabled()) "on" else "off"
-        return "verify after_ms=$afterMs $where $task overlay=${overlayView != null} split=$split"
+        return "verify after_ms=$afterMs $where $task overlay=${overlayView != null}"
     }
 
     /**
@@ -470,101 +423,6 @@ object ClusterProjectionManager {
      */
     fun toggle(context: Context, helper: HelperClient, bootstrap: HelperBootstrap) =
         setMode(context, nextMode(currentMode), helper, bootstrap, reason = "star_key")
-
-    /**
-     * Applies the user's calibrated cluster window bounds to [taskId] on [taskDisplayId].
-     *
-     * Called ONCE by SplitSessionManager when a split pane's task departs to the cluster display
-     * via the native "show on cluster" button (Task M). No-ops unless [taskDisplayId] is actually
-     * a cluster projection surface.
-     *
-     * Why not resolveClusterDisplay: resolveClusterDisplay applies the user's "Full cluster
-     * screen" preference and picks ONE of possibly several "XDJAScreenProjection_N" surfaces by
-     * that preference — but the native button decides which surface the task lands on
-     * independently of the preference. On a firmware with two projection surfaces, if the native
-     * button moves the task to a surface other than the one the preference points at, comparing
-     * [taskDisplayId] against resolveClusterDisplay's pick would falsely no-op and never apply
-     * calibration. Instead this function looks up [taskDisplayId] directly and classifies it as a
-     * cluster surface by name ("XDJAScreenProjection"), falling back to [DEFAULT_CLUSTER_DISPLAY_ID]
-     * only when no display carries that name at all — mirroring resolveClusterDisplay's own
-     * fallback. Geometry is computed from THAT display's real size, so each surface gets bounds
-     * matched to its own resolution. Taking [mutex] here is safe under the established lock order:
-     * this function is called from [SplitSessionManager]'s watchdog (already holding SSM.mutex)
-     * via the [applyCalibratedBounds] lambda, so the acquisition order is SSM.mutex → CPM.mutex —
-     * the only permitted direction (see [onBeforeClusterSend] KDoc for the full cycle analysis).
-     *
-     * Density is explicitly out of scope: the native mechanism owns the cluster display when this
-     * is called, and a density change is a car-visible side effect outside the split session.
-     * Fail-soft: any daemon error is swallowed — the departure is already done.
-     */
-    /**
-     * Returns true when calibration succeeded or was not applicable (early-exit paths);
-     * false when [helper.setTaskBounds] returned false (IPC failure). The false return
-     * signals [SplitSessionManager] to retry on the next watchdog tick (D-1-R1).
-     */
-    suspend fun applyCalibratedBoundsToTask(taskId: Int, taskDisplayId: Int, context: Context, helper: HelperClient): Boolean {
-        if (taskDisplayId <= 0) return true
-        return mutex.withLock {
-            val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-            val display = dm.getDisplay(taskDisplayId)
-            val hasNamedProjectionDisplay = dm.displays.any {
-                it.name.contains("XDJAScreenProjection", ignoreCase = true)
-            }
-            val isClusterSurface = display != null && (
-                display.name.contains("XDJAScreenProjection", ignoreCase = true) ||
-                    (!hasNamedProjectionDisplay && taskDisplayId == DEFAULT_CLUSTER_DISPLAY_ID)
-            )
-            if (!isClusterSurface) return@withLock true
-            val point = Point()
-            @Suppress("DEPRECATION") display!!.getRealSize(point)
-            val (widthPct, heightPct) = readSizePct(context)
-            val (offsetXPct, offsetYPct) = readOffsetPct(context)
-            val geo = geometryFor(
-                ClusterMode.FULLSCREEN, point.x, point.y,
-                widthPct, heightPct, offsetXPct, offsetYPct,
-            ) ?: return@withLock true
-            val b = freeformBounds(geo)
-            // D-1-R1: propagate the IPC result — false means the daemon rejected the call.
-            // Other exceptions (CancellationException re-thrown; unknown exceptions = false).
-            val ok = runCatching { helper.setTaskBounds(taskId, b[0], b[1], b[2], b[3]) }
-                .onFailure { if (it is CancellationException) throw it }
-                .getOrDefault(false)
-            Log.i(TAG, "applyCalibratedBoundsToTask: task=$taskId display=$taskDisplayId " +
-                "name=\"${display.name}\" ${point.x}x${point.y} bounds=[${b[0]},${b[1]},${b[2]},${b[3]}] ok=$ok")
-            ok
-        }
-    }
-
-    /**
-     * Ends the running projection when it is the one holding [pkg] on the cluster (W6-F1 FIX-B).
-     *
-     * Called by [SplitSessionManager] when a split session is starting and [pkg]'s task is found on
-     * a non-main display. Without this the split path would force-stop the app out from under a live
-     * projection, leaving this manager reporting [ClusterMode.FULLSCREEN] with nothing on the
-     * cluster (overlay still attached, VirtualDisplay still alive, density override still applied).
-     *
-     * Runs the ordinary [applyModeLocked] OFF sequence — pull-back, overlay teardown, VD release,
-     * density reset, markers, compositor power-down — no separate teardown logic exists here.
-     *
-     * Returns true when a projection of [pkg] was torn down, false when there is nothing to do
-     * (mode already OFF, or the projection belongs to another package — e.g. Navi projecting while
-     * a different app is being placed into a pane).
-     *
-     * **Lock order:** the caller holds [SplitSessionManager.mutex] and this function takes
-     * [mutex] — the sanctioned SSM → CPM direction, identical to the watchdog's
-     * [applyCalibratedBoundsToTask] path. Never invoke it from a callback that already holds
-     * [mutex] (see [onBeforeClusterSend] KDoc for the full cycle analysis).
-     */
-    suspend fun endProjectionForPkg(
-        pkg: String, context: Context, helper: HelperClient, bootstrap: HelperBootstrap,
-    ): Boolean = mutex.withLock {
-        installJournal(context)
-        if (currentMode == ClusterMode.OFF || projectedPackage != pkg) return@withLock false
-        Log.i(TAG, "endProjectionForPkg: $pkg is on the cluster — ending projection before the split launch")
-        log("setMode $currentMode -> OFF (reason=split_takeover pkg=$pkg)")
-        applyModeLocked(context.applicationContext, ClusterMode.OFF, helper, bootstrap)
-        true
-    }
 
     /**
      * Self-enable our steering-wheel accessibility service via the daemon, so star control works on
@@ -580,31 +438,6 @@ object ClusterProjectionManager {
             val ok = helper.enableAccessibilityService()
             Log.i(TAG, "enableStarControl: a11y enabled=$ok")
         }
-    }
-
-    /**
-     * Arms [KEY_SPLIT_FREEFORM_REBOOT_PENDING] when [splitEnabled] is true and direct projection
-     * is off (meaning enable_freeform_support was 0 before the split toggle fired). Called by the
-     * settings toggle so the UI can show a "reboot required" hint. No-op when direct projection is
-     * already on — freeform is already active, no reboot needed. No-op when [splitEnabled] is false
-     * (call [clearSplitRebootHint] instead when disabling split).
-     */
-    fun armSplitRebootHintIfNeeded(context: Context, splitEnabled: Boolean) {
-        if (!splitEnabled) return
-        if (isDirectProjectionEnabled(context)) return
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_SPLIT_FREEFORM_REBOOT_PENDING, true).apply()
-    }
-
-    /**
-     * Clears [KEY_SPLIT_FREEFORM_REBOOT_PENDING]; called when the split feature is disabled.
-     * Disarming ends the reboot-and-retry cycle, so the verdict's seen-marker goes with it —
-     * see [SplitFreeformVerdict.clearSeenMarker].
-     */
-    fun clearSplitRebootHint(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putBoolean(KEY_SPLIT_FREEFORM_REBOOT_PENDING, false).apply()
-        SplitFreeformVerdict.clearSeenMarker(prefs)
     }
 
     /**
@@ -649,7 +482,7 @@ object ClusterProjectionManager {
             runCatching {
                 helper.putGlobalSetting(
                     "enable_freeform_support",
-                    freeformFlagValue(effectiveDirect(context), splitPreferences.isFreeformSplitInUse()))
+                    freeformFlagValue(effectiveDirect(context)))
             }.getOrDefault(false)
         }
 
@@ -1218,7 +1051,6 @@ object ClusterProjectionManager {
     ) {
         val appContext = context.applicationContext
         scope.launch {
-            val splitInUse = splitPreferences.isFreeformSplitInUse()
             // Skip drivers with no explicit transport choice — their flag may be owned by a
             // third-party app, and for a split user SplitSessionManager writes 1 at the split
             // start. This is what every released version did (the split state never reached
@@ -1227,13 +1059,13 @@ object ClusterProjectionManager {
             if (!force && !hasTransportChoice(appContext)) return@launch
             // When direct is chosen (and split is off), the flag is already 1 from project().
             // Only VD/factory transport and the split consumer need this boot-time realignment.
-            if (!force && effectiveDirect(appContext) && !splitInUse) return@launch
+            if (!force && effectiveDirect(appContext)) return@launch
             if (!bootstrap.ensureRunning()) {
                 Log.w(TAG, "realignFreeformFlag: daemon unreachable; retrying next service start")
                 return@launch
             }
             val ok = alignFreeformFlag(appContext, helper)
-            Log.i(TAG, "realignFreeformFlag: freeform flag write ok=$ok (split=$splitInUse, force=$force)")
+            Log.i(TAG, "realignFreeformFlag: freeform flag write ok=$ok (force=$force)")
         }
     }
 
@@ -1264,7 +1096,7 @@ object ClusterProjectionManager {
         if (!directTransport && hasTransportChoice(context)) runCatching {
             helper.putGlobalSetting(
                 "enable_freeform_support",
-                freeformFlagValue(directTransport, splitPreferences.isFreeformSplitInUse()))
+                freeformFlagValue(directTransport))
         }
         // #85/#62: resolve the display BEFORE any compositor ИПЦ write. Song family /
         // DiLink 3-4 expose no projection display; powering the compositor up there painted
@@ -1366,7 +1198,7 @@ object ClusterProjectionManager {
             runCatching {
                 helper.putGlobalSetting(
                     "enable_freeform_support",
-                    freeformFlagValue(direct, splitPreferences.isFreeformSplitInUse()))
+                    freeformFlagValue(direct))
             }
             if (remoteDisplayId == -1) releaseOrphanedDisplay(context, helper)
             if (tryDirectProjection(context, helper, target, geo, plan)) {
@@ -1384,27 +1216,10 @@ object ClusterProjectionManager {
             // The VD pipeline below needs an app-uid Display for its overlay; there is none.
             Log.e(TAG, "direct projection failed and no VD fallback on this firmware")
             log("direct failed and no VD fallback on this firmware (display invisible to app uid)")
-            onClusterSendFailed?.invoke(targetPackage(context))
             return "projection"
         }
 
-        // F-1 fix (Round 8): hoist pkg so all VD terminal failure paths can call onClusterSendFailed.
-        // Grace was armed by onBeforeClusterSend in tryDirectProjection (direct=true path) and must
-        // be released on every path where the task is confirmed NOT on the cluster. On success (null)
-        // the watchdog's departed-branch resolves grace via the normal departure detection flow.
-        // Grace is armed on every path that reaches here: direct=true fires onBeforeClusterSend
-        // inside tryDirectProjection; direct=false (VD-only) fires the re-arm six lines below (line
-        // 835). Safety: terminal VD failures call endClusterSend to release grace early; the
-        // DEPARTURE_GRACE_MS backstop bounds the suppression in case a terminal is missed; and a
-        // successful VD projection is resolved normally by the watchdog's departed-branch detection.
         val pkg = targetPackage(context)
-        // F-1 fix (Round 9 / NEW-8-1): re-arm departure grace at VD-path entry. The full worst-case
-        // VD pipeline (surface 3s + release stale VD ~2s + createVd ~2s + launchAndForce up to
-        // FORCE_TIMEOUT_MS=15s) can easily exceed DEPARTURE_GRACE_MS. beginClusterSend is
-        // idempotent (overwrites deadline, no-op outside an active session), so calling it here and
-        // again just before launchAndForce is always safe. The first re-arm covers surface→createVd;
-        // the second re-arm covers the launchAndForce window specifically.
-        onBeforeClusterSend?.invoke(pkg)
         // The daemon-only case returned above, so the app uid has a Display for the overlay here.
         val display = target.appDisplay ?: run {
             log("abort: no app-uid display for the VD pipeline")
@@ -1417,7 +1232,6 @@ object ClusterProjectionManager {
             if (surface == null) {
                 Log.e(TAG, "overlay Surface not ready within ${SURFACE_TIMEOUT_MS}ms")
                 log("vd: overlay Surface not ready within ${SURFACE_TIMEOUT_MS}ms")
-                onClusterSendFailed?.invoke(pkg)
                 hideOverlay(helper); return "projection"
             }
             // Release a stale VD (a prior release that failed) before overwriting the id. If it
@@ -1428,7 +1242,6 @@ object ClusterProjectionManager {
                 if (!helper.releaseVirtualDisplay(staleId)) {
                     Log.w(TAG, "stale releaseVirtualDisplay($staleId) failed; aborting to keep retry handle")
                     log("vd: stale release($staleId) failed; abort (retry handle kept)")
-                    onClusterSendFailed?.invoke(pkg)
                     hideOverlay(helper); return "projection"
                 }
                 remoteDisplayId = -1
@@ -1444,17 +1257,11 @@ object ClusterProjectionManager {
             if (id == null) {
                 Log.e(TAG, "createVirtualDisplay failed")
                 log("vd: create failed ${plan.bufferWidth}x${plan.bufferHeight}@${plan.densityDpi}")
-                onClusterSendFailed?.invoke(pkg)
                 hideOverlay(helper); return "projection"
             }
             remoteDisplayId = id
             saveLastVdId(context, id)
             Log.i(TAG, "VirtualDisplay id=$id ${plan.bufferWidth}x${plan.bufferHeight}@${plan.densityDpi}; launchAndForce $pkg")
-            // F-1 / NEW-8-1 second re-arm: launchAndForce can block up to FORCE_TIMEOUT_MS=15s,
-            // which approaches the DEPARTURE_GRACE_MS set by the VD-entry re-arm above. Refresh
-            // grace immediately before this call so the full DEPARTURE_GRACE_MS window covers the
-            // task-transition phase (see SSM.DEPARTURE_GRACE_MS invariant KDoc for derivation).
-            onBeforeClusterSend?.invoke(pkg)
             placementAttempted = true
             // #288: where the task starts from; only a native split pane gets the check below.
             val before = readTaskState(helper, pkg)
@@ -1463,7 +1270,6 @@ object ClusterProjectionManager {
             if (!ok) {
                 Log.e(TAG, "launchAndForce failed")
                 log("vd: launchAndForce failed pkg=$pkg vd=$id (task never appeared on the cluster)")
-                onClusterSendFailed?.invoke(pkg)
                 hideOverlay(helper); return "projection"
             }
             val splitMiss = splitPlacementFailure(
@@ -1472,7 +1278,6 @@ object ClusterProjectionManager {
             if (splitMiss != null) {
                 Log.e(TAG, "launchAndForce left the task off the VD ($splitMiss)")
                 log("vd: launchAndForce ok but task not on vd=$id pkg=$pkg $splitMiss")
-                onClusterSendFailed?.invoke(pkg)
                 hideOverlay(helper); return "projection"
             }
             projectedPackage = pkg
@@ -1483,7 +1288,6 @@ object ClusterProjectionManager {
             // keeping currentMode honest.
             Log.e(TAG, "projection threw: ${e.message}", e)
             log("vd: threw ${e.javaClass.simpleName}: ${e.message}")
-            onClusterSendFailed?.invoke(pkg)
             hideOverlay(helper); "projection"
         }
         // Same fail-soft frame hook as the direct path above, outside the try: a cancellation
@@ -1542,10 +1346,6 @@ object ClusterProjectionManager {
             log("direct: marker not persisted; VD fallback")
             return false
         }
-        // Notify SplitSessionManager that [pkg] is about to be sent to the cluster so it can
-        // suppress watchdog misclassifications during the transient REMOVE+RELAUNCH (Q1 / F-1).
-        // No-op when [pkg] is not a split pane or no session is active.
-        onBeforeClusterSend?.invoke(pkg)
         // STANDARD (#134): a live navigator task is STANDARD, so asking for RECENTS forced the
         // daemon to remove and recreate it (a task can only be typed at creation) — on Sea Lion 07
         // the navigator process died with it and the route was lost. STANDARD matches the live

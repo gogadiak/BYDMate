@@ -812,7 +812,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                     Log.i(TAG, "rule ${rule.id} step ${i + 1}/${actions.size} delay ${action.payload} ms: waiting")
                 }
                 val result = withContext(Trace.causedBy(cause)) {
-                    actionDispatcher.dispatch(action.withReportRuleName(rule.name), stepData)
+                    actionDispatcher.dispatch(action, stepData)
                 }
                 AutoTrace.step(rule.id, i + 1, action, result, by = cause)
                 Log.i(

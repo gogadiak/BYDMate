@@ -65,7 +65,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     private val userPhrases: VoiceUserPhrases = VoiceUserPhrases(),
     private val autoVoiceDuck: AutoVoiceDuck = AutoVoiceDuck.OFF,
 ) {
-    // Method injection, like AgentTools.injectSplit: keeps every existing constructor call intact.
+    // Method injection: keeps every existing constructor call intact.
     // The offline «домой» and «открой навигатор» run the agent's own navigation code through it.
     private lateinit var agentTools: AgentTools
 

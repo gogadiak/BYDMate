@@ -49,7 +49,6 @@ class BYDMateApp : Application(), Configuration.Provider {
     @Inject lateinit var chargeDao: ChargeDao
     @Inject lateinit var localePreferences: LocalePreferences
     @Inject lateinit var insightsManager: InsightsManager
-    @Inject lateinit var splitOverlayController: com.bydmate.app.split.SplitOverlayController
     @Inject lateinit var driveModeRuleMigration: DriveModeRuleMigration
     @Inject lateinit var trunkRuleMigration: TrunkRuleMigration
     @Inject lateinit var powerStateRuleMigration: PowerStateRuleMigration
@@ -122,11 +121,7 @@ class BYDMateApp : Application(), Configuration.Provider {
             }
         }
         scheduleDataThinning()
-        registerActivityLifecycleCallbacks(AppForegroundCallbacks(splitOverlayController))
-        // Split screen is switched off for good (owner, 2026-11-30): no settings section, key,
-        // automation or voice entry point turns it back on.
-        com.bydmate.app.split.SplitPreferencesImpl(this).setFeatureEnabled(false)
-        splitOverlayController.start(appScope)
+        registerActivityLifecycleCallbacks(AppForegroundCallbacks())
     }
 
     /**
@@ -190,27 +185,22 @@ class BYDMateApp : Application(), Configuration.Provider {
         }
     }
 
-    private class AppForegroundCallbacks(
-        private val splitOverlay: com.bydmate.app.split.SplitOverlayController,
-    ) : ActivityLifecycleCallbacks {
+    private class AppForegroundCallbacks : ActivityLifecycleCallbacks {
         private val counter = ForegroundActivityCounter()
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
         override fun onActivityStarted(activity: Activity) = Unit
 
         override fun onActivityResumed(activity: Activity) {
-            if (!counter.onResumed(activity.javaClass)) return
+            if (!counter.onResumed()) return
             Trace.event(TraceArea.USER, "app-open")
-            // Opening BYDMate hides the split pill (390-4) — the session keeps running.
-            splitOverlay.setOwnAppForegrounded(true)
         }
 
         override fun onActivityPaused(activity: Activity) {
-            if (!counter.onPaused(activity.javaClass)) return
+            if (!counter.onPaused()) return
             Trace.event(TraceArea.USER, "app-background")
             // A backgrounded process is the one the system kills first.
             Trace.flush()
-            splitOverlay.setOwnAppForegrounded(false)
         }
 
         override fun onActivityStopped(activity: Activity) = Unit

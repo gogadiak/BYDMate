@@ -1,8 +1,7 @@
-package com.bydmate.app.split
+package com.bydmate.app.cluster
 
 import android.content.SharedPreferences
 import android.os.Build
-import com.bydmate.app.cluster.ClusterProjectionManager
 
 /**
  * Remembers that this firmware ignores the freeform flag, so split-screen and cluster direct

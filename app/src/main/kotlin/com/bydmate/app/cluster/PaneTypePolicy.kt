@@ -1,4 +1,4 @@
-package com.bydmate.app.split
+package com.bydmate.app.cluster
 
 import android.os.Build
 import com.bydmate.app.helper.HelperBinderProtocol

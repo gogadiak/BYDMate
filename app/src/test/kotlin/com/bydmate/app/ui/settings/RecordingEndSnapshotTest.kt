@@ -33,8 +33,7 @@ class RecordingEndSnapshotTest {
         every { push.results } returns listOf(FidPushResult(1, 1, FID_PUSH_OK), FidPushResult(2, 1, "ERR"))
         every { push.resubscribes } returns 3
         coEvery { push.diagnosticsSnapshot() } coAnswers { awaitCancellation() }
-        val snapshot = RecordingEndSnapshot(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
-            mockk(relaxed = true), push)
+        val snapshot = RecordingEndSnapshot(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), push)
 
         val lines = withTimeout(5_000) { snapshot.lines(sinceMs = 0L) }
 
@@ -48,8 +47,7 @@ class RecordingEndSnapshotTest {
     @Test fun `the end snapshot never asks for the probing hud diag`() = runBlocking {
         val hud = mockk<HudController>(relaxed = true)
         every { hud.diag() } throws AssertionError("diag() probes the Amap receiver")
-        val snapshot = RecordingEndSnapshot(mockk(relaxed = true), hud, mockk(relaxed = true),
-            mockk(relaxed = true), mockk(relaxed = true))
+        val snapshot = RecordingEndSnapshot(mockk(relaxed = true), hud, mockk(relaxed = true), mockk(relaxed = true))
 
         val lines = snapshot.lines(sinceMs = 0L)
 

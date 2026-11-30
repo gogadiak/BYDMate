@@ -7,17 +7,13 @@ import com.bydmate.app.cluster.ClusterMode
 import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.entity.ActionDef
-import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.data.vehicle.VehicleWriteError
 import com.bydmate.app.data.vehicle.WindowPane
-import com.bydmate.app.split.SplitSessionManager
-import com.bydmate.app.split.SplitSessionState
 import com.bydmate.app.util.AppStrings
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,15 +36,9 @@ class ActionDispatcherFailureLocaleTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val vehicleApi = mockk<VehicleApi>(relaxed = true)
     private val cluster = mockk<ClusterVoiceControl>(relaxUnitFun = true)
-    private val split = mockk<SplitSessionManager>(relaxed = true)
-    private val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = app, clusterVoiceControl = cluster, splitSessionManager = split, appStrings = AppStrings(app)).also {
+    private val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = app, clusterVoiceControl = cluster, appStrings = AppStrings(app)).also {
         it.clusterPollIntervalMs = 1L
         it.readSpeedNow = { 0 } // a standing car unless a test says otherwise
-    }
-
-    init {
-        every { split.state } returns MutableStateFlow(SplitSessionState.Idle)
-        coEvery { split.startLastPair() } returns null
     }
 
     private fun lang(tag: String) = LocalePreferences(app).setLanguage(tag)
@@ -214,11 +204,6 @@ class ActionDispatcherFailureLocaleTest {
         action("cluster_projection", "7"),
         action("speak", null),
         action("agent_query", null),
-        action("split_screen", null),
-        action("split_screen", """{"wide":"b","side":"left"}"""),
-        action("split_screen", """{"narrow":"a","side":"left"}"""),
-        action("split_screen", """{"narrow":"a","wide":"b","side":"up"}"""),
-        action("split_screen_toggle", null),
         action("delay", null),
         action("delay", "86400001"),
         action("media_volume", null),

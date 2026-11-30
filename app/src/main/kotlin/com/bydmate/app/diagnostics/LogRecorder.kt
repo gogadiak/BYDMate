@@ -478,9 +478,6 @@ class LogRecorder internal constructor(
             "EcuFw:*",
             // Fault-code texts: which description tables were loaded for which car type.
             "DtcDesc:*", "CarAutoType:*",
-            // Split-screen wave: session/watchdog decisions, pill+picker overlay, steering-key toggle.
-            "SplitSessionMgr:*", "SplitOverlayCtrl:*", "SplitPillView:*",
-            "SplitUserToggle:*",
             // DiLink 4 a11y stuck-binding diagnostics: who force-stops / kills our process
             // ("Force stopping com.bydmate.app", "Killing ...") and the framework's own
             // accessibility bookkeeping around ignition off/on.
@@ -499,7 +496,7 @@ class LogRecorder internal constructor(
             // Agent wave: one line per model round, tool call and finished turn.
             "AgentLoop:*",
             // Auto-«Поехали»: the click on the Navigator's route preview (ActionDispatcher
-            // carries the split exit/restore and the wait lines around it).
+            // carries the wait lines around it).
             "NaviGoButton:*",
             // Consumption-vs-temperature screen: one line per open with the sample counts.
             "TripTemperature:*",
@@ -522,11 +519,11 @@ class LogRecorder internal constructor(
             // plus the two Belarus charger sources ahead of Overpass.
             "AgentTools:*", "SettlementSearch:*", "ChargerSearchClient:*", "BetaMapClient:*", "MalankaGateway:*",
             // Log audit 2026-10-06: tags that wrote only to logcat - the second guidance layout,
-            // Amap broadcast failures, the cluster frame and probe, the split engines, the
+            // Amap broadcast failures, the cluster frame and probe, the
             // HUD text transliterator, the knob, steering heat, the network edge monitor, the
             // rule confirm overlay, the autostart worker, the crash log and the listener grant.
             "NavA11yExtractor:*", "HudAmapBroadcaster:*", "HudAmapClusterLoop:*", "ClusterFrameUi7:*",
-            "Split37Engine:*", "NativeSplitLauncher:*", "HudTextSanitizer:*", "KnobPlayPause:*",
+            "HudTextSanitizer:*", "KnobPlayPause:*",
             "SteeringHeatChannel:*", "HudSwitchChannel:*", "SpoilerChannel:*", "RearSeatHeatChannel:*", "BatteryPreheatChannel:*", "NetworkAvailMon:*", "ConfirmOverlay:*", "ServiceStartWorker:*",
             "CrashLog:*", "MediaSessionGrant:*",
             // Stock climate app seat writes (#327/#341): the BYD framework logs the seat and

@@ -1,6 +1,6 @@
 package com.bydmate.app.util
 
-/** Default [com.bydmate.app.split.NativeSplitLauncher.systemProperty]: android.os.SystemProperties by reflection. */
+/** android.os.SystemProperties.get by reflection; null when unreadable. */
 internal fun readSystemProperty(name: String): String? = runCatching {
     Class.forName("android.os.SystemProperties")
         .getMethod("get", String::class.java)

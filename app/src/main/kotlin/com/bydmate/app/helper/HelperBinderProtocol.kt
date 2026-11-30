@@ -50,8 +50,6 @@ import android.os.IBinder
  *          writeInt(taskId)   // -1 = no running task
  *          writeInt(windowingMode), writeInt(left), writeInt(top), writeInt(right), writeInt(bottom)
  *          All six ints are always present when status == 0; taskId -1 means not running (others = 0).
- *   TX_APP_SPLIT_SUPPORTED : writeString(packageName)
- *       -> reply: writeInt(status), writeInt(supported)   // status -1 on exception; supported 0|1
  *   TX_GET_VERSION : (no args)
  *       -> reply: writeInt(status=0), writeInt(versionCode)  // BuildConfig.VERSION_CODE frozen at spawn time
  *       An old daemon without this handler makes transact return false → client treats it as null.
@@ -161,9 +159,7 @@ object HelperBinderProtocol {
      *  All seven ints are present when status == 0; taskId -1 means no running task (others = 0). */
     val TX_GET_TASK_STATE: Int = IBinder.FIRST_CALL_TRANSACTION + 25           // 26
 
-    /** Queries IStatusBarService.isAppSuportSplit (BYD extension, tx 82) for split-screen eligibility.
-     *  Request: [String pkg] -> [int status (0=ok/-1=exception), int supported (0|1)]. */
-    val TX_APP_SPLIT_SUPPORTED: Int = IBinder.FIRST_CALL_TRANSACTION + 26      // 27
+    // 27 was TX_APP_SPLIT_SUPPORTED (split screen, removed). Never reuse the number.
 
     /** Force-stops [packageName] via IActivityManager.forceStopPackage (shell uid holds
      *  FORCE_STOP_PACKAGES). Used before freeform re-launch to clear a stale fullscreen task
@@ -233,74 +229,7 @@ object HelperBinderProtocol {
      */
     val TX_GET_TOP_TASK: Int = IBinder.FIRST_CALL_TRANSACTION + 32            // 33
 
-    /**
-     * Enters the vehicle's native 3:7 split via IActivityTaskManager.enterSplitMode() (BYD
-     * extension, present only on platformized firmware — ro.build.ui_platformized=1, OTA V1.6).
-     *
-     * (no args) -> [int status (see SPLIT37_*), int areaMode]
-     * areaMode is re-read with getScreenAreaInfoForMulti() AFTER the call: 3 = split on screen,
-     * 4 = fullscreen (the split did not come up), -1 = unreadable.
-     *
-     * An old daemon without this handler makes transact return false → client returns null,
-     * which the split engine reads as "daemon outdated", never as a firmware verdict.
-     */
-    val TX_SPLIT37_ENTER: Int = IBinder.FIRST_CALL_TRANSACTION + 33          // 34
-
-    /**
-     * Geometry of the native split areas: area 1 (narrow pane), 2 (wide pane), 4 (fullscreen),
-     * in that order. Root ids come from getRootTaskIdByAreaId(areaId), bounds from the matching
-     * entry of getAllRootTaskInfos().
-     *
-     * (no args) -> [int status (see SPLIT37_*), int areaMode,
-     *               then 3 × (int rootTaskId, int left, int top, int right, int bottom)]
-     * A root that has no id or is not listed by getAllRootTaskInfos is reported as
-     * rootTaskId -1 with zero bounds.
-     */
-    val TX_SPLIT37_AREA_INFO: Int = IBinder.FIRST_CALL_TRANSACTION + 34      // 35
-
-    /**
-     * Reparents a task into a native split root: `am stack move-task <taskId> <rootTaskId> true|false`
-     * (= activity_task tx 54 moveTaskToRootTask; MANAGE_ACTIVITY_TASKS is held by shell uid),
-     * followed by a resize to the given bounds when the rect is non-empty (right>left && bottom>top).
-     *
-     * Request: [int taskId, int rootTaskId, int left, int top, int right, int bottom, int toTop]
-     * Reply:   [int status (see SPLIT37_*), int 0]
-     * toTop = trailing int (1 = onTop, 0 = to the bottom of the root), absent on old clients → 1.
-     * A move into the root the task already lives in does not change its order, so the engine
-     * bounces such a task through the fullscreen root with toTop = 0 before moving it back on top.
-     */
-    val TX_SPLIT37_MOVE_TASK: Int = IBinder.FIRST_CALL_TRANSACTION + 35      // 36
-
-    /**
-     * Area a task currently lives in, via getTaskAreaIdForMulti(taskId): 1 = narrow pane,
-     * 2 = wide pane, 4 = fullscreen (the task escaped the split).
-     *
-     * Request: [int taskId] -> [int status (see SPLIT37_*), int areaId (-1 when unreadable)]
-     */
-    val TX_SPLIT37_TASK_AREA: Int = IBinder.FIRST_CALL_TRANSACTION + 36      // 37
-
-    /**
-     * Swaps the two split sides via SwapSplitPosition() (exact name, capital S). The root tasks
-     * keep their sizes — the narrow root stays narrow and moves to the other edge.
-     *
-     * (no args) -> [int status (see SPLIT37_*), int 0]
-     */
-    val TX_SPLIT37_SWAP: Int = IBinder.FIRST_CALL_TRANSACTION + 37           // 38
-
-    /**
-     * Switches the split container mode via changeSplitScreenMode(mode): 101 = the narrow (primary)
-     * container takes the whole screen, 102 = the wide (second) one does, i.e. the split leaves the
-     * screen with the firmware's own slider handle at the edge. This is how a session ends — moving
-     * the tasks out by hand leaves the firmware in the split with one empty pane.
-     *
-     * Request: [int mode] -> [int status (see SPLIT37_*), int areaMode]
-     * areaMode is re-read with getScreenAreaInfoForMulti() AFTER the call: 1 = only the narrow
-     * container on screen, 2 = only the wide one, 3 = split, 4 = fullscreen, -1 = unreadable.
-     *
-     * An old daemon without this handler makes transact return false → client returns null, which
-     * the split engine reads as "daemon outdated" and falls back to the move-to-fullscreen-root path.
-     */
-    val TX_SPLIT37_CHANGE_MODE: Int = IBinder.FIRST_CALL_TRANSACTION + 38    // 39
+    // 34..39 were the TX_SPLIT37_* verbs of the native 3:7 split (removed). Never reuse them.
 
     /**
      * Recovers the steering-wheel accessibility service on Android 10 (DiLink 3.0/4.0) after the
@@ -499,22 +428,7 @@ object HelperBinderProtocol {
      */
     val TX_SET_SCREEN_BACKLIGHT: Int = IBinder.FIRST_CALL_TRANSACTION + 58  // 59
 
-    /**
-     * Diagnostic read of one native split root and one task in it, for the journal line the split
-     * engine writes when a pane task is "already in root" (field 2026-10-13: Navi vanished from
-     * the wide pane leaving the gray backdrop while its task still read as in the root). Read-only.
-     * Root data comes from the getAllRootTaskInfos() entry of [rootTaskId]: topActivity (the
-     * root's top running activity), `visible`, and the leaf children (childTaskIds/childTaskNames,
-     * in the framework's order — bottom to top on API 31/32). The task data comes from the
-     * getTasks() entry of [taskId]: isVisible and topActivity.
-     *
-     * Request: [int rootTaskId, int taskId]
-     * Reply:   [int status (see SPLIT37_*), String rootTop ("" = unknown), int rootVisible (1/0/-1),
-     *           int childCount (-1 = root not listed), childCount × (int taskId, String name),
-     *           int taskVisible (1/0/-1), String taskTop ("" = unknown)]
-     * An old daemon without this handler makes transact return false → the client returns null.
-     */
-    val TX_SPLIT37_ROOT_STATE: Int = IBinder.FIRST_CALL_TRANSACTION + 59  // 60
+    // 60 was TX_SPLIT37_ROOT_STATE (removed). Never reuse the number.
 
     /**
      * Voice session duck the stock assistant's way (#353): the hidden
@@ -665,15 +579,7 @@ object HelperBinderProtocol {
      */
     val TX_DIAG_JOB_STATUS: Int = IBinder.FIRST_CALL_TRANSACTION + 70  // 71
 
-    /**
-     * Docks a running task into Android 10 split-screen-primary (windowing mode 3) through
-     * IActivityTaskManager.setTaskWindowingMode(taskId, 3, true) (#385).
-     *
-     * Request: [int taskId]
-     * Reply:   [int status (0 = ok, -1 = failed), int 0]
-     * An old daemon without this handler makes transact return false -> the client returns false.
-     */
-    val TX_SET_TASK_SPLIT_PRIMARY: Int = IBinder.FIRST_CALL_TRANSACTION + 71  // 72
+    // 72 was TX_SET_TASK_SPLIT_PRIMARY (removed). Never reuse the number.
 
     /** TX_SET_AUTO_VOICE outcomes: called; no such method on this firmware; the audio service or
      *  the call threw. */
@@ -701,21 +607,6 @@ object HelperBinderProtocol {
     const val HUD_NAVI_CALLED = 0
     const val HUD_NAVI_ABSENT = 1
     const val HUD_NAVI_THREW = -1
-
-    /** Status codes of the TX_SPLIT37_* verbs. Distinct from the (status, value) autoservice
-     *  convention: 2 says the firmware has no native split surface at all (methods absent on the
-     *  IActivityTaskManager proxy), which is a verdict, unlike 1 = the call threw. The split is
-     *  visible in the daemon's log only: HelperClient collapses every non-OK status (and every
-     *  transport failure) into null/false, so callers cannot tell 1 from 2. */
-    const val SPLIT37_OK = 0
-    const val SPLIT37_FAILED = 1
-    const val SPLIT37_UNSUPPORTED = 2
-
-    /** Area ids of the native split, in the order TX_SPLIT37_AREA_INFO reports them:
-     *  narrow pane, wide pane, fullscreen root. */
-    const val SPLIT37_AREA_NARROW = 1
-    const val SPLIT37_AREA_WIDE = 2
-    const val SPLIT37_AREA_FULL = 4
 
     /** Hard cap on items per TX_READ_BATCH call (FidMap is 58 today; 128 leaves headroom). */
     const val MAX_BATCH_ITEMS: Int = 128

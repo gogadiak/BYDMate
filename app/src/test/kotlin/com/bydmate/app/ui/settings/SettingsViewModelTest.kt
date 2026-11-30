@@ -99,8 +99,6 @@ class SettingsViewModelTest {
     private val hudController: com.bydmate.app.hud.HudController by lazy { mockk(relaxed = true) }
     private val blindSpotController: com.bydmate.app.camera.BlindSpotController by lazy { mockk(relaxed = true) }
     private val clusterMusicBridge: com.bydmate.app.media.ClusterMusicBridge by lazy { mockk(relaxed = true) }
-    private val splitPreferences: com.bydmate.app.split.SplitPreferences by lazy { mockk(relaxed = true) }
-    private val splitSessionManager: com.bydmate.app.split.SplitSessionManager by lazy { mockk(relaxed = true) }
     private val cloudOverWifiManager: com.bydmate.app.data.autoservice.CloudOverWifiManager by lazy { mockk(relaxed = true) }
     private val vehicleWriteLogDao: com.bydmate.app.data.local.dao.VehicleWriteLogDao by lazy { mockk(relaxed = true) }
     private val fidPushChannel: com.bydmate.app.data.push.FidPushChannel by lazy { mockk(relaxed = true) }
@@ -307,9 +305,6 @@ class SettingsViewModelTest {
             energyDataDeadDetector = energyDataDeadDetector,
             hudController = hudController,
             fidPushChannel = fidPushChannel,
-            splitPreferences = splitPreferences,
-            splitSessionManager = splitSessionManager,
-            splitJournal = com.bydmate.app.split.NoSplitJournal,
             adbRestoreManager = com.bydmate.app.data.autoservice.AdbRestoreManager(
                 com.bydmate.app.data.autoservice.AdbRestorePreferencesImpl(ctx),
                 mockk(relaxed = true),
@@ -349,7 +344,6 @@ class SettingsViewModelTest {
             energyDataDeadDetector = energyDataDeadDetector,
             logRecorder = logRecorder,
             dumpWriter = dumpWriter,
-            splitPreferences = splitPreferences,
             driverMemory = com.bydmate.app.agent.DriverMemory(
                 ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
             ),
@@ -1515,16 +1509,6 @@ class SettingsViewModelTest {
                 readback = 3, status = 0, error = null, validated = true,
             )
         )
-        val pair = com.bydmate.app.split.SplitPair("pkg.narrow", "pkg.wide", com.bydmate.app.split.SplitSide.LEFT)
-        every { splitPreferences.getLastPair() } returns pair
-        every { splitPreferences.getMenuPair() } returns pair
-        every { splitPreferences.getSessionPair() } returns pair
-        every { splitPreferences.isFeatureEnabled() } returns true
-        every { splitPreferences.getSteeringKeyCode() } returns 322
-        every { splitSessionManager.state } returns kotlinx.coroutines.flow.MutableStateFlow<com.bydmate.app.split.SplitSessionState>(
-            com.bydmate.app.split.SplitSessionState.Active(pair, 11, 12)
-        )
-        every { splitSessionManager.departedPanePkgs() } returns setOf("pkg.gone")
         every { windowChannelStore.winner() } returns com.bydmate.app.data.vehicle.WindowChannel.PERCENT
         every { helperBootstrap.daemonEverAlive() } returns true
         every { helperBootstrap.lastSpawnFailure() } returns com.bydmate.app.data.vehicle.HelperBootstrap.SpawnFailure(

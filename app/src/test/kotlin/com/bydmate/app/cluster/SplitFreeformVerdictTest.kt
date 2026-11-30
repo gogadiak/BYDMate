@@ -1,8 +1,7 @@
-package com.bydmate.app.split
+package com.bydmate.app.cluster
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.bydmate.app.cluster.ClusterProjectionManager
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

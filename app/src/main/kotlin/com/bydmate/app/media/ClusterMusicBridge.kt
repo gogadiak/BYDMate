@@ -17,7 +17,7 @@ import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.media.ClusterMusicCard.Target
 import com.bydmate.app.media.ClusterMusicSync.Outcome
-import com.bydmate.app.split.Split37Engine
+import com.bydmate.app.cluster.isPlatformizedFirmware
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -75,7 +75,7 @@ class ClusterMusicBridge @Inject constructor(
     private val catalogManager: FidCatalogManager,
 ) : RebindHook {
     private val prefs = context.getSharedPreferences(ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE)
-    private val ui7 = Split37Engine.isPlatformizedFirmware()
+    private val ui7 = isPlatformizedFirmware()
     private val sync = ClusterMusicSync(object : ClusterMusicSync.Port {
         override suspend fun writeInt(dev: Int, fid: Int, value: Int): Int? = helper.writeStatus(dev, fid, value)
         override suspend fun writeBuffer(dev: Int, fid: Int, bytes: ByteArray): Int? =

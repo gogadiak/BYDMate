@@ -5,7 +5,6 @@ import android.util.Log
 import com.bydmate.app.data.autoservice.SentinelDecoder
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.WriteOutcome
-import com.bydmate.app.split.Split37Engine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +48,7 @@ private const val TAG = "ClusterFrameUi7"
  * which is why [apply] leaves a re-assert job behind.
  *
  * Pre-OTA firmware is untouched: every entry point returns before the first read, write or journal
- * line when [Split37Engine.isPlatformizedFirmware] is false.
+ * line when [isPlatformizedFirmware] is false.
  *
  * Concurrency: own [mutex], deliberately NOT [ClusterProjectionManager]'s — the re-assert job runs
  * on the manager's scope and would deadlock against a transition holding that lock.
@@ -445,6 +444,6 @@ class ClusterFrameUi7(
         internal const val KEY_SAVED_MENU = "ui7_frame_saved_menu"
 
         /** Reflective system-property read; the answer is fixed for the life of the boot. */
-        private val platformizedFirmware: Boolean by lazy { Split37Engine.isPlatformizedFirmware() }
+        private val platformizedFirmware: Boolean by lazy { isPlatformizedFirmware() }
     }
 }

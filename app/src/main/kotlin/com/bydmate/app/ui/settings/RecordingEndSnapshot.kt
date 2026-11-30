@@ -10,7 +10,6 @@ import com.bydmate.app.helper.push.FID_PUSH_OK
 import com.bydmate.app.hud.HudController
 import com.bydmate.app.hud.HudManeuverJournal
 import com.bydmate.app.navdata.NavGuidanceHub
-import com.bydmate.app.split.SplitJournal
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
@@ -34,7 +33,6 @@ class RecordingEndSnapshot @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val hudController: HudController,
     private val automationEngine: AutomationEngine,
-    private val splitJournal: SplitJournal,
     private val fidPushChannel: FidPushChannel,
 ) : EndSnapshotSource {
 
@@ -62,9 +60,6 @@ class RecordingEndSnapshot @Inject constructor(
         }
         part(out, "cluster journal") {
             tail("cluster journal", RecordingDumpFormat.since(ClusterProjectionManager.journalLines(appContext), sinceMs))
-        }
-        part(out, "split journal") {
-            tail("split journal", RecordingDumpFormat.since(splitJournal.read(), sinceMs))
         }
         part(out, "automation journal") {
             val rules = RecordingDumpFormat.since(automationEngine.journalDumpLines(), sinceMs)

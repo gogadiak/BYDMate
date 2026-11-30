@@ -4,7 +4,6 @@ import android.content.Context
 import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.VehicleApi
-import com.bydmate.app.split.SplitSessionManager
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.voice.AudioCapture
 import com.bydmate.app.voice.VoiceAutomationActions
@@ -24,9 +23,8 @@ fun testDispatcher(
     voiceActions: VoiceAutomationActions = mockk(relaxed = true),
     clusterVoiceControl: ClusterVoiceControl = mockk(relaxed = true),
     audioCapture: AudioCapture = mockk(relaxed = true),
-    splitSessionManager: SplitSessionManager = mockk(relaxed = true),
     appStrings: AppStrings = mockk(relaxed = true),
 ) = ActionDispatcher(
     vehicleApi, helper, context, dagger.Lazy { voiceActions }, clusterVoiceControl,
-    audioCapture, splitSessionManager, appStrings,
+    audioCapture, appStrings,
 )

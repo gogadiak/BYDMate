@@ -7,14 +7,13 @@ import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.hud.HudCheck
 import com.bydmate.app.hud.HudController
-import com.bydmate.app.split.SplitPreferences
 import com.bydmate.app.voice.VoiceController
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Bridges the @Singleton HelperClient/HelperBootstrap/VoiceController/HudController/SplitPreferences/AdbRestoreManager
+ * Bridges the @Singleton HelperClient/HelperBootstrap/VoiceController/HudController/AdbRestoreManager
  * into SteeringWheelKeyService and SettingsScreen composables (framework-instantiated, not Hilt).
  */
 @EntryPoint
@@ -24,7 +23,6 @@ interface ClusterEntryPoint {
     fun helperBootstrap(): HelperBootstrap
     fun voiceController(): VoiceController
     fun hudController(): HudController
-    fun splitPreferences(): SplitPreferences
     fun adbRestoreManager(): AdbRestoreManager
     fun cloudOverWifiManager(): CloudOverWifiManager
     fun cameraStateMonitor(): CameraStateMonitor

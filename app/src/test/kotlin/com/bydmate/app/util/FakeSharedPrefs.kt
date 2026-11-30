@@ -1,8 +1,8 @@
-package com.bydmate.app.split
+package com.bydmate.app.util
 
 import android.content.SharedPreferences
 
-fun fakeSplitSharedPrefs(backing: MutableMap<String, Any?>): SharedPreferences {
+fun fakeSharedPrefs(backing: MutableMap<String, Any?>): SharedPreferences {
     return object : SharedPreferences {
         override fun getAll(): MutableMap<String, *> = backing.toMutableMap()
         override fun getString(key: String, defValue: String?): String? = backing[key] as? String ?: defValue
@@ -13,13 +13,13 @@ fun fakeSplitSharedPrefs(backing: MutableMap<String, Any?>): SharedPreferences {
         override fun getFloat(key: String, defValue: Float): Float = backing[key] as? Float ?: defValue
         override fun getBoolean(key: String, defValue: Boolean): Boolean = backing[key] as? Boolean ?: defValue
         override fun contains(key: String): Boolean = backing.containsKey(key)
-        override fun edit(): SharedPreferences.Editor = FakeSplitEditor(backing)
-        override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {}
-        override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {}
+        override fun edit(): SharedPreferences.Editor = FakeSharedPrefsEditor(backing)
+        override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
+        override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
     }
 }
 
-class FakeSplitEditor(
+class FakeSharedPrefsEditor(
     private val backing: MutableMap<String, Any?>,
 ) : SharedPreferences.Editor {
     private val pending = mutableMapOf<String, Any?>()

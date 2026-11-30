@@ -2,7 +2,6 @@ package com.bydmate.app.ui.settings
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,24 +23,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.cluster.SteeringWheelKeyService
 import com.bydmate.app.cluster.isFirmwareMediaTrackKey
-import com.bydmate.app.cluster.readSteeringKeyOwners
-import com.bydmate.app.cluster.steeringKeyOwner
-import com.bydmate.app.ui.automation.steeringKeyOwnerText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import com.bydmate.app.R
 import com.bydmate.app.ui.theme.*
-
-/**
- * Voice and projection learn dialogs: the split key is taken, as in the rule editor; otherwise the
- * earlier filter stage would win and the split key would silently stop working. Only the split
- * owner is checked here, so these dialogs keep accepting what they accepted before.
- */
-internal fun splitKeyOccupiedReason(context: Context): (Int) -> String? = { code ->
-    val owners = readSteeringKeyOwners(context)
-        .copy(voiceEnabled = false, knobEnabled = false, projectionEnabled = false)
-    steeringKeyOwner(code, owners)?.let { steeringKeyOwnerText(context, it) }
-}
 
 internal sealed interface LearnUiState {
     data object Waiting : LearnUiState

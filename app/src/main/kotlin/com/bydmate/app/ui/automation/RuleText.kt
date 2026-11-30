@@ -581,10 +581,6 @@ internal fun ActionValidationError.toMissing(lc: Context): Missing.Action = when
     is ActionValidationError.MediaKeyInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_media_key_invalid, index))
     is ActionValidationError.SpeakTextEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_speak_text_empty, index))
     is ActionValidationError.AgentQueryPromptEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_agent_query_prompt_empty, index))
-    is ActionValidationError.SplitScreenNarrowEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_split_narrow_empty, index))
-    is ActionValidationError.SplitScreenWideEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_split_wide_empty, index))
-    is ActionValidationError.SplitScreenSamePackage -> Missing.Action(index, lc.getString(R.string.auto_msg_split_same_package, index))
-    is ActionValidationError.SplitScreenInvalidSide -> Missing.Action(index, lc.getString(R.string.auto_msg_split_invalid_side, index))
     is ActionValidationError.DelayInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_delay_invalid, index))
     is ActionValidationError.YamusicCarInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_yamusic_car_invalid, index)) // fork: yamusic_car
 }

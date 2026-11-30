@@ -61,7 +61,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.bydmate.app.hud.HudController
-import com.bydmate.app.split.SplitFreeformVerdict
+import com.bydmate.app.cluster.SplitFreeformVerdict
 
 @Composable
 internal fun DisplaySection() {
@@ -458,7 +458,6 @@ internal fun DisplaySection() {
                 learning = false
             },
             onDismiss = { learning = false },
-            occupiedReason = splitKeyOccupiedReason(context),
         )
     }
 

@@ -8,9 +8,6 @@ import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.util.AppStrings
 import io.mockk.every
 import io.mockk.mockk
-import com.bydmate.app.split.SplitSessionManager
-import com.bydmate.app.split.SplitSessionState
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,10 +34,7 @@ class ActionDispatcherExceptionReasonTest {
         every { get(R.string.dispatch_no_handler_app, *anyVararg()) } answers { "no app: " + secondArg<Array<Any>>().joinToString() }
         every { get(R.string.dispatch_no_permission, *anyVararg()) } answers { "no permission: " + secondArg<Array<Any>>().joinToString() }
     }
-    private val split = mockk<SplitSessionManager>(relaxed = true) {
-        every { state } returns MutableStateFlow(SplitSessionState.Idle)
-    }
-    private val dispatcher = testDispatcher(context = context, splitSessionManager = split, appStrings = strings)
+    private val dispatcher = testDispatcher(context = context, appStrings = strings)
 
     private val url = ActionDef(command = "url", displayName = "u", kind = "url",
         payload = """{"url":"https://api.example.com/hook?token=SECRET"}""")

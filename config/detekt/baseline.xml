@@ -28,7 +28,6 @@
     <ID>ComplexCondition:NaviRouteHolder.kt$NaviRouteHolder$title.isNullOrBlank() &amp;&amp; text.isNullOrBlank() &amp;&amp; subText.isNullOrBlank() &amp;&amp; !hasParsed</ID>
     <ID>ComplexCondition:PlaceEditDialog.kt$initial == null &amp;&amp; latText.isEmpty() &amp;&amp; lonText.isEmpty() &amp;&amp; loc != null</ID>
     <ID>ComplexCondition:RuleDraftValidator.kt$RuleDraftValidator$lat == null || lon == null || (lat == 0.0 &amp;&amp; lon == 0.0)</ID>
-    <ID>ComplexCondition:SettingsSplit.kt$splitEnabled &amp;&amp; !nativeMode &amp;&amp; !split37Firmware &amp;&amp; (splitFreeformUnsupported || splitRebootPending)</ID>
     <ID>ComplexCondition:SharedAdaptiveLoop.kt$SharedAdaptiveLoop$prev != null &amp;&amp; prev.soc == data.soc &amp;&amp; prev.mileage == data.mileage &amp;&amp; prev.totalElec == data.totalElecConsumption &amp;&amp; prev.ignition == ignition &amp;&amp; now - prev.ts &lt; HEARTBEAT_MS</ID>
     <ID>ComplexCondition:SplitSessionManager.kt$SplitSessionManager$raised != null &amp;&amp; raised.taskId != -1 &amp;&amp; raised.windowingMode == WINDOWING_FREEFORM &amp;&amp; raised.displayId == DISPLAY_SPLIT</ID>
     <ID>ComplexCondition:SplitSessionManager.kt$SplitSessionManager$reReads &lt; PANE_DISPLAY_REREADS &amp;&amp; existing != null &amp;&amp; existing.taskId != -1 &amp;&amp; existing.displayId &lt; DISPLAY_SPLIT</ID>
@@ -364,6 +363,7 @@
     <ID>MatchingDeclarationName:AppLaunchPicker.kt$InstalledApp</ID>
     <ID>MatchingDeclarationName:AppNavigation.kt$Screen</ID>
     <ID>MatchingDeclarationName:ScheduleTrigger.kt$ScheduleSpec</ID>
+    <ID>MatchingDeclarationName:SettingsLearnKey.kt$LearnUiState</ID>
     <ID>MatchingDeclarationName:SettingRows.kt$SettingButtonStyle</ID>
     <ID>MatchingDeclarationName:SettingsScreen.kt$SettingsSection</ID>
     <ID>MatchingDeclarationName:ShellExec.kt$CmdResult</ID>
@@ -703,7 +703,7 @@
     <ID>WildcardImport:SettingsBatteryIntegrations.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:SettingsScreen.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:SettingsService.kt$import com.bydmate.app.ui.theme.*</ID>
-    <ID>WildcardImport:SettingsSplit.kt$import com.bydmate.app.ui.theme.*</ID>
+    <ID>WildcardImport:SettingsLearnKey.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:SettingsWidgetDisplay.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:TripDetailDialog.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:TripRouteMap.kt$import com.bydmate.app.ui.theme.*</ID>

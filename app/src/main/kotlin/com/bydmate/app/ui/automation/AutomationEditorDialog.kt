@@ -1295,7 +1295,7 @@ internal fun steeringKeyLabel(context: Context, keyCode: Int): String {
 
 /**
  * Keys already owned by another BYDMate feature. SteeringWheelKeyService handles projection, the
- * voice button, the volume knob and the split key BEFORE automation rules, so a rule bound to one
+ * voice button and the volume knob BEFORE automation rules, so a rule bound to one
  * of those keys would never fire — the learn dialog says so instead of saving a dead binding.
  */
 private fun steeringKeyOccupiedReason(context: Context): (Int) -> String? {
@@ -1309,6 +1309,5 @@ internal fun steeringKeyOwnerText(context: Context, owner: SteeringKeyOwner): St
         SteeringKeyOwner.VOICE -> R.string.automation_steering_key_occupied_voice
         SteeringKeyOwner.KNOB -> R.string.automation_steering_key_occupied_knob
         SteeringKeyOwner.PROJECTION -> R.string.automation_steering_key_occupied_projection
-        SteeringKeyOwner.SPLIT -> R.string.automation_steering_key_occupied_split
     }
 )

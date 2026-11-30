@@ -51,9 +51,6 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
     private val energyDataDeadDetector: com.bydmate.app.data.local.EnergyDataDeadDetector,
     private val hudController: com.bydmate.app.hud.HudController,
     private val fidPushChannel: com.bydmate.app.data.push.FidPushChannel,
-    private val splitPreferences: com.bydmate.app.split.SplitPreferences,
-    private val splitSessionManager: com.bydmate.app.split.SplitSessionManager,
-    private val splitJournal: com.bydmate.app.split.SplitJournal,
     private val adbRestoreManager: com.bydmate.app.data.autoservice.AdbRestoreManager,
     private val cloudOverWifiManager: com.bydmate.app.data.autoservice.CloudOverWifiManager,
     private val fidCatalogManager: com.bydmate.app.data.nativestack.FidCatalogManager,
@@ -734,8 +731,6 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                     com.bydmate.app.cluster.ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE)
                 appendLine("mirror_enabled: ${clusterPrefs.getBoolean(
                     com.bydmate.app.cluster.ClusterProjectionManager.KEY_MIRROR_ENABLED, false)}")
-                appendLine("split_key: enabled=${splitPreferences.isFeatureEnabled()} " +
-                    "keycode=${splitPreferences.getSteeringKeyCode()}")
                 appendLine(com.bydmate.app.cluster.SteeringWheelKeyService.keyCounters.line())
             } catch (e: Exception) { appendLine("(failed to gather steering key state: ${e.message})") }
 
@@ -808,9 +803,8 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                 }
             } catch (e: Exception) { appendLine("(failed to gather helper daemon state: ${e.message})") }
 
-            appendLine("--- split ---")
+            appendLine("--- freeform ---")
             try {
-                appendLine("feature_enabled: ${splitPreferences.isFeatureEnabled()}")
                 // The freeform flag is read once at boot, so its value next to BOOT_COUNT and the
                 // verdict state is what tells a firmware that ignores the flag apart from one that
                 // simply has not been rebooted yet (#147).
@@ -822,49 +816,21 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                 val verdictPrefs = appContext.getSharedPreferences(
                     com.bydmate.app.cluster.ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE)
                 val unsupported = verdictPrefs.getBoolean(
-                    com.bydmate.app.split.SplitFreeformVerdict.KEY_UNSUPPORTED, false)
+                    com.bydmate.app.cluster.SplitFreeformVerdict.KEY_UNSUPPORTED, false)
                 val seenBoot = verdictPrefs.getInt(
-                    com.bydmate.app.split.SplitFreeformVerdict.KEY_SEEN_BOOT, 0)
+                    com.bydmate.app.cluster.SplitFreeformVerdict.KEY_SEEN_BOOT, 0)
                 val retryBoot = verdictPrefs.getInt(
-                    com.bydmate.app.split.SplitFreeformVerdict.KEY_RETRY_BOOT, 0)
+                    com.bydmate.app.cluster.SplitFreeformVerdict.KEY_RETRY_BOOT, 0)
                 val splitHint = verdictPrefs.getBoolean(
                     com.bydmate.app.cluster.ClusterProjectionManager.KEY_SPLIT_FREEFORM_REBOOT_PENDING, false)
                 val clusterHint = verdictPrefs.getBoolean(
                     com.bydmate.app.cluster.ClusterProjectionManager.KEY_FREEFORM_REBOOT_PENDING, false)
                 appendLine(
-                    "freeform_verdict: known_good=${com.bydmate.app.split.PaneTypePolicy().knownGood} " +
+                    "freeform_verdict: known_good=${com.bydmate.app.cluster.PaneTypePolicy().knownGood} " +
                         "unsupported=$unsupported seen_boot=$seenBoot retry_boot=$retryBoot " +
                         "split_hint=$splitHint cluster_hint=$clusterHint"
                 )
-                val lastPair = splitPreferences.getLastPair()
-                appendLine("last_pair: " + if (lastPair == null) "(none)" else
-                    "narrow=${lastPair.narrowPkg} wide=${lastPair.widePkg} side=${lastPair.narrowSide}")
-                // last_pair = what the next start-from-saved opens: the session pair, else the menu one.
-                val menuPair = splitPreferences.getMenuPair()
-                val sessionPair = splitPreferences.getSessionPair()
-                appendLine("menu_pair: " + if (menuPair == null) "(none)" else "${menuPair.narrowPkg}+${menuPair.widePkg}")
-                appendLine("session_pair: " + if (sessionPair == null) "(none)" else
-                    "${sessionPair.narrowPkg}+${sessionPair.widePkg}")
-                when (val session = splitSessionManager.state.value) {
-                    is com.bydmate.app.split.SplitSessionState.Idle -> appendLine("session: idle")
-                    is com.bydmate.app.split.SplitSessionState.Active -> {
-                        appendLine(
-                            "session: active narrow=${session.pair.narrowPkg}#${session.narrowTaskId} " +
-                                "wide=${session.pair.widePkg}#${session.wideTaskId} " +
-                                "side=${session.pair.narrowSide} native=${session.nativePanes}"
-                        )
-                        val departed = splitSessionManager.departedPanePkgs()
-                        appendLine("departed_panes: " + if (departed.isEmpty()) "(none)" else departed.joinToString(","))
-                    }
-                }
-                val splitLines = splitJournal.read()
-                appendLine("journal:")
-                if (splitLines.isEmpty()) {
-                    appendLine("  (empty)")
-                } else {
-                    splitLines.forEach { appendLine("  $it") }
-                }
-            } catch (e: Exception) { appendLine("(failed to gather split state: ${e.message})") }
+            } catch (e: Exception) { appendLine("(failed to gather freeform state: ${e.message})") }
 
             appendLine("--- windows ---")
             // Which write channel this firmware ended up on (#79): percent fids or CTRL.

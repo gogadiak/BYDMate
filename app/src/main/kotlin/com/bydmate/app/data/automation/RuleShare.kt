@@ -93,8 +93,7 @@ object RuleShare {
         "param", "notification", "notification_silent", "notification_sound", "app_launch", "call",
         "yamusic_car", // fork: yamusic_car — payload copied as is on export
         "navigate", "url", "yandex_music", "youtube", "go_home", "delay", "media_volume", "sentry",
-        "hotspot", "cluster_projection", "toggle", "speak", "agent_query", "split_screen",
-        "split_screen_close", "split_screen_toggle", "app_close",
+        "hotspot", "cluster_projection", "toggle", "speak", "agent_query", "app_close",
         "media_key", "screen", "go_back",
     )
 
@@ -121,7 +120,7 @@ object RuleShare {
      *   stripped address (the voice agent stores the original address there).
      * - every other kind (`param`, `notification*`, `app_launch`, `navigate`, `yandex_music`,
      *   `youtube`, `go_home`, `go_back`, `delay`, `media_volume`, `sentry`, `hotspot`, `screen`, `cluster_projection`,
-     *   `toggle`, `speak`, `agent_query`, `split_screen*`): copied as is. Free texts (notification
+     *   `toggle`, `speak`, `agent_query`): copied as is. Free texts (notification
      *   and speak texts, agent prompts, navigation points, voice phrases, the rule name) stay: the
      *   user shares their own rule and the share note asks them to check those.
      * Rule id, enabled, lastTriggeredAt, triggerCount and createdAt are never written.

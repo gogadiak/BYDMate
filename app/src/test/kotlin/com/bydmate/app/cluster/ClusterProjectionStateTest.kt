@@ -237,16 +237,6 @@ class ClusterProjectionStateTest {
         assertEquals(0, freeformFlagValue(directEnabled = false))
     }
 
-    // --- split as second freeform consumer ---
-
-    @Test fun `split ON with VD transport yields flag 1`() {
-        assertEquals(1, freeformFlagValue(directEnabled = false, splitEnabled = true))
-    }
-
-    @Test fun `split ON with direct transport yields flag 1`() {
-        assertEquals(1, freeformFlagValue(directEnabled = true, splitEnabled = true))
-    }
-
     @Test fun `default display pick prefers the mini band`() {
         assertEquals(
             "shared_fission_bg_XDJAScreenProjection_1",

@@ -47,12 +47,6 @@ import com.bydmate.app.media.KnobPlayPause
 import com.bydmate.app.media.MediaSessionListenerService
 import com.bydmate.app.navdata.NavPackages
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.split.MEDIACENTER_PKG
-import com.bydmate.app.split.SplitPair
-import com.bydmate.app.split.SplitSessionManager
-import com.bydmate.app.split.SplitSessionState
-import com.bydmate.app.split.SplitSide
-import com.bydmate.app.split.SplitStartResult
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.util.appLocalizedContext
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -77,11 +71,12 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     private val voiceActions: dagger.Lazy<com.bydmate.app.voice.VoiceAutomationActions>,
     private val clusterVoiceControl: ClusterVoiceControl,
     private val audioCapture: com.bydmate.app.voice.AudioCapture,
-    private val splitSessionManager: SplitSessionManager,
     private val appStrings: AppStrings,
 ) {
     companion object {
         private const val TAG = "ActionDispatcher"
+        /** The BYD stock media player that holds on to the play/pause key. */
+        private const val MEDIACENTER_PKG = "com.byd.mediacenter"
         private const val CHANNEL_SILENT_ID = "bydmate_automation_silent"
         private const val CHANNEL_SOUND_ID = "bydmate_automation_sound"
         private const val USER_NOTIF_BASE_ID = 10000
@@ -696,9 +691,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             "toggle" -> dispatchToggle(action, data)
             "speak" -> dispatchSpeak(action)
             "agent_query" -> dispatchAgentQuery(action)
-            "split_screen" -> dispatchSplitScreen(action)
-            "split_screen_close" -> dispatchSplitScreenClose()
-            "split_screen_toggle" -> dispatchSplitScreenToggle()
             else -> DispatchResult(false, "Unknown action kind: ${action.kind}")
         }
     } catch (e: Exception) {
@@ -1010,76 +1002,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         return voiceActions.get().agentQuery(prompt)
     }
 
-    /**
-     * "split_screen": launch two apps in freeform split layout via SplitSessionManager.
-     * Payload: {"narrow":"<pkg>","wide":"<pkg>","side":"left"|"right"}.
-     * No speed/safety gate — split is not a dangerous action.
-     */
-    private suspend fun dispatchSplitScreen(action: ActionDef): DispatchResult {
-        val json = parsePayload(action.payload)
-            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_payload_missing))
-        val narrow = json.optString("narrow").takeIf(String::isNotBlank)
-            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_split_narrow_missing))
-        val wide = json.optString("wide").takeIf(String::isNotBlank)
-            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_split_wide_missing))
-        val side = when (json.optString("side")) {
-            "left" -> SplitSide.LEFT
-            "right" -> SplitSide.RIGHT
-            else -> return DispatchResult(false, appStrings.get(R.string.dispatch_split_invalid_side))
-        }
-        return when (splitSessionManager.start(SplitPair(narrow, wide, side))) {
-            SplitStartResult.OK -> DispatchResult(true)
-            SplitStartResult.FREEFORM_UNAVAILABLE ->
-                DispatchResult(false, freeformUnavailableHint())
-            SplitStartResult.LAUNCH_FAILED ->
-                DispatchResult(false, appStrings.get(R.string.split_launch_failed))
-            SplitStartResult.DISABLED ->
-                DispatchResult(false, appStrings.get(R.string.split_feature_disabled))
-        }
-    }
-
-    /**
-     * "split_screen_close": end the split session. No payload, no speed gate.
-     * Idempotent — an absent session already IS the requested end state, and
-     * exit() is a no-op there, so this reports success either way.
-     */
-    private suspend fun dispatchSplitScreenClose(): DispatchResult {
-        splitSessionManager.exit()
-        return DispatchResult(true)
-    }
-
-    /**
-     * "split_screen_toggle": session running → exit, otherwise restore the last pair.
-     * No payload, no speed gate. The first-pair picker is deliberately NOT opened from
-     * automation (a rule fires without anyone waiting to answer a dialog), so a pair
-     * that was never saved is a plain failure.
-     */
-    private suspend fun dispatchSplitScreenToggle(): DispatchResult {
-        if (splitSessionManager.state.value is SplitSessionState.Active) {
-            splitSessionManager.exit()
-            return DispatchResult(true)
-        }
-        return when (splitSessionManager.startLastPair()) {
-            null -> DispatchResult(false, appStrings.get(R.string.dispatch_split_pair_not_saved))
-            SplitStartResult.OK -> DispatchResult(true)
-            SplitStartResult.FREEFORM_UNAVAILABLE ->
-                DispatchResult(false, freeformUnavailableHint())
-            SplitStartResult.LAUNCH_FAILED ->
-                DispatchResult(false, appStrings.get(R.string.split_launch_failed))
-            SplitStartResult.DISABLED ->
-                DispatchResult(false, appStrings.get(R.string.split_feature_disabled))
-        }
-    }
-
-    /**
-     * Hint for FREEFORM_UNAVAILABLE: on firmwares proven to ignore the freeform flag (#139)
-     * a reboot never helps, so promising one would be a lie.
-     */
-    private fun freeformUnavailableHint(): String = appStrings.get(
-        if (splitSessionManager.freeformUnsupported()) R.string.split_freeform_unsupported_hint
-        else R.string.split_freeform_reboot_hint
-    )
-
     private suspend fun dispatchDelay(action: ActionDef): DispatchResult {
         val ms = action.payload?.toLongOrNull()
             ?: return DispatchResult(false, appStrings.get(R.string.dispatch_delay_missing))
@@ -1282,35 +1204,14 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     }
 
     /**
-     * Route dispatch. Two things happen around the intent itself (wave 2026-09-16):
-     *
-     * - with a split session standing, the firmware would answer the launch with startFullWindow
-     *   and the Navigator would lose the route — so the split is ended, the route is built, and
-     *   the pair is restarted. See [NavigateSplitFlow].
-     * - `go` = the driver said «поехали», not «построй маршрут»: then «Поехали» on the route
-     *   preview is pressed for him.
+     * Route dispatch. `go` = the driver said «поехали», not «построй маршрут»: then «Поехали» on
+     * the route preview is pressed for him (see [NavigateFlow]).
      */
     private suspend fun navigate(action: ActionDef): DispatchResult {
         val payload = parsePayload(action.payload)
             ?: return DispatchResult(false, appStrings.get(R.string.dispatch_payload_missing))
         val shortcut = payload.optString("shortcut").takeIf(String::isNotBlank)
-        val flow = NavigateSplitFlow(object : NavigateSplitFlow.Env {
-            override fun activeSplitPair(): SplitPair? =
-                (splitSessionManager.state.value as? SplitSessionState.Active)?.pair
-
-            override suspend fun exitSplit(): Boolean {
-                splitSessionManager.exit()
-                return splitSessionManager.state.value !is SplitSessionState.Active
-            }
-
-            override suspend fun restoreSplit(pair: SplitPair): String? =
-                when (splitSessionManager.start(pair)) {
-                    SplitStartResult.OK -> null
-                    SplitStartResult.FREEFORM_UNAVAILABLE -> freeformUnavailableHint()
-                    SplitStartResult.LAUNCH_FAILED -> appStrings.get(R.string.split_launch_failed)
-                    SplitStartResult.DISABLED -> appStrings.get(R.string.split_feature_disabled)
-                }
-
+        val flow = NavigateFlow(object : NavigateFlow.Env {
             override suspend fun sendIntent(): DispatchResult = sendNavigateIntent(payload, shortcut)
 
             override fun a11yConnected(): Boolean =
@@ -1324,8 +1225,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
 
             override suspend fun wait(ms: Long) = delay(ms)
 
-            // The split session's own transitions are journalled by SplitSessionManager; this
-            // is the navigate side of the story and lives in the log with the other dispatches.
             override fun log(line: String) {
                 Log.i(TAG, line)
             }

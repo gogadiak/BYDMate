@@ -8,7 +8,6 @@ import com.bydmate.app.data.autoservice.AdbRestorePreferencesImpl
 import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.hud.HudController
-import com.bydmate.app.split.SplitPreferencesImpl
 import io.mockk.every
 import io.mockk.mockk
 import org.json.JSONObject
@@ -180,7 +179,6 @@ class BackupManagerRestoreTest {
     fun `old backup without the new prefs files restores and leaves them alone`() {
         prefs(AdbRestorePreferencesImpl.PREFS_NAME).edit().putBoolean(AdbRestorePreferencesImpl.KEY_ENABLED, true).commit()
         prefs(BlindSpotPreferences.PREFS_NAME).edit().putBoolean(BlindSpotPreferences.KEY_ENABLED, true).commit()
-        prefs(SplitPreferencesImpl.PREFS_NAME).edit().putBoolean(SplitPreferencesImpl.KEY_FEATURE_ENABLED, true).commit()
         prefs(HudController.PREFS_NAME).edit().putBoolean(HudController.KEY_ENABLED, true).commit()
         val (zip, _) = backupZip()
 
@@ -189,7 +187,6 @@ class BackupManagerRestoreTest {
         assertEquals("yes", prefs("automation").getString("restored_key", null))
         assertTrue(AdbRestorePreferencesImpl(context).isEnabled())
         assertTrue(BlindSpotPreferences(context).enabled)
-        assertTrue(SplitPreferencesImpl(context).isFeatureEnabled())
         assertTrue(prefs(HudController.PREFS_NAME).getBoolean(HudController.KEY_ENABLED, false))
     }
 

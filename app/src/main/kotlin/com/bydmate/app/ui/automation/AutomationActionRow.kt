@@ -172,10 +172,6 @@ internal fun ActionRow(
                     SpeakActionControls(action = action, onUpdate = onUpdate, modifier = fill)
                 "agent_query" ->
                     AgentQueryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "split_screen" ->
-                    SplitScreenActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "split_screen_close", "split_screen_toggle" ->
-                    SplitScreenStateActionControls(kind = action.kind, modifier = fill)
                 else -> { // "param" (default); a graded command is edited as its level row
                     val level = LevelFamily.of(action.command)
                     if (level != null) LevelActionControls(action = action, level = level, onUpdate = onUpdate, modifier = fill)

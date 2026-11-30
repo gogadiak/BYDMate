@@ -4,7 +4,7 @@ import android.os.IBinder
 import android.os.IInterface
 import android.os.Parcel
 import com.bydmate.app.helper.HelperBinderProtocol
-import com.bydmate.app.split.fakeSplitSharedPrefs
+import com.bydmate.app.util.fakeSharedPrefs
 import com.bydmate.app.voice.AutoVoiceDuck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -185,7 +185,7 @@ class HelperClientAutoVoiceTest {
         }
         val client = clientOver(fake)
         val backing = mutableMapOf<String, Any?>()
-        val d = AutoVoiceDuck(client::setAutoVoiceActive, fakeSplitSharedPrefs(backing), offRetryDelaysMs = listOf(50L, 50L))
+        val d = AutoVoiceDuck(client::setAutoVoiceActive, fakeSharedPrefs(backing), offRetryDelaysMs = listOf(50L, 50L))
 
         val lease = d.activate({ null }, {})
         d.deactivate(lease)

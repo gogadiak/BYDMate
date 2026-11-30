@@ -2,7 +2,6 @@ package com.bydmate.app.media
 
 import android.content.Context
 import android.util.Log
-import com.bydmate.app.split.RealMediaControllerHandle
 
 /**
  * Sends play/pause to the app that owns the active MediaSession, replacing what the stock
@@ -54,7 +53,24 @@ object KnobPlayPause {
         }
         val target = controllers[index]
         Log.i(TAG, "knob play/pause -> ${target.packageName}")
-        RealMediaControllerHandle(target).dispatchPlayPause()
+        dispatchPlayPause(target)
         return true
+    }
+}
+
+/**
+ * ACTION_DOWN + ACTION_UP KEYCODE_MEDIA_PLAY_PAUSE to [controller]'s session, what the system
+ * media-button router would do. Fail-soft: the session may have died since it was picked.
+ */
+private fun dispatchPlayPause(controller: android.media.session.MediaController) {
+    runCatching {
+        val now = android.os.SystemClock.uptimeMillis()
+        // ACTION_UP reuses ACTION_DOWN's eventTime, as a real hardware key pair does.
+        controller.dispatchMediaButtonEvent(
+            android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0)
+        )
+        controller.dispatchMediaButtonEvent(
+            android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0)
+        )
     }
 }

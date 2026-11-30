@@ -10,7 +10,6 @@ import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.voice.AutoVoiceDuck
 import com.bydmate.app.hud.HudController
-import com.bydmate.app.split.SplitPreferencesImpl
 import io.mockk.every
 import io.mockk.mockk
 import org.json.JSONObject
@@ -192,7 +191,6 @@ class BackupManagerExportTest {
             .putLong(AdbRestorePreferencesImpl.KEY_LAST_WRITE_AT, 123L)
             .commit()
         prefs(BlindSpotPreferences.PREFS_NAME).edit().putBoolean(BlindSpotPreferences.KEY_ENABLED, true).commit()
-        prefs(SplitPreferencesImpl.PREFS_NAME).edit().putBoolean(SplitPreferencesImpl.KEY_FEATURE_ENABLED, true).commit()
         prefs(HudController.PREFS_NAME).edit()
             .putBoolean(HudController.KEY_ENABLED, true).putBoolean(HudController.KEY_SUPPORTED, true).commit()
         prefs("automation").edit()
@@ -220,7 +218,6 @@ class BackupManagerExportTest {
         // The ADB write cooldown stays behind: only the toggle travels.
         assertEquals(mapOf(AdbRestorePreferencesImpl.KEY_ENABLED to true), exported[AdbRestorePreferencesImpl.PREFS_NAME])
         assertEquals(true, exported[BlindSpotPreferences.PREFS_NAME]?.get(BlindSpotPreferences.KEY_ENABLED))
-        assertEquals(true, exported[SplitPreferencesImpl.PREFS_NAME]?.get(SplitPreferencesImpl.KEY_FEATURE_ENABLED))
         assertEquals(mapOf(HudController.KEY_ENABLED to true), exported[HudController.PREFS_NAME])
         assertEquals(mapOf("mirror_enabled" to true), exported["cluster_projection"])
         // The service_start session of this boot stays on this head unit (#177).

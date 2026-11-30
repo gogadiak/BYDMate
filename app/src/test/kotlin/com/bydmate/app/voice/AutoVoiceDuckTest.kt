@@ -2,7 +2,7 @@ package com.bydmate.app.voice
 
 import com.bydmate.app.data.vehicle.AutoVoiceReply
 import com.bydmate.app.helper.HelperBinderProtocol
-import com.bydmate.app.split.fakeSplitSharedPrefs
+import com.bydmate.app.util.fakeSharedPrefs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,7 +41,7 @@ class AutoVoiceDuckTest {
     private val failed = AutoVoiceReply(HelperBinderProtocol.AUTO_VOICE_FAILED, "boom")
 
     private val backing = mutableMapOf<String, Any?>()
-    private val prefs = fakeSplitSharedPrefs(backing)
+    private val prefs = fakeSharedPrefs(backing)
     private val calls = mutableListOf<Boolean>()
     private val mediaDucks = mutableListOf<Int>()
     private val mediaRestores = mutableListOf<Int?>()

@@ -570,19 +570,6 @@ class AgentToolsAutomationTest {
         assertEquals("1", action.payload)
     }
 
-    @Test fun create_automation_split_screen_close_and_toggle_persist_kinds_without_payload() = runTest {
-        coEvery { ruleDao.getAllList() } returns emptyList()
-        val slot = slot<RuleEntity>()
-        coEvery { ruleDao.insert(capture(slot)) } returns 1L
-
-        tools().execute(call("create_automation", createArgs(
-            actions = """[{"kind":"split_screen_close"},{"kind":"split_screen_toggle"}]""")))
-
-        val actions = ActionDef.listFromJson(slot.captured.actions)
-        assertEquals(listOf("split_screen_close", "split_screen_toggle"), actions.map { it.kind })
-        assertEquals(listOf(null, null), actions.map { it.payload })
-    }
-
     @Test fun create_automation_speak_persists_text_in_payload() = runTest {
         coEvery { ruleDao.getAllList() } returns emptyList()
         val slot = slot<RuleEntity>()

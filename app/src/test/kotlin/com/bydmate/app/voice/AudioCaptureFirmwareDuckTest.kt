@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 import android.media.AudioManager
 import com.bydmate.app.data.vehicle.AutoVoiceReply
 import com.bydmate.app.helper.HelperBinderProtocol
-import com.bydmate.app.split.fakeSplitSharedPrefs
+import com.bydmate.app.util.fakeSharedPrefs
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -59,7 +59,7 @@ class AudioCaptureFirmwareDuckTest {
     @Test fun `firmware duck applied - the capture session leaves STREAM_MUSIC alone`() = runTest {
         val a = Audio()
         val calls = mutableListOf<Boolean>()
-        val d = AutoVoiceDuck({ on -> calls += on; applied }, fakeSplitSharedPrefs(mutableMapOf()), scope = duckScope())
+        val d = AutoVoiceDuck({ on -> calls += on; applied }, fakeSharedPrefs(mutableMapOf()), scope = duckScope())
         val capture = AudioCapture(a.am, prefs(), d)
 
         val lease = d.activate(capture::duckMusic, capture::restoreMusic)
@@ -86,7 +86,7 @@ class AudioCaptureFirmwareDuckTest {
         val a = Audio()
         val calls = mutableListOf<Boolean>()
         val d = AutoVoiceDuck(
-            { on -> calls += on; unsupported }, fakeSplitSharedPrefs(mutableMapOf()),
+            { on -> calls += on; unsupported }, fakeSharedPrefs(mutableMapOf()),
             initialVerdict = HelperBinderProtocol.AUTO_VOICE_UNSUPPORTED, scope = duckScope(),
         )
         val capture = AudioCapture(a.am, prefs(), d)
@@ -107,7 +107,7 @@ class AudioCaptureFirmwareDuckTest {
     @Test fun `no live session - nest declines and nothing is sent to the daemon`() = runTest {
         val a = Audio()
         val calls = mutableListOf<Boolean>()
-        val d = AutoVoiceDuck({ on -> calls += on; applied }, fakeSplitSharedPrefs(mutableMapOf()), scope = duckScope())
+        val d = AutoVoiceDuck({ on -> calls += on; applied }, fakeSharedPrefs(mutableMapOf()), scope = duckScope())
         val capture = AudioCapture(a.am, prefs(), d)
 
         assertTrue(d.mayApply())
@@ -135,7 +135,7 @@ class AudioCaptureFirmwareDuckTest {
         val calls = mutableListOf<Boolean>()
         val d = AutoVoiceDuck(
             { on -> calls += on; if (on) { withContext(NonCancellable) { delay(1000) }; applied } else applied },
-            fakeSplitSharedPrefs(mutableMapOf()), scope = duckScope(),
+            fakeSharedPrefs(mutableMapOf()), scope = duckScope(),
         )
         val capture = AudioCapture(a.am, prefs(), d)
 
@@ -169,7 +169,7 @@ class AudioCaptureFirmwareDuckTest {
         val calls = mutableListOf<Boolean>()
         val d = AutoVoiceDuck(
             { on -> calls += on; if (on) { withContext(NonCancellable) { delay(1000) }; applied } else applied },
-            fakeSplitSharedPrefs(mutableMapOf()), scope = duckScope(),
+            fakeSharedPrefs(mutableMapOf()), scope = duckScope(),
         )
         val capture = AudioCapture(a.am, prefs(), d)
 
@@ -198,7 +198,7 @@ class AudioCaptureFirmwareDuckTest {
     @Test fun `APPLIED before nest - nest ducks nothing`() = runTest {
         val a = Audio()
         val calls = mutableListOf<Boolean>()
-        val d = AutoVoiceDuck({ on -> calls += on; applied }, fakeSplitSharedPrefs(mutableMapOf()), scope = duckScope())
+        val d = AutoVoiceDuck({ on -> calls += on; applied }, fakeSharedPrefs(mutableMapOf()), scope = duckScope())
         val capture = AudioCapture(a.am, prefs(), d)
 
         val lease = d.activate(capture::duckMusic, capture::restoreMusic)
@@ -217,7 +217,7 @@ class AudioCaptureFirmwareDuckTest {
     @Test fun `off waits for the nested level, a double release changes nothing`() = runTest {
         val a = Audio()
         val calls = mutableListOf<Boolean>()
-        val d = AutoVoiceDuck({ on -> calls += on; applied }, fakeSplitSharedPrefs(mutableMapOf()), scope = duckScope())
+        val d = AutoVoiceDuck({ on -> calls += on; applied }, fakeSharedPrefs(mutableMapOf()), scope = duckScope())
         val capture = AudioCapture(a.am, prefs(), d)
 
         val lease = d.activate(capture::duckMusic, capture::restoreMusic)
@@ -237,7 +237,7 @@ class AudioCaptureFirmwareDuckTest {
         val calls = mutableListOf<Boolean>()
         val d = AutoVoiceDuck(
             { on -> calls += on; if (on) { withContext(NonCancellable) { delay(3000) }; applied } else applied },
-            fakeSplitSharedPrefs(mutableMapOf()), scope = duckScope(),
+            fakeSharedPrefs(mutableMapOf()), scope = duckScope(),
         )
         val capture = AudioCapture(a.am, prefs(), d)
 

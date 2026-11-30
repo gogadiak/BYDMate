@@ -606,7 +606,6 @@ internal fun VoiceSettingsContent(
                 learningVoiceKey = false
             },
             onDismiss = { learningVoiceKey = false },
-            occupiedReason = splitKeyOccupiedReason(context),
         )
     }
 

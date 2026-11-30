@@ -51,9 +51,6 @@ internal object RuleImportSummary {
         "cluster_projection" to R.string.automation_action_cluster_projection,
         "speak" to R.string.automation_action_speak,
         "agent_query" to R.string.automation_action_agent_query,
-        "split_screen" to R.string.automation_action_split_screen,
-        "split_screen_close" to R.string.automation_action_split_screen_close,
-        "split_screen_toggle" to R.string.automation_action_split_screen_toggle,
     )
 
     /** Kinds whose decisive parameter is one text field of the payload. */
@@ -206,12 +203,11 @@ internal object RuleImportSummary {
 /** Yandex Music modes that search for the `query` of the payload. */
 private val MUSIC_QUERY_MODES = setOf("play", "search")
 
-/** What navigate, Yandex Music and the split really run; null for the other kinds. */
+/** What navigate and Yandex Music really run; null for the other kinds. */
 private fun launchDetail(kind: String, json: JSONObject, lc: Context, autoGo: (JSONObject) -> Boolean): String? = when (kind) {
     "navigate" -> navigateDetail(json, lc, autoGo)
     "yandex_music" -> musicDetail(json)
     "yamusic_car" -> com.bydmate.app.fork.automation.yamusicCarDetail(json.toString(), lc) // fork: yamusic_car
-    "split_screen" -> "${json.optString("narrow")} / ${json.optString("wide")}, ${splitSide(json, lc)}"
     else -> null
 }
 
@@ -246,12 +242,6 @@ private fun musicDetail(json: JSONObject): String {
     val mode = json.optString("mode").ifBlank { "mybeat" }
     val query = json.optString("query")
     return if (mode in MUSIC_QUERY_MODES && query.isNotBlank()) "$mode «$query»" else mode
-}
-
-private fun splitSide(json: JSONObject, lc: Context): String = when (val side = json.optString("side")) {
-    "left" -> lc.getString(R.string.split_action_side_left)
-    "right" -> lc.getString(R.string.split_action_side_right)
-    else -> side
 }
 
 private fun callDetail(json: JSONObject, lc: Context): String {

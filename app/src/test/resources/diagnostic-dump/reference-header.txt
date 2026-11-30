@@ -137,7 +137,6 @@ a11y_secure_setting: (null)
 a11y_auto_allow_last: (none)
 voice_ptt: enabled=true keycode=321 companions=-
 mirror_enabled: false
-split_key: enabled=true keycode=322
 keys: rx=0 matched=0 passed=0 by_code={}
 --- autostart ---
 chain_log:
@@ -167,18 +166,10 @@ last_transport: absent
 last_spawn_failure: 2023-11-14 22:13:20 reason=ADB_UNREACHABLE
   detail one
   detail two
---- split ---
-feature_enabled: true
+--- freeform ---
 enable_freeform_support: unset
 boot_count: -1
 freeform_verdict: known_good=false unsupported=false seen_boot=0 retry_boot=0 split_hint=false cluster_hint=false
-last_pair: narrow=pkg.narrow wide=pkg.wide side=LEFT
-menu_pair: pkg.narrow+pkg.wide
-session_pair: pkg.narrow+pkg.wide
-session: active narrow=pkg.narrow#11 wide=pkg.wide#12 side=LEFT native=false
-departed_panes: pkg.gone
-journal:
-  (empty)
 --- windows ---
 window channel: PERCENT
 percentage_control_config[dev=1001 fid=1222639652]=0

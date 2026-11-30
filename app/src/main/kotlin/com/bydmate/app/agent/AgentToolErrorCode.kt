@@ -33,8 +33,6 @@ internal object AgentToolErrorCode {
         "подтверждение на экране" to "needs_confirmation",
         "нет доступа" to "no_permission",
         "Навигатор" to "navigator",
-        "сплит не запущен" to "split_not_running",
-        "разделение экрана" to "split_unavailable",
         "данных" to "not_enough_data",
         "уже существует" to "exists",
         "достигнут предел" to "limit",

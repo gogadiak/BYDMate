@@ -24,10 +24,6 @@ sealed class ActionValidationError {
     data class MediaKeyInvalid(val index: Int) : ActionValidationError()
     data class SpeakTextEmpty(val index: Int) : ActionValidationError()
     data class AgentQueryPromptEmpty(val index: Int) : ActionValidationError()
-    data class SplitScreenNarrowEmpty(val index: Int) : ActionValidationError()
-    data class SplitScreenWideEmpty(val index: Int) : ActionValidationError()
-    data class SplitScreenSamePackage(val index: Int) : ActionValidationError()
-    data class SplitScreenInvalidSide(val index: Int) : ActionValidationError()
     /** A pause that is empty, not a number, negative or above [ActionDispatcher.MAX_DELAY_MS]. */
     data class DelayInvalid(val index: Int) : ActionValidationError()
     data class YamusicCarInvalid(val index: Int) : ActionValidationError() // fork: yamusic_car — bad command or ID
@@ -139,16 +135,6 @@ object RuleDraftValidator {
                     if (payloadJson(a.payload).optString("prompt").isBlank()) {
                         return ActionValidationError.AgentQueryPromptEmpty(n)
                     }
-                }
-                "split_screen" -> {
-                    val json = payloadJson(a.payload)
-                    val narrow = json.optString("narrow")
-                    if (narrow.isBlank()) return ActionValidationError.SplitScreenNarrowEmpty(n)
-                    val wide = json.optString("wide")
-                    if (wide.isBlank()) return ActionValidationError.SplitScreenWideEmpty(n)
-                    if (narrow == wide) return ActionValidationError.SplitScreenSamePackage(n)
-                    val side = json.optString("side")
-                    if (side !in listOf("left", "right")) return ActionValidationError.SplitScreenInvalidSide(n)
                 }
                 "delay" -> {
                     val ms = a.payload?.toLongOrNull()

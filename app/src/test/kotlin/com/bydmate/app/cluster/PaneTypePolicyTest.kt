@@ -1,4 +1,4 @@
-package com.bydmate.app.split
+package com.bydmate.app.cluster
 
 import com.bydmate.app.helper.HelperBinderProtocol
 import org.junit.Assert.assertEquals

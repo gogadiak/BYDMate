@@ -16,7 +16,6 @@ import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.hud.HudAmapClusterLoop
 import com.bydmate.app.hud.HudController
 import com.bydmate.app.service.A11yRecoveryGate
-import com.bydmate.app.split.SplitPreferencesImpl
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.voice.AudioCapture
 import com.bydmate.app.voice.AutoVoiceDuck
@@ -86,7 +85,6 @@ class BackupManager(
             // reboot on firmwares that close port 5555, and every daemon-based feature dies.
             AdbRestorePreferencesImpl.PREFS_NAME,
             BlindSpotPreferences.PREFS_NAME,
-            SplitPreferencesImpl.PREFS_NAME,
             HudController.PREFS_NAME,
         )
 
