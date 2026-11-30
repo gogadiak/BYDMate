@@ -150,9 +150,13 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
                 drawRoundRect(brush, size = Size(w, size.height), cornerRadius = CornerRadius(minOf(r.x, w / 2), minOf(r.y, w / 2)))
             }
         }
+        // Tachometer style: 0…6 under the scale, «×1000» after the last mark (full numbers would collide).
         Row(Modifier.fillMaxWidth().padding(top = px(8)), horizontalArrangement = Arrangement.SpaceBetween) {
             ENGINE_TICKS.forEach {
-                Text(grInt(it, lang), maxLines = 1, softWrap = false, style = grStyle(16f, 400, color = p.textTertiary))
+                Text(
+                    grInt(it / 1_000, lang) + if (it == ENGINE_SCALE_RPM) " ×1000" else "",
+                    maxLines = 1, softWrap = false, style = grStyle(16f, 400, color = p.textTertiary),
+                )
             }
         }
     }
