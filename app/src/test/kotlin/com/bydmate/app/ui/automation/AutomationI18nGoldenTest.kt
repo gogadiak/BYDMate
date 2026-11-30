@@ -421,7 +421,6 @@ class AutomationI18nGoldenTest {
             val n = actName.getValue(a.command); val c = actCat.getValue(a.command)
             lang("ru"); assertEquals("name ru ${a.command}", n.first,  a.localizedName(ctx)); assertEquals("cat ru ${a.command}", c.first,  a.localizedCategory(ctx))
             lang("en"); assertEquals("name en ${a.command}", n.second, a.localizedName(ctx)); assertEquals("cat en ${a.command}", c.second, a.localizedCategory(ctx))
-            lang("zh"); assertEquals("name zh ${a.command}", n.third,  a.localizedName(ctx)); assertEquals("cat zh ${a.command}", c.third,  a.localizedCategory(ctx))
         }
         assertEquals(actName.size, commandOptions.size)
     }
@@ -431,7 +430,6 @@ class AutomationI18nGoldenTest {
             val n = parName.getValue(t.param); val c = parCat.getValue(t.param)
             lang("ru"); assertEquals("pname ru ${t.param}", n.first,  t.localizedName(ctx)); assertEquals("pcat ru ${t.param}", c.first,  t.localizedCategory(ctx))
             lang("en"); assertEquals("pname en ${t.param}", n.second, t.localizedName(ctx)); assertEquals("pcat en ${t.param}", c.second, t.localizedCategory(ctx))
-            lang("zh"); assertEquals("pname zh ${t.param}", n.third,  t.localizedName(ctx)); assertEquals("pcat zh ${t.param}", c.third,  t.localizedCategory(ctx))
         }
         assertEquals(parName.size, TRIGGER_PARAMS.size)
     }
@@ -464,7 +462,6 @@ class AutomationI18nGoldenTest {
             val n = toggleTargetName.getValue(target)
             lang("ru"); assertEquals("toggle ru $target", n.first, toggleName(target))
             lang("en"); assertEquals("toggle en $target", n.second, toggleName(target))
-            lang("zh"); assertEquals("toggle zh $target", n.third, toggleName(target))
         }
         assertEquals(toggleTargetName.size, ActionDispatcher.TOGGLE_TARGETS.size)
     }
@@ -475,7 +472,6 @@ class AutomationI18nGoldenTest {
             val n = toggleTargetName.getValue(option.toggleTarget!!)
             lang("ru"); assertEquals(format.first.format(n.first), option.localizedName(ctx))
             lang("en"); assertEquals(format.second.format(n.second), option.localizedName(ctx))
-            lang("zh"); assertEquals(format.third.format(n.third), option.localizedName(ctx))
         }
     }
 

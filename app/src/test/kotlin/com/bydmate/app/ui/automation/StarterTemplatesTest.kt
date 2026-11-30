@@ -27,7 +27,7 @@ class StarterTemplatesTest {
     }
 
     @Test fun `winter start and summer cooling wait for the BYDMate start, only the sunshade for gear D`() {
-        for (lang in listOf("ru", "be", "en", "pl", "pt", "zh")) {
+        for (lang in listOf("ru", "en")) {
             val triggers = starterTemplates(lang).flatMap { TriggerDef.listFromJson(it.triggers) }
             assertTrue(lang, triggers.none { it.param == "PowerState" })
         }
@@ -72,7 +72,7 @@ class StarterTemplatesTest {
     }
 
     @Test fun `the Telegram report trigger and action names follow the language too`() {
-        for (lang in listOf("ru", "be", "en", "pl", "pt", "zh")) {
+        for (lang in listOf("ru", "en")) {
             val rules = telegramReportTemplates(lang)
             val gearTrigger = TriggerDef.listFromJson(rules[0].triggers).single()
             val startupTrigger = TriggerDef.listFromJson(rules[1].triggers).single()

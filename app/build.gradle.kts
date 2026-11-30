@@ -35,6 +35,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // Owner's build: Russian and English only — also drops the libraries' other translations.
+        resourceConfigurations += listOf("ru", "en")
         ndk { abiFilters += listOf("arm64-v8a") }  // DiLink is arm64-only; single ABI keeps sherpa-onnx native libs small
     }
 

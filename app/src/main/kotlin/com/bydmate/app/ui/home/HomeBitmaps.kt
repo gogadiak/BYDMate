@@ -28,11 +28,8 @@ object HomeBitmaps {
     private val cache = mutableStateMapOf<Int, ImageBitmap>()
 
     /** The images [style] draws; every other style needs none of these. */
-    fun idsFor(style: HomeStyle): Set<Int> = when (style) {
-        HomeStyle.CDRIVE -> setOf(com.bydmate.app.R.drawable.cd_base)
-        HomeStyle.KENWOOD, HomeStyle.ONKYO -> cassetteIds(CassetteRotation.current)
-        else -> emptySet()
-    }
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant") // the photo-backed retro stacks are gone
+    fun idsFor(style: HomeStyle): Set<Int> = emptySet()
 
     internal fun cassetteIds(c: PhotoCassette): Set<Int> =
         setOfNotNull(c.face, c.hubLImage, c.hubRImage, c.layers?.back)

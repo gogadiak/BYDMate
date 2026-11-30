@@ -5,27 +5,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import android.os.SystemClock
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.bydmate.app.ui.navigation.Screen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.bydmate.app.service.TrackingService
-import kotlinx.coroutines.delay
 import com.bydmate.app.ui.dashboard.DashboardViewModel
-import com.bydmate.app.ui.home.kenwood.KenwoodHome
-import com.bydmate.app.ui.home.onkyo.OnkyoHome
-import com.bydmate.app.ui.home.cdrive.CdHome
 import com.bydmate.app.ui.home.graphite.GraphiteHome
+import com.bydmate.app.ui.navigation.Screen
 import com.bydmate.app.ui.skin.SkinNeutralTheme
 
 /** True on the Dashboard tab while a home that draws the tabs itself is on (AppNavigation hook). */
@@ -43,26 +36,19 @@ internal fun drawsOwnTabs(style: HomeStyle): Boolean = style != HomeStyle.STANDA
  * The hooks in the author's code are this call and [hidesBottomBar], both in AppNavigation.
  * [onOpenTab] switches tabs exactly as the bottom bar does.
  */
+@Suppress("UNUSED_PARAMETER", "UnusedParameter") // kept: AppNavigation calls it with the tab switcher
 @Composable
 fun ForkHome(onOpenTab: (String) -> Unit, standard: @Composable () -> Unit) {
     when (val style = HomeStyleState.current) {
         HomeStyle.STANDARD -> standard()
-        else -> {
-            val tabs = Screen.entries.filter { it != Screen.Dashboard }
-                .map { RetroTab(it.route, stringResource(it.labelRes), it.icon) }
-            RetroHome(style, tabs, onTab = { onOpenTab(it.route) })
-        }
+        // Pro (Graphite) keeps the app's bottom bar; [onOpenTab] stays for the hook's signature.
+        else -> RetroHome(style)
     }
 }
-
-/** Retro counters (tape time, progress) run on this local tick; the source publishes only on change. */
-private const val COUNTER_TICK_MS = 1_000L
 
 @Composable
 private fun RetroHome(
     style: HomeStyle,
-    tabs: List<RetroTab>,
-    onTab: (RetroTab) -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     // One flow builds HomeData off Main: the inputs are combined, sampled once a second, built and
@@ -107,31 +93,8 @@ private fun RetroHome(
     val music = NowPlayingSource.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { com.bydmate.app.fork.DriveModeSupport.ensureProbed(context) }
     when (style) {
-        HomeStyle.KENWOOD -> SkinNeutralTheme { LiveMusic(music) { KenwoodHome(data = data, music = it, controls = NowPlayingSource, tabs = tabs, onTab = onTab) } }
-        HomeStyle.ONKYO -> SkinNeutralTheme { LiveMusic(music) { OnkyoHome(data = data, music = it, controls = NowPlayingSource, tabs = tabs, onTab = onTab) } }
-        HomeStyle.CDRIVE -> SkinNeutralTheme { LiveMusic(music) { CdHome(data = data, music = it, controls = NowPlayingSource, tabs = tabs, onTab = onTab) } }
         HomeStyle.GRAPHITE -> SkinNeutralTheme { GraphiteHome(data, music, NowPlayingSource) }
         HomeStyle.STANDARD -> Unit
     }
 }
 
-/**
- * The retro homes read the music as a value: this gives them the published state with its position
- * run to now, ticking once a second while a track plays (the source itself publishes only on change).
- */
-@Composable
-private fun LiveMusic(music: State<NowPlaying>, content: @Composable (NowPlaying) -> Unit) {
-    val published = music.value
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(owner, published.isPlaying) {
-        if (!published.isPlaying) return@LaunchedEffect
-        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                now = SystemClock.elapsedRealtime()
-                delay(COUNTER_TICK_MS)
-            }
-        }
-    }
-    content(published.advancedTo(now))
-}
