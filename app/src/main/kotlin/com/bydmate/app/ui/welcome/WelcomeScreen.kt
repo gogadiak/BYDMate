@@ -84,7 +84,7 @@ fun WelcomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            "Welcome to BYDMate!",
+            "Welcome to BYDMateLite!",
             color = AccentGreen,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold

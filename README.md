@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="120" alt="BYDMate icon">
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_fork.png" width="120" alt="BYDMate icon">
 
 # BYDMate
+
+> **BYDMateLite** — облегчённая версия этого форка в ветке `lite`, см. [LITE.md](LITE.md).
 
 ### Trip Logger & Energy Analytics & Touch of Magic for BYD DiLink
 

@@ -36,7 +36,7 @@ class StarterTemplatesTest {
         for (name in listOf("Зимний старт", "Летнее охлаждение")) {
             val start = lastTrigger(name)
             assertEquals(name, "service_start", start.kind)
-            assertEquals(name, "Запуск BYDMate", start.displayName)
+            assertEquals(name, "Запуск BYDMateLite", start.displayName)
         }
         assertEquals("ExtTemp", TriggerDef.listFromJson(ru.single { it.name == "Зимний старт" }.triggers).first().param)
         assertEquals("InsideTemp", TriggerDef.listFromJson(ru.single { it.name == "Летнее охлаждение" }.triggers).first().param)

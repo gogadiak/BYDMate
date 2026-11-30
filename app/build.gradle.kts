@@ -30,8 +30,8 @@ android {
         // on DiLink Android 12 (requestLegacyExternalStorage works).
         // targetSdk 30+ would break listFiles() on /storage/emulated/0/energydata/
         targetSdk = 29
-        versionCode = 5283  // fork: author's code * 10 + fork build, never below an official build
-        versionName = "4.5.1.3"  // fork: author's version + fork build number
+        versionCode = 5284  // fork: above every BYDMate build so far
+        versionName = "1.0.0"  // BYDMateLite: its own numbering from 1.0.0
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -67,7 +67,7 @@ android {
         val variant = this
         variant.outputs.all {
             val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            output.outputFileName = "BYDMate-v${variant.versionName}.apk"
+            output.outputFileName = "BYDMateLite-v${variant.versionName}.apk"
         }
     }
 

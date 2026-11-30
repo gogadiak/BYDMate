@@ -55,7 +55,7 @@ class ActionDispatcherAppCloseTest {
     @Test fun `BYDMate itself is never closed`() = runBlocking {
         val r = dispatcher.dispatch(close(SELF), null)
         assertFalse(r.success)
-        assertEquals("BYDMate не закрывает сам себя", r.reason)
+        assertEquals("BYDMateLite не закрывает сам себя", r.reason)
         coVerify(exactly = 0) { helper.forceStop(any()) }
     }
 

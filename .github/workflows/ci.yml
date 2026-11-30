@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, lite]
   pull_request:
 
 concurrency:
@@ -27,7 +27,7 @@ jobs:
       # гонять 3.5k тестов второй раз на медленном раннере — дубль. На PR локального
       # прогона нет, там тесты обязательны.
       - name: Unit tests
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/lite'
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
       - name: Android Lint

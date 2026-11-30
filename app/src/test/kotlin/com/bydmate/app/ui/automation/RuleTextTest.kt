@@ -90,7 +90,7 @@ class RuleTextTest {
             PhraseCase("schedule window on weekdays", listOf(sched(ScheduleSpec(480, 600, setOf(1, 2, 3, 4, 5)))), "По будням с 08:00 до 10:00"),
             PhraseCase("schedule on weekends", listOf(sched(ScheduleSpec(570, 570, setOf(6, 7)))), "По выходным в 09:30"),
             PhraseCase("schedule on listed days", listOf(sched(ScheduleSpec(420, 420, setOf(3, 1)))), "Пн, Ср в 07:00"),
-            PhraseCase("service start", listOf(TriggerDef("ServiceStart", "", "==", "true", "", kind = "service_start")), "Запуск BYDMate"),
+            PhraseCase("service start", listOf(TriggerDef("ServiceStart", "", "==", "true", "", kind = "service_start")), "Запуск BYDMateLite"),
             PhraseCase("internet", listOf(TriggerDef("NetworkAvailable", "", "==", "true", "", kind = "network_available")), "Доступен интернет"),
             PhraseCase("widget button", listOf(newButtonPressTrigger(1)), "Кнопка 1 на виджете"),
             PhraseCase("steering key not assigned", listOf(newSteeringKeyTrigger(0)), "Клавиша руля не назначена"),

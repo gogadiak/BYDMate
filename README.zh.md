@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="120" alt="BYDMate 图标">
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_fork.png" width="120" alt="BYDMate 图标">
 
 # BYDMate
 

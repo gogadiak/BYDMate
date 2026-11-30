@@ -9,7 +9,7 @@ name: Fork release APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, lite]
     tags: ['v*']
   workflow_dispatch:
 
@@ -82,7 +82,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: BYDMate-apk
+          name: ${{ github.ref == 'refs/heads/lite' && 'BYDMateLite-apk' || 'BYDMate-apk' }}
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
 
@@ -114,6 +114,19 @@ jobs:
             --target "$GITHUB_SHA" --prerelease \
             --title "Свежая сборка (main)" \
             --notes "Сборка из main, коммит ${GITHUB_SHA::7}. Перед установкой удалите прежнюю версию BYD Mate."
+
+      # BYDMateLite: every build of the lite branch replaces the release "lite" (fixed link
+      # …/releases/download/lite/BYDMateLite-v<version>.apk). Prerelease: off /releases/latest.
+      - name: BYDMateLite release
+        if: github.ref == 'refs/heads/lite'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete lite --yes --cleanup-tag || true
+          gh release create lite app/build/outputs/apk/release/*.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "BYDMateLite (сборка ветки lite)" \
+            --notes "BYDMateLite, коммит ${GITHUB_SHA::7}. Перед установкой удалите прежнюю версию BYDMate / BYDMateLite: каждая сборка подписана новым ключом."
 
       - name: Clean up the key
         if: always()
