@@ -43,7 +43,7 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 2560x1208
           disable-animations: true
-          script: bash .github/scripts/capture-homes.sh
+          script: STYLES=graphite bash .github/scripts/capture-homes.sh
 
       - uses: actions/upload-artifact@v4
         if: always()

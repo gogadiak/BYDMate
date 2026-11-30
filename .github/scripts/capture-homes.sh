@@ -40,7 +40,7 @@ put_pref update_prefs "<string name=\"last_seen_version\">$VER</string>"
 # Seed the demo database once (it is built on the first demo start).
 launch; sleep 40
 
-for style in standard kenwood onkyo cdrive graphite; do
+for style in ${STYLES:-standard kenwood onkyo cdrive graphite}; do
   put_pref bydmate_home "<string name=\"home_style\">$style</string>"
   launch
   sleep 30
