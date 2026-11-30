@@ -44,7 +44,6 @@ import com.bydmate.app.util.applyAppLanguage
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.util.appLocalizedContext
 import com.bydmate.app.R
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -167,17 +166,6 @@ data class SettingsUiState(
     val aliceApiKey: String = "",
     val aliceEnabled: Boolean = false,
     val aliceSaveStatus: String? = null,
-    val abrpTelemetryEnabled: Boolean = false,
-    val abrpApiKey: String = "",
-    val abrpUserToken: String = "",
-    val abrpCarModel: String = "",
-    val abrpSendLocation: Boolean = false,
-    val abrpSaveStatus: String? = null,
-    val webhookEnabled: Boolean = false,
-    val webhookUrl: String = "",
-    val webhookSecret: String = "",
-    val webhookSendLocation: Boolean = false,
-    val webhookSaveStatus: String? = null,
     /** Status of the last config backup/restore operation. Red if starts with error prefix. */
     val configStatus: String? = null,
     /** Backups offered by the restore picker, newest first. Null = picker closed. */
@@ -493,16 +481,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val aliceApiKey = settingsRepository.getString(SettingsRepository.KEY_ALICE_API_KEY, "")
             val aliceEnabled = settingsRepository.getString(SettingsRepository.KEY_ALICE_ENABLED, "false") == "true"
 
-            val abrpEnabled = settingsRepository.getString(SettingsRepository.KEY_ABRP_ENABLED, "false") == "true"
-            val abrpApiKey = settingsRepository.getString(SettingsRepository.KEY_ABRP_API_KEY, "")
-            val abrpUserToken = settingsRepository.getString(SettingsRepository.KEY_ABRP_USER_TOKEN, "")
-            val abrpCarModel = settingsRepository.getString(SettingsRepository.KEY_ABRP_CAR_MODEL, "")
-            val abrpSendLocation = settingsRepository.getString(SettingsRepository.KEY_ABRP_SEND_LOCATION, "false") == "true"
 
-            val webhookEnabled = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_ENABLED, "false") == "true"
-            val webhookUrl = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_URL, "")
-            val webhookSecret = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_SECRET, "")
-            val webhookSendLocation = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_SEND_LOCATION, "false") == "true"
             val mapTileSource = settingsRepository.getMapTileSource()
             // Never chosen here (a reinstall after an uninstall with the toggle on): show what the
             // system has, so switching the toggle off brings the assistant back. The service's
@@ -592,15 +571,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     aliceEndpoint = aliceEndpoint,
                     aliceApiKey = aliceApiKey,
                     aliceEnabled = aliceEnabled,
-                    abrpTelemetryEnabled = abrpEnabled,
-                    abrpApiKey = abrpApiKey,
-                    abrpUserToken = abrpUserToken,
-                    abrpCarModel = abrpCarModel,
-                    abrpSendLocation = abrpSendLocation,
-                    webhookEnabled = webhookEnabled,
-                    webhookUrl = webhookUrl,
-                    webhookSecret = webhookSecret,
-                    webhookSendLocation = webhookSendLocation,
                     mapTileSource = mapTileSource,
                     disableNativeAssistant = disableNativeAssistant,
                     voiceEnabled = voiceEnabled,
@@ -1050,104 +1020,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         _uiState.update { it.copy(aliceEnabled = enabled) }
         viewModelScope.launch {
             settingsRepository.setString(SettingsRepository.KEY_ALICE_ENABLED, enabled.toString())
-        }
-    }
-
-    fun toggleAbrpTelemetry(enabled: Boolean) {
-        // Switching ON without a user token is meaningless — Iternio rejects the
-        // call and we'd just spam failed requests. UI also gates on this flag,
-        // but enforce here so programmatic callers can't bypass it.
-        val effective = enabled && _uiState.value.abrpUserToken.isNotBlank()
-        _uiState.update { it.copy(abrpTelemetryEnabled = effective) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_ENABLED, effective.toString())
-        }
-    }
-
-    fun updateAbrpUserToken(value: String) {
-        _uiState.update { it.copy(abrpUserToken = value) }
-    }
-
-    fun saveAbrpSettings() {
-        val state = _uiState.value
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_API_KEY, state.abrpApiKey.trim())
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_USER_TOKEN, state.abrpUserToken.trim())
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_CAR_MODEL, state.abrpCarModel.trim())
-            val enabled = state.abrpTelemetryEnabled && state.abrpUserToken.isNotBlank()
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_ENABLED, enabled.toString())
-            _uiState.update {
-                it.copy(
-                    abrpTelemetryEnabled = enabled,
-                    abrpSaveStatus = appStrings.get(R.string.settings_saved),
-                )
-            }
-            delay(2000)
-            _uiState.update { it.copy(abrpSaveStatus = null) }
-        }
-    }
-
-    fun toggleWebhook(enabled: Boolean) {
-        // Same reasoning as ABRP: without a URL there is nowhere to send, and
-        // an "on" toggle with no target only confuses the user.
-        val effective = enabled && _uiState.value.webhookUrl.isNotBlank()
-        _uiState.update { it.copy(webhookEnabled = effective) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_WEBHOOK_ENABLED, effective.toString())
-        }
-    }
-
-    fun toggleAbrpSendLocation(enabled: Boolean) {
-        _uiState.update { it.copy(abrpSendLocation = enabled) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_SEND_LOCATION, enabled.toString())
-        }
-    }
-
-    fun toggleWebhookSendLocation(enabled: Boolean) {
-        _uiState.update { it.copy(webhookSendLocation = enabled) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_WEBHOOK_SEND_LOCATION, enabled.toString())
-        }
-    }
-
-    fun updateWebhookUrl(value: String) {
-        _uiState.update { it.copy(webhookUrl = value) }
-    }
-
-    fun updateWebhookSecret(value: String) {
-        _uiState.update { it.copy(webhookSecret = value) }
-    }
-
-    fun saveWebhookSettings() {
-        val state = _uiState.value
-        val url = state.webhookUrl.trim()
-        viewModelScope.launch {
-            // Reject garbage early: the send path silently drops an unparsable
-            // URL, so without this the user would see a working toggle and no data.
-            val valid = url.isEmpty() || url.toHttpUrlOrNull()
-                ?.let { com.bydmate.app.data.remote.WebhookTelemetryClient.isAllowedWebhookUrl(it) } == true
-            if (!valid) {
-                _uiState.update {
-                    it.copy(webhookSaveStatus = appStrings.get(R.string.settings_webhook_invalid_url))
-                }
-                delay(2000)
-                _uiState.update { it.copy(webhookSaveStatus = null) }
-                return@launch
-            }
-            settingsRepository.setString(SettingsRepository.KEY_WEBHOOK_URL, url)
-            settingsRepository.setString(SettingsRepository.KEY_WEBHOOK_SECRET, state.webhookSecret.trim())
-            val enabled = state.webhookEnabled && url.isNotEmpty()
-            settingsRepository.setString(SettingsRepository.KEY_WEBHOOK_ENABLED, enabled.toString())
-            _uiState.update {
-                it.copy(
-                    webhookUrl = url,
-                    webhookEnabled = enabled,
-                    webhookSaveStatus = appStrings.get(R.string.settings_webhook_saved),
-                )
-            }
-            delay(2000)
-            _uiState.update { it.copy(webhookSaveStatus = null) }
         }
     }
 

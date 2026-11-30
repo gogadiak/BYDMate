@@ -37,8 +37,6 @@ import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.nativestack.ParsReader
 import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.data.remote.IternioTelemetryClient
-import com.bydmate.app.data.remote.WebhookTelemetryClient
 import com.bydmate.app.data.repository.ChargeRepository
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
@@ -75,7 +73,6 @@ import kotlinx.coroutines.withTimeout
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Named
-import org.json.JSONObject
 
 @AndroidEntryPoint
 class TrackingService : Service(), LocationListener {
@@ -103,8 +100,6 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var adbRestoreManager: com.bydmate.app.data.autoservice.AdbRestoreManager
     @Inject lateinit var cloudOverWifiManager: com.bydmate.app.data.autoservice.CloudOverWifiManager
     @Inject lateinit var adbVerdictMonitor: com.bydmate.app.data.autoservice.AdbVerdictMonitor
-    @Inject lateinit var iternioTelemetryClient: IternioTelemetryClient
-    @Inject lateinit var webhookTelemetryClient: WebhookTelemetryClient
     @Inject lateinit var lastSessionRepository: com.bydmate.app.data.repository.LastSessionRepository
     @Inject lateinit var odometerMarks: com.bydmate.app.data.repository.OdometerMarks
     @Inject lateinit var sharedAdaptiveLoop: com.bydmate.app.data.loop.SharedAdaptiveLoop
@@ -224,14 +219,6 @@ class TrackingService : Service(), LocationListener {
     // lifetime so the real sleep-charge materializes; once-only so a gun-less
     // live charge (Song reports gun=null) can't split one session into many.
     @Volatile private var socRearmUsed = false
-
-    // Live telemetry to ABRP and the user's webhook. Lazy: built on the first sample, after
-    // Hilt has injected the clients it takes.
-    private val liveTelemetrySender by lazy {
-        LiveTelemetrySender(
-            settingsRepository, serviceScope, autoserviceClient, iternioTelemetryClient, webhookTelemetryClient,
-        )
-    }
 
     // onStartCommand calls since onCreate, main thread only: tells the start that created the
     // service apart from repeats on a running one in the trace.
@@ -410,16 +397,6 @@ class TrackingService : Service(), LocationListener {
 
         /** The fixes of the last minutes, for the voice agent's direction of travel. */
         internal val recentTrack = RecentTrack()
-
-        // GPS fix older than this is not forwarded to ABRP: a stale coordinate would
-        // pin the car marker to an old position, which is worse than sending none.
-        private const val TELEMETRY_LOCATION_FRESH_MS = 60_000L
-
-        /** ABRP GPS opt-in gate: toggle ON + fix no older than [TELEMETRY_LOCATION_FRESH_MS]. */
-        internal fun locationForTelemetry(enabled: Boolean, location: Location?, nowMs: Long): Location? {
-            if (!enabled) return null
-            return location?.takeIf { it.time in (nowMs - TELEMETRY_LOCATION_FRESH_MS)..nowMs }
-        }
 
         /**
          * Current widget-session anchor (epoch millis of ignition-on), or null when
@@ -1605,7 +1582,6 @@ class TrackingService : Service(), LocationListener {
                     automationEngine.evaluateMutex.withLock { automationEngine.evaluate(data, sessionId) }
                     updateNotification(data)
                     maybeLogSessionSummary(nowMs, data, sessionId)
-                    liveTelemetrySender.maybeSendIternioTelemetry(data, nowMs)
 
                     // Native trip recorder (writes only when energydata absent — i.e. Song/Atto/non-Leopard3)
                     runCatching { tripRecorder.consume(data) }
@@ -2156,15 +2132,3 @@ internal fun nextSnapshotOnRestart(
 ): TrackingService.LocationFix? =
     lastKnown?.let { TrackingService.LocationFix(it, isLive = false) } ?: previous?.copy(isLive = false)
 
-/**
- * Копия [telemetry] с GPS-полями. Базовый payload координат не содержит —
- * тумблер «отправлять координаты» у ABRP и вебхука свой, а объект один на оба.
- */
-internal fun withLocation(telemetry: JSONObject, location: Location?): JSONObject {
-    if (location == null) return telemetry
-    return JSONObject(telemetry.toString()).apply {
-        put("lat", location.latitude)
-        put("lon", location.longitude)
-        if (location.hasBearing()) put("heading", location.bearing.toDouble())
-    }
-}

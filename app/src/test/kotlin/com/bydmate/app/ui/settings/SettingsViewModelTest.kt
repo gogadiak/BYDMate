@@ -1506,9 +1506,6 @@ class SettingsViewModelTest {
         settingsDao.map.putAll(
             mapOf(
                 SettingsRepository.KEY_BATTERY_CAPACITY to "72,9",
-                SettingsRepository.KEY_ABRP_ENABLED to "true",
-                SettingsRepository.KEY_ABRP_USER_TOKEN to "abc12345",
-                SettingsRepository.KEY_ABRP_CAR_MODEL to "byd:leopard3",
                 SettingsRepository.KEY_CHARGING_BASELINE_SOC to "64",
                 SettingsRepository.KEY_LAST_MILEAGE_KM to "12345.5",
                 SettingsRepository.KEY_LAST_STATE_TS to "1700000000000",

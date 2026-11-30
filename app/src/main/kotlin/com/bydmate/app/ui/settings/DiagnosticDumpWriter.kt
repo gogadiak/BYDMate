@@ -175,8 +175,8 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
      * Writes a diagnostic header to the recording file before piping logcat.
      * Captures app / device / setting context that issue reports (e.g. #19)
      * routinely lack: which battery capacity the user typed (raw + parsed,
-     * which surfaces the comma-decimal bug immediately), whether autoservice /
-     * ABRP are configured, and whether the BYD energydata trip source is
+     * which surfaces the comma-decimal bug immediately), whether autoservice
+     * is configured, and whether the BYD energydata trip source is
      * reachable.
      */
     suspend fun write(file: File, viewModelScope: CoroutineScope) = withContext(Dispatchers.IO) {
@@ -223,13 +223,8 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                 val dataSource = settingsRepository.getDataSource().name
                 val capacityRaw = settingsRepository.getString(SettingsRepository.KEY_BATTERY_CAPACITY, "")
                 val capacityParsed = settingsRepository.getBatteryCapacity()
-                val abrpEnabled = settingsRepository.getString(SettingsRepository.KEY_ABRP_ENABLED, "false") == "true"
-                val abrpTokenLen = settingsRepository.getString(SettingsRepository.KEY_ABRP_USER_TOKEN, "").length
-                val abrpCarModel = settingsRepository.getString(SettingsRepository.KEY_ABRP_CAR_MODEL, "")
-                val abrpSendLocation = settingsRepository.getString(SettingsRepository.KEY_ABRP_SEND_LOCATION, "false") == "true"
                 appendLine("data_source: $dataSource")
                 appendLine("battery_capacity: raw=\"$capacityRaw\" parsed=$capacityParsed")
-                appendLine("abrp_enabled: $abrpEnabled token_len=$abrpTokenLen car_model=\"$abrpCarModel\" send_location=$abrpSendLocation")
                 appendLine("route_navigator=" + com.bydmate.app.data.automation.RouteNavigatorUris.normalize(
                     appContext.getSharedPreferences(
                         com.bydmate.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE

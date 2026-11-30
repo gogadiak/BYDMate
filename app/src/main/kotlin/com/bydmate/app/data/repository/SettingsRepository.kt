@@ -83,28 +83,6 @@ open class SettingsRepository @Inject constructor(
         const val KEY_ALICE_ENDPOINT = "alice_endpoint"
         const val KEY_ALICE_API_KEY = "alice_api_key"
         const val KEY_ALICE_ENABLED = "alice_enabled"
-        /** Передавать живые данные DiPars в A Better Route Planner (Iternio Telemetry API). GPS передаётся только если включён KEY_ABRP_SEND_LOCATION. */
-        const val KEY_ABRP_ENABLED = "abrp_telemetry_enabled"
-        /** API-ключ приложения Iternio ([abetterrouteplanner.com/resources/api](https://abetterrouteplanner.com/resources/api)). */
-        const val KEY_ABRP_API_KEY = "abrp_api_key"
-        /** Токен живых данных автомобиля из ABRP. */
-        const val KEY_ABRP_USER_TOKEN = "abrp_user_token"
-        /** Необязательный код модели автомобиля из библиотеки ABRP. */
-        const val KEY_ABRP_CAR_MODEL = "abrp_car_model"
-        /**
-         * Отправлять GPS-координаты и курс в телеметрию ABRP (opt-in, по умолчанию выкл).
-         * Узкий случай: следить за машиной в ABRP с телефона, когда ABRP на головном устройстве
-         * не запущен. Если он запущен, он сам читает GPS, и с двумя источниками метка прыгает.
-         */
-        const val KEY_ABRP_SEND_LOCATION = "abrp_send_location"
-        /** Слать тот же JSON телеметрии POST-запросом на свой URL. Работает независимо от ABRP. */
-        const val KEY_WEBHOOK_ENABLED = "webhook_enabled"
-        /** URL вебхука (http/https). Пустой = вебхук выключен, даже если KEY_WEBHOOK_ENABLED="true". */
-        const val KEY_WEBHOOK_URL = "webhook_url"
-        /** Необязательный секрет; уходит заголовком `Authorization: Bearer`. */
-        const val KEY_WEBHOOK_SECRET = "webhook_secret"
-        /** Отправлять GPS-координаты и курс на вебхук (opt-in, по умолчанию выкл). */
-        const val KEY_WEBHOOK_SEND_LOCATION = "webhook_send_location"
         // Automatic backup (#237). Period = AutoBackupPeriod.key; last_ts = 0 until the first export.
         const val KEY_AUTO_BACKUP_PERIOD = "auto_backup_period"
         const val KEY_AUTO_BACKUP_LAST_TS = "auto_backup_last_ts"

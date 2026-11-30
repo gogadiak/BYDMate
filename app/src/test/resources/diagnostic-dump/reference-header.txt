@@ -10,14 +10,12 @@ apps: yandexnavi=absent yandexmaps=absent music=absent dublgis=absent spotify=ab
 --- settings ---
 data_source: ENERGYDATA
 battery_capacity: raw="72,9" parsed=72.9
-abrp_enabled: true token_len=8 car_model="byd:leopard3" send_location=false
 route_navigator=dgis
 adb_restore=false/Unsupported trigger=none retries=0 write_secure_settings=false
 cloud_over_wifi: fixed
 adb_verdict: (none)
 daemon_ever_alive: true
 post_restore: pending=false ts=-
-widget_home_only=false home_packages=[]
 --- tariff periods ---
 periods=0 current=start=0 home=0.0 dc=0.0 loss=0.0/0.0 rule=
 fuel_price_per_liter=0.0
