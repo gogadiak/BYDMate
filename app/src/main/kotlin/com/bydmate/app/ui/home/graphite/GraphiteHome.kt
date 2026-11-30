@@ -84,6 +84,7 @@ fun GraphiteHome(
     val pmSides = remember(pm25, lang) { pm25Sides(pm25, lang) }
     val online = rememberOnline()
     val tankL by vm.tankCapacityL.collectAsStateWithLifecycle()
+    val power by vm.powertrain.collectAsStateWithLifecycle()
     val capacityKwh by vm.batteryCapacityKwh.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(
@@ -115,7 +116,7 @@ fun GraphiteHome(
                     }
                     Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
                         TopCard(leftTop, Modifier.fillMaxWidth().weight(1f))
-                        TempsCard(data, pmSides, Modifier.fillMaxWidth().height(bottomH))
+                        TempsCard(data, pmSides, power, Modifier.fillMaxWidth().height(bottomH))
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
                         GalleryCard(Modifier.fillMaxWidth().height(px(404)))

@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -99,8 +100,9 @@ fun RangeCard(
         RangeBar(total, data.evRangeKm, Modifier.padding(top = px(g.bar)))
         if (total != null) RangeScaleRow(rangeScale(total).ticks, total, Modifier.padding(top = px(g.scale)))
         Box(Modifier.padding(top = px(g.divider)).fillMaxWidth().height(px(1)).background(p.divider))
-        // A car with a tank keeps room for the rpm line under both gauges.
-        val rpmSlot = data.fuelPercent != null
+        // Owner: no engine rpm in this card (neither the line nor the ring); it moves to another card.
+        val rpmSlot = false
+        FuelWindow.update(data.engineKm, data.fuelTotalL)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(g.gauges))) {
             RangeGauge(
                 Modifier.weight(1f), R.drawable.gr_ic_battery, R.drawable.gr_ic_bolt, stringResource(R.string.home_gr_battery),
@@ -108,6 +110,7 @@ fun RangeCard(
                 p.electric,
                 kmLine(data.evRangeKm, null, lang),
                 amount = kwhFromPercent(data.socPercent, capacityKwh)?.let { grInt(it, lang) to w.kwh },
+                rate = grDec1(instantKwhPer100(data.batteryPowerKw, data.speedKmh), lang) to "${w.kwh}/100 ${w.km}",
                 shimmer = data.chargingStatus == 2,
                 rpmSlot = rpmSlot,
             )
@@ -120,7 +123,7 @@ fun RangeCard(
                 p.fuel,
                 kmLine(data.fuelRangeKm, null, lang),
                 amount = litresFromPercent(data.fuelPercent, tankL)?.let { grInt(it, lang) to w.litre },
-                rpm = data.engineRpm,
+                rate = grDec1(FuelWindow.lPer100(), lang) to "${w.litre}/100 ${w.km}",
                 rpmSlot = rpmSlot,
             )
         }
@@ -216,6 +219,7 @@ private fun RangeGauge(
     accent: Color,
     line: Pair<String, String?>,
     amount: Pair<String, String>? = null,
+    rate: Pair<String, String>? = null,
     shimmer: Boolean = false,
     rpm: Int? = null,
     rpmSlot: Boolean = false,
@@ -226,7 +230,7 @@ private fun RangeGauge(
     val running = rpm?.takeIf { it > 0 }
     val engineOn = running != null
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        GaugeDial(percent, accent, centerIcon, shimmer, running)
+        GaugeDial(percent, accent, centerIcon, shimmer, running, rate)
         Spacer(Modifier.width(px(18)))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -302,7 +306,7 @@ private fun percentText(percent: Int?, p: GrPalette): AnnotatedString = buildAnn
  * [rpm] (engine running) adds an inner ring r 39 / stroke 4, rpm / 6 000.
  */
 @Composable
-private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Boolean, rpm: Int?) {
+private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Boolean, rpm: Int?, rate: Pair<String, String>? = null) {
     val p = LocalGr.current
     val frac by animatedValue(percent?.let { (it / 100f).coerceIn(0f, 1f) }, "gauge")
     val ring = rpm != null
@@ -377,6 +381,22 @@ private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Bo
             },
         )
         GrIcon(centerIcon, 32f, accent)
+        // Consumption in the open gap at the bottom of the arc: the number over its unit.
+        if (rate != null) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = px(2)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    rate.first, maxLines = 1, softWrap = false,
+                    style = grStyle(26f, 560, color = p.textPrimary, tnum = true).copy(lineHeight = fs(28f)),
+                )
+                Text(
+                    rate.second, maxLines = 1, softWrap = false,
+                    style = grStyle(13f, 450, color = p.textSecondary, tnum = false).copy(lineHeight = fs(15f)),
+                )
+            }
+        }
     }
 }
 
@@ -401,30 +421,39 @@ private fun RangeFooter(data: HomeData, sohPercent: Float?, capacityKwh: Double?
     }
     if (cells.isEmpty()) return
     InsetBox(22f, modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = px(20), vertical = px(padV))) {
+        // Owner: up to three cells sit centred at a larger size; the fourth (while charging) needs the
+        // old full-width row that shrinks to fit.
+        val centred = cells.size <= CENTRED_FOOTER_CELLS
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = px(20), vertical = px(padV)),
+            horizontalArrangement = if (centred) Arrangement.Center else Arrangement.Start,
+        ) {
             cells.forEachIndexed { i, (icon, label, value) ->
-                // Columns are sized by their text length (like the mockup's auto columns), so the
-                // longest cell gets the most room; FitText shrinks before anything ellipsizes.
-                Row(
-                    Modifier.weight((label.length + value.length + 5).toFloat()).fillMaxHeight(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                val cell = if (centred) Modifier.fillMaxHeight() else Modifier.weight((label.length + value.length + 5).toFloat()).fillMaxHeight()
+                Row(cell, verticalAlignment = Alignment.CenterVertically) {
                     if (i > 0) {
+                        if (centred) Spacer(Modifier.width(px(28)))
                         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
-                        Spacer(Modifier.width(px(18)))
+                        Spacer(Modifier.width(px(if (centred) 28 else 18)))
                     }
-                    GrIcon(icon, 22f, p.textTertiary)
+                    GrIcon(icon, if (centred) 26f else 22f, p.textTertiary)
                     Spacer(Modifier.width(px(10)))
-                    FitText(
-                        buildAnnotatedString {
-                            append(label)
-                            withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(500))) { append(value) }
-                        },
-                        grStyle(19f, 400, color = p.textTertiary, tnum = false), 19f, 15f, Modifier.weight(1f),
-                        lineBox = true,
-                    )
+                    val text = buildAnnotatedString {
+                        append(label)
+                        withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(500))) { append(value) }
+                    }
+                    if (centred) {
+                        Text(text, maxLines = 1, softWrap = false, style = grStyle(23f, 400, color = p.textTertiary, tnum = false))
+                    } else {
+                        FitText(
+                            text, grStyle(19f, 400, color = p.textTertiary, tnum = false), 19f, 15f, Modifier.weight(1f),
+                            lineBox = true,
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+private const val CENTRED_FOOTER_CELLS = 3

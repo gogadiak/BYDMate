@@ -112,7 +112,7 @@ private val WORDS_EN = GrWords(
     powerOn = "On", powerOff = "Off", engineRunning = "Engine running",
     acAuto = "Auto", climate = "Climate", ice = "Ice risk",
     pm25 = listOf("excellent", "good", "moderate", "poor"),
-    cabin = "Cabin", outside = "Outside",
+    cabin = "Inside", outside = "Outside",
     onTheRoad = "on the road", parked = "parked", onDriveSuffix = "on the road", onParkSuffix = "parked",
     materials = listOf("None", "Glass", "Metal", "Fine sand", "Concrete"),
     reliefs = listOf("Flat", "Convex", "Concave"),

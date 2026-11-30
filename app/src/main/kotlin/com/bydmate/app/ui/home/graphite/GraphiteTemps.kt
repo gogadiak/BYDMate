@@ -1,7 +1,11 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,51 +26,121 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.bydmate.app.R
+import com.bydmate.app.fork.cells.motors.MotorTemps
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.common.px
 
-/* ---------------------------------------------------------------- «Температуры» */
+/* ---------------------------------------------------------------- «Temperature» (owner, 2026-11-30) */
 
+/** Motor / inverter and coolant °C polled for this card; null = not read (a dash). */
+internal data class GrPowertrain(val temps: MotorTemps? = null, val coolantC: Int? = null)
+
+/**
+ * Header «Temperature»; on top, larger and bolder, Coolant · Battery · Motor F/R · Inverter F/R; below,
+ * Outside · Inside (with the climate note) · PM2.5 (outside and inside on two lines). Same height as before.
+ */
 @Composable
-internal fun TempsCard(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifier) {
+internal fun TempsCard(data: HomeData, pm25: List<Pm25Side>?, power: GrPowertrain, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    Column(modifier.grCard(p)) {
-        // Without the PM2.5 line the columns keep the whole card; with it they end 16 above the line.
-        val bottom = if (pm25 != null) 16 else 30
-        Row(Modifier.fillMaxWidth().weight(1f)) {
-            TempColumn(
-                Modifier.weight(1f), bottom, false, R.drawable.gr_ic_tree, lang.words.outside,
+    CardBody(modifier, bottom = 24) {
+        CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(20))) {
+            BigTemp(Modifier.weight(1f), false, R.drawable.gr_ic_therm, p.fuel, stringResource(R.string.home_gr_coolant),
+                power.coolantC?.let { grInt(it, lang) }, unit = true)
+            BigTemp(Modifier.weight(1f), true, R.drawable.gr_ic_battery, p.electric, stringResource(R.string.home_gr_battery),
+                data.batteryTemp?.let { grInt(it, lang) }, unit = true)
+            BigTemp(Modifier.weight(PAIR_WEIGHT), true, R.drawable.gr_ic_bolt, p.cold, stringResource(R.string.home_gr_motor_fr),
+                pairText(power.temps?.motorFront, power.temps?.motorRear, lang), unit = false)
+            BigTemp(Modifier.weight(PAIR_WEIGHT), true, R.drawable.gr_ic_flow, p.heat, stringResource(R.string.home_gr_inverter_fr),
+                pairText(power.temps?.inverterFront, power.temps?.inverterRear, lang), unit = false)
+        }
+        Box(Modifier.padding(top = px(22)).fillMaxWidth().height(px(1)).background(p.divider))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(20))) {
+            SmallTemp(
+                Modifier.weight(1f), false, R.drawable.gr_ic_tree, lang.words.outside,
                 data.outsideTemp?.let { grDec(it.toDouble(), lang = lang) }, data.outsideTemp?.let { tempFraction(TempKind.OUTSIDE, it) },
                 listOf(0f to p.coldDeep, 1f to p.cold),
                 outsideNote(data.outsideTemp, lang)?.let { Triple(R.drawable.gr_ic_snow, it, p.cold) },
             )
-            TempColumn(
-                Modifier.weight(1f), bottom, true, R.drawable.gr_ic_seat, lang.words.cabin,
+            SmallTemp(
+                Modifier.weight(1f), true, R.drawable.gr_ic_seat, lang.words.cabin,
                 data.insideTemp?.let { grDec(it.toDouble(), lang = lang) }, data.insideTemp?.let { tempFraction(TempKind.CABIN, it) },
                 listOf(0f to p.cold, 0.55f to p.fuel, 1f to p.heat),
                 cabinNote(data.acAuto, data.acOn, data.acTemp, lang)?.let { Triple(R.drawable.gr_ic_fan, it, p.textTertiary) },
             )
-            TempColumn(
-                Modifier.weight(1f), bottom, true, R.drawable.gr_ic_battery, stringResource(R.string.home_gr_battery),
-                data.batteryTemp?.let { grDec(it.toDouble(), lang = lang) }, data.batteryTemp?.let { tempFraction(TempKind.BATTERY, it) },
-                listOf(0f to p.heat, 1f to p.heat), null,
-            )
+            Pm25Column(pm25, Modifier.weight(PM_WEIGHT))
         }
-        if (pm25 != null) Pm25Line(pm25, Modifier.padding(start = px(30), end = px(30), bottom = px(24)))
     }
 }
 
+private const val PAIR_WEIGHT = 1.35f
+private const val PM_WEIGHT = 1.25f
+
+/** "32° / 28°" with a dimmer slash; a dash for each side the car does not report. */
 @Composable
-private fun TempColumn(
+private fun pairText(front: Int?, rear: Int?, lang: GrLang): AnnotatedString? {
+    if (front == null && rear == null) return null
+    val p = LocalGr.current
+    return buildAnnotatedString {
+        append(grDeg(front, lang))
+        withStyle(SpanStyle(color = p.textTertiary, fontWeight = FontWeight(300))) { append(" / ") }
+        append(grDeg(rear, lang))
+    }
+}
+
+/** Left divider of a cell (none on the first), the cell's own left padding after it. */
+private fun Modifier.cellDivider(on: Boolean, color: Color): Modifier =
+    if (!on) this else drawBehind { drawRect(color, Offset.Zero, Size(px(1).toPx(), size.height)) }.padding(start = px(22))
+
+@Composable
+private fun CellTitle(icon: Int, tint: Color, title: String, size: Float, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        GrIcon(icon, size + 2f, tint)
+        Spacer(Modifier.width(px(10)))
+        Text(
+            title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            style = grStyle(size, 450, 0.1f, color, tnum = false),
+        )
+    }
+}
+
+/** Top row: coloured icon + title, then a large, bolder value (°C after a single value). */
+@Composable
+private fun BigTemp(modifier: Modifier, divider: Boolean, icon: Int, tint: Color, title: String, value: Any?, unit: Boolean) {
+    val p = LocalGr.current
+    Column(modifier.cellDivider(divider, p.divider).padding(end = px(12))) {
+        CellTitle(icon, tint, title, 20f, p.textSecondary)
+        Row(Modifier.padding(top = px(8)).fillMaxWidth()) {
+            val text = when (value) {
+                is AnnotatedString -> value
+                is String -> AnnotatedString(value)
+                else -> AnnotatedString("—")
+            }
+            FitText(text, grStyle(50f, 500, -1f, p.textPrimary), 50f, 34f, Modifier.weight(1f, fill = false))
+            if (unit && value != null) {
+                Text(
+                    "°C", maxLines = 1, softWrap = false,
+                    style = grStyle(23f, 400, color = p.textSecondary, tnum = false),
+                    modifier = Modifier.padding(start = px(4), top = px(8)),
+                )
+            }
+        }
+    }
+}
+
+/** Bottom row: the old temperature column, smaller (title 17, value 36, bar, note). */
+@Composable
+private fun SmallTemp(
     modifier: Modifier,
-    bottom: Int,
     divider: Boolean,
     icon: Int,
     title: String,
@@ -76,77 +150,67 @@ private fun TempColumn(
     note: Triple<Int, String, Color>?,
 ) {
     val p = LocalGr.current
-    Column(
-        modifier
-            .drawBehind {
-                if (divider) {
-                    val u = px(1).toPx()
-                    drawRect(p.divider, Offset(0f, px(30).toPx()), Size(u, size.height - px(30 + bottom).toPx()))
-                }
-            }
-            .padding(start = px(30), top = px(30), end = px(30), bottom = px(bottom)),
-    ) {
-        Row(Modifier.fillMaxWidth().height(px(34)), verticalAlignment = Alignment.CenterVertically) {
-            GrIcon(icon, 24f, p.textTertiary)
-            Spacer(Modifier.width(px(12)))
-            Text(
-                title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                style = grStyle(24f, 450, 0.1f, p.textSecondary, tnum = false),
-            )
-        }
-        Row(Modifier.padding(top = px(22)).fillMaxWidth()) {
+    Column(modifier.cellDivider(divider, p.divider).padding(end = px(22))) {
+        CellTitle(icon, p.textTertiary, title, 17f, p.textSecondary)
+        Row(Modifier.padding(top = px(6)).fillMaxWidth()) {
             FitText(
-                value ?: "—", grStyle(72f, 250, -3f, p.textPrimary), 72f, 52f,
+                value ?: "—", grStyle(36f, 300, -1f, p.textPrimary), 36f, 28f,
                 if (value != null) Modifier.weight(1f, fill = false) else Modifier,
             )
             if (value != null) {
                 Text(
                     "°C", maxLines = 1, softWrap = false,
-                    style = grStyle(34f, 400, color = p.textSecondary, tnum = false),
-                    modifier = Modifier.padding(top = px(10)),
+                    style = grStyle(18f, 400, color = p.textSecondary, tnum = false),
+                    modifier = Modifier.padding(start = px(2), top = px(5)),
                 )
             }
         }
-        TempBar(fraction, stops, Modifier.padding(top = px(26)))
+        TempBar(fraction, stops, Modifier.padding(top = px(10)))
         if (note != null) {
-            Row(Modifier.padding(top = px(18)), verticalAlignment = Alignment.CenterVertically) {
-                GrIcon(note.first, 20f, note.third)
-                Spacer(Modifier.width(px(8)))
+            Row(Modifier.padding(top = px(10)), verticalAlignment = Alignment.CenterVertically) {
+                GrIcon(note.first, 17f, note.third)
+                Spacer(Modifier.width(px(7)))
                 Text(
                     note.second, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                    style = grStyle(19f, 400, color = p.textTertiary, tnum = false),
+                    style = grStyle(16f, 400, color = p.textTertiary, tnum = false),
                 )
             }
         }
     }
 }
 
-/**
- * The PM2.5 line under the temperatures (InsetBox 18, padding 12 × 20): fan + «PM2.5», then
- * «Салон 12 отлично» / «Снаружи 35 хорошо», µg/m³, the word coloured by its grade.
- */
+/** PM2.5: fan + «PM2.5», then one line per side — label, value, grade in its colour — in aligned columns. */
 @Composable
-private fun Pm25Line(sides: List<Pm25Side>, modifier: Modifier) {
+private fun Pm25Column(sides: List<Pm25Side>?, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    InsetBox(18f, modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = px(20), vertical = px(12)), verticalAlignment = Alignment.CenterVertically) {
-            GrIcon(R.drawable.gr_ic_fan, 22f, p.textTertiary)
-            Spacer(Modifier.width(px(10)))
-            Text("PM2.5", maxLines = 1, softWrap = false, style = grStyle(19f, 400, color = p.textSecondary, tnum = false))
-            Spacer(Modifier.width(px(28)))
-            FitText(
-                buildAnnotatedString {
-                    sides.forEachIndexed { i, side ->
-                        if (i > 0) append("   ")
-                        append(side.label + " ")
-                        withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(500))) { append(grInt(side.value, lang)) }
-                        withStyle(SpanStyle(color = p.tone(side.tone))) { append(" " + side.quality) }
-                    }
-                },
-                grStyle(19f, 400, color = p.textSecondary, tnum = false), 19f, 15f, Modifier.weight(1f),
-            )
+    // Outside first, then inside (the card reads outside → inside on the row above).
+    val ordered = sides?.sortedBy { if (it.label == lang.words.outside) 0 else 1 }
+    Column(modifier.cellDivider(true, p.divider)) {
+        CellTitle(R.drawable.gr_ic_fan, p.textTertiary, "PM2.5", 17f, p.textSecondary)
+        if (ordered.isNullOrEmpty()) {
+            Text("—", style = grStyle(23f, 500, color = p.textPrimary), modifier = Modifier.padding(top = px(8)))
+        } else {
+            Row(Modifier.padding(top = px(8)), horizontalArrangement = Arrangement.spacedBy(px(12))) {
+                Column(verticalArrangement = Arrangement.spacedBy(px(4))) {
+                    ordered.forEach { PmCell(it.label, grStyle(17f, 400, color = p.textTertiary, tnum = false)) }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(px(4))) {
+                    ordered.forEach { PmCell(grInt(it.value, lang), grStyle(23f, 500, color = p.textPrimary)) }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(px(4))) {
+                    ordered.forEach { PmCell(it.quality, grStyle(17f, 400, color = p.tone(it.tone), tnum = false)) }
+                }
+            }
         }
+    }
+}
+
+/** One PM2.5 table cell: a fixed line box so the three columns stay on the same lines. */
+@Composable
+private fun PmCell(text: String, style: TextStyle) {
+    Box(Modifier.height(px(30)), contentAlignment = Alignment.CenterStart) {
+        Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = style)
     }
 }
 
