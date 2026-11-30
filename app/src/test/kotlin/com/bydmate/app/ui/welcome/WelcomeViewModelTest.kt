@@ -66,7 +66,7 @@ class WelcomeViewModelTest {
         vm.prevStep()
         assertEquals(1, vm.uiState.value.step)
         repeat(WelcomeViewModel.TOTAL_STEPS + 2) { vm.nextStep() }
-        assertEquals(4, vm.uiState.value.step)
+        assertEquals(WelcomeViewModel.TOTAL_STEPS, vm.uiState.value.step)
         repeat(WelcomeViewModel.TOTAL_STEPS + 2) { vm.prevStep() }
         assertEquals(1, vm.uiState.value.step)
     }
