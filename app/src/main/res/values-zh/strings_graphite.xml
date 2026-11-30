@@ -40,4 +40,7 @@
     <string name="home_gr_coolant">冷却液</string>
     <string name="home_gr_motor_fr">电机 前/后</string>
     <string name="home_gr_inverter_fr">逆变器 前/后</string>
+    <string name="home_gr_engine_title">发动机</string>
+    <string name="home_gr_engine_running">运行中</string>
+    <string name="home_gr_engine_off">已熄火</string>
 </resources>

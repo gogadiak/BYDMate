@@ -40,4 +40,7 @@
     <string name="home_gr_coolant">ОЖ</string>
     <string name="home_gr_motor_fr">Моторы П/З</string>
     <string name="home_gr_inverter_fr">Инверторы П/З</string>
+    <string name="home_gr_engine_title">Двигатель</string>
+    <string name="home_gr_engine_running">Работает</string>
+    <string name="home_gr_engine_off">Заглушён</string>
 </resources>

@@ -40,4 +40,7 @@
     <string name="home_gr_coolant">Астуджальная вадкасць</string>
     <string name="home_gr_motor_fr">Маторы П/З</string>
     <string name="home_gr_inverter_fr">Інвертары П/З</string>
+    <string name="home_gr_engine_title">Рухавік</string>
+    <string name="home_gr_engine_running">Працуе</string>
+    <string name="home_gr_engine_off">Заглушаны</string>
 </resources>

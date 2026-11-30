@@ -42,11 +42,12 @@ fun EnergyCard(
     series: EnergySeries?, period: ChartPeriod, onPeriod: (ChartPeriod) -> Unit, hasFuelTank: Boolean, modifier: Modifier,
 ) {
     val p = LocalGr.current
-    CardBody(modifier) {
+    // Owner (2026-11-30): the card is as tall as Temperature; the totals are compact, the chart fills the rest.
+    CardBody(modifier, bottom = 20) {
         CardHeader(R.drawable.gr_ic_leaf, stringResource(R.string.home_gr_energy_title)) { PeriodTabs(period, onPeriod) }
         if (series != null) EnergyTotals(series, hasFuelTank)
-        Box(Modifier.fillMaxWidth().padding(top = if (series == null) px(22) else 0.dp)) {
-            EnergyChart(series, hasFuelTank)
+        Box(Modifier.fillMaxWidth().weight(1f).padding(top = if (series == null) px(16) else 0.dp)) {
+            EnergyChart(series, hasFuelTank, fill = true)
             if (series?.empty == true) {
                 Text(
                     stringResource(R.string.home_gr_energy_empty), maxLines = 1, softWrap = false,
@@ -117,7 +118,7 @@ private fun EnergyTotals(s: EnergySeries, hasFuelTank: Boolean) {
     val lang = LocalGrLang.current
     val w = lang.words
     val evShare = s.electricShare?.let { stringResource(R.string.home_gr_energy_ev_share, "$it") }
-    Row(Modifier.fillMaxWidth().padding(top = px(22), bottom = px(18))) {
+    Row(Modifier.fillMaxWidth().padding(top = px(14), bottom = px(12))) {
         TotalColumn(
             if (s.empty) "0" else grDec(s.totalKwh, lang = lang), w.kwh, s.kwhPer100?.let { per100(it, w.kwh, lang) }, p.electric,
             Modifier.weight(1.1f), first = true,
@@ -156,20 +157,20 @@ private fun TotalColumn(value: String, unit: String, sub: String?, dot: Color?, 
             buildAnnotatedString {
                 append(value)
                 withStyle(SpanStyle(fontSize = fs(14f), letterSpacing = fs(0f))) { append(" ") }
-                withStyle(SpanStyle(fontSize = fs(22f), color = p.textSecondary, letterSpacing = fs(0f), fontWeight = FontWeight(400))) {
+                withStyle(SpanStyle(fontSize = fs(19f), color = p.textSecondary, letterSpacing = fs(0f), fontWeight = FontWeight(400))) {
                     append(unit)
                 }
             },
             maxLines = 1, softWrap = false,
-            style = grStyle(46f, 300, -1.5f, p.textPrimary).copy(lineHeight = fs(46f * 1.1f)),
+            style = grStyle(38f, 300, -1.5f, p.textPrimary).copy(lineHeight = fs(38f * 1.1f)),
         )
         if (sub != null) {
-            Row(Modifier.padding(top = px(6)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = px(2)), verticalAlignment = Alignment.CenterVertically) {
                 if (dot != null) {
                     Box(Modifier.size(px(10)).clip(RoundedCornerShape(px(3))).drawBehind { drawRect(dot) })
                     Spacer(Modifier.width(px(8)))
                 }
-                FitText(sub, grStyle(19f, 400, color = p.textTertiary, tnum = false), 19f, 15f, Modifier)
+                FitText(sub, grStyle(17f, 400, color = p.textTertiary, tnum = false), 17f, 14f, Modifier)
             }
         }
     }

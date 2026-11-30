@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 
 /*
  * The Graphite home in the app language. The cards' phrases are resources (strings_graphite.xml);
@@ -30,8 +31,11 @@ val LocalGrLang = staticCompositionLocalOf { GrLang.RU }
 /** The app language as MainActivity sets it (LocalConfiguration follows a switch in place). */
 @Composable
 fun rememberGrLang(): GrLang {
-    val language = LocalConfiguration.current.locales[0].language
-    return remember(language) { grLang(language) }
+    // The units and numbers follow the same Resources the titles (stringResource) come from, so one
+    // card never mixes «Total range» with «км»; LocalConfiguration is read to recompose on a change.
+    val config = LocalConfiguration.current
+    val language = LocalContext.current.resources.configuration.locales[0].language
+    return remember(language, config) { grLang(language) }
 }
 
 /** One language's words for the pure functions. Lists run Monday..Sunday and January..December. */
