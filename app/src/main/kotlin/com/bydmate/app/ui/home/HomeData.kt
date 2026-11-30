@@ -79,6 +79,10 @@ data class HomeData(
     val fuelTotalL: Double? = null,
     /** Lifetime km driven on the engine. */
     val engineKm: Int? = null,
+    /** Tyre pressures FL, FR, RL, RR, kPa; null where a sensor is silent. */
+    val tyreKpa: List<Int?> = listOf(null, null, null, null),
+    /** Tyre temperatures FL, FR, RL, RR, °C. */
+    val tyreC: List<Int?> = listOf(null, null, null, null),
     /** Battery capacity the car reports, kWh. */
     val liveCapacityKwh: Double? = null,
     /** 12 V battery, V. */
@@ -166,6 +170,8 @@ data class HomeData(
                 batteryPowerKw = live?.batteryPowerW?.let { it / 1000.0 },
                 fuelTotalL = live?.fuelTotalL,
                 engineKm = live?.mileageHevKm,
+                tyreKpa = listOf(live?.tirePressFL, live?.tirePressFR, live?.tirePressRL, live?.tirePressRR),
+                tyreC = listOf(live?.tyreTempFL, live?.tyreTempFR, live?.tyreTempRL, live?.tyreTempRR),
                 liveCapacityKwh = live?.batteryCapacityKwh,
                 voltage12v = live?.voltage12v,
                 insulationKohm = live?.insulationKohm,

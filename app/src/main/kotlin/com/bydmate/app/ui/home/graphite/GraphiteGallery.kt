@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +20,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,11 +35,14 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.bydmate.app.R
 import com.bydmate.app.ui.home.common.px
-import kotlinx.coroutines.delay
 import kotlin.random.Random
+import kotlinx.coroutines.delay
+
+
 
 private val Photos = intArrayOf(
     R.drawable.gr_photo_hill,
@@ -132,7 +136,8 @@ fun GalleryCard(modifier: Modifier) {
 
     // grCard clips to the card and draws its rim, relief, glass and bevel over the content, so they
     // sit above the photo; a texture under it would never show.
-    Box(modifier.grCard(p, photo = true)) {
+    val context = LocalContext.current
+    Box(modifier.grCard(p, photo = true).clickable { openMaps(context) }) {
         Crossfade(
             targetState = index, animationSpec = tween(FADE_MS), label = "photo",
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom },

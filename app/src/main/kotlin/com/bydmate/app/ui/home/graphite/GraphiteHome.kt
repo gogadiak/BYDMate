@@ -44,6 +44,9 @@ private const val ONLINE_TICK_MS = 5_000L
 /** Width of both side columns (mockup px); the centre keeps what 790 + 820 left it. */
 internal const val SIDE_COLUMN = 805f
 
+/** Engine and Tires, the two small cards (owner, 2026-11-30). */
+internal const val SMALL_CARD_H = 138f
+
 /** Temps and Trip share one height: 366 with the PM2.5 line, 290 without. */
 internal fun bottomCardHeight(hasPmRow: Boolean): Float = if (hasPmRow) 366f else 290f
 
@@ -85,6 +88,8 @@ fun GraphiteHome(
     val online = rememberOnline()
     val tankL by vm.tankCapacityL.collectAsStateWithLifecycle()
     val power by vm.powertrain.collectAsStateWithLifecycle()
+    val pressureUnit by vm.pressureUnit.collectAsStateWithLifecycle()
+    val guidance = rememberGuidance()
     val capacityKwh by vm.batteryCapacityKwh.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(
@@ -119,14 +124,21 @@ fun GraphiteHome(
                         TempsCard(data, pmSides, power, Modifier.fillMaxWidth().height(bottomH))
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        GalleryCard(Modifier.fillMaxWidth().height(px(404)))
-                        // Owner (2026-11-30): a small Engine card takes what is left; Energy matches Temperature.
-                        EngineCard(data, power, Modifier.fillMaxWidth().weight(1f))
+                        // Owner (2026-11-30): route guidance while Yandex Navigator runs a route, else the
+                        // photos; a small Engine card (fixed, as tall as Tires) and Energy as tall as Temperature.
+                        if (guidance.active) NavCard(guidance, Modifier.fillMaxWidth().weight(1f))
+                        else GalleryCard(Modifier.fillMaxWidth().weight(1f))
+                        EngineCard(data, power, Modifier.fillMaxWidth().height(px(SMALL_CARD_H)))
                         EnergyCard(energy, period, vm::select, hasFuelTank, Modifier.fillMaxWidth().height(bottomH))
                     }
                     Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
                         TopCard(rightTop, Modifier.fillMaxWidth().weight(1f))
-                        TripCard(trip, hasFuelTank, tall = pmSides != null, Modifier.fillMaxWidth().height(bottomH))
+                        // Owner (2026-11-30): Current trip shorter, Tires (as tall as Engine) under it; together
+                        // they span the Temperature row.
+                        Column(Modifier.fillMaxWidth().height(bottomH), verticalArrangement = Arrangement.spacedBy(px(20))) {
+                            TripCard(trip, hasFuelTank, tall = false, Modifier.fillMaxWidth().weight(1f))
+                            TiresCard(data, pressureUnit, Modifier.fillMaxWidth().height(px(SMALL_CARD_H)))
+                        }
                     }
                 }
             }

@@ -150,11 +150,13 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
                 drawRoundRect(brush, size = Size(w, size.height), cornerRadius = CornerRadius(minOf(r.x, w / 2), minOf(r.y, w / 2)))
             }
         }
-        // Tachometer style: 0…6 under the scale, «×1000» after the last mark (full numbers would collide).
+        // English: every 1 000 in full; Russian: «2 тыс.» every 2 000 (seven «N тыс.» do not fit) (owner).
+        val k = stringResource(R.string.home_gr_rpm_k)
+        val ticks = if (lang == GrLang.RU) ENGINE_TICKS.filter { it % 2_000 == 0 } else ENGINE_TICKS
         Row(Modifier.fillMaxWidth().padding(top = px(8)), horizontalArrangement = Arrangement.SpaceBetween) {
-            ENGINE_TICKS.forEach {
+            ticks.forEach {
                 Text(
-                    grInt(it / 1_000, lang) + if (it == ENGINE_SCALE_RPM) " ×1000" else "",
+                    if (lang == GrLang.RU && it > 0) "${it / 1_000} $k" else grInt(it, lang),
                     maxLines = 1, softWrap = false, style = grStyle(16f, 400, color = p.textTertiary),
                 )
             }

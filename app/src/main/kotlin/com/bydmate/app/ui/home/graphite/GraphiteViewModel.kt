@@ -206,6 +206,11 @@ class GraphiteViewModel @Inject constructor(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GrPowertrain())
 
+    /** Tyre pressure unit from Settings ("bar" / "psi"), live. */
+    val pressureUnit: StateFlow<String> = settings.observeString(SettingsRepository.KEY_PRESSURE_UNIT)
+        .map { it ?: SettingsRepository.DEFAULT_PRESSURE_UNIT }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.DEFAULT_PRESSURE_UNIT)
+
     val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { ledger.tankCapacityL() }) }
         .onEach { r -> r.onSuccess { GraphiteWarm.tankL = it } } // a cleared capacity (null) is forgotten too
         // fork (gogadiak): no tank volume set in the ledger → the Leopard 5's 83 L, so litres always show.
