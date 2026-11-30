@@ -4,11 +4,9 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
-import com.bydmate.app.camera.BlindSpotPreferences
 import com.bydmate.app.data.autoservice.AdbRestorePreferencesImpl
 import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.util.AppStrings
-import com.bydmate.app.voice.AutoVoiceDuck
 import com.bydmate.app.hud.HudController
 import io.mockk.every
 import io.mockk.mockk
@@ -190,7 +188,6 @@ class BackupManagerExportTest {
             .putString(AdbRestorePreferencesImpl.KEY_LAST_WRITE_NETWORK, "home-wifi")
             .putLong(AdbRestorePreferencesImpl.KEY_LAST_WRITE_AT, 123L)
             .commit()
-        prefs(BlindSpotPreferences.PREFS_NAME).edit().putBoolean(BlindSpotPreferences.KEY_ENABLED, true).commit()
         prefs(HudController.PREFS_NAME).edit()
             .putBoolean(HudController.KEY_ENABLED, true).putBoolean(HudController.KEY_SUPPORTED, true).commit()
         prefs("automation").edit()
@@ -199,12 +196,7 @@ class BackupManagerExportTest {
             .putLong("service_start_last_seen_elapsed", 1L)
             .putLong("service_start_last_seen_uptime", 1L)
             .commit()
-        val runtimeKeys = listOf(
-            "last_vd_id", "direct_display_id", "compositor_powered_on", "freeform_reboot_pending",
-            "a11y_recovery_last_elapsed_ms", "a11y_recovery_fail_streak",
-            "cluster_direct_forced", "ui7_frame_saved_center", "split_ff_seen_boot",
-            "direct_density_unsafe_ru.dublgis.dgismobile", "direct_density_unsafe_version",
-        )
+        val runtimeKeys = listOf("a11y_recovery_last_elapsed_ms", "a11y_recovery_fail_streak")
         prefs("cluster_projection").edit().putBoolean("mirror_enabled", true)
             .apply { runtimeKeys.forEach { putInt(it, 7) } }.commit()
 
@@ -217,7 +209,6 @@ class BackupManagerExportTest {
         }
         // The ADB write cooldown stays behind: only the toggle travels.
         assertEquals(mapOf(AdbRestorePreferencesImpl.KEY_ENABLED to true), exported[AdbRestorePreferencesImpl.PREFS_NAME])
-        assertEquals(true, exported[BlindSpotPreferences.PREFS_NAME]?.get(BlindSpotPreferences.KEY_ENABLED))
         assertEquals(mapOf(HudController.KEY_ENABLED to true), exported[HudController.PREFS_NAME])
         assertEquals(mapOf("mirror_enabled" to true), exported["cluster_projection"])
         // The service_start session of this boot stays on this head unit (#177).
@@ -237,39 +228,6 @@ class BackupManagerExportTest {
             assertNull(BackupFixtures.text(db, "SELECT last_triggered_at FROM automation_rules"))
             assertEquals("5", BackupFixtures.text(db, "SELECT trigger_count FROM automation_rules"))
         }
-    }
-
-    @Test
-    fun `export leaves the voice ducking marker behind`() {
-        every { appDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)", null) } answers { checkpointCursor(busy = 0) }
-        context.getSharedPreferences("voice", Context.MODE_PRIVATE).edit()
-            .putInt("pre_duck_volume", 3).putBoolean("voice_enabled", true).commit()
-
-        val zip = BackupManager(
-            context, appDatabase, AppStrings(context), BackupManager.PREFS_FILES, BackupManager.EXCLUDED_PREFS_KEYS,
-        ).export()
-
-        val exported = ZipFile(zip).use { z ->
-            BackupManager.deserializePrefs(z.getInputStream(z.getEntry("prefs.json")).readBytes().decodeToString())
-        }
-        assertEquals(mapOf("voice_enabled" to true), exported["voice"])
-    }
-
-    @Test
-    fun `export leaves the firmware voice duck marker and last status behind`() {
-        every { appDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)", null) } answers { checkpointCursor(busy = 0) }
-        context.getSharedPreferences("voice", Context.MODE_PRIVATE).edit()
-            .putBoolean(AutoVoiceDuck.KEY_MARKER, true).putString(AutoVoiceDuck.KEY_LAST, "activate APPLIED")
-            .putBoolean("voice_enabled", true).commit()
-
-        val zip = BackupManager(
-            context, appDatabase, AppStrings(context), BackupManager.PREFS_FILES, BackupManager.EXCLUDED_PREFS_KEYS,
-        ).export()
-
-        val exported = ZipFile(zip).use { z ->
-            BackupManager.deserializePrefs(z.getInputStream(z.getEntry("prefs.json")).readBytes().decodeToString())
-        }
-        assertEquals(mapOf("voice_enabled" to true), exported["voice"])
     }
 
     @Test

@@ -15,47 +15,12 @@
 
     <!-- Settings: Section labels (left pane) -->
     <string name="settings_section_auto_battery_title">Авто и батарея</string>
-    <string name="settings_section_integrations_title">Интеграции</string>
     <string name="settings_section_display_title">Дисплей</string>
     <!-- Settings: Display section (cluster projection) -->
     <string name="settings_display_state_on">Включено</string>
     <string name="settings_display_state_off">Выключено</string>
-    <string name="settings_display_card_mirror_title">Проекция на приборку</string>
-    <string name="settings_display_card_mirror_sub">Навигатор кнопкой на руле. %1$s</string>
-    <string name="settings_display_card_mirror_sub_app">Навигатор кнопкой на руле. %1$s, %2$s</string>
     <string name="settings_display_card_hud_title">Проекция на лобовое (HUD)</string>
     <string name="settings_display_card_hud_sub">Подсказки навигатора на штатный HUD. %1$s</string>
-    <string name="settings_display_card_blindspot_sub">Камера по поворотнику. %1$s</string>
-    <string name="settings_display_window_subhead">Окно на приборке</string>
-    <string name="settings_display_mirror_title">Вывод на приборку кнопкой руля</string>
-    <string name="settings_cluster_auto_container_title">Автопереключение приборки</string>
-    <string name="settings_cluster_auto_container_desc">Когда включено, приложение само переключает приборку, чтобы на ней были видны навигатор и камеры слепых зон. Выключите, если при поворотнике или выводе навигатора пропадает штатный вид приборки с ADAS: тогда картинка останется только в маленькой карте.</string>
-    <string name="settings_cluster_full_display_title">Полный экран приборки</string>
-    <string name="settings_cluster_full_display_desc">Карта на всю приборку, без нижней полосы со скоростью. Включите, если карта занимает только узкую полосу сверху. Применяется при следующем выводе на приборку.</string>
-    <string name="settings_cluster_direct_reboot_hint">Чтобы голосовой агент видел навигатор на приборке, один раз перезагрузите ДиЛинк: зажмите и удерживайте колёсико громкости. Просто заглушить машину недостаточно. До перезагрузки проекция работает, но агент не видит маршрут.</string>
-    <string name="cluster_direct_unsupported_hint">Прямой вывод недоступен на прошивке этой машины, используется совместимый режим</string>
-    <string name="cluster_no_display_for_output">На этой машине приборка недоступна для вывода</string>
-    <string name="settings_projection_mode_title">Режим вывода на приборку</string>
-    <string name="settings_projection_mode_direct">Расширенный</string>
-    <string name="settings_projection_mode_vd">Заводской</string>
-    <string name="settings_projection_mode_only_extended">На этой машине работает только «Расширенный»</string>
-    <string name="settings_projection_mode_help" formatted="false">Заводской: как в версиях до 3.6, системные настройки машины не меняются, точнее работают ползунки подстройки. Минус: голосовой агент и HUD не видят экран навигатора, подсказки только из уведомления. Расширенный: навигатор работает прямо на приборке, его видят агент и HUD. Включает системный оконный режим, нужна однократная перезагрузка ДиЛинка. Возврат к заводу: переключите на Заводской, системная настройка вернётся к заводскому значению и полностью применится после перезагрузки. Режим применяется при следующем выводе на приборку.</string>
-    <string name="projection_extended_confirm_title">Включить расширенный режим?</string>
-    <string name="projection_extended_confirm_body">Расширенный режим меняет системную настройку оконного режима ДиЛинка, чтобы навигатор работал прямо на приборке и его видели голосовой агент и HUD. Понадобится однократная перезагрузка ДиЛинка. Чтобы вернуть заводское состояние, переключите обратно на Заводской и перезагрузите ДиЛинк.</string>
-    <string name="projection_extended_confirm_enable">Включить</string>
-    <string name="projection_extended_confirm_cancel">Отмена</string>
-    <string name="settings_display_app_title">Приложение на приборку</string>
-    <string name="settings_display_size_width">Ширина</string>
-    <string name="settings_display_size_width_desc" formatted="false">Ширина окна в % от ширины приборки</string>
-    <string name="settings_display_size_height">Высота</string>
-    <string name="settings_display_size_height_desc" formatted="false">Высота окна в % от высоты приборки</string>
-    <string name="settings_display_offset_x">Сдвиг по горизонтали</string>
-    <string name="settings_display_offset_x_desc">Положение окна: 0 - левый край, 50 - центр, 100 - правый край</string>
-    <string name="settings_display_offset_y">Сдвиг по вертикали</string>
-    <string name="settings_display_offset_y_desc">Положение окна: 0 - верх, 50 - центр, 100 - низ</string>
-    <string name="settings_display_scale">Масштаб</string>
-    <string name="settings_display_scale_desc">Крупность интерфейса: меньше значение - мельче элементы и больше карты в окне</string>
-    <string name="settings_display_scale_direct_hint">Чтобы применить новый масштаб, выключите и снова включите вывод на приборку.</string>
     <!-- Steering-wheel button names (cluster trigger picker) -->
     <string name="steering_button_right_star">Правая звезда</string>
     <string name="steering_button_left_star">Левая звезда</string>
@@ -66,7 +31,6 @@
     <string name="steering_button_aux_right">Доп. правая</string>
     <string name="steering_button_unknown">Кнопка (код %1$d)</string>
     <!-- Cluster trigger-button picker + learn dialog -->
-    <string name="settings_display_button_title">Кнопка запуска</string>
     <string name="learn_button_dialog_title">Назначить кнопку</string>
     <string name="learn_button_waiting">Нажмите кнопку на руле…</string>
     <string name="learn_button_rejected">Эту кнопку нельзя назначить. Нажмите другую.</string>
@@ -77,11 +41,6 @@
     <string name="learn_button_again">Заново</string>
     <string name="learn_button_cancel">Отмена</string>
     <!-- Volume knob on the steering wheel: play/pause instead of audio-source switch -->
-    <string name="settings_knob_play_pause_title">Колёсико громкости на руле</string>
-    <string name="settings_knob_play_pause_desc">Нажатие на колёсико ставит музыку на паузу и продолжает. Без этой настройки машина по нажатию меняет источник или выключает звук.</string>
-    <string name="settings_timezone_lock_title">Не менять часовой пояс по сети</string>
-    <string name="settings_timezone_lock_desc">Для машин у границы, где часовой пояс сам сбрасывается на пекинский. Сначала выберите нужный пояс в настройках машины, затем включите.</string>
-    <string name="settings_timezone_lock_failed">Не удалось: перезапустите помощник ADB и попробуйте снова</string>
     <string name="settings_cluster_music_card_title">Трек на приборке</string>
     <string name="settings_cluster_music_card_desc">Показывает название и исполнителя в карточке музыки на приборке для плееров, которые штатная прошивка пропускает: Яндекс Навигатор (Алиса), Яндекс Музыка, Spotify, интернет-радио и другие. Свои плееры и Bluetooth прошивка заполняет сама.</string>
 
@@ -98,19 +57,6 @@
     <string name="settings_adb_restore_status_restored">Восстановлено в %1$s</string>
     <string name="settings_adb_restore_status_failed">Ошибка: %1$s</string>
     <string name="settings_adb_restore_status_unsupported">На Android 10 недоступно</string>
-    <string name="settings_cloud_wifi_title">Облако BYD через Wi-Fi</string>
-    <string name="settings_cloud_wifi_desc">Приложение BYD на телефоне видит машину, когда она в Wi-Fi. На новых серверах BYD нужен китайский VPN.</string>
-    <string name="settings_cloud_wifi_help_title">Как работает облако BYD через Wi-Fi</string>
-    <string name="settings_cloud_wifi_help_body">Без связи с облаком BYD не приходят обновления по воздуху, не работают NFC-ключ и управление машиной из приложения BYD на телефоне.\n\nС этой настройкой BYDMate подключает машину к облаку через Wi-Fi: домашний, раздачу с телефона или любой другой с интернетом.\n\nУсловия:\n\n1. Машинам на новых серверах BYD нужен китайский VPN: сервер пускает только с китайского адреса. Надёжнее всего VPN на роутере, к которому подключена машина: он не зависит от магнитолы. VPN-приложение на самой магнитоле работает, только пока она включена.\n\n2. Если у машины уже есть своя мобильная связь, ничего не меняется: облако и так работает.\n\nКогда вы выключаете настройку, приложение возвращает прежние настройки связи машины.</string>
-    <string name="settings_cloud_wifi_status_connected">Подключено к облаку BYD</string>
-    <string name="settings_cloud_wifi_status_own_cellular">У машины своя мобильная связь, облако работает и так</string>
-    <string name="settings_cloud_wifi_status_waiting">Ждём Wi-Fi с интернетом</string>
-    <string name="settings_cloud_wifi_status_rejected">Машина не приняла настройку связи</string>
-    <string name="settings_cloud_wifi_status_unavailable">На прошивке этой машины недоступно</string>
-    <string name="settings_cloud_wifi_status_silent">Облако BYD не ответило. Попробуем снова при следующем подключении к Wi-Fi</string>
-    <string name="settings_cloud_wifi_status_refused">Сервер BYD не пускает машину. Нужен китайский VPN</string>
-    <string name="settings_cloud_wifi_status_no_adb">Нет доступа ADB: включите ADB, чтобы пользоваться этой настройкой</string>
-    <string name="settings_cloud_wifi_status_return_pending">Прежние настройки связи пока не вернулись. Попробуем снова при следующем подключении к Wi-Fi</string>
     <!-- ADB control-channel verdict: Dashboard header, Settings line, dialog, wizard step -->
     <string name="adb_verdict_not_enabled">ADB не включён: управление не работает</string>
     <string name="adb_verdict_off_after_reboot">ADB отключился после перезагрузки</string>
@@ -150,45 +96,12 @@
     <string name="welcome_adb_instruction_button">Как работает восстановление</string>
     <!-- Car system section: BYD head unit settings, not app settings -->
     <string name="settings_car_system_header">Система машины</string>
-    <string name="settings_car_language_title">Язык интерфейса машины</string>
-    <string name="settings_car_language_desc">Только для прошивки UI7. Кнопка открывает скрытый штатный диалог BYD с полным списком языков. Включить русский: выберите «Русский язык», затем OK. Вернуть обратно: та же кнопка, «English», OK. Внимание: на русском языке у части владельцев перестаёт работать автопарковка. Если пользуетесь автопарковкой, оставьте English.</string>
-    <string name="settings_car_language_button">Открыть выбор языка</string>
-    <string name="settings_car_language_unavailable">Диалог выбора языка недоступен на этой прошивке</string>
     <string name="settings_section_places_title">Места</string>
     <string name="settings_section_application_title">Приложение</string>
     <!-- Smart Home section nav label stays Russian per design spec (hidden section) -->
-    <string name="settings_smart_home_section_title">Умный дом</string>
 
     <!-- Settings: Auto and battery section -->
-    <string name="settings_battery_section_header">Батарея и тарифы</string>
     <string name="settings_battery_capacity_label">Ёмкость батареи (кВт·ч)</string>
-    <string name="settings_tariff_home_label">Тариф дома (%1$s/кВт·ч)</string>
-    <string name="settings_tariff_dc_label">Тариф DC (%1$s/кВт·ч)</string>
-    <string name="settings_tariff_trip_label">Тариф поездок</string>
-    <string name="settings_tariff_custom_label">Свой тариф (%1$s/кВт·ч)</string>
-    <string name="settings_tariff_periods_title">Тарифы и периоды</string>
-    <string name="settings_tariff_card_period">Период</string>
-    <string name="settings_tariff_periods_button">Открыть</string>
-    <string name="settings_tariff_periods_hint">Добавьте период с нужной датой, и всё после неё пересчитается само.</string>
-    <string name="settings_tariff_periods_empty">Период не задан</string>
-    <string name="settings_tariff_periods_summary">дом %1$s, DC %2$s %3$s/кВт·ч, потери %4$s%% / %5$s%%</string>
-    <string name="settings_tariff_periods_summary_since">с %1$s: %2$s</string>
-    <string name="settings_tariff_period_add">Добавить период</string>
-    <string name="settings_tariff_period_delete">Удалить период</string>
-    <string name="settings_tariff_period_start_label">Действует с</string>
-    <string name="settings_tariff_period_date_taken">На эту дату уже есть период, выберите другую дату.</string>
-    <string name="settings_tariff_period_from_start">с начала истории</string>
-    <string name="settings_tariff_loss_ac_label" formatted="false">Потери AC, %</string>
-    <string name="settings_tariff_loss_dc_label" formatted="false">Потери DC, %</string>
-    <string name="settings_tariff_loss_hint">Оценка. Чтобы уточнить, впишите показание счётчика в карточке зарядки.</string>
-    <string name="settings_tariff_losses_measured">Ваши потери по счётчику: AC %1$s%% (%2$d), DC %3$s%% (%4$d)</string>
-    <string name="settings_tariff_rule_home">Дом</string>
-    <string name="settings_tariff_rule_dc">DC</string>
-    <string name="settings_tariff_rule_charges">По зарядкам</string>
-    <string name="settings_tariff_recalc_done">Пересчитано: зарядок %1$d, поездок %2$d</string>
-    <string name="settings_consumption_section_header">Пороги расхода</string>
-    <string name="settings_consumption_good_label">Хороший &lt; (кВт·ч/100км)</string>
-    <string name="settings_consumption_bad_label">Плохой &gt; (кВт·ч/100км)</string>
 
     <!-- Settings: Range calculation method (Auto = learned history, Manual = user table) -->
     <string name="settings_range_calc_section_header">Способ расчёта запаса хода</string>
@@ -214,26 +127,12 @@
     <string name="settings_cancel_button">Отмена</string>
 
     <!-- Settings: Integrations section -->
-    <string name="settings_openrouter_model_selected">Модель: %1$s</string>
-    <string name="settings_openrouter_model_pick">Выбрать модель</string>
-    <string name="settings_exa_section_header">Exa</string>
-    <string name="settings_exa_search_hint">Для поиска в интернете голосовым агентом. Без ключа поиск идёт через OpenRouter</string>
 
     <!-- Settings: Model picker dialog -->
-    <string name="settings_model_picker_title">Выбор модели</string>
-    <string name="settings_model_picker_search_label">Поиск</string>
-    <string name="settings_model_picker_loading">Загрузка моделей...</string>
 
     <!-- Settings: Widget section -->
     <string name="orb_you">Ты:</string>
     <string name="orb_agent">Агент:</string>
-    <string name="settings_voice_native_assistant_header">Штатный голосовой помощник BYD</string>
-    <string name="settings_voice_disable_native_label">Отключить штатный голосовой помощник</string>
-    <string name="settings_voice_disable_native_description">Скрывает встроенный голосовой ассистент BYD, чтобы он не перебивал. Вместе с ним пропадает и приложение Shortcuts (быстрые команды), это его часть. Обратимо: выключите тумблер и перезагрузите мультимедиа, оба вернутся. Перед удалением BYDMate выключите этот тумблер, иначе штатный помощник останется отключённым.</string>
-    <string name="settings_voice_disable_native_confirm_title">Отключить штатный помощник?</string>
-    <string name="settings_voice_disable_native_confirm_body">Штатный помощник BYD будет отключён в системе машины. Вместе с ним пропадёт приложение Shortcuts (быстрые команды). Перед удалением BYDMate выключите этот тумблер, иначе штатный помощник останется отключённым. Если приложение уже удалено: установите BYDMate снова, выключите тумблер и перезагрузите мультимедиа.</string>
-    <string name="settings_voice_disable_native_confirm_button">Отключить</string>
-    <string name="settings_voice_native_assistant_reboot_note">Изменение вступит в силу после перезагрузки головного устройства.</string>
 
 
     <!-- Settings: Application section -->
@@ -241,8 +140,6 @@
     <string name="settings_app_distance_label">Расстояние</string>
     <string name="settings_app_pressure_unit_label">Давление в шинах</string>
     <string name="settings_app_currency_label">Валюта</string>
-    <string name="settings_charge_connector_label">Разъём для зарядки</string>
-    <string name="settings_charge_connector_desc">Помощник ищет зарядки с этим разъёмом</string>
     <string name="settings_map_tile_source_label">Источник карты</string>
     <string name="settings_app_data_header">Данные</string>
     <string name="settings_about_header">О приложении</string>
@@ -256,126 +153,14 @@
     <!-- Settings: Update dialog -->
 
     <!-- Trips screen -->
-    <string name="trips_filter_all">Все</string>
-    <string name="trips_filter_trips_only">Поездки</string>
-    <string name="trips_filter_stops_only">Стоянки</string>
-    <string name="trips_empty">Нет данных за выбранный период</string>
-    <string name="trips_empty_today">За сегодня поездок пока нет. Текущая появится после завершения.</string>
-    <string name="trips_empty_week">За эту неделю поездок пока нет. Текущая появится после завершения.</string>
-    <string name="trips_col_time">время</string>
-    <string name="trips_col_duration">длит.</string>
-    <string name="trips_col_km">км</string>
-    <string name="trips_col_soc">SOC</string>
-    <string name="trips_col_kwh">кВт·ч</string>
-    <string name="trips_chart_kwh_chip">кВтч</string>
-    <string name="trips_chart_no_data">Нет данных</string>
-    <string name="trips_chart_tooltip_count">%1$s · %2$d поезд.</string>
     <!-- Formatted value labels used in month/day summary rows -->
-    <string name="trips_km_value">%1$.0f км</string>
-    <string name="trips_kwh_value">%1$.0f кВт·ч</string>
-    <string name="trips_km_decimal_value">%1$.1f км</string>
-    <string name="trips_kwh_decimal_value">%1$.1f кВт·ч</string>
 
     <!-- TripDetailDialog -->
-    <string name="trip_detail_title_trip">Поездка</string>
-    <string name="trip_detail_title_stop">Стоянка</string>
-    <string name="trip_detail_gps_unavailable">GPS-данные недоступны</string>
-    <string name="trip_detail_distance_label">Дистанция</string>
-    <string name="trip_detail_distance_value">%1$.1f км</string>
-    <string name="trip_detail_duration_label">Длительность</string>
-    <string name="trip_detail_avg_speed_label">Ср. скорость</string>
-    <string name="trip_detail_speed_value">%1$.0f км/ч</string>
-    <string name="trip_detail_max_speed_label">Макс. скорость</string>
-    <string name="trip_detail_consumption_label">Потребление</string>
-    <string name="trip_detail_consumption_value">%1$.1f кВт·ч</string>
-    <string name="trip_detail_efficiency_label">Расход</string>
-    <string name="trip_detail_efficiency_value">%1$.1f кВт·ч/100</string>
-    <string name="trip_detail_cost_label">Стоимость</string>
-    <string name="trip_detail_date_pattern">EEEE, d MMMM</string>
-    <string name="trip_detail_close">Закрыть</string>
-    <string name="trip_detail_odometer_start_label">Одометр на старте</string>
-    <string name="trip_detail_odometer_end_label">Одометр на финише</string>
-    <string name="trip_detail_odometer_label">Одометр</string>
-    <string name="trip_detail_odometer_value">%1$,.1f км</string>
-    <string name="trip_detail_moving_label">В движении</string>
-    <string name="trip_detail_cost_per_100_label">На 100 км</string>
-    <string name="trip_detail_soc_label">Заряд</string>
-    <string name="trip_detail_ext_temp_label">За бортом</string>
-    <string name="trip_scrub_time">Время</string>
-    <string name="trip_scrub_from_start">От старта</string>
-    <string name="trip_scrub_speed">Скорость</string>
-    <string name="trip_scrub_power">Мощность</string>
-    <string name="trip_scrub_consumption_here">Расход тут</string>
-    <string name="trip_scrub_consumption">Расход</string>
-    <string name="trip_scrub_altitude">Высота</string>
-    <string name="trip_scrub_slow">медленно</string>
-    <string name="trip_scrub_range_distance">Отрезок</string>
-    <string name="trip_scrub_range_avg">Средняя</string>
-    <string name="trip_scrub_range_energy">Энергия</string>
-    <string name="trip_scrub_range_share">Доля поездки</string>
-    <string name="trip_scrub_unit_km">км</string>
-    <string name="trip_scrub_unit_kmh">км/ч</string>
-    <string name="trip_scrub_unit_kw">кВт</string>
-    <string name="trip_scrub_unit_kwh">кВт·ч</string>
-    <string name="trip_scrub_unit_per100">/100</string>
-    <string name="trip_scrub_unit_m">м</string>
-    <string name="trip_scrub_unit_min">мин</string>
-    <string name="trip_scrub_unit_percent" formatted="false">%</string>
-    <string name="trip_scrub_play">Проиграть</string>
-    <string name="trip_scrub_pause">Пауза</string>
-    <string name="trip_scrub_range_toggle">Участок</string>
-    <string name="trip_scrub_no_power_hint">Расход по треку есть только у новых поездок</string>
-    <string name="trip_scrub_legend_speed_min">0</string>
-    <string name="trip_scrub_legend_speed_max">140+ км/ч</string>
-    <string name="trip_scrub_legend_regen">рекуп.</string>
-    <string name="trip_scrub_legend_consumption_max">60 кВт·ч/100</string>
-    <string name="trip_scrub_chart_speed">Скорость, км/ч</string>
-    <string name="trip_scrub_chart_power">Мощность, кВт · ниже нуля рекуперация</string>
-    <string name="trip_scrub_map_max_speed">%1$d км/ч</string>
-    <string name="trip_scrub_map_max_regen">−%1$d кВт</string>
 
     <!-- Charges screen -->
-    <string name="charges_filter_all">Все</string>
-    <string name="charges_add_button">+ зарядка</string>
-    <string name="charges_empty">Нет зарядок за выбранный период</string>
-    <string name="charges_col_time">время</string>
-    <string name="charges_col_kwh">кВт·ч</string>
-    <string name="charges_kwh_value">%1$.0f кВт·ч</string>
-    <string name="charges_action_edit">Изменить</string>
-    <string name="charges_action_delete">Удалить</string>
-    <string name="charges_delete_dialog_title">Удалить зарядку?</string>
-    <string name="charges_delete_dialog_text">%1$s кВт·ч - восстановить будет нельзя.</string>
-    <string name="trips_delete_dialog_title">Удалить поездку?</string>
-    <string name="trips_delete_dialog_text">%1$s км - поездка и её маршрут будут удалены, восстановить будет нельзя.</string>
-    <string name="charges_sentinel_empty_text">На вашей модели машины статистика зарядок недоступна - диагностические данные не читаются. SoH тоже не показывается.</string>
-    <string name="charges_stats_period_label">За выбранный период</string>
-    <string name="charges_stats_sessions">Сессий</string>
-    <string name="charges_stats_cost">Стоимость</string>
-    <string name="charges_stats_lifetime_label">Lifetime (системные данные)</string>
-    <string name="charges_stats_pumped_total">Прокачано всего</string>
-    <string name="charges_stats_equiv_cycles">Эквив. циклов</string>
-    <string name="charges_stats_bms_mileage">Пробег BMS</string>
-    <string name="charges_stats_per100km">/100км lifetime</string>
-    <string name="charges_lifetime_waiting">Жду первого ответа от машины…</string>
-    <string name="charges_stats_dynamics_label">Динамика</string>
-    <string name="charges_chart_cell_delta_title">Δ ячеек (В)</string>
-    <string name="charges_chart_cell_delta_placeholder">Δ ячеек: будет показано после 3 завершённых зарядок (сейчас: %1$d)</string>
-    <string name="charges_chart_bat_temp_title">Темп. батареи (°C)</string>
-    <string name="charges_chart_bat_temp_placeholder">Температура: будет показано после 3 завершённых зарядок (сейчас: %1$d)</string>
 
     <!-- Charge edit dialog -->
-    <string name="charges_edit_dialog_title">Изменить зарядку</string>
-    <string name="charges_edit_date_label">Дата</string>
-    <string name="charges_edit_type_label">Тип:</string>
-    <string name="charges_edit_kwh_label">кВт·ч:</string>
-    <string name="charges_edit_kwh_from_soc">из SOC × %1$.1f кВт·ч</string>
-    <string name="charges_edit_cost_label">Стоимость:</string>
-    <string name="charges_edit_tariff_label">%1$s/кВт·ч:</string>
     <string name="charges_edit_save_button">Сохранить</string>
-    <string name="charges_edit_meter_label">Счётчик:</string>
-    <string name="charges_edit_meter_used">считаем по счётчику</string>
-    <string name="charges_edit_loss_estimate">с потерями %1$.0f%%</string>
-    <string name="charges_edit_follow_period">Считать по периоду</string>
 
     <!-- Automation screen -->
     <string name="automation_tab_title">Автоматизация</string>
@@ -446,13 +231,6 @@
     <string name="automation_trigger_steering_key_assign">назначить</string>
     <string name="automation_trigger_steering_key_single">одно нажатие</string>
     <string name="automation_trigger_steering_key_double">двойное нажатие</string>
-    <string name="automation_steering_key_occupied_projection">Эта клавиша включает навигацию на приборке. Освободите её в Настройках, раздел Дисплей, или выберите другую.</string>
-    <string name="automation_steering_key_occupied_voice">Эта клавиша вызывает голосового помощника BYDMate. Измените клавишу в Настройках, раздел Голос-агент, или выберите другую.</string>
-    <string name="automation_steering_key_occupied_knob">Нажатие колёсика занято функцией play/pause. Выключите её в Настройках, раздел Дисплей, или выберите другую клавишу.</string>
-    <string name="automation_trigger_type_voice">Голос</string>
-    <string name="automation_trigger_voice_phrase_label">Фраза-триггер</string>
-    <string name="automation_voice_phrase_empty">Голосовая фраза пуста</string>
-    <string name="automation_voice_phrase_taken">Эта фраза уже используется: %1$s</string>
 
     <!-- Schedule trigger (exact time / range + days of week) -->
     <string name="automation_schedule_mode_exact">Точное</string>
@@ -492,9 +270,6 @@
     <string name="automation_action_sentry">Режим охраны</string>
     <string name="automation_action_sentry_on">Включить</string>
     <string name="automation_action_sentry_off">Отключить</string>
-    <string name="automation_action_cluster_projection">Вывод на приборку</string>
-    <string name="automation_action_cluster_projection_on">Включить</string>
-    <string name="automation_action_cluster_projection_off">Отключить</string>
     <string name="automation_action_toggle">Переключить</string>
     <string name="automation_action_toggle_display_name">Переключить: %1$s</string>
     <string name="auto_act_toggle_catalog">%1$s: переключить</string>
@@ -503,7 +278,6 @@
     <string name="toggle_target_front_trunk">Передний багажник</string>
     <string name="toggle_target_sunroof">Люк</string>
     <string name="toggle_target_locks">Замки дверей</string>
-    <string name="toggle_target_cluster">Вывод на приборку</string>
     <string name="toggle_target_sentry">Режим охраны</string>
     <string name="toggle_target_hazard">Аварийка</string>
     <string name="toggle_target_climate">Климат</string>
@@ -521,12 +295,6 @@
     <string name="automation_action_screen_off">Центральный экран: выключить</string>
     <string name="automation_action_screen_on">Центральный экран: включить</string>
     <string name="automation_action_go_back">Назад</string>
-    <string name="automation_action_speak">Озвучить текст</string>
-    <string name="automation_action_agent_query">Запрос агенту</string>
-    <string name="auto_act_speak">Озвучить текст</string>
-    <string name="auto_act_agent_query">Запрос агенту</string>
-    <string name="automation_speak_text_label">Текст для озвучки</string>
-    <string name="automation_agent_prompt_label">Запрос голосовому агенту</string>
 
     <!-- Overlay permission dialog -->
     <string name="automation_overlay_permission_title">Нужно разрешение</string>
@@ -639,10 +407,7 @@
 
     <!-- Floating widget -->
     <!-- Duration compact formats: hours mode and minutes-only mode -->
-    <string name="widget_duration_hours">%1$dч %2$dм</string>
-    <string name="widget_duration_minutes">%1$d мин</string>
     <!-- Trip distance value with unit -->
-    <string name="widget_trip_km_value">%1$.1f км</string>
     <!-- Range per 1% SOC: %.1f km per percent -->
     <!-- Voltage value with unit: %.1f V -->
     <!-- Long-press toast -->
@@ -650,80 +415,27 @@
 
     <!-- Dashboard -->
     <!-- Top bar -->
-    <string name="dashboard_vehicle_data_offline">Нет данных от автомобиля</string>
-    <string name="dashboard_status_online">Online</string>
-    <string name="dashboard_status_offline">Offline</string>
 
     <!-- Left column - live stats -->
-    <string name="dashboard_unit_km">км</string>
-    <string name="dashboard_unit_kwh">кВт·ч</string>
-    <string name="dashboard_range_label">расчётный пробег</string>
     <!-- Trip 1/2 dashboard counters -->
-    <string name="dashboard_trip1_label" translatable="false">TRIP 1</string>
-    <string name="dashboard_trip2_label" translatable="false">TRIP 2</string>
-    <string name="dashboard_trip_since">с %1$s · %2$d дн.</string>
-    <string name="dashboard_trip_since_all_time">за всё время</string>
-    <string name="dashboard_trip_count_label">Поездок</string>
-    <string name="dashboard_trip_driving_time_label">Время в пути</string>
-    <string name="dashboard_trip_time_hours_min">%1$d ч %2$d мин</string>
-    <string name="dashboard_trip_time_min">%1$d мин</string>
-    <string name="dashboard_trip_kwh_total_label">Расход всего</string>
-    <string name="dashboard_trip_kwh_driving_label">в движении</string>
-    <string name="dashboard_trip_kwh_idle_label">на стоянке</string>
-    <string name="dashboard_trip_kwh_value">%1$s кВт·ч</string>
-    <string name="dashboard_trip_avg_label">Средний расход</string>
-    <string name="dashboard_trip_avg_value">%1$s кВт·ч/100км</string>
-    <string name="dashboard_trip_cost_label">Стоимость</string>
-    <string name="dashboard_trip_reset_hint">Долгое нажатие на кнопке TRIP сбрасывает счётчик вручную</string>
-    <string name="dashboard_trip_auto_reset_label">Сбрасывать после зарядки</string>
-    <string name="dashboard_trip_auto_reset_off">Нет</string>
-    <string name="dashboard_trip_auto_reset_any">Любой</string>
-    <string name="dashboard_trip_auto_reset_ac" translatable="false">AC</string>
-    <string name="dashboard_trip_auto_reset_dc" translatable="false">DC</string>
-    <string name="dashboard_trip_auto_reset_full">До 100%</string>
 
     <!-- Battery card -->
-    <string name="dashboard_battery_temp_label">темп. бат.</string>
-    <string name="dashboard_battery_voltage_label">борт. сеть</string>
 
     <!-- AI Insight card -->
-    <string name="dashboard_insight_no_data">Мало данных для анализа</string>
-    <string name="insight_period_week">Неделя</string>
-    <string name="insight_period_month">Месяц</string>
 
     <!-- Period chips -->
-    <string name="dashboard_period_day">День</string>
-    <string name="dashboard_period_week">Нед</string>
-    <string name="dashboard_period_month">Мес</string>
-    <string name="dashboard_period_year">Год</string>
-    <string name="dashboard_period_all">Всё</string>
 
     <!-- Stat cards -->
-    <string name="dashboard_stat_distance">Пробег</string>
-    <string name="dashboard_stat_energy">Энергия</string>
-    <string name="dashboard_stat_consumption">Расход</string>
-    <string name="dashboard_stat_cost">Стоимость</string>
-    <string name="dashboard_trip_count">%1$d поездок</string>
 
     <!-- Recent trips section -->
-    <string name="dashboard_recent_trips_title">Последние поездки</string>
-    <string name="dashboard_col_time">время</string>
-    <string name="dashboard_col_duration">длит.</string>
-    <string name="dashboard_col_per100">/100</string>
-    <string name="dashboard_empty_no_trips">Поездок пока нет</string>
 
     <!-- Dashboard: inline format values (stat cards, voltage) -->
     <!-- %1$.1f = distance km -->
-    <string name="dashboard_stat_km_value">%1$.1f км</string>
     <!-- %1$.1f = energy kWh -->
-    <string name="dashboard_stat_kwh_value">%1$.1f кВт·ч</string>
     <!-- %1$.1f = 12V voltage -->
-    <string name="dashboard_voltage_value">%1$.1fВ</string>
 
     <!-- Navigation bar tab labels -->
     <string name="nav_tab_dashboard">Главная</string>
-    <string name="nav_tab_trips">Поездки</string>
-    <string name="nav_tab_charges">Зарядки</string>
     <string name="nav_tab_automation">Автоматизация</string>
     <string name="nav_tab_settings">Настройки</string>
 
@@ -741,29 +453,15 @@
     <string name="applauncher_close_button">Закрыть</string>
 
     <!-- SOC ring: charging icon content description -->
-    <string name="battery_health_charging_cd">Идёт зарядка</string>
 
     <!-- Battery readings shared by the compact card and the tech panel -->
-    <string name="battery_health_cell_delta_label">Δ ячеек</string>
     <!-- %1$.3f = cell voltage volts -->
-    <string name="battery_health_cell_voltage_value">%1$.3f В</string>
-    <string name="battery_health_bat_temp_label">темп. батареи</string>
-    <string name="battery_health_12v_label">бортовая сеть</string>
     <!-- %1$.1f = 12V voltage -->
-    <string name="battery_health_12v_value">%1$.1f В</string>
-    <string name="battery_health_bms_mileage_label">пробег BMS</string>
     <!-- %1$.1f = mileage km -->
-    <string name="battery_health_bms_mileage_value">%1$.1f км</string>
-    <string name="battery_health_pumped_label">прокачано</string>
     <!-- %1$.0f = kWh -->
-    <string name="battery_health_pumped_value">%1$.0f кВт·ч</string>
-    <string name="battery_health_avg_since_charge_label">с последней зарядки</string>
-    <string name="battery_health_avg_all_time_label">за всё время</string>
-    <string name="battery_health_avg_soc_hint" formatted="false">Средневзвешенный уровень заряда: чем дольше батарея стоит заряженной, тем выше значение. Для LFP-батареи BYD полезно держать его пониже: хранение на высоком заряде ускоряет старение. Ориентир: до 65% отлично, 65-85% нормально, выше 85% лучше заряжать позже или реже. Заряд до 100% раз в 1-2 недели всё равно нужен для балансировки ячеек. Считается по истории поездок и зарядок BYDMate.</string>
 
 
     <!-- Settings: unit chips and language labels -->
-    <string name="settings_tariff_trip_custom_chip">Свой</string>
     <string name="settings_unit_km">км</string>
     <string name="settings_unit_miles">мили</string>
     <string name="settings_unit_bar">бар</string>
@@ -777,10 +475,7 @@
     <!-- Generic error with message: %1$s = error text -->
     <string name="settings_error_with_message">Ошибка: %1$s</string>
     <!-- %1$s = file path -->
-    <string name="settings_log_recording_started">Запись (авто-стоп через 2ч)... - %1$s</string>
     <!-- %1$s = file path, %2$d = size KB -->
-    <string name="settings_log_saved">Сохранено: %1$s (%2$d КБ)</string>
-    <string name="settings_log_error_no_fs_access">Ошибка: нет доступа к файловой системе</string>
 
     <!-- UpdateChecker: download progress strings (passed via callback) -->
     <!-- %1$d = DownloadManager error code -->
@@ -788,97 +483,16 @@
 
     <!-- Charges: day group labels -->
     <!-- %1$s = day-of-week abbreviation -->
-    <string name="charges_day_today">сегодня (%1$s)</string>
-    <string name="charges_day_yesterday">вчера</string>
 
     <!-- Common duration formats -->
-    <string name="common_duration_hours_minutes">%1$d ч %2$d мин</string>
-    <string name="common_duration_minutes">%1$d мин</string>
 
     <!-- Automation confirm overlay buttons -->
     <string name="confirm_overlay_cancel">Отмена</string>
     <string name="confirm_overlay_run">Выполнить</string>
 
     <!-- AI insight dynamic metric labels -->
-    <string name="insight_metric_consumption">Расход</string>
-    <string name="insight_metric_trips">Поездки</string>
-    <string name="insight_metric_short_trips">Короткие &lt; 5 км</string>
-    <string name="insight_metric_avg_distance">Ср. дистанция</string>
-    <string name="insight_metric_idle">Стоянка</string>
-    <string name="insight_section_week_to_week">Неделя к неделе</string>
-    <string name="insight_section_month_to_month">Месяц к месяцу</string>
-    <string name="insight_unit_kwh_per_100">%.1f кВтч/100</string>
-    <string name="insight_unit_kwh_per_100_prev">%.1f</string>
-    <string name="insight_trips_value">%1$d · %2$s км</string>
-    <string name="insight_trips_prev">%1$d · %2$s км</string>
-    <string name="insight_short_value">%1$d%% (%2$d/%3$d)</string>
-    <string name="insight_short_prev">%1$d%%</string>
-    <string name="insight_avg_distance_value">%1$s км</string>
-    <string name="insight_idle_value">%1$s кВтч · %2$s</string>
-    <string name="insight_idle_prev">%1$s кВтч</string>
-    <string name="insight_idle_minutes">%1$s мин</string>
-    <string name="insight_idle_hours">%1$s ч</string>
-    <string name="insight_metric_night_idle">Ночь 22:00–06:00</string>
-    <string name="insight_night_idle_value">%1$.1f кВт·ч · %2$d%% простоя</string>
-    <string name="insight_night_idle_prev">%1$.1f кВт·ч</string>
 
     <!-- Local insight engine (offline rules) -->
-    <string name="local_insight_consumption_up_title">Расход ▲%1$.0f%% за неделю</string>
-    <string name="local_insight_consumption_up_title_month">Расход ▲%1$.0f%% за месяц</string>
-    <string name="local_insight_consumption_up_summary_short">Много коротких поездок — прогрев забирает энергию</string>
-    <string name="local_insight_consumption_up_summary">Расход вырос: %1$.1f → %2$.1f кВт·ч/100</string>
-    <string name="local_insight_consumption_down_title">Расход ▼%1$.0f%%</string>
-    <string name="local_insight_consumption_down_summary">Средний %1$.1f кВт·ч/100 — экономнее прошлой недели</string>
-    <string name="local_insight_consumption_down_summary_month">Средний %1$.1f кВт·ч/100, экономнее прошлого месяца</string>
-    <string name="local_insight_consumption_stable_title">Расход стабилен</string>
-    <string name="local_insight_consumption_stable_summary">Средний %1$.1f кВт·ч/100 за неделю</string>
-    <string name="local_insight_consumption_stable_summary_month">Средний %1$.1f кВт·ч/100 за месяц</string>
-    <string name="local_insight_short_trips">%1$d из %2$d поездок короче 5 км (%3$d%%) — объединяйте короткие заезды</string>
-    <string name="local_insight_idle">На стоянке с мотором: %1$.1f кВт·ч за %2$s — %3$d%% недельного расхода</string>
-    <string name="local_insight_idle_month">На стоянке с мотором: %1$.1f кВт·ч за %2$s, %3$d%% месячного расхода</string>
-    <string name="local_insight_12v_critical_title">12V критично низкий</string>
-    <string name="local_insight_12v_critical_summary">Бортовая сеть %1$.1f В — проверьте аккумулятор</string>
-    <string name="local_insight_12v_low">12V сейчас %1$.2f В, ниже нормы 12,5 В</string>
-    <string name="local_insight_12v_falling">12V снижается: %1$.2f → %2$.2f В за неделю</string>
-    <string name="local_insight_12v_falling_month">12V снижается: %1$.2f → %2$.2f В за месяц</string>
-    <string name="local_insight_cell_critical_title">Большой разброс банок</string>
-    <string name="local_insight_cell_critical_summary">Дельта %1$.0f мВ — следите за балансировкой</string>
-    <string name="local_insight_cell_delta">Разброс банок %1$.0f мВ — возможна слабая ячейка</string>
-    <string name="local_insight_cold">При %1$d°C средний расход %2$.1f кВт·ч/100 — зимой это ожидаемо</string>
-    <string name="local_insight_best_worst">Лучшая поездка %1$.1f, худшая %2$.1f кВт·ч/100</string>
-    <string name="local_insight_cost">За неделю %1$.0f %2$s на поездки</string>
-    <string name="local_insight_cost_month">За месяц %1$.0f %2$s на поездки</string>
-    <string name="local_insight_night_idle_title">Ночной расход на стоянке</string>
-    <string name="local_insight_night_idle_summary">%1$.1f кВт·ч ночью — %2$d%% простоя с мотором</string>
-    <string name="local_insight_night_idle">Ночью (22:00–06:00) с мотором ушло %1$.1f кВт·ч — %2$d%% всего простоя. Выключайте зажигание, если климат не нужен</string>
-    <string name="local_insight_dc_more_expensive">DC %1$.2f %4$s/кВт·ч vs AC %2$.2f — на %3$d%% дороже домашней зарядки</string>
-    <string name="local_insight_dc_heavy">DC %1$.0f кВт·ч (%2$d сессий) vs AC %3$.0f — для ежедневных поездок домашняя AC мягче для батареи</string>
-    <string name="local_insight_ac_only">Все %2$d зарядки AC (%1$.0f кВт·ч) — оптимально для батареи и бюджета</string>
-    <string name="local_insight_ac_only_month">Все %2$d зарядки AC за месяц (%1$.0f кВт·ч), оптимально для батареи и бюджета</string>
-    <string name="local_insight_charge_cost_week">Зарядки за неделю: %1$.0f %2$s за %3$.0f кВт·ч</string>
-    <string name="local_insight_charge_cost_month">Зарядки за месяц: %1$.0f %2$s за %3$.0f кВт·ч</string>
-    <string name="local_insight_consumption_improved">Расход снизился на %1$.0f%% — хорошая динамика</string>
-    <string name="local_insight_highway_speed">Средняя скорость %1$.0f км/ч — на трассе расход %2$.1f кВт·ч/100, это ожидаемо</string>
-    <string name="local_insight_high_consumption">Средний расход %1$.1f кВт·ч/100 высокий — проверьте климат и стиль вождения</string>
-    <string name="local_insight_low_consumption">Отличный расход %1$.1f кВт·ч/100 за %2$.0f км за неделю</string>
-    <string name="local_insight_low_consumption_month">Отличный расход %1$.1f кВт·ч/100 за %2$.0f км за месяц</string>
-    <string name="local_insight_idle_rate_high">Высокий расход на стоянке ~%1$.1f кВт·ч/ч — скорее всего климат или обогрев</string>
-    <string name="local_insight_km_up">Пробег вырос: %1$.0f → %2$.0f км — это может объяснять изменение среднего расхода</string>
-    <string name="local_insight_trips_more">Поездок стало больше: %1$d vs %2$d на прошлой неделе</string>
-    <string name="local_insight_trips_more_month">Поездок стало больше: %1$d vs %2$d за прошлый месяц</string>
-    <string name="local_insight_weekly_mileage">За неделю %1$.0f км в %2$d поездках — достаточно данных для точной оценки</string>
-    <string name="local_insight_monthly_mileage">За месяц %1$.0f км в %2$d поездках, достаточно данных для точной оценки</string>
-    <string name="local_insight_12v_ok">12V %1$.1f В — бортовая сеть в норме</string>
-    <string name="local_insight_cell_ok">Разброс банок %1$.0f мВ — баланс в норме</string>
-    <string name="local_insight_heat_ac">При +%1$d°C расход %2$.1f кВт·ч/100 — кондиционер добавляет нагрузку</string>
-    <string name="local_insight_best_trip">Лучшая поездка %1$.1f кВт·ч/100 на %2$.0f км — удачный режим вождения</string>
-    <string name="local_insight_mixed_charging">Зарядка за неделю: AC %1$.0f кВт·ч, DC %2$.0f кВт·ч — для батареи чаще заряжайтесь дома</string>
-    <string name="local_insight_mixed_charging_month">Зарядка за месяц: AC %1$.0f кВт·ч, DC %2$.0f кВт·ч, для батареи чаще заряжайтесь дома</string>
-    <string name="local_insight_low_night_idle">Ночной простой всего %1$d%% — хорошая привычка глушить мотор</string>
-    <string name="local_insight_low_idle_share">Простой с мотором — всего %1$d%% недельного расхода, это хорошо</string>
-    <string name="local_insight_low_idle_share_month">Простой с мотором, всего %1$d%% месячного расхода, это хорошо</string>
-    <string name="local_insight_cost_per_100">Стоимость пробега ~%1$.2f %3$s/100 км (%2$.0f %3$s за неделю)</string>
-    <string name="local_insight_cost_per_100_month">Стоимость пробега ~%1$.2f %3$s/100 км (%2$.0f %3$s за месяц)</string>
 
     <!-- Config backup / restore -->
     <string name="settings_config_restore_button">Восстановить конфигурацию</string>
@@ -959,10 +573,6 @@
     <string name="settings_hud_check_notice_route_started">Во время проверки начался маршрут. Завершите его и запустите проверку ещё раз.</string>
     <string name="settings_hud_check_notice_ok">Понятно</string>
     <!-- %1$s = file name -->
-    <string name="settings_fid_dump_saved">Сохранено: %1$s</string>
-    <string name="settings_fid_dump_in_progress">Чтение fid\'ов...</string>
-    <string name="settings_fid_dump_empty">Каталог fid\'ов пуст на этой прошивке</string>
-    <string name="settings_fid_dump_error_unavailable">демон недоступен</string>
     <!-- %1$s = short technical detail, e.g. "status=-1 at chunk 0" or "transact failed at chunk 2" -->
     <string name="settings_fid_dump_error_read">ошибка чтения: %1$s</string>
     <!-- ==== Automation i18n (systematized) ==== -->
@@ -1206,8 +816,6 @@
     <string name="auto_msg_media_key_invalid">Действие #%1$d: выберите «играть» или «пауза»</string>
     <string name="auto_msg_hotspot_invalid">Действие #%1$d: некорректное состояние точки доступа</string>
     <string name="auto_msg_screen_invalid">Действие #%1$d: некорректное состояние экрана</string>
-    <string name="auto_msg_speak_text_empty">Действие #%1$d: не задан текст для озвучки</string>
-    <string name="auto_msg_agent_query_prompt_empty">Действие #%1$d: не задан запрос агенту</string>
     <string name="auto_msg_name_cond_action_required">Название и хотя бы одно условие и действие обязательны</string>
     <string name="auto_rule_copy_suffix">копия</string>
     <string name="auto_act_notification">Уведомление</string>
@@ -1258,189 +866,43 @@
     <string name="drive_mode_failed">Не удалось сменить режим движения</string>
 
     <!-- Voice control (Phase 0) -->
-    <string name="settings_section_voice_agent">Голос-агент</string>
-    <string name="settings_voice_button_mic_header">Кнопка и микрофон</string>
-    <string name="settings_voice_enable_label">Голосовые команды</string>
-    <string name="settings_voice_enable_description">Команды кнопкой руля без интернета</string>
-    <string name="settings_voice_close_after_command_label">Закрывать агента после выполненной команды</string>
-    <string name="settings_voice_close_after_command_description">После выполненной команды или ответа агент закроется сам. Если агент задал вопрос, он дождётся ответа.</string>
-    <string name="settings_voice_model_downloading">Загрузка… %1$d%%</string>
-    <string name="settings_voice_model_unpacking">Распаковка… %1$d%%</string>
-    <string name="voice_listening">Слушаю</string>
-    <string name="voice_thinking">Думаю</string>
-    <string name="voice_error_model_missing">Голосовая модель не загружена. Скачайте её в Настройках, раздел Голос-агент.</string>
-    <string name="voice_block_park_required">Требуется паркинг</string>
 
     <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
-    <string name="settings_asr_gigaam_title">Распознавание речи</string>
-    <string name="settings_asr_gigaam_ready">Модель готова</string>
-    <string name="settings_asr_gigaam_download">Скачать (%1$s)</string>
-    <string name="settings_asr_gigaam_delete">Удалить модель</string>
-    <string name="settings_asr_gigaam_download_failed">Не удалось скачать модель</string>
-    <string name="settings_asr_gigaam_no_space">Недостаточно места: нужно %1$d МБ, свободно %2$d МБ</string>
 
-    <string name="settings_voice_button_label">Назначить кнопку</string>
-    <string name="settings_voice_button_current">Текущая: %1$s</string>
-    <string name="settings_voice_a11y_hint">Запуск кнопкой руля требует службы специальных возможностей (включается автоматически в разделе Дисплей).</string>
 
     <!-- call_contact tool: contacts permission row -->
-    <string name="settings_voice_contacts_label">Доступ к контактам</string>
-    <string name="settings_voice_contacts_description">Нужен для звонка контакту по имени голосом</string>
-    <string name="settings_voice_contacts_grant">Разрешить</string>
 
     <!-- Voice journal: debug screen with the last voice sessions -->
-    <string name="settings_voice_journal_entry_title">Журнал голоса</string>
-    <string name="settings_voice_journal_entry_description">Последние 50 голосовых сессий</string>
-    <string name="settings_voice_user_phrases_title">Свои фразы для команд</string>
-    <string name="settings_voice_user_phrases_description">Свои слова для встроенных офлайн-команд</string>
-    <string name="settings_voice_user_phrases_button">Открыть</string>
-    <string name="voice_user_phrases_hint">Своя фраза срабатывает, только когда сказана целиком, и тогда важнее встроенной команды.</string>
-    <string name="voice_user_phrases_add">Добавить</string>
-    <string name="voice_user_phrases_field">Фраза</string>
-    <string name="voice_user_phrases_too_long">Не длиннее %1$d символов</string>
-    <string name="voice_user_phrases_too_many">Не больше %1$d фраз на команду</string>
-    <string name="voice_journal_route_nlu">Команда</string>
-    <string name="voice_journal_route_automation">Автоматизация</string>
-    <string name="voice_journal_route_agent">Агент</string>
-    <string name="voice_journal_route_refused">Отказ</string>
-    <string name="voice_journal_timing">Распознано за %1$d мс, выполнено за %2$d мс</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
-    <string name="settings_tts_header">Ответы агента</string>
-    <string name="settings_tts_toggle">Озвучивать ответы агента</string>
-    <string name="settings_tts_subtitle">Агент отвечает вслух, работает без интернета.</string>
-    <string name="settings_tts_model_delete">Удалить</string>
-    <string name="settings_tts_download_failed">Не удалось скачать голос</string>
-    <string name="settings_voice_volume_hint">Громкость ответов регулируется системным каналом Voice: кнопки громкости на руле или Настройки звука машины</string>
-    <string name="settings_tts_voice_irina">Irina</string>
-    <string name="settings_tts_voice_dmitri">Дмитрий</string>
-    <string name="settings_tts_voice_ruslan">Ruslan</string>
-    <string name="settings_tts_voice_alena">Алёна</string>
-    <string name="settings_tts_voice_mark">Марк</string>
-    <string name="settings_tts_voice_sofia">Софья</string>
-    <string name="settings_tts_voice_local_badge">Локально</string>
-    <string name="settings_tts_voice_ready">Скачан</string>
-    <string name="settings_tts_voice_download_label">Скачать · %1$d МБ</string>
-    <string name="settings_tts_voice_locked_hint">Сначала скачайте голос</string>
-    <string name="settings_tts_voice_desc_piper">Классический синтез, экономичный</string>
-    <string name="settings_tts_voice_desc_vits">Более естественное звучание</string>
-    <string name="settings_tts_voice_desc_supertonic">Новый движок, самое естественное звучание</string>
 
     <!-- TTS: online voices (Wave N) -->
-    <string name="settings_tts_voice_online_gemini_desc">Живой русский · начало ответа чуть позже локального</string>
-    <string name="settings_tts_voice_online_gemini_badge">ключ OpenRouter</string>
-    <string name="settings_tts_voice_online_minimax_desc">Живой русский · начало ответа чуть позже локального</string>
-    <string name="settings_tts_voice_online_minimax_badge">нужен ключ MiniMax</string>
-    <string name="settings_tts_online_fallback_hint">Онлайн-голоса: нужна сеть; если сервис не ответил, ответ прозвучит локальным голосом</string>
-    <string name="tts_online_failed_policy">Онлайн-голос недоступен: запрос отклонён настройками приватности в аккаунте OpenRouter (openrouter.ai/settings/privacy).</string>
-    <string name="tts_online_failed_other">Онлайн-голос не ответил.</string>
-    <string name="tts_online_failed_spoken_local">Отвечаю локальным голосом.</string>
-    <string name="tts_online_failed_silent">Локальный голос недоступен, ответ только на экране.</string>
 
     <!-- TTS: keys for online voices (Wave N) -->
-    <string name="settings_tts_keys_header">Ключи для онлайн-голосов</string>
-    <string name="settings_tts_keys_openrouter_hint">Ключ и модель берутся из раздела «Интеграции» → «AI подключения».</string>
-    <string name="settings_minimax_provider_label">Провайдер</string>
-    <string name="settings_minimax_provider_official">Официальный</string>
-    <string name="settings_minimax_provider_fal">fal.ai</string>
-    <string name="settings_minimax_provider_replicate">Replicate</string>
-    <string name="settings_minimax_price_hint">$0.06 за 1000 знаков · официальный - самый быстрый старт</string>
-    <string name="settings_minimax_key_saved_placeholder">Ключ сохранён</string>
 
     <!-- Voice tuning: speed/liveliness sliders + preview (local voices only) -->
-    <string name="settings_tts_tuning_header">Настройки локального голоса</string>
-    <string name="settings_tts_rate_label">Скорость речи</string>
-    <string name="settings_tts_rate_hint">Влево - медленнее и разборчивее, вправо - быстрее</string>
-    <string name="settings_tts_liveliness_label">Живость интонации</string>
-    <string name="settings_tts_liveliness_hint">Влево - ровный \"диктор\", вправо - выразительнее, но может дрожать</string>
-    <string name="settings_tts_preview_button">Прослушать пример</string>
 
     <!-- Agent identity: name + persona + gender -->
-    <string name="settings_agent_section_header">Агент</string>
-    <string name="settings_agent_name_label">Имя агента</string>
-    <string name="settings_agent_name_hint">Например: Лео. Лучше 2-3 слога, отчётливое слово</string>
-    <string name="settings_agent_persona_label">Характер</string>
-    <string name="settings_persona_snarky">Едкий напарник</string>
-    <string name="settings_persona_navigator">Штурман</string>
-    <string name="settings_persona_engineer">Бортинженер</string>
-    <string name="settings_agent_gender_label">Пол агента</string>
-    <string name="settings_agent_gender_male">Мужской</string>
-    <string name="settings_agent_gender_female">Женский</string>
-    <string name="settings_agent_gender_hint">Действует на все голоса: у каждого источника есть мужской и женский вариант</string>
     <string name="settings_route_navigator_label">Навигатор для маршрутов</string>
     <string name="settings_route_navigator_yandex">Яндекс Навигатор</string>
     <string name="settings_route_navigator_dgis">2ГИС</string>
     <string name="settings_route_navigator_maps">Яндекс Карты</string>
     <string name="settings_route_navigator_waze">Waze</string>
     <string name="settings_route_navigator_hint">Какое приложение открывать для маршрутов и поиска на карте</string>
-    <string name="settings_agent_memory_title">Память о водителе</string>
-    <string name="settings_agent_memory_hint">Агент запоминает имя и устойчивые предпочтения, когда вы ему об этом говорите. Скажите «забудь …», чтобы убрать один факт</string>
-    <string name="settings_agent_memory_empty">Пока ничего не запомнено</string>
-    <string name="settings_agent_memory_forget_all">Забыть всё</string>
-    <string name="settings_agent_memory_forget_one">Забыть</string>
 
     <!-- Voice agent (Phase 1) -->
-    <string name="agent_enable_title">Голосовой AI-агент</string>
-    <string name="agent_enable_desc">Отвечает своими словами на сложные вопросы и команды. Нужен ключ: задайте его в разделе «Интеграции».</string>
-    <string name="agent_model_shared_caption">Ключ OpenRouter и модель для агента настраиваются в разделе Интеграции</string>
-    <string name="agent_chat_open">Чат с агентом (отладка)</string>
-    <string name="agent_test_model_button">Тест модели</string>
-    <string name="agent_test_model_running">Проверка модели...</string>
-    <string name="agent_test_model_result">%1$s: ответ за %2$.1f с - \"%3$s\"</string>
-    <string name="agent_test_model_disabled">Сначала включите агента и задайте ключ в разделе «Интеграции».</string>
-    <string name="agent_exa_api_key_label">Exa API Key (веб-поиск)</string>
 
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
-    <string name="settings_conn_not_configured">Подключение не настроено</string>
-    <string name="settings_conn_check_ok">Модель ответила за %1$.1f с</string>
 
     <!-- Wave J: AI connections -->
-    <string name="settings_ai_connections_header">AI подключения</string>
-    <string name="settings_conn_custom_title">Своё подключение</string>
-    <string name="settings_conn_configured">Настроено</string>
-    <string name="settings_conn_api_key_label">API ключ</string>
-    <string name="settings_conn_name_label">Название</string>
-    <string name="settings_conn_base_url_label">Base URL</string>
-    <string name="settings_conn_model_label">Модель (id)</string>
-    <string name="settings_conn_check">Проверить</string>
-    <string name="settings_conn_checking">Проверяю…</string>
-    <string name="settings_zai_hint">Бесплатный вариант, отвечает медленнее. Подходит как запасной.</string>
-    <string name="settings_custom_hint">Любой OpenAI-совместимый API. Пресет подставляет адрес и модель, ключ свой.</string>
-    <string name="settings_custom_extra_json_label">Доп. параметры запроса (JSON)</string>
-    <string name="settings_custom_extra_json_hint">Подмешиваются в каждый запрос к этому серверу, например {\"thinking\": false} чтобы выключить рассуждения</string>
-    <string name="settings_custom_extra_json_invalid">Некорректный JSON</string>
     <!-- Wave O T11: custom model list + human-readable network errors -->
-    <string name="settings_custom_list_models">Список моделей</string>
-    <string name="settings_error_dns">Сервер недоступен: интернет машины не видит этот адрес (DNS)</string>
-    <string name="settings_error_timeout">Сервер не ответил за отведённое время</string>
-    <string name="settings_preset_hint_cloudflare">Замените ACCOUNT_ID в адресе на ID аккаунта из панели Cloudflare. Бесплатно около 450 запросов в день (glm-4.7-flash).</string>
-    <string name="settings_preset_hint_vercel">Кредит 5$ в месяц без карты. Часть моделей на бесплатном тарифе может отдавать ошибку 403.</string>
-    <string name="settings_preset_hint_kimi">1000 запросов в день бесплатно.</string>
-    <string name="settings_preset_hint_nanogpt">Подписка 8$ в месяц, оплата криптой.</string>
-    <string name="settings_preset_hint_deepseek" formatted="false">Оплата по факту, скидка 50% ночью по Москве.</string>
-    <string name="settings_preset_hint_mistral">Бесплатно с верификацией телефона.</string>
-    <string name="settings_models_header">Выбор моделей</string>
-    <string name="settings_model_primary">Основная модель</string>
-    <string name="settings_model_fallback">Резервная модель</string>
-    <string name="settings_model_none">Нет</string>
-    <string name="settings_models_hint">Резервная модель включается сама, если основная не отвечает (после повторной попытки). В списке только настроенные подключения.</string>
-    <string name="settings_search_status_title">Поиск в интернете</string>
-    <string name="settings_search_source_exa">Exa</string>
-    <string name="settings_search_source_native">встроенный поиск подключения</string>
-    <string name="settings_search_source_none">недоступен</string>
-    <string name="settings_search_status_hint">Без ключа Exa агент использует встроенный поиск текущего подключения. Если и он недоступен, агент честно скажет, что поиск не работает.</string>
     <string name="settings_section_service_title">Сервис и данные</string>
-    <string name="settings_tariff_trip_desc">Каким тарифом считать стоимость поездок</string>
-    <string name="settings_consumption_good_desc">Поездки с меньшим расходом подсвечиваются зелёным</string>
-    <string name="settings_consumption_bad_desc">Поездки с большим расходом подсвечиваются красным</string>
     <string name="settings_quiet_notification_title">Тихое уведомление в шторке</string>
     <string name="settings_quiet_notification_desc">Уведомление BYDMate уходит в свёрнутый список без значка в строке состояния. Совсем убрать его нельзя: Android требует уведомление для работы в фоне</string>
     <string name="settings_config_restore_desc">Текущие данные будут заменены содержимым архива.</string>
     <string name="settings_autostart_header">Автозапуск</string>
     <string name="settings_autostart_desc">BYDMate стартует вместе с машиной. Если после обновления прошивки автозапуск слетел, включите его в системной настройке</string>
     <string name="settings_places_inline_hint">Точка добавляется по карте или по текущему положению машины</string>
-    <string name="settings_agent_debug_row_title">Проверка и отладка</string>
-    <string name="settings_agent_debug_row_desc">Тест модели проверяет подключение, чат показывает диалог с агентом текстом</string>
 
     <!-- Donation dialog + support card -->
 
@@ -1471,31 +933,6 @@
     <string name="settings_hud_answer_nothing_text">Ни один из способов не сработал на стекле этой машины. Запишите лог и пришлите его нам, мы разберёмся.</string>
     <string name="settings_hud_answer_done">Готово</string>
     <!-- Blind-spot cameras -->
-    <string name="settings_blindspot_header">Слепые зоны</string>
-    <string name="settings_blindspot_threshold_title">Порог скорости</string>
-    <string name="settings_blindspot_threshold_desc">Ниже этой скорости камера не показывается</string>
-    <string name="settings_blindspot_max_show_title">Убирать камеру через</string>
-    <string name="settings_blindspot_max_show_desc">Если поворотник горит долго, камера уйдёт с экрана через это время и вернётся при следующем включении поворотника. Рамка-предупреждение о машине в слепой зоне уйдёт вместе с ней.</string>
-    <string name="settings_blindspot_max_show_off">без лимита</string>
-    <string name="settings_blindspot_max_show_value">%d с</string>
-    <string name="settings_blindspot_pip_width_title">Ширина окошка</string>
-    <string name="settings_blindspot_pip_width_desc">Ширина окошка на главном экране в % от ширины экрана</string>
-    <string name="settings_blindspot_rotate_title">Окно камеры вертикально</string>
-    <string name="settings_blindspot_rotate_desc">Картинка повернута на 90°, окно стоит вертикально, как зеркало</string>
-    <string name="settings_blindspot_position_title">Положение окошка</string>
-    <string name="settings_blindspot_position_desc">Правая камера. Показывает пустое окошко поверх экрана: перетащите его пальцем туда, где будет камера</string>
-    <string name="settings_blindspot_position_button">Настроить положение</string>
-    <string name="settings_blindspot_position_done">Готово</string>
-    <string name="settings_blindspot_position_drag">Перетащите окошко</string>
-    <string name="settings_blindspot_both_main_title">Обе камеры на главный экран</string>
-    <string name="settings_blindspot_both_main_desc">Левая камера показывается рядом с правой на планшете, приборка не используется</string>
-    <string name="settings_blindspot_both_cluster_title">Обе камеры на приборку</string>
-    <string name="settings_blindspot_both_cluster_desc">Левая и правая камеры показываются на приборке, главный экран свободен</string>
-    <string name="settings_blindspot_left_position_title">Положение левой камеры</string>
-    <string name="settings_blindspot_left_position_desc">По умолчанию левое окошко стоит зеркально правому. Перетащите, чтобы задать своё место</string>
-    <string name="settings_blindspot_glow_title">Подсветка при объекте в слепой зоне</string>
-    <string name="settings_blindspot_glow_desc">Оранжевая рамка вокруг окна, когда датчик видит машину рядом</string>
-    <string name="settings_blindspot_hint">Нужна комплектация с круговым обзором. Если вывести проекцию на приборку невозможно, окошко работает на главном экране.</string>
     <string name="settings_secret_show">Показать ключ</string>
     <string name="settings_secret_hide">Скрыть ключ</string>
 
@@ -1504,121 +941,21 @@
     <string name="widget_button_icon_home">Домой</string>
     <string name="widget_button_icon_youtube">YouTube</string>
     <!-- Tech panel («Машина»): compact card cell + full screen -->
-    <string name="dashboard_battery_insulation_label">изоляция</string>
-    <string name="tech_title">Машина</string>
-    <string name="tech_status_online">autoservice online</string>
-    <string name="tech_status_offline">autoservice offline</string>
-    <string name="tech_no_data">Машина не отдаёт эти данные</string>
-    <string name="tech_card_battery_now">Батарея · сейчас</string>
-    <string name="tech_card_limits">Лимиты BMS</string>
-    <string name="tech_card_cells">Ячейки</string>
-    <string name="tech_card_motors">Моторы и инверторы</string>
-    <string name="tech_card_tyres">Шины · давление / температура</string>
-    <string name="tech_card_history">Батарея · история</string>
-    <string name="tech_label_remain_kwh">Остаток</string>
-    <string name="tech_label_hv_voltage">напряжение HV</string>
-    <string name="tech_label_power">мощность</string>
-    <string name="tech_label_full_cycles">полных циклов</string>
-    <string name="tech_caption_full_cycles">%1$s кВт·ч ÷ %2$s</string>
-    <string name="tech_caption_full_cycles_empty">появится после первой зарядки</string>
-    <string name="tech_label_full_charge" formatted="false">Полная зарядка до 100 %</string>
-    <string name="tech_label_since_full_charge">После полной зарядки</string>
-    <string name="tech_label_calibration">Калибровка</string>
-    <string name="tech_value_date_days_ago">%1$s · %2$d дн назад</string>
-    <string name="tech_value_date_today">%1$s · сегодня</string>
-    <string name="tech_value_days_hours">%1$d дн %2$d ч</string>
-    <string name="tech_value_hours">%d ч</string>
-    <string name="tech_value_no_data">нет данных</string>
-    <string name="tech_hint_full_charge" formatted="false">BYD в руководствах к своим машинам советует заряжать батарею до 100 % не реже раза в неделю. В конце полной зарядки машина выравнивает заряд ячеек, это продлевает срок службы батареи.</string>
-    <string name="tech_hint_calibration" formatted="false">Калибровка: разрядить батарею ниже 10 % и зарядить до 100 %. BYD советует делать это раз в 3–6 месяцев, не реже раза в полгода, чтобы машина точнее показывала заряд и ёмкость. Владельцы советуют не прерывать зарядку. Дата по данным приложения, с точностью до дня.</string>
-    <string name="tech_label_battery_power">мощность батареи</string>
-    <string name="tech_label_max_charge">макс. мощность заряда</string>
-    <string name="tech_label_max_discharge_allow">макс. мощность разряда</string>
-    <string name="tech_label_max_discharge">текущая ёмкость батареи</string>
-    <string name="tech_label_motor_temp">температура мотора</string>
-    <string name="tech_label_inverter_temp">температура инвертора</string>
-    <string name="tech_label_rpm">обороты, об/мин</string>
-    <string name="tech_label_pedals">педаль газа / тормоза</string>
-    <string name="tech_label_front">перед</string>
-    <string name="tech_label_rear">зад</string>
-    <string name="tech_label_compressor">компрессор</string>
-    <string name="tech_label_climate">климат</string>
-    <string name="tech_label_inside_outside">в салоне / за бортом</string>
-    <string name="tech_on">вкл</string>
-    <string name="tech_off">выкл</string>
     <!-- %1$.1f = insulation megaohms -->
-    <string name="tech_value_mohm">%1$.1f МОм</string>
     <!-- %1$d = cell delta millivolts -->
-    <string name="tech_value_mv">%1$d мВ</string>
     <!-- %1$d = volts -->
-    <string name="tech_value_volt">%1$d В</string>
     <!-- %1$d = kilowatts -->
-    <string name="tech_value_kw">%1$d кВт</string>
-    <string name="tech_value_ah">%1$d А·ч</string>
     <!-- %1$.1f = kilowatt-hours -->
-    <string name="tech_value_kwh">%1$.1f кВт·ч</string>
     <!-- %1$d = watts -->
-    <string name="tech_value_watt">%1$d Вт</string>
     <!-- %1$.2f = percent of battery per hour -->
-    <string name="tech_value_percent_per_hour">%1$.2f %%/ч</string>
     <!-- %1$d = degrees celsius, short form -->
-    <string name="tech_value_deg">%1$d°</string>
     <!-- %1$d = degrees celsius -->
-    <string name="tech_value_temp">%1$d°C</string>
-    <string name="tech_value_temp_range">%1$d°C (%2$d…%3$d)</string>
     <!-- %1$d = percent -->
-    <string name="tech_value_percent">%1$d%%</string>
     <!-- %1$.2f = bar -->
-    <string name="tech_value_tyre_pressure">%1$.2f бар</string>
     <!-- %1$d = psi -->
-    <string name="tech_value_tyre_pressure_psi">%1$d psi</string>
-    <string name="tech_value_cell_scale">%1$.2f В</string>
-    <string name="tech_hint_soh" formatted="false">Здоровье батареи по оценке самой машины: сколько ёмкости осталось от новой. 100 % у новой машины, медленно снижается с годами. Это отдельная цифра, с «Остатком» она формулой не связана, сравнивать их между собой не нужно.</string>
     <string name="tech_hint_remain_kwh" formatted="false">Сколько энергии осталось по оценке самой батареи. Она учитывает износ, поэтому цифра меньше, чем процент заряда, умноженный на заводскую ёмкость. Точнее всего сразу после зарядки до 100 %. Экран может держать 100 %, пока батарея уже отдала первые киловатт-часы, поэтому в самом верху шкалы остаток и процент расходятся сильнее.</string>
-    <string name="tech_hint_hv_voltage">Напряжение тяговой батареи. Растёт при зарядке и падает по мере разряда, у этой машины примерно 450…560 В. Само по себе ни о чём не говорит, полезно вместе с мощностью.</string>
-    <string name="tech_hint_motor_power">Общая мощность машины прямо сейчас. Плюс: машина тратит энергию. Минус: батарея её принимает: при рекуперации или на зарядке. Значение считает сама машина.</string>
-    <string name="tech_hint_power">Сколько энергии батарея отдаёт прямо сейчас. Плюс: машина тратит (разгон, климат). Минус: батарея принимает энергию: рекуперация при торможении или зарядка от станции. Второе число: с какой скоростью уходит заряд, процентов в час. На стоянке это расход бортовой электроники.</string>
-    <string name="tech_hint_12v">Напряжение обычного 12-вольтового аккумулятора, который питает электронику. На заведённой машине 13…14,5 В. Если на стоянке ниже 12 В, аккумулятор слабеет.</string>
-    <string name="tech_hint_insulation">Сопротивление между высоковольтной батареей и кузовом. Чем больше, тем лучше: норма единицы мегаом. Падает к 0,5 МОм и ниже: где-то повреждена изоляция, пора на сервис.</string>
-    <string name="tech_hint_bms_limits">Все три числа приложение не считает, а читает у контроллера батареи (BMS) как есть. «Макс. мощность заряда» и «макс. мощность разряда» это верхние границы, которые BMS сейчас разрешает на зарядку и на отдачу из батареи; те же цифры показывают диагностические сканеры. «Ёмкость батареи» это текущая номинальная ёмкость пакета в ампер-часах, сканеры называют её Battery pack current nominal capacity. На холодной или почти полной батарее обе мощности ниже: зимой зарядка медленнее и рекуперация слабее.</string>
-    <string name="tech_hint_cells">Батарея состоит из сотен ячеек. Показаны самая слабая и самая сильная и разница между ними. Разница до 20…30 мВ в норме. Постоянно большая разница: одна из ячеек стареет быстрее других.</string>
-    <string name="tech_hint_motors">Температура электромоторов и инверторов, которые ими управляют. В обычной езде до 60…80°. При долгом разгоне или буксировке греются сильнее, и машина сама снижает мощность, пока не остынут. Ниже 30° машина температуру инвертора не сообщает, поэтому, пока он не прогреется, там прочерк.</string>
-    <string name="tech_hint_compressor">Сколько ватт потребляет компрессор кондиционера и теплового насоса. Это главный потребитель кроме моторов: летом в жару и зимой в мороз он заметно съедает запас хода.</string>
-    <string name="tech_hint_tyres">Давление и температура каждого колеса от датчиков в шинах. Давление растёт на 0,2…0,3 бар по мере прогрева в поездке, это нормально. Одно колесо заметно ниже других: проверьте, не спускает ли.</string>
-    <string name="tech_order_hint">Удерживайте карточку, чтобы поменять порядок</string>
-    <string name="trips_temp_chip">Температура</string>
-    <string name="trips_temp_title">Расход и температура</string>
-    <string name="trips_temp_period_all">за всё время</string>
-    <string name="trips_temp_card_chart">РАСХОД ПРОТИВ ТЕМПЕРАТУРЫ</string>
-    <string name="trips_temp_card_stats">ЦИФРЫ</string>
-    <string name="trips_temp_not_enough">График появится, когда наберётся %1$d поездок с температурой: пока %2$d</string>
-    <string name="trips_temp_narrow_note">Пока все поездки при %1$s…%2$s °C</string>
-    <string name="trips_temp_count">Поездок с температурой</string>
-    <string name="trips_temp_median_cold">Медиана при &lt; 0 °C</string>
-    <string name="trips_temp_median_mild">Медиана при 0…+15 °C</string>
-    <string name="trips_temp_median_warm">Медиана при &gt; +15 °C</string>
-    <string name="trips_temp_winter_diff">Разница зима/лето</string>
-    <string name="trips_temp_percent">%1$s%%</string>
-    <string name="trips_temp_kwh_per_100">%1$.1f кВт·ч/100км</string>
-    <string name="trips_temp_verdict_header">ВЫВОД</string>
-    <string name="trips_temp_verdict_winter">В холод расход выше, чем в тепло, на %1$d%%. Это нормально — зимой заряжайте с запасом.</string>
-    <string name="trips_temp_verdict_not_higher">В холод расход не выше, чем в тепло (разница %1$s%%). Зимней надбавки по вашим поездкам пока не видно.</string>
-    <string name="trips_temp_verdict_narrow">Пока все поездки при %1$s…%2$s °C — сравнить с холодом или жарой пока не с чем.</string>
-    <string name="trips_temp_verdict_none">Пока сравнивать не с чем: нужны поездки и в холод, и в тепло.</string>
 
     <!-- Post-restore check dialog -->
-    <string name="post_restore_title">После восстановления</string>
-    <string name="post_restore_intro">Настройки восстановлены. Чтобы всё работало, осталось:</string>
-    <string name="post_restore_overlay">Виджет и окна поверх других приложений</string>
-    <string name="post_restore_mic">Микрофон для голосового управления</string>
-    <string name="post_restore_contacts">Контакты для звонков через агента</string>
-    <string name="post_restore_asr">Модель распознавания речи</string>
-    <string name="post_restore_tts">Голос озвучки: %1$s</string>
-    <string name="post_restore_reboot">Перезагрузите магнитолу, чтобы отключение штатного ассистента вступило в силу</string>
-    <string name="post_restore_allow">Разрешить</string>
-    <string name="post_restore_download_asr">Скачать 226 МБ</string>
-    <string name="post_restore_download">Скачать</string>
-    <string name="post_restore_close">Закрыть</string>
     <string name="notif_channel_tracking_name">BYDMate: учёт поездок</string>
     <string name="notif_channel_tracking_desc">Учёт поездок и зарядок</string>
     <string name="notif_channel_tracking_quiet_name">BYDMate: учёт поездок (тихо)</string>
@@ -1690,12 +1027,7 @@
     <string name="dispatch_back_failed">Не удалось нажать «Назад»</string>
     <string name="dispatch_screen_invalid_state">Некорректное состояние экрана</string>
     <string name="dispatch_screen_not_available">На этой машине управление экраном недоступно</string>
-    <string name="dispatch_cluster_invalid_state">Некорректное состояние проекции на приборку</string>
     <string name="dispatch_cluster_daemon_restarting">служебный процесс перезапускается</string>
-    <string name="dispatch_cluster_not_on">проекция на приборку не включилась</string>
-    <string name="dispatch_cluster_not_off">проекция с приборки не убралась</string>
-    <string name="dispatch_speak_text_missing">не задан текст</string>
-    <string name="dispatch_agent_query_prompt_missing">не задан запрос</string>
     <string name="dispatch_payload_missing">payload не задан</string>
     <string name="dispatch_delay_missing">Длительность паузы не задана</string>
     <string name="dispatch_delay_out_of_range">Длительность паузы вне диапазона (0..%1$d мс)</string>
@@ -1734,15 +1066,6 @@
     <string name="dispatch_navigate_go_not_found">кнопка Поехали не найдена за %1$d с</string>
     <string name="dispatch_navigate_go_click_failed">не получилось нажать Поехали</string>
     <string name="dispatch_navigate_go_no_guidance">нажал Поехали, но ведение не началось</string>
-    <string name="dispatch_voice_assistant_off">голосовой помощник выключен в настройках</string>
-    <string name="dispatch_voice_tts_off">озвучка ответов выключена в настройках</string>
-    <string name="dispatch_voice_session_active">идёт голосовая сессия, действие пропущено</string>
-    <string name="dispatch_voice_busy">другое голосовое действие ещё выполняется</string>
-    <string name="dispatch_voice_speak_timeout">озвучка прервана по таймауту</string>
-    <string name="dispatch_voice_speak_failed">озвучка не запустилась</string>
-    <string name="dispatch_agent_query_cooldown">запрос агенту не чаще раза в %1$d секунд</string>
-    <string name="dispatch_agent_timeout">агент не ответил вовремя</string>
-    <string name="dispatch_agent_off">агент выключен в настройках</string>
     <string name="auto_msg_delay_invalid">Действие #%1$d: пауза от 0 до 24 ч</string>
     <!-- Automation audit 3.19: journal reasons, write errors, new conditions -->
     <string name="auto_log_confirm_cancelled">Отменено в окне подтверждения</string>
@@ -1792,7 +1115,6 @@
     <string name="auto_ui_phrase_steering">Клавиша руля «%1$s»</string>
     <string name="auto_ui_phrase_steering_double">Клавиша руля «%1$s», двойное нажатие</string>
     <string name="auto_ui_phrase_steering_none">Клавиша руля не назначена</string>
-    <string name="auto_ui_phrase_voice">Голосом «%1$s»</string>
     <string name="auto_ui_phrase_once">%1$s, один раз</string>
     <string name="auto_ui_act_toggle">%1$s, переключить</string>
     <string name="auto_ui_act_with">%1$s, %2$s</string>
@@ -1865,271 +1187,14 @@
     <string name="auto_ui_add_action_title">Добавить действие</string>
     <string name="auto_ui_section_messages">Сообщения</string>
     <string name="auto_ui_section_apps">Приложения</string>
-    <string name="auto_ui_section_screen">Экран</string>
     <string name="auto_ui_section_system">Система</string>
     <string name="auto_ui_limit">Можно создать не больше %1$d правил. Удалите ненужное, чтобы добавить новое.</string>
     <string name="auto_ui_test_park">Не выполнено: правило работает только на парковке. Включите P.</string>
     <string name="auto_ui_confirm_rule">Правило «%1$s»</string>
     <string name="auto_ui_confirm_countdown">Отменится через %1$d с</string>
     <!-- DM-i hybrid (#184) -->
-    <string name="dashboard_range_label_battery">на батарее</string>
-    <string name="dashboard_fuel_tank">бак</string>
-    <string name="dashboard_fuel_range">на топливе</string>
-    <string name="dashboard_fuel_popup_tank">Бак</string>
-    <string name="dashboard_fuel_popup_fuel_range">Запас хода на топливе</string>
-    <string name="dashboard_fuel_popup_ev_range">Запас хода на батарее</string>
-    <string name="dashboard_fuel_popup_engine_rpm">Обороты ДВС</string>
-    <string name="dashboard_fuel_rpm_value">%1$d об/мин</string>
-    <string name="dashboard_fuel_engine_off">ДВС выключен</string>
-    <string name="dashboard_fuel_popup_mileage_hev">Пробег на ДВС</string>
-    <string name="dashboard_fuel_popup_mileage_ev">Пробег на батарее</string>
-    <string name="dashboard_fuel_popup_fuel_total">Топлива за всё время</string>
-    <string name="dashboard_fuel_popup_price">Цена литра</string>
-    <string name="dashboard_fuel_price_edit">изменить</string>
-    <string name="dashboard_fuel_footer">Данные машины</string>
-    <string name="dashboard_fuel_percent_value">%1$d %%</string>
-    <string name="dashboard_fuel_liters_value">%1$.1f л</string>
-    <string name="dashboard_unit_liters">л</string>
-    <string name="dashboard_distance_hev_subtitle">%1$s · ДВС %2$.1f км</string>
-    <string name="dashboard_energy_fuel_subtitle">+ %1$.1f л</string>
-    <string name="dashboard_consumption_fuel_value">%1$.1f л/100</string>
-    <string name="dashboard_consumption_elec_subtitle">%1$.1f кВт·ч/100 · на все км</string>
-    <string name="dashboard_cost_split_subtitle">%1$.2f эл. + %2$.2f топл.</string>
-    <string name="trip_detail_fuel_label">Топливо</string>
-    <string name="trip_detail_hev_ev_label">На ДВС / на батарее</string>
-    <string name="trip_detail_hev_ev_value">%1$.0f / %2$.0f км</string>
-    <string name="trip_detail_fuel_cost_label">Стоимость топлива</string>
-    <string name="tech_label_engine_rpm">обороты ДВС</string>
-    <string name="tech_card_fuel">Топливо</string>
-    <string name="settings_fuel_price_label">Цена литра</string>
-    <string name="settings_fuel_price_hint">за литр, на поездки с этой даты</string>
-    <string name="tech_card_car_state">Состояние машины</string>
-    <string name="tech_card_diagnostics">Диагностика</string>
-    <string name="tech_dtc_scan">Сканировать</string>
-    <string name="tech_hint_diagnostics">Предупреждения приборки: то, что машина сама показывает на приборке. Строки «До ТО» нет, если напоминание о ТО в машине выключено. Включить: настройки машины → Vehicle → Maintenance → Maintenance Interval или Maintenance Mileage.</string>
-    <string name="tech_label_dash_warnings">Предупреждения приборки</string>
-    <string name="tech_value_none">нет</string>
-    <string name="tech_label_service">До ТО</string>
-    <string name="tech_value_service_days">%1$d дн</string>
-    <string name="tech_value_service_km">%1$d км</string>
-    <string name="tech_label_pm25_in">PM2.5 салон</string>
-    <string name="tech_label_pm25_out">PM2.5 улица</string>
-    <string name="tech_section_dtc">Ошибки в блоках</string>
-    <string name="tech_dtc_never">Ещё не сканировали</string>
-    <string name="tech_dtc_only_on_p">Сканировать можно только на P</string>
-    <string name="tech_dtc_scanning">Сканируем…</string>
-    <string name="tech_dtc_progress">Опрашиваем блоки: %1$d из %2$d…</string>
-    <string name="tech_dtc_none_found">Ошибок в блоках не найдено</string>
-    <string name="tech_dtc_unavailable">Недоступно на этой машине</string>
-    <string name="tech_dtc_failed">Не удалось проверить. Попробуйте ещё раз</string>
-    <string name="tech_dtc_more">+%1$d ещё · все в окне</string>
-    <string name="tech_dtc_today">сегодня %1$s</string>
-    <string name="tech_dtc_checked_card">проверено %1$s</string>
-    <string name="tech_dtc_checked_dialog">Проверено %1$s · %2$s</string>
-    <string name="tech_dtc_kind_now">сейчас</string>
-    <string name="tech_dtc_kind_old">старая</string>
-    <string name="tech_dtc_kind_pending">ожидающая</string>
-    <string name="tech_dtc_dialog_title">Диагностика · ошибки в блоках</string>
-    <string name="tech_dtc_now_header">Есть сейчас</string>
-    <string name="tech_dtc_now_sub">на момент проверки</string>
-    <string name="tech_dtc_old_header">Старые</string>
-    <string name="tech_dtc_old_sub">были раньше, блок их запомнил</string>
-    <string name="tech_dtc_note">Сканирование ничего не меняет в машине. Покажите коды сервису.</string>
-    <string name="tech_dtc_rescan">Сканировать снова</string>
-    <string name="tech_dtc_block_adas">ассистенты (ADAS)</string>
-    <string name="tech_dtc_block_brakes">тормоза IPB</string>
-    <string name="tech_dtc_block_steering">руль (EPS)</string>
-    <string name="tech_dtc_block_airbag">подушки</string>
-    <string name="tech_dtc_block_radar">передний радар</string>
-    <string name="tech_dtc_block_bms">батарея (BMS)</string>
-    <string name="tech_dtc_block_charger">зарядное (OBC)</string>
-    <string name="tech_dtc_block_ure">силовая установка</string>
-    <string name="tech_dtc_block_body">кузовной блок 0x%1$X</string>
-    <string name="tech_dtc_block_unknown">блок 0x%1$X</string>
-    <string name="tech_dtc_full_adas">Контроллер ассистентов водителя (ADAS)</string>
-    <string name="tech_dtc_full_brakes">Тормоза IPB (Bosch)</string>
-    <string name="tech_dtc_full_steering">Электроусилитель руля (EPS)</string>
-    <string name="tech_dtc_full_airbag">Подушки безопасности</string>
-    <string name="tech_dtc_full_radar">Передний радар</string>
-    <string name="tech_dtc_full_bms">Блок управления батареей (BMS)</string>
-    <string name="tech_dtc_full_charger">Бортовое зарядное и DC-DC</string>
-    <string name="tech_dtc_full_ure">Контроллер силовой установки</string>
-    <string name="tech_dtc_full_body">Кузовной блок 0x%1$X</string>
-    <string name="tech_dtc_full_unknown">Блок 0x%1$X</string>
-    <string name="tech_dtc_no_diag_service">Недоступно: в прошивке этой машины нет диагностического сервиса</string>
-    <string name="tech_dtc_read_only_firmware">На этой прошивке BYDMate может только читать коды и датчики, стирать и прописывать нельзя</string>
-    <string name="tech_fw_row_title">Прошивки блоков</string>
-    <string name="tech_fw_row_never">не проверяли</string>
-    <string name="tech_fw_row_unchanged">без изменений</string>
-    <string name="tech_fw_row_checked">проверено</string>
-    <string name="tech_fw_row_updated">перепрошились: %1$d</string>
-    <string name="tech_fw_row_gone">не ответили: %1$d</string>
-    <string name="tech_fw_row_checking">читаем %1$d из %2$d</string>
-    <string name="tech_fw_row_hu">Магнитола обновилась · проверить прошивки</string>
-    <string name="tech_fw_sub_last">последняя проверка %1$s</string>
-    <string name="tech_fw_sub_previous">%1$s · прошлая проверка %2$s</string>
-    <string name="tech_fw_never">Прошивки ещё не проверяли. «Проверить сейчас» только читает версии блоков, на P.</string>
-    <string name="tech_fw_hu_note">Магнитола обновилась после последней проверки: проверьте, не перепрошились ли блоки.</string>
-    <string name="tech_fw_progress">Читаем версии блоков: %1$d из %2$d</string>
-    <string name="tech_fw_progress_note">Только чтение: в блоки ничего не записывается. Включите D, и проверка остановится.</string>
-    <string name="tech_fw_check">Проверить сейчас</string>
-    <string name="tech_fw_checking">Проверяем…</string>
-    <string name="tech_fw_only_on_p">Проверить можно только на P</string>
-    <string name="tech_fw_updated">Перепрошились (%1$d)</string>
-    <string name="tech_fw_unchanged">Без изменений (%1$d)</string>
-    <string name="tech_fw_first">Прочитаны впервые (%1$d)</string>
-    <string name="tech_fw_silent">Не ответили (%1$d)</string>
-    <string name="tech_fw_more">… ещё %1$d</string>
-    <string name="tech_fw_tg_title">BYDMate · прошивки блоков</string>
-    <string name="tech_fw_tg_checked">Проверено %1$s</string>
-    <string name="tech_fw_tg_previous">Прошлая проверка: %1$s</string>
-    <string name="tech_dtc_firmware_hint">Обновите магнитолу до прошивки 1.6.0 или новее</string>
-    <string name="tech_dtc_erase_all">Стереть все</string>
-    <string name="tech_dtc_erase_block">стереть ›</string>
-    <string name="tech_dtc_note_erase">Сканирование ничего не меняет в машине, стирание очищает только память ошибок в блоках.</string>
-    <string name="tech_dtc_only_on_p_erase">Сканировать и стирать можно только на P</string>
-    <string name="tech_dtc_erase_title_all">Стереть ошибки во всех блоках?</string>
-    <string name="tech_dtc_erase_title_block">Стереть ошибки: %1$s?</string>
-    <string name="tech_dtc_erase_text_all">Блоки забудут старые ошибки. Ошибка, которая есть сейчас, вернётся сразу, если её причина не ушла. Если собираетесь в сервис, сначала сфотографируйте экран.</string>
-    <string name="tech_dtc_erase_text_block">Блок стирает свои коды только все вместе. Ошибка, которая есть сейчас, вернётся сразу, если её причина не ушла. Если собираетесь в сервис, сначала сфотографируйте экран.</string>
-    <string name="tech_dtc_erase_warning">Функция экспериментальная. Стирая ошибки, вы действуете на свой риск: всю ответственность за последствия вы берёте на себя.</string>
-    <string name="tech_dtc_erase_confirm">Стереть</string>
-    <string name="tech_dtc_erasing">Стираем: %1$d из %2$d…</string>
-    <string name="tech_dtc_erased_at">Коды стирались в %1$s, нажмите «Сканировать», чтобы увидеть, что осталось</string>
-    <string name="tech_dtc_erase_needs_scan">Проверке больше 10 минут: нажмите «Сканировать» и сотрите снова</string>
-    <string name="tech_dtc_erase_failed">Не удалось стереть: попробуйте ещё раз</string>
-    <string name="tech_dtc_erase_unknown">Результат стирания неизвестен: нажмите «Сканировать», чтобы увидеть, что осталось</string>
-    <string name="tech_dtc_v_erased">Стёрто</string>
-    <string name="tech_dtc_v_back">Стёрто, но код сразу вернулся: неисправность есть сейчас</string>
-    <string name="tech_dtc_v_likely">Блок не подтвердил, но кодов больше нет</string>
-    <string name="tech_dtc_v_unknown_codes">Блок не подтвердил стирание, коды остались</string>
-    <string name="tech_dtc_v_confirmed_unverified">Блок подтвердил стирание, перечитать не удалось. Чтобы стереть снова, нажмите «Сканировать»</string>
-    <string name="tech_dtc_v_unconfirmed_unverified">Блок не ответил, результат неизвестен. Чтобы стереть снова, нажмите «Сканировать»</string>
-    <string name="tech_dtc_v_refused">Блок отказал в стирании</string>
-    <string name="tech_dtc_v_not_run">Не стирали: стирание остановлено</string>
-    <string name="tech_dtc_stop_not_park">Стирание остановлено: машина не на P</string>
-    <string name="tech_dtc_stop_speed">Стирание остановлено: машина движется</string>
-    <string name="tech_dtc_stop_busy">Стирание остановлено: шина занята другой диагностикой</string>
-    <string name="tech_dtc_stop_budget">Стирание остановлено: вышло время</string>
-    <string name="tech_dtc_stop_other">Стирание остановлено</string>
-    <plurals name="tech_dtc_answered">
-        <item quantity="one">ответил %1$d блок</item>
-        <item quantity="few">ответили %1$d блока</item>
-        <item quantity="many">ответили %1$d блоков</item>
-        <item quantity="other">ответили %1$d блока</item>
-    </plurals>
-    <plurals name="tech_dtc_unread">
-        <item quantity="one">Коды %1$d блока прочитать не удалось</item>
-        <item quantity="few">Коды %1$d блоков прочитать не удалось</item>
-        <item quantity="many">Коды %1$d блоков прочитать не удалось</item>
-        <item quantity="other">Коды %1$d блока прочитать не удалось</item>
-    </plurals>
-    <plurals name="tech_dtc_unread_partial">
-        <item quantity="one">%1$d блок не отдал список, его коды здесь не показаны</item>
-        <item quantity="few">%1$d блока не отдали список, их коды здесь не показаны</item>
-        <item quantity="many">%1$d блоков не отдали список, их коды здесь не показаны</item>
-        <item quantity="other">%1$d блока не отдали список, их коды здесь не показаны</item>
-    </plurals>
-    <string name="tech_dtc_key_hint">Машина не видела ключ: так бывает при удалённом запуске. Если код пропадает, когда ключ рядом, это не поломка.</string>
-    <string name="tech_dtc_src_exact">по мануалу BYD для этой модели</string>
-    <string name="tech_dtc_src_similar">по данным похожих моделей BYD</string>
-    <string name="tech_dtc_no_desc">Описания этого кода нет в базе</string>
-    <plurals name="tech_dtc_codes">
-        <item quantity="one">%1$d код</item>
-        <item quantity="few">%1$d кода</item>
-        <item quantity="many">%1$d кодов</item>
-        <item quantity="other">%1$d кода</item>
-    </plurals>
-    <string name="tech_value_pm25" translatable="false">%1$d µg/m³</string>
 
     <!-- Tyre-sensor ID window (CONTEXT.md «Номера датчиков колёс») -->
-    <string name="tyre_title">Датчики колёс</string>
-    <string name="tyre_read_at">прочитано из блока %1$s</string>
-    <string name="tyre_reading">читаю номера из блока…</string>
-    <string name="tyre_never_read">номера ещё не прочитаны</string>
-    <string name="tyre_hd_now">Сейчас в машине</string>
-    <string name="tyre_hd_sets">Комплекты</string>
-    <string name="tyre_col_place">Место</string>
-    <string name="tyre_col_winter">Зима</string>
-    <string name="tyre_col_summer">Лето</string>
-    <string name="tyre_place_fl">ЛП</string>
-    <string name="tyre_place_fr">ПП</string>
-    <string name="tyre_place_rl">ЛЗ</string>
-    <string name="tyre_place_rr">ПЗ</string>
-    <string name="tyre_wheel_fl">Левое переднее</string>
-    <string name="tyre_wheel_fr">Правое переднее</string>
-    <string name="tyre_wheel_rl">Левое заднее</string>
-    <string name="tyre_wheel_rr">Правое заднее</string>
-    <string name="tyre_take_winter">Взять с машины в «Зиму»</string>
-    <string name="tyre_take_summer">Взять с машины в «Лето»</string>
-    <string name="tyre_save">Сохранить</string>
-    <string name="tyre_bad_id">Нужно ровно 8 знаков: цифры и буквы A–F.</string>
-    <string name="tyre_bad_value">Такой номер записать нельзя.</string>
-    <string name="tyre_duplicate">Один номер не может стоять на двух колёсах.</string>
-    <string name="tyre_id_help">8 знаков: цифры и буквы A–F, как на приборе или на корпусе датчика.</string>
-    <string name="tyre_write_winter">Прописать зимний</string>
-    <string name="tyre_write_summer">Прописать летний</string>
-    <string name="tyre_hint_hold">Поменяли один датчик? Нажмите на это колесо и подержите</string>
-    <string name="tyre_hint_drag">Перетащите плашку на другую, если колёса переставляли местами</string>
-    <string name="tyre_battery_ok">OK</string>
-    <string name="tyre_battery_low">разряжена</string>
-    <string name="tyre_no_signal">нет сигнала</string>
-    <string name="tyre_not_registered">датчик не прописан</string>
-    <string name="tyre_status_will_write">будет записан</string>
-    <string name="tyre_status_in_block">уже в блоке</string>
-    <string name="tyre_status_unchanged">не меняется</string>
-    <string name="tyre_status_untouched">не трогаем</string>
-    <string name="tyre_status_not_changed">не менялся</string>
-    <string name="tyre_status_written">записан</string>
-    <string name="tyre_status_written_wait">записан, ждём сигнала</string>
-    <string name="tyre_status_not_written">не записан</string>
-    <string name="tyre_status_unverified">Не проверено, прочитайте блок</string>
-    <string name="tyre_diff_in_block">уже в блоке</string>
-    <string name="tyre_title_plan_winter">Прописать зимний комплект</string>
-    <string name="tyre_title_plan_summer">Прописать летний комплект</string>
-    <string name="tyre_hd_plan_winter">Зимний комплект по местам</string>
-    <string name="tyre_hd_plan_summer">Летний комплект по местам</string>
-    <string name="tyre_hd_changes">Что поменяется</string>
-    <string name="tyre_plan_count">Будет записано мест: %1$d из 4.</string>
-    <string name="tyre_plan_note">Машина должна быть включена, сканеры и другие приборы отключены.</string>
-    <string name="tyre_plan_nothing">Все номера уже в блоке, записывать нечего.</string>
-    <string name="tyre_next">Дальше</string>
-    <string name="tyre_back">Назад</string>
-    <string name="tyre_close">Закрыть</string>
-    <string name="tyre_title_one">Новый датчик: %1$s</string>
-    <string name="tyre_hd_one">Одно колесо</string>
-    <string name="tyre_now_in_block">Сейчас в блоке</string>
-    <string name="tyre_hd_new_id">Новый номер датчика</string>
-    <string name="tyre_hd_experimental">Экспериментальная функция</string>
-    <string name="tyre_exp_text">Приложение запишет номера датчиков в блок колёс машины. Так это проверено только на Leopard 3. Если что-то пойдёт не так, давление может показываться не на том колесе или не показываться, пока номера не исправят.</string>
-    <string name="tyre_exp_log">Все шаги записываются в лог: если что-то не так, отправьте лог разработчику.</string>
-    <string name="tyre_exp_agree">Понимаю, что функция экспериментальная, и записываю на свой риск</string>
-    <string name="tyre_hd_check">Проверьте ещё раз</string>
-    <string name="tyre_write">Прописать</string>
-    <string name="tyre_hd_writing">Запись</string>
-    <string name="tyre_writing">Записываю номера в блок…</string>
-    <string name="tyre_title_done_winter">Зимний комплект записан</string>
-    <string name="tyre_title_done_summer">Летний комплект записан</string>
-    <string name="tyre_title_done_one">Новый датчик записан</string>
-    <string name="tyre_title_undone">Номера возвращены</string>
-    <string name="tyre_title_not_done">Запись не завершена</string>
-    <string name="tyre_hd_after">Прочитано из блока после записи</string>
-    <string name="tyre_hd_done">Готово</string>
-    <string name="tyre_hd_not_done">Не всё записалось</string>
-    <string name="tyre_done_ok">Блок принял номера, при чтении всё на своих местах.</string>
-    <string name="tyre_done_partial">Записалось не всё. Проверьте номера на плашках слева.</string>
-    <string name="tyre_done_stopped">Номера на своих местах, но запись остановилась до конца проверки.</string>
-    <string name="tyre_after_hint">Плашка станет зелёной, когда блок услышит датчик.</string>
-    <string name="tyre_undo">Вернуть как было</string>
-    <string name="tyre_hd_undo">Как было до записи</string>
-    <string name="tyre_err_failed">Не удалось связаться с блоком. Попробуйте ещё раз.</string>
-    <string name="tyre_err_lost">Не удалось узнать, чем закончилась запись. Откройте окно ещё раз на P.</string>
-    <string name="tyre_err_security_wait">Блок колёс пока не даёт записать. Попробуйте снова через %1$d мин.</string>
-    <string name="tyre_why_busy">Сейчас идёт проверка ошибок, подождите.</string>
-    <string name="tyre_why_no_read">Номера ещё не прочитаны: откройте это окно на P.</string>
-    <string name="tyre_why_only_p">Прописать можно только на P.</string>
-    <string name="tyre_not_l3_title">Запись номеров недоступна на этой машине.</string>
-    <string name="tyre_not_l3_text">Блок колёс ответил не так, как на Leopard 3, поэтому писать в него не рискуем. Номера видно, комплекты можно хранить.</string>
 
     <!-- Overlay permission screen fallback (#454) -->
     <string name="overlay_permission_screen_unavailable">На этой прошивке нет экрана разрешения «Поверх других окон»</string>

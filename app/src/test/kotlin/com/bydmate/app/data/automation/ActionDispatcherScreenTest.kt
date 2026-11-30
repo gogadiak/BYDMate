@@ -2,12 +2,10 @@ package com.bydmate.app.data.automation
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.ScreenBacklightReply
-import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.helper.HelperBinderProtocol
 import com.bydmate.app.util.AppStrings
 import io.mockk.coEvery

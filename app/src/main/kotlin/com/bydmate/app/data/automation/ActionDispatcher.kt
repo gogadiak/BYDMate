@@ -1273,8 +1273,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     /**
      * Whether [navigate]/[sendNavigateIntent] will land on Yandex Maps for this payload, either
      * because it named `app="maps"` or because that is the settings default (#200), Home/Work
-     * shortcut included — used by [com.bydmate.app.agent.AgentTools] to pick the right
-     * foreground-verification app. Mirrors [sendNavigateIntent]'s own routing exactly.
+     * shortcut included. Mirrors [sendNavigateIntent]'s own routing exactly.
      */
     fun willOpenMaps(payload: JSONObject): Boolean =
         isMapsRequest(payload) || resolveNavigator().first == RouteNavigatorUris.MAPS

@@ -41,8 +41,6 @@
     <string name="home_gr_engine_title">Двигатель</string>
     <string name="home_gr_engine_running">Работает</string>
     <string name="home_gr_engine_off">Заглушён</string>
-    <string name="home_style_standard">Стандартная</string>
-    <string name="home_style_pro">Pro</string>
     <string name="home_gr_terrain_snow">Снег</string>
     <string name="home_gr_terrain_sand">Песок</string>
     <string name="home_gr_terrain_mud">Грязь</string>

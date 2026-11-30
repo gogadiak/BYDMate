@@ -2,11 +2,8 @@ package com.bydmate.app.data.automation
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.bydmate.app.cluster.ClusterMode
-import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.remote.DiParsData
-import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.R
 import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.util.appLocalizedContext
@@ -36,9 +33,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [29])
 class ActionDispatcherToggleTest {
     private val vehicleApi = mockk<VehicleApi>(relaxed = true)
-    private val cluster = mockk<ClusterVoiceControl>(relaxed = true)
     private val app: Application = ApplicationProvider.getApplicationContext()
-    private val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = app, clusterVoiceControl = cluster, appStrings = com.bydmate.app.util.AppStrings(app))
+    private val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = app, appStrings = com.bydmate.app.util.AppStrings(app))
         .also { it.readSpeedNow = { 0 } } // a standing car unless a test says otherwise
 
     init {
@@ -212,20 +208,6 @@ class ActionDispatcherToggleTest {
         val result = dispatcher.dispatch(toggle("locks"), snapshot(lockFL = 2, speed = 60))
         assertFalse(result.success)
         coVerify(exactly = 0) { vehicleApi.dispatch(any()) }
-    }
-
-    // ── cluster projection ──────────────────────────────────────────────────────
-
-    @Test fun `projection off turns on`() = runTest {
-        every { cluster.projectionMode() } returnsMany listOf(ClusterMode.OFF, ClusterMode.FULLSCREEN)
-        assertTrue(dispatcher.dispatch(toggle("cluster"), snapshot()).success)
-        io.mockk.verify(exactly = 1) { cluster.apply(true) }
-    }
-
-    @Test fun `projection on turns off`() = runTest {
-        every { cluster.projectionMode() } returnsMany listOf(ClusterMode.FULLSCREEN, ClusterMode.OFF)
-        assertTrue(dispatcher.dispatch(toggle("cluster"), snapshot()).success)
-        io.mockk.verify(exactly = 1) { cluster.apply(false) }
     }
 
     // ── unknown target ──────────────────────────────────────────────────────────

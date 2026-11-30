@@ -3,8 +3,6 @@ package com.bydmate.app.data.automation
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.R
-import com.bydmate.app.cluster.ClusterMode
-import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.vehicle.VehicleApi
@@ -35,9 +33,7 @@ import java.io.File
 class ActionDispatcherFailureLocaleTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val vehicleApi = mockk<VehicleApi>(relaxed = true)
-    private val cluster = mockk<ClusterVoiceControl>(relaxUnitFun = true)
-    private val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = app, clusterVoiceControl = cluster, appStrings = AppStrings(app)).also {
-        it.clusterPollIntervalMs = 1L
+    private val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = app, appStrings = AppStrings(app)).also {
         it.readSpeedNow = { 0 } // a standing car unless a test says otherwise
     }
 
@@ -201,9 +197,6 @@ class ActionDispatcherFailureLocaleTest {
         action("hotspot", "7"),
         action("hotspot", "1"),
         action("screen", "7"),
-        action("cluster_projection", "7"),
-        action("speak", null),
-        action("agent_query", null),
         action("delay", null),
         action("delay", "86400001"),
         action("media_volume", null),
@@ -227,28 +220,6 @@ class ActionDispatcherFailureLocaleTest {
             lang("ru")
             val ru = reason(action)
             assertTrue("case: $action (ru): $ru", ru.hasCyrillic())
-        }
-    }
-
-    @Test fun `cluster projection failures follow the app language`() = runTest {
-        every { cluster.lastFailure() } returns null
-        every { cluster.projectionMode() } returns ClusterMode.OFF
-        assertReason("projection did not turn on", action("cluster_projection", "1")) { t(R.string.dispatch_cluster_not_on) }
-
-        every { cluster.projectionMode() } returns ClusterMode.FULLSCREEN
-        assertReason("projection did not leave", action("cluster_projection", "0")) { t(R.string.dispatch_cluster_not_off) }
-    }
-
-    // The agent tells a restarting daemon from a broken projection by the flag, not by the text.
-    @Test fun `a restarting cluster daemon is flagged whatever the language`() = runTest {
-        every { cluster.lastFailure() } returns "daemon"
-        every { cluster.projectionMode() } returns ClusterMode.OFF
-
-        for (tag in listOf("ru", "en")) {
-            lang(tag)
-            val result = dispatcher.dispatch(action("cluster_projection", "1"), null)
-            assertEquals(tag, t(R.string.dispatch_cluster_daemon_restarting), result.reason)
-            assertTrue(tag, result.daemonRestarting)
         }
     }
 

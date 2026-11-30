@@ -100,7 +100,6 @@ class BackupManagerPartialRestoreTest {
             assertNull(text(db, "SELECT open_trip_id FROM last_state"))
         }
         assertEquals("live", prefs("automation").getString("pref", null))
-        assertTrue(prefs(PostRestoreCheck.PREFS_NAME).getBoolean(PostRestoreCheck.KEY_PENDING, false))
         assertTrue(context.getDatabasePath("bydmate.db").parentFile!!.list()!!.none { it.endsWith(".tmp") })
     }
 
@@ -176,7 +175,6 @@ class BackupManagerPartialRestoreTest {
         assertThrows(IllegalStateException::class.java) { manager().restore(zip, setOf(BackupPart.KEYS)) }
 
         live { db -> assertEquals("live", text(db, "SELECT source FROM trips")) }
-        assertTrue(!prefs(PostRestoreCheck.PREFS_NAME).getBoolean(PostRestoreCheck.KEY_PENDING, false))
     }
 
     @Test
@@ -224,7 +222,6 @@ class BackupManagerPartialRestoreTest {
 
             assertEquals("Файл бэкапа повреждён: версия базы не совпадает с описанием", error.message)
             live { db -> assertEquals("live", text(db, "SELECT name FROM automation_rules")) }
-            assertTrue(!prefs(PostRestoreCheck.PREFS_NAME).getBoolean(PostRestoreCheck.KEY_PENDING, false))
         }
     }
 
@@ -244,7 +241,6 @@ class BackupManagerPartialRestoreTest {
             assertEquals("live", text(db, "SELECT source FROM trips"))
             assertEquals(1, count(db, "charge_points"))
         }
-        assertTrue(!prefs(PostRestoreCheck.PREFS_NAME).getBoolean(PostRestoreCheck.KEY_PENDING, false))
         assertTrue(context.getDatabasePath("bydmate.db").parentFile!!.list()!!.none { it.endsWith(".tmp") })
     }
 

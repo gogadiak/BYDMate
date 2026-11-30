@@ -8,7 +8,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.ResolveInfo
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
-import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.VehicleApi

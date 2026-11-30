@@ -21,10 +21,6 @@ import com.bydmate.app.data.local.entity.IdleDrainEntity
 import com.bydmate.app.data.local.entity.SettingEntity
 import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.local.entity.TripPointEntity
-import com.bydmate.app.data.remote.DynamicMetric
-import com.bydmate.app.data.remote.InsightData
-import com.bydmate.app.data.remote.InsightsManager
-import com.bydmate.app.data.remote.OpenRouterClient
 import com.bydmate.app.data.repository.BatteryHealthRepository
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.repository.TripRepository
@@ -39,7 +35,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -135,36 +130,11 @@ class DashboardViewModelTest {
         override suspend fun getSince(since: Long): List<IdleDrainEntity> = emptyList()
     }
 
-    private class StubChargeDao : com.bydmate.app.data.local.dao.ChargeDao {
-        override suspend fun insert(charge: com.bydmate.app.data.local.entity.ChargeEntity): Long = 0L
-        override suspend fun update(charge: com.bydmate.app.data.local.entity.ChargeEntity) {}
-        override fun getAll(): Flow<List<com.bydmate.app.data.local.entity.ChargeEntity>> = flowOf(emptyList())
-        override suspend fun getById(id: Long): com.bydmate.app.data.local.entity.ChargeEntity? = null
-        override fun getByDateRange(from: Long, to: Long): Flow<List<com.bydmate.app.data.local.entity.ChargeEntity>> = flowOf(emptyList())
-        override suspend fun getPeriodSummary(from: Long, to: Long): com.bydmate.app.data.local.dao.ChargeSummary =
-            com.bydmate.app.data.local.dao.ChargeSummary(0, 0.0, 0.0)
-        override suspend fun getAllAutoserviceCharges(): List<com.bydmate.app.data.local.entity.ChargeEntity> = emptyList()
-        override suspend fun hasLegacyCharges(): Boolean = false
-        override suspend fun deleteEmpty(): Int = 0
-        override suspend fun getCompletedSince(since: Long): List<com.bydmate.app.data.local.entity.ChargeEntity> = emptyList()
-        override suspend fun getInRangeAsc(from: Long, to: Long): List<com.bydmate.app.data.local.entity.ChargeEntity> = emptyList()
-        override suspend fun getCompletedForPricing(until: Long): List<com.bydmate.app.data.local.entity.ChargeEntity> = emptyList()
-        override suspend fun getWithMeterReading(): List<com.bydmate.app.data.local.entity.ChargeEntity> = emptyList()
-        override suspend fun deletePhantomAutoserviceRows(): Int = 0
-        override suspend fun delete(charge: com.bydmate.app.data.local.entity.ChargeEntity) {}
-    }
-
-    // Delegates to the fixed StubTripDao/StubChargeDao for everything except
-    // getAll(), which returns the trips/charges the test wants #93's average-SOC
+    // Delegates to the fixed StubTripDao for everything except
+    // getAll(), which returns the trips the test wants #93's average-SOC
     // computation to see.
     private class StubTripDaoWithTrips(private val trips: List<TripEntity>) : TripDao by StubTripDao() {
         override fun getAll(): Flow<List<TripEntity>> = flowOf(trips)
-    }
-
-    private class StubChargeDaoWithCharges(
-        private val charges: List<com.bydmate.app.data.local.entity.ChargeEntity>
-    ) : com.bydmate.app.data.local.dao.ChargeDao by StubChargeDao() {
-        override fun getAll(): Flow<List<com.bydmate.app.data.local.entity.ChargeEntity>> = flowOf(charges)
     }
 
     /** Overrides observeCounterStats to return a fixed stats value for counter tests. */
@@ -222,9 +192,7 @@ class DashboardViewModelTest {
     @Suppress("LongParameterList") // test factory: every override is optional
     private fun buildViewModel(
         fakeAutoservice: VehicleApi,
-        insightsManager: InsightsManager? = null,
         trips: List<TripEntity> = emptyList(),
-        charges: List<com.bydmate.app.data.local.entity.ChargeEntity> = emptyList(),
         settingsRepositoryOverride: SettingsRepository? = null,
         tripDaoOverride: TripDao? = null,
         vehicleKind: com.bydmate.app.data.nativestack.VehicleKind = com.bydmate.app.data.nativestack.VehicleKind.EV,
@@ -241,11 +209,6 @@ class DashboardViewModelTest {
         val tripRepo = TripRepository(tripDao, tripPointDao, mockk<TripTombstoneDao>(relaxed = true), mockk<AppDatabase>(relaxed = true))
 
         val idleDrainDao = StubIdleDrainDao()
-        val chargeDao = StubChargeDaoWithCharges(charges)
-
-        val httpClient = OkHttpClient()
-        val resolvedInsightsManager = insightsManager
-            ?: InsightsManager(ctx, OpenRouterClient(httpClient), tripDao, idleDrainDao, chargeDao, settingsRepo)
 
         val batteryHealthRepo = BatteryHealthRepository(StubBatterySnapshotDao())
         val batteryStateRepo = BatteryStateRepository(fakeAutoservice, batteryHealthRepo, settingsRepo)
@@ -255,7 +218,6 @@ class DashboardViewModelTest {
             tripRepository = tripRepo,
             settingsRepository = settingsRepo,
             idleDrainDao = idleDrainDao,
-            insightsManager = resolvedInsightsManager,
             batteryStateRepository = batteryStateRepo,
             adbVerdictMonitor = adbVerdictMonitor,
             tripCounterResets = TripCounterResets(settingsRepo).also { lastTripCounterResets = it },
@@ -468,85 +430,6 @@ class DashboardViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(100f, vm.uiState.value.currentSoh!!, 0.01f)
-    }
-
-    @Test
-    fun setInsightPeriod_reloads_dynamics_for_month() = runTest {
-        val mockInsightsManager = mockk<InsightsManager>(relaxed = true)
-        coEvery { mockInsightsManager.getDisplayInsight(30) } returns InsightData(
-            title = "Расход за месяц", summary = "Средний 18.0 кВт·ч/100 за месяц",
-            dynamics = listOf(
-                DynamicMetric(label = "Расход", current = "18.0", previous = null,
-                    changePct = null, sentiment = "neutral", section = null, kind = "consumption")
-            ),
-            insights = emptyList(), tone = "good"
-        )
-        val vm = buildViewModel(
-            fakeAutoservice = FakeAutoservice(sampleReading, available = true),
-            insightsManager = mockInsightsManager
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        vm.setInsightPeriod(30)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(30, vm.uiState.value.insightPeriodDays)
-        assertEquals("Расход", vm.uiState.value.insightDynamics.single().label)
-    }
-
-    @Test
-    fun `setInsightPeriod leaves state unchanged when getDisplayInsight throws`() = runTest {
-        val mockInsightsManager = mockk<InsightsManager>(relaxed = true)
-        coEvery { mockInsightsManager.getDisplayInsight(30) } throws RuntimeException("DAO failure")
-        val vm = buildViewModel(
-            fakeAutoservice = FakeAutoservice(sampleReading, available = true),
-            insightsManager = mockInsightsManager
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
-        val before = vm.uiState.value
-
-        vm.setInsightPeriod(30)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(before.insightPeriodDays, vm.uiState.value.insightPeriodDays)
-        assertEquals(before.insightDynamics, vm.uiState.value.insightDynamics)
-    }
-
-    @Test
-    fun `refresh after setInsightPeriod resets period back to 7`() = runTest {
-        val mockInsightsManager = mockk<InsightsManager>(relaxed = true)
-        coEvery { mockInsightsManager.getDisplayInsight(30) } returns InsightData(
-            title = "Расход за месяц", summary = "Средний 18.0 кВт·ч/100 за месяц",
-            dynamics = listOf(
-                DynamicMetric(label = "Расход", current = "18.0", previous = null,
-                    changePct = null, sentiment = "neutral", section = null, kind = "consumption")
-            ),
-            insights = emptyList(), tone = "good"
-        )
-        coEvery { mockInsightsManager.getDisplayInsight(7) } returns InsightData(
-            title = "Title", summary = "Summary",
-            dynamics = listOf(
-                DynamicMetric(label = "Расход", current = "20.0", previous = null,
-                    changePct = null, sentiment = "neutral", section = null, kind = "consumption")
-            ),
-            insights = emptyList(), tone = "good"
-        )
-        val vm = buildViewModel(
-            fakeAutoservice = FakeAutoservice(sampleReading, available = true),
-            insightsManager = mockInsightsManager
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        vm.setInsightPeriod(30)
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(30, vm.uiState.value.insightPeriodDays)
-
-        // loadInsight() (run by refresh()) always assigns the cached 7-day insight —
-        // the period chip must snap back to 7 to match, no stale Месяц label over weekly data.
-        vm.refresh()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(7, vm.uiState.value.insightPeriodDays)
     }
 
     @Test

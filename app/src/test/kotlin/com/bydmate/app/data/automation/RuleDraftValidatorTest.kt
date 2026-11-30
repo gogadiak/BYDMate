@@ -1,7 +1,6 @@
 package com.bydmate.app.data.automation
 
 import com.bydmate.app.data.local.entity.ActionDef
-import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.local.entity.TriggerDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -70,11 +69,6 @@ class RuleDraftValidatorTest {
             StepCase("hotspot on (1)", step("hotspot", "1", "hotspot"), null),
             StepCase("hotspot off (0)", step("hotspot", "0", "hotspot"), null),
             StepCase("hotspot garbage", step("hotspot", "on", "hotspot"), ActionValidationError.HotspotInvalid(1)),
-            StepCase("speak blank text", step("speak", """{"text":""}"""), ActionValidationError.SpeakTextEmpty(1)),
-            StepCase("speak with text", step("speak", """{"text":"Добро пожаловать"}"""), null),
-            StepCase("agent_query blank prompt", step("agent_query", """{"prompt":""}"""),
-                ActionValidationError.AgentQueryPromptEmpty(1)),
-            StepCase("agent_query with prompt", step("agent_query", """{"prompt":"Какой заряд?"}"""), null),
         )
     }
 
@@ -96,66 +90,16 @@ class RuleDraftValidatorTest {
 
     // --- validateTriggers ---
 
-    private fun ruleWithVoice(id: Long, phrase: String) = RuleEntity(
-        id = id, name = "r$id",
-        triggers = TriggerDef.listToJson(listOf(
-            TriggerDef(param = "Voice", chineseName = "语音", operator = "==", value = phrase, displayName = phrase, kind = "voice"))),
-        actions = "[]",
-    )
-
-    @Test fun no_voice_triggers_is_valid() {
+    @Test fun plain_triggers_are_valid() {
         val triggers = listOf(TriggerDef(param = "SOC", chineseName = "电量百分比", operator = "<", value = "20", displayName = "x"))
-        assertNull(RuleDraftValidator.validateTriggers(triggers, -1L, emptyList()))
-    }
-
-    @Test fun blank_voice_phrase_is_invalid() {
-        val triggers = listOf(TriggerDef(param = "Voice", chineseName = "语音", operator = "==", value = "  ", displayName = "x", kind = "voice"))
-        assertEquals(TriggerValidationError.VoicePhraseEmpty, RuleDraftValidator.validateTriggers(triggers, -1L, emptyList()))
-    }
-
-    @Test fun phrase_the_builtin_parser_understands_is_valid() {
-        // Automations resolve before built-in commands, so the rule takes the phrase over.
-        val triggers = listOf(TriggerDef(param = "Voice", chineseName = "语音", operator = "==", value = "открой окна", displayName = "x", kind = "voice"))
-        assertNull(RuleDraftValidator.validateTriggers(triggers, -1L, emptyList()))
-    }
-
-    @Test fun user_phrase_of_a_builtin_command_is_invalid_and_names_the_command() {
-        val triggers = listOf(TriggerDef(param = "Voice", chineseName = "语音", operator = "==", value = "Проветрить!", displayName = "x", kind = "voice"))
-        val userPhrases = mapOf(com.bydmate.app.voice.VoicePhrase.normalize("проветрить") to "все окна на проветривание")
-        assertEquals(
-            TriggerValidationError.VoicePhraseBuiltin("все окна на проветривание"),
-            RuleDraftValidator.validateTriggers(triggers, -1L, emptyList(), userPhrases),
-        )
-    }
-
-    @Test fun voice_phrase_taken_by_other_rule_is_invalid_and_names_the_rule() {
-        val triggers = listOf(TriggerDef(param = "Voice", chineseName = "语音", operator = "==", value = "навигатор", displayName = "x", kind = "voice"))
-        val existing = listOf(ruleWithVoice(id = 2, phrase = "навигатор"))
-        assertEquals(TriggerValidationError.VoicePhraseTaken("r2"), RuleDraftValidator.validateTriggers(triggers, -1L, existing))
-    }
-
-    @Test fun voice_phrase_taken_by_other_rule_in_a_different_letter_case_is_invalid() {
-        val triggers = listOf(TriggerDef(param = "Voice", chineseName = "语音", operator = "==", value = "Навигатор", displayName = "x", kind = "voice"))
-        val existing = listOf(ruleWithVoice(id = 2, phrase = "навигатор"))
-        assertEquals(TriggerValidationError.VoicePhraseTaken("r2"), RuleDraftValidator.validateTriggers(triggers, -1L, existing))
-    }
-
-    @Test fun voice_phrase_taken_by_the_rule_being_edited_is_not_a_collision() {
-        val triggers = listOf(TriggerDef(param = "Voice", chineseName = "语音", operator = "==", value = "навигатор", displayName = "x", kind = "voice"))
-        val existing = listOf(ruleWithVoice(id = 7, phrase = "навигатор"))
-        assertNull(RuleDraftValidator.validateTriggers(triggers, editingId = 7L, existingRules = existing))
-    }
-
-    @Test fun fresh_unique_voice_phrase_is_valid() {
-        val triggers = listOf(TriggerDef(param = "Voice", chineseName = "语音", operator = "==", value = "поехали", displayName = "x", kind = "voice"))
-        assertNull(RuleDraftValidator.validateTriggers(triggers, -1L, emptyList()))
+        assertNull(RuleDraftValidator.validateTriggers(triggers))
     }
 
     @Test fun bt_connected_with_empty_value_is_invalid_and_with_address_is_valid() {
         val empty = listOf(TriggerDef(param = "BtDevice", chineseName = "", operator = "==", value = "", displayName = "Car", kind = "bt_connected"))
-        assertNotNull(RuleDraftValidator.validateTriggers(empty, -1L, emptyList()))
+        assertNotNull(RuleDraftValidator.validateTriggers(empty))
 
         val valid = listOf(TriggerDef(param = "BtDevice", chineseName = "", operator = "==", value = "AA:BB:CC:DD:EE:FF", displayName = "Car", kind = "bt_connected"))
-        assertNull(RuleDraftValidator.validateTriggers(valid, -1L, emptyList()))
+        assertNull(RuleDraftValidator.validateTriggers(valid))
     }
 }

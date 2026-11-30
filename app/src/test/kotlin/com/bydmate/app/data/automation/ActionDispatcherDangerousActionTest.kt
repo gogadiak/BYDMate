@@ -82,7 +82,4 @@ class ActionDispatcherDangerousActionTest {
         assertFalse(isDangerous(ActionDef("", "", kind = "toggle", payload = "front_trunk")))
     }
 
-    @Test fun `cluster toggle is not dangerous`() {
-        assertFalse(isDangerous(ActionDef("", "", kind = "toggle", payload = "cluster")))
-    }
 }

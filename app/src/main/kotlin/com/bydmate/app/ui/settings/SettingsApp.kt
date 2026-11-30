@@ -25,7 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.ui.tech.TyrePressureUnit
+import com.bydmate.app.ui.home.graphite.TyrePressureUnit
 import com.bydmate.app.ui.theme.*
 import com.bydmate.app.util.APP_LANGUAGES
 

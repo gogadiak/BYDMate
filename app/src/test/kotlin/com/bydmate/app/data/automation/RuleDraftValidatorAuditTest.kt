@@ -16,9 +16,7 @@ class RuleDraftValidatorAuditTest {
         TriggerDef(param = kind, chineseName = "", operator = "==", value = value, displayName = kind, kind = kind)
 
     private fun validate(vararg triggers: TriggerDef, logic: String = "AND") =
-        RuleDraftValidator.validateTriggers(
-            triggers.toList(), editingId = -1L, existingRules = emptyList(), triggerLogic = logic,
-        )
+        RuleDraftValidator.validateTriggers(triggers.toList(), triggerLogic = logic)
 
     private val moment = "2026-10-01T08:30"
 

@@ -19,17 +19,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
-        tools:ignore="ProtectedPermissions" />
-    <!-- Development permission, self-granted via the helper daemon (pm grant) so the in-app
-         log recorder sees the daemon's logcat lines (different uid; an app only sees its own).
-         Takes effect for the recorder on the next app process start (gid is set at fork). -->
-    <uses-permission
-        android:name="android.permission.READ_LOGS"
         tools:ignore="ProtectedPermissions" />
     <!-- Development permission, self-granted over ADB (pm grant) while the classic port is
          still alive. Needed to turn Android's own wireless debugging back on after a reboot
@@ -38,10 +29,6 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- The camera permission is for the head unit's own cameras; the app runs fine without one. -->
-    <uses-feature
-        android:name="android.hardware.camera"
-        android:required="false" />
 
     <queries>
         <!-- ACTION_DIAL (call action — user taps green button to actually dial) -->

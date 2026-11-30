@@ -197,14 +197,6 @@ class AutomationEngineAuditTest {
         assertTrue(engineLines().any { it.contains("rule 1 'r1' skipped: park only, gear=null") })
     }
 
-    @Test fun `a park-only rule refused by voice goes to the journal`() = runBlocking {
-        rules = listOf(rule(1, listOf(param("Speed", ">", "0")), requirePark = true))
-
-        assertEquals(VoiceFireResult.ParkRequired, engine.fireVoiceRule(1, diParsData(gear = 4)))
-
-        coVerify(exactly = 1) { ruleLogDao.insert(match { !it.success && it.actionsResult.contains("skipped") }) }
-    }
-
     // --- Item 7: confirmation cancelled or unanswered ---
 
     @Test fun `a cancelled and an unanswered confirmation are journaled with reasons`() = runBlocking {

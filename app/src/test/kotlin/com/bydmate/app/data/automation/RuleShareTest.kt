@@ -539,7 +539,7 @@ class RuleShareTest {
     )
 
     private fun importCheck(rule: SharedRule) =
-        RuleDraftValidator.validateTriggers(rule.triggers, -1L, emptyList(), triggerLogic = rule.triggerLogic)
+        RuleDraftValidator.validateTriggers(rule.triggers, triggerLogic = rule.triggerLogic)
 
     @Test fun `a one-shot rule survives an export and import round trip`() {
         val parsed = RuleShare.parse(RuleShare.exportJson(oneShotRule("2026-10-01T08:30"), "3.19.0"), "Звонок")
