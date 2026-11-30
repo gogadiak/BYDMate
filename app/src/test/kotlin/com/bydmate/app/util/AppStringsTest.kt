@@ -31,15 +31,15 @@ class AppStringsTest {
     @Test fun `a language switch applies on the next call`() {
         locale.setLanguage("ru")
         assertEquals("Сохранено", strings.get(R.string.settings_saved))
-        locale.setLanguage("be")
-        assertEquals("Захавана", strings.get(R.string.settings_saved))
-        assertEquals("Захавана", strings.context.getString(R.string.settings_saved))
         locale.setLanguage("en")
         assertEquals("Saved", strings.get(R.string.settings_saved))
+        assertEquals("Saved", strings.context.getString(R.string.settings_saved))
+        locale.setLanguage("ru")
+        assertEquals("Сохранено", strings.get(R.string.settings_saved))
     }
 
     @Test fun `format args are applied in the app language`() {
-        locale.setLanguage("be")
+        locale.setLanguage("ru")
         assertEquals(
             "bydmate_backup.zip, 1.2 МБ",
             strings.get(R.string.settings_config_saved_file, "bydmate_backup.zip", "1.2"),

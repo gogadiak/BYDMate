@@ -9,14 +9,13 @@ import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.overlay.ListeningOverlay
 import com.bydmate.app.ui.widget.WidgetController
 
-/** App UI languages as (code, native name); shared by the Settings picker and the first-run wizard. */
+/**
+ * App UI languages as (code, native name); shared by the Settings picker and the first-run wizard.
+ * Owner's build (2026-11-30): Russian and English only; a stored other language reads Russian.
+ */
 val APP_LANGUAGES: List<Pair<String, String>> = listOf(
     "ru" to "Русский",
     "en" to "English",
-    "zh" to "简体中文",
-    "pt" to "Português",
-    "pl" to "Polski",
-    "be" to "Беларуская",
 )
 
 /**

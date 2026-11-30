@@ -37,7 +37,6 @@ class TechPanelI18nTest {
         assertEquals("11 мВ", get("ru", R.string.tech_value_mv, 11))
         assertEquals("11 mV", get("en", R.string.tech_value_mv, 11))
         assertEquals("173 кВт", get("ru", R.string.tech_value_kw, 173))
-        assertEquals("173 kW", get("zh", R.string.tech_value_kw, 173))
         assertEquals("576 Вт", get("ru", R.string.tech_value_watt, 576))
         assertEquals("2,00 %/ч", get("ru", R.string.tech_value_percent_per_hour, 2.0))
         assertEquals("2.00 %/h", get("en", R.string.tech_value_percent_per_hour, 2.0))
@@ -57,7 +56,7 @@ class TechPanelI18nTest {
         for (id in hints) {
             val ru = get("ru", id)
             assertTrue("empty ru hint", ru.length > 40)
-            for (l in listOf("en", "zh")) {
+            for (l in listOf("en")) {
                 val t = get(l, id)
                 assertTrue("empty $l hint", t.length > 10)
                 assertFalse("hint not translated to $l", t == ru)
@@ -73,10 +72,10 @@ class TechPanelI18nTest {
         )
         for (id in ids) {
             val ru = get("ru", id)
-            for (l in listOf("ru", "be", "en", "pl", "pt", "zh")) {
+            for (l in listOf("ru", "en")) {
                 assertFalse("em dash in $l", get(l, id).contains("\u2014"))
             }
-            for (l in listOf("be", "en", "pl", "pt", "zh")) {
+            for (l in listOf("en")) {
                 assertFalse("not translated to $l", get(l, id) == ru)
             }
         }
@@ -106,7 +105,7 @@ class TechPanelI18nTest {
         assertEquals("3 блока не отдали список, их коды здесь не показаны", partialText("ru", 3))
         assertEquals("5 блоков не отдали список, их коды здесь не показаны", partialText("ru", 5))
         val ru = partialText("ru", 3)
-        for (l in listOf("be", "en", "pl", "pt", "zh")) {
+        for (l in listOf("en")) {
             val text = partialText(l, 3)
             assertTrue("$l: $text", text != null && text != ru && text.contains("3"))
             assertFalse("$l: $text", text!!.contains("\u2014"))
@@ -122,7 +121,7 @@ class TechPanelI18nTest {
         val ru = get("ru", R.string.tech_hint_diagnostics)
         assertTrue(ru, ru.contains("Vehicle → Maintenance"))
         assertFalse(ru, ru.contains("VehicleHealth"))
-        for (l in listOf("ru", "be", "en", "pl", "pt", "zh")) {
+        for (l in listOf("ru", "en")) {
             val hint = get(l, R.string.tech_hint_diagnostics)
             assertTrue("$l: $hint", hint.contains("Maintenance Interval"))
             assertTrue("$l: $hint", hint.contains("Maintenance Mileage"))
