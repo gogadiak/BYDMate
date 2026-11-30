@@ -250,53 +250,6 @@ class HelperClientBinderTest {
         assertEquals(0, result.windowingMode)
     }
 
-    // ---------------------------------------------------------------------------
-    // TX_APP_SPLIT_SUPPORTED tests (TC-16 to TC-19)
-    // ---------------------------------------------------------------------------
-
-    /** Writes a TX_APP_SPLIT_SUPPORTED reply: status + supported. */
-    private fun splitSupportedFake(status: Int, supported: Int): IBinder =
-        object : FakeIBinder() {
-            override fun transact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-                reply!!.writeInt(status)
-                reply.writeInt(supported)
-                reply.setDataPosition(0)
-                return true
-            }
-        }
-
-    /** TC-16: isAppSplitSupported returns true when supported == 1. */
-    @Test
-    fun `isAppSplitSupported returns true when supported is 1`() = runBlocking {
-        val result = clientWith(splitSupportedFake(0, 1)).isAppSplitSupported("com.example.nav")
-        assertEquals(true, result)
-    }
-
-    /** TC-17: isAppSplitSupported returns false when supported == 0. */
-    @Test
-    fun `isAppSplitSupported returns false when supported is 0`() = runBlocking {
-        val result = clientWith(splitSupportedFake(0, 0)).isAppSplitSupported("com.example.nav")
-        assertEquals(false, result)
-    }
-
-    /** TC-18: isAppSplitSupported returns null when status is non-zero (exception in daemon). */
-    @Test
-    fun `isAppSplitSupported returns null on non-zero status`() = runBlocking {
-        assertNull(clientWith(splitSupportedFake(-1, 0)).isAppSplitSupported("com.example.nav"))
-    }
-
-    /** TC-19: isAppSplitSupported returns null when binder is null (daemon unreachable). */
-    @Test
-    fun `isAppSplitSupported returns null when binder is null`() = runBlocking {
-        assertNull(clientWith(null).isAppSplitSupported("com.example.nav"))
-    }
-
-    /** TC-20: isAppSplitSupported returns null when transact returns false (BYD extension absent on this ROM). */
-    @Test
-    fun `isAppSplitSupported returns null when transact is rejected`() = runBlocking {
-        assertNull(clientWith(rejectingFake).isAppSplitSupported("com.example.nav"))
-    }
-
     /** TC-21: getTaskState returns null when status-0 reply is truncated (fewer than 6 data ints). */
     @Test
     fun `getTaskState returns null on truncated status-0 reply`() = runBlocking {

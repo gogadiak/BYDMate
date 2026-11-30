@@ -36,9 +36,4 @@ val ConsumptionGood: Color get() = SkinState.palette.socGreen // fork: skin
 val ConsumptionMid: Color get() = SkinState.palette.socYellow // fork: skin
 val ConsumptionBad: Color get() = SkinState.palette.socRed // fork: skin
 
-// Charts
-val ChartGrid: Color get() = SkinState.palette.chartGrid // fork: skin
-
-// Navigation
-val NavBarBackground: Color get() = SkinState.palette.navBarBackground // fork: skin
 val NavIndicator: Color get() = SkinState.palette.navIndicator // fork: skin

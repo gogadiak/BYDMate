@@ -2,8 +2,6 @@ package com.bydmate.app.helper
 
 import android.os.Parcel
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,8 +10,7 @@ import org.robolectric.annotation.Config
 /**
  * Mixed-version wire contract of the trailing ints a new daemon reads after the leading args:
  * a new daemon must survive a Parcel written by an app that predates the argument.
- * - activityType of the split touch fix (392);
- * - toTop of TX_SPLIT37_MOVE_TASK (the bounce), where every old move was an onTop one.
+ * the activityType of the pane touch fix (392).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
@@ -34,8 +31,6 @@ class TrailingArgsTest {
     }
 
     private fun paneType(trailing: Int?): Int = readWith(trailing, ::readTrailingPaneType)
-
-    private fun toTop(trailing: Int?): Boolean = readWith(trailing, ::readTrailingToTop)
 
     // --- activityType ---
 
@@ -59,22 +54,5 @@ class TrailingArgsTest {
         assertEquals(ACTIVITY_TYPE_RECENTS, paneType(2))    // ACTIVITY_TYPE_HOME
         assertEquals(ACTIVITY_TYPE_RECENTS, paneType(0))    // ACTIVITY_TYPE_UNDEFINED
         assertEquals(ACTIVITY_TYPE_RECENTS, paneType(-1))
-    }
-
-    // --- toTop ---
-
-    @Test
-    fun `absent trailing int means an old client and stays onTop`() {
-        assertTrue(toTop(null))
-    }
-
-    @Test
-    fun `zero is the bounce, which must not raise the task`() {
-        assertFalse(toTop(0))
-    }
-
-    @Test
-    fun `one is an ordinary onTop move`() {
-        assertTrue(toTop(1))
     }
 }

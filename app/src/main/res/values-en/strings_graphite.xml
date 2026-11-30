@@ -4,8 +4,6 @@
 <resources>
     <string name="home_gr_offline">No connection</string>
     <string name="home_gr_range_title">Total range</string>
-    <string name="home_gr_range_real_total">actual ≈ %1$s km</string>
-    <string name="home_gr_range_real">actual %1$s km</string>
     <string name="home_gr_odometer">Odometer %1$s</string>
     <string name="home_gr_battery">Battery</string>
     <string name="home_gr_fuel">Fuel</string>
@@ -43,8 +41,6 @@
     <string name="home_gr_engine_title">Engine</string>
     <string name="home_gr_engine_running">Running</string>
     <string name="home_gr_engine_off">Off</string>
-    <string name="home_style_standard">Standard</string>
-    <string name="home_style_pro">Pro</string>
     <string name="home_gr_terrain_snow">Snow</string>
     <string name="home_gr_terrain_sand">Sand</string>
     <string name="home_gr_terrain_mud">Mud</string>

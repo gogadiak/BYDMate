@@ -94,7 +94,6 @@ class RuleTextTest {
             PhraseCase("internet", listOf(TriggerDef("NetworkAvailable", "", "==", "true", "", kind = "network_available")), "Доступен интернет"),
             PhraseCase("widget button", listOf(newButtonPressTrigger(1)), "Кнопка 1 на виджете"),
             PhraseCase("steering key not assigned", listOf(newSteeringKeyTrigger(0)), "Клавиша руля не назначена"),
-            PhraseCase("voice", listOf(TriggerDef("Voice", "", "==", "открой багажник", "", kind = "voice")), "Голосом «открой багажник»"),
             PhraseCase(
                 "one-shot with a param closes with a comma", listOf(oneShot("2026-09-30T07:30"), param("ExtTemp", "<", "5")),
                 "30 сентября в 07:30, один раз, и температура снаружи меньше 5 °C: включить климат, температура: 22 °C",
@@ -134,14 +133,13 @@ class RuleTextTest {
         assertEquals("пауза 24 ч", act(ActionDef("delay_86400000", "x", "delay", "86400000")))
         assertEquals("уведомление «Закройте дверь»",
             act(newNotificationAction(lc).withNotification("Закройте дверь", "")))
-        assertEquals("отчёт в Telegram", act(newTelegramReportAction(lc)))
         assertEquals("режим охраны, включить", act(newSentryAction(lc)))
         assertEquals("режим охраны, переключить", act(ActionDef("", "x", "toggle", ActionDispatcher.TOGGLE_SENTRY)))
         assertEquals("громкость медиа 2", act(ActionDef("media_volume", "x", "media_volume", "2")))
     }
 
     @Test fun `a long quoted text is cut`() {
-        val a = newSpeakAction(ctx).withSpeakText("а".repeat(60))
+        val a = newNotificationAction(ctx).withNotification("а".repeat(60), "")
         assertTrue(phrase(listOf(param("Speed", ">", "0")), listOf(a)).endsWith("…»"))
     }
 
@@ -259,15 +257,11 @@ class RuleTextTest {
         assertEquals("Медиа: пауза не выполнено", journalLine(run(recorded(pause, success = false), success = false), ctx, now, zone).what)
     }
 
-    @Test fun `a screen step reads as its picker entry in all six languages, also in the journal`() {
+    @Test fun `a screen step reads as its picker entry in both languages, also in the journal`() {
         val off = ActionDef("screen", "x", "screen", "0")
         val on = ActionDef("screen", "x", "screen", "1")
         val labels = mapOf(
             "en" to ("Center screen: off" to "Center screen: on"),
-            "be" to ("Цэнтральны экран: выключыць" to "Цэнтральны экран: уключыць"),
-            "pl" to ("Ekran centralny: wyłącz" to "Ekran centralny: włącz"),
-            "pt" to ("Tela central: desligar" to "Tela central: ligar"),
-            "zh" to ("关闭中控屏" to "打开中控屏"),
             "ru" to ("Центральный экран: выключить" to "Центральный экран: включить"),
         )
         for ((tag, expected) in labels) {

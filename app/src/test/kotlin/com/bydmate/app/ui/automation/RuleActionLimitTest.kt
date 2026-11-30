@@ -41,7 +41,7 @@ class RuleActionLimitTest {
                 ActionDef(command = "media_volume", displayName = "Громкость", kind = "media_volume", payload = "10"),
                 ActionDef(command = "", displayName = "Навигатор", kind = "app_launch",
                     payload = """{"packageName":"ru.yandex.yandexnavi"}"""),
-                ActionDef(command = "", displayName = "Скажи", kind = "speak", payload = """{"text":"Привет"}"""),
+                ActionDef(command = "", displayName = "Скажи", kind = "notification", payload = """{"title":"Привет","text":""}"""),
             )
             return (1..20).map { n -> kinds[(n - 1) % kinds.size].let { it.copy(displayName = "${it.displayName} $n") } }
         }

@@ -17,16 +17,11 @@ import android.util.Log
 import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import com.bydmate.app.R
-import com.bydmate.app.cluster.ClusterMode
-import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.autoservice.SentinelDecoder
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.nativestack.FidAddresses
 import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.remote.DiParsData
-import com.bydmate.app.data.telegram.TELEGRAM_REPORT_KIND
-import com.bydmate.app.data.telegram.TelegramReporter
-import com.bydmate.app.data.telegram.runReportAction
 import com.bydmate.app.data.vehicle.BatchReadItem
 import com.bydmate.app.data.vehicle.CommandTranslator
 import com.bydmate.app.data.vehicle.DriveMode
@@ -46,16 +41,10 @@ import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.helper.HelperBinderProtocol
-import com.bydmate.app.media.KnobPlayPause
+import com.bydmate.app.media.MediaTarget
 import com.bydmate.app.media.MediaSessionListenerService
 import com.bydmate.app.navdata.NavPackages
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.split.MEDIACENTER_PKG
-import com.bydmate.app.split.SplitPair
-import com.bydmate.app.split.SplitSessionManager
-import com.bydmate.app.split.SplitSessionState
-import com.bydmate.app.split.SplitSide
-import com.bydmate.app.split.SplitStartResult
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.util.appLocalizedContext
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -68,8 +57,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.ceil
 
-/** [daemonRestarting]: the cluster projection failed because its daemon is restarting (retriable, not broken). */
-data class DispatchResult(val success: Boolean, val reason: String? = null, val daemonRestarting: Boolean = false)
+data class DispatchResult(val success: Boolean, val reason: String? = null)
 
 @Singleton
 @Suppress("LargeClass") // the one entry point for every automation action kind
@@ -77,15 +65,12 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     private val vehicleApi: VehicleApi,
     private val helper: HelperClient,
     @ApplicationContext private val context: Context,
-    private val voiceActions: dagger.Lazy<com.bydmate.app.voice.VoiceAutomationActions>,
-    private val clusterVoiceControl: ClusterVoiceControl,
-    private val audioCapture: com.bydmate.app.voice.AudioCapture,
-    private val splitSessionManager: SplitSessionManager,
     private val appStrings: AppStrings,
-    private val telegramReporter: dagger.Lazy<TelegramReporter>,
 ) {
     companion object {
         private const val TAG = "ActionDispatcher"
+        /** The BYD stock media player that holds on to the play/pause key. */
+        private const val MEDIACENTER_PKG = "com.byd.mediacenter"
         private const val CHANNEL_SILENT_ID = "bydmate_automation_silent"
         private const val CHANNEL_SOUND_ID = "bydmate_automation_sound"
         private const val USER_NOTIF_BASE_ID = 10000
@@ -257,7 +242,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         internal const val TOGGLE_FRONT_TRUNK = "front_trunk"
         internal const val TOGGLE_SUNROOF = "sunroof"
         internal const val TOGGLE_LOCKS = "locks"
-        internal const val TOGGLE_CLUSTER = "cluster"
         internal const val TOGGLE_SENTRY = "sentry"
         internal const val TOGGLE_HAZARD = "hazard"
         internal const val TOGGLE_CLIMATE = "climate"
@@ -269,7 +253,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
 
         /** Targets a "toggle" action can flip, in picker order. */
         internal val TOGGLE_TARGETS = listOf(
-            TOGGLE_TRUNK, TOGGLE_FRONT_TRUNK, TOGGLE_SUNROOF, TOGGLE_LOCKS, TOGGLE_CLUSTER,
+            TOGGLE_TRUNK, TOGGLE_FRONT_TRUNK, TOGGLE_SUNROOF, TOGGLE_LOCKS,
             TOGGLE_SENTRY, TOGGLE_HAZARD, TOGGLE_CLIMATE,
             TOGGLE_SEAT_HEAT_DRIVER, TOGGLE_SEAT_HEAT_PASSENGER,
             TOGGLE_SEAT_VENT_DRIVER, TOGGLE_SEAT_VENT_PASSENGER,
@@ -281,7 +265,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             TOGGLE_FRONT_TRUNK to R.string.toggle_target_front_trunk,
             TOGGLE_SUNROOF to R.string.toggle_target_sunroof,
             TOGGLE_LOCKS to R.string.toggle_target_locks,
-            TOGGLE_CLUSTER to R.string.toggle_target_cluster,
             TOGGLE_SENTRY to R.string.toggle_target_sentry,
             TOGGLE_HAZARD to R.string.toggle_target_hazard,
             TOGGLE_CLIMATE to R.string.toggle_target_climate,
@@ -352,7 +335,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
          *   acStatus    0=off, 1=on
          *   seat steps  0=off, 1..5=level
          *   steering heat  2=on, 1=off (0 = no heater, 65535 = no CAN link: not a state)
-         * The cluster target has no snapshot field and is resolved by the caller.
          * [lastSeatLevel] is the step a seat is turned back on with; it only matters for the
          * seat targets, where the snapshot says «off» but not «off from which step».
          */
@@ -361,7 +343,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             state: Int?,
             lastSeatLevel: Int = SeatLevelMemory.DEFAULT_LEVEL,
         ): ToggleResolution {
-            if (target !in TOGGLE_TARGETS || target == TOGGLE_CLUSTER || target == TOGGLE_SENTRY) {
+            if (target !in TOGGLE_TARGETS || target == TOGGLE_SENTRY) {
                 return ToggleResolution.UnknownTarget
             }
             val value = state ?: return ToggleResolution.StateUnknown
@@ -646,13 +628,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     /** Last seat step asked for per seat, so a «toggle» can bring the seat back to it. */
     internal var seatLevelMemory = SeatLevelMemory(context)
 
-    /**
-     * Test seam -- how long to wait for the cluster projection to actually come up. 15 s in
-     * total: direct projection on a Sea Lion 07 takes 5-6 s (issue #263).
-     */
-    internal var clusterPollIntervalMs = 500L
-    internal var clusterPollAttempts = 30
-
     internal var activeMediaControllers: () -> List<MediaController> = {
         MediaSessionListenerService.activeControllers(context)
     }
@@ -696,14 +671,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             "sentry" -> dispatchSentry(action)
             "hotspot" -> dispatchHotspot(action)
             "screen" -> dispatchScreen(action)
-            "cluster_projection" -> dispatchClusterProjection(action)
             "toggle" -> dispatchToggle(action, data)
-            "speak" -> dispatchSpeak(action)
-            "agent_query" -> dispatchAgentQuery(action)
-            "split_screen" -> dispatchSplitScreen(action)
-            "split_screen_close" -> dispatchSplitScreenClose()
-            "split_screen_toggle" -> dispatchSplitScreenToggle()
-            TELEGRAM_REPORT_KIND -> telegramReporter.get().runReportAction(action, appStrings)
             else -> DispatchResult(false, "Unknown action kind: ${action.kind}")
         }
     } catch (e: Exception) {
@@ -744,8 +712,8 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         val sessions = all.joinToString(" ") { mediaSessionTag(it) }
         val kept = all.filterNot { isIdleStockSession(it) }
         val controllers = if (skipsPausedStock(keyCode)) kept.filterNot { isPausedStockSession(it) } else kept
-        val index = KnobPlayPause.pickTarget(
-            controllers.map { KnobPlayPause.SessionSnapshot(it.packageName, it.playbackState?.state) })
+        val index = MediaTarget.pickTarget(
+            controllers.map { MediaTarget.SessionSnapshot(it.packageName, it.playbackState?.state) })
         if (index == null) {
             Log.w(TAG, if (controllers.size < kept.size) {
                 "media key ${action.payload}: stock player paused, last paused $lastPausedPkg gone: skipped"
@@ -840,44 +808,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         }
     }
 
-    // --- cluster projection (steering-wheel star key path, via ClusterVoiceControl) ---
-
-    /**
-     * ClusterVoiceControl.apply() is fire-and-forget (async setMode under the manager's mutex,
-     * like the star key), so the only honest verdict comes from reading the mode back. We wait
-     * for it up to [clusterPollAttempts] x [clusterPollIntervalMs] and report a failure when the
-     * projection never reached the requested state.
-     *
-     * This applies to automation-origin dispatches too, by design: a rule whose "projection on"
-     * step silently did nothing must show up as a failed step, exactly like a rejected vehicle
-     * write. The gate semantics above (speed limits, CAN/SHELL blocking) are untouched -- this
-     * only changes what a dispatched-but-ineffective projection reports.
-     */
-    private suspend fun dispatchClusterProjection(action: ActionDef): DispatchResult {
-        val on = when (action.payload) {
-            "1" -> true
-            "0" -> false
-            else -> return DispatchResult(false, appStrings.get(R.string.dispatch_cluster_invalid_state))
-        }
-        val want = if (on) ClusterMode.FULLSCREEN else ClusterMode.OFF
-        clusterVoiceControl.apply(on)
-        repeat(clusterPollAttempts) {
-            if (clusterVoiceControl.projectionMode() == want) return DispatchResult(true)
-            delay(clusterPollIntervalMs)
-        }
-        if (clusterVoiceControl.projectionMode() == want) return DispatchResult(true)
-        val daemonRestarting = clusterVoiceControl.lastFailure() == "daemon"
-        val reason = if (daemonRestarting) {
-            appStrings.get(R.string.dispatch_cluster_daemon_restarting)
-        } else if (on) {
-            appStrings.get(R.string.dispatch_cluster_not_on)
-        } else {
-            appStrings.get(R.string.dispatch_cluster_not_off)
-        }
-        Log.w(TAG, "cluster projection did not reach $want: $reason")
-        return DispatchResult(false, reason, daemonRestarting)
-    }
-
     // --- toggle (flip a panel / the locks / the projection from its current state) ---
 
     /**
@@ -901,7 +831,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         val live = polled ?: data
         val src = if (polled != null) "live" else "step"
 
-        if (target == TOGGLE_CLUSTER) return dispatchClusterToggle(action, live, src)
         if (target == TOGGLE_SENTRY) return dispatchSentryToggle(action, live)
 
         val state = toggleState(target, live)
@@ -966,24 +895,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     }
 
     /**
-     * Cluster target: the projection state is its own live reading (the manager's current mode),
-     * so the snapshot only rides along for the gates of the resolved action.
-     */
-    private suspend fun dispatchClusterToggle(
-        action: ActionDef,
-        live: DiParsData?,
-        src: String,
-    ): DispatchResult {
-        val mode = clusterVoiceControl.projectionMode()
-        val payload = if (mode == ClusterMode.FULLSCREEN) "0" else "1"
-        Log.i(TAG, "toggle $TOGGLE_CLUSTER: src=$src state=$mode -> cluster_projection $payload")
-        return dispatch(
-            action.copy(command = "cluster_projection", kind = "cluster_projection", payload = payload),
-            live,
-        )
-    }
-
-    /**
      * Sentry target: the state lives in Settings.Global, not in the vehicle snapshot, so it is
      * read back through the same daemon channel the write goes through. 1 = armed -> turn it
      * off, anything else -> turn it on. An unreadable state is never guessed.
@@ -1000,90 +911,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         Log.i(TAG, "toggle $TOGGLE_SENTRY live=$state -> $payload")
         return dispatch(action.copy(command = "sentry", kind = "sentry", payload = payload), live)
     }
-
-    /** "speak": say the payload text verbatim via the voice coordinator (orb + duck + TTS). */
-    private suspend fun dispatchSpeak(action: ActionDef): DispatchResult {
-        val text = parsePayload(action.payload)?.optString("text")?.trim().orEmpty()
-        if (text.isEmpty()) return DispatchResult(false, appStrings.get(R.string.dispatch_speak_text_missing))
-        return voiceActions.get().speak(text)
-    }
-
-    /** "agent_query": run the payload prompt through an isolated agent turn, speak the answer. */
-    private suspend fun dispatchAgentQuery(action: ActionDef): DispatchResult {
-        val prompt = parsePayload(action.payload)?.optString("prompt")?.trim().orEmpty()
-        if (prompt.isEmpty()) return DispatchResult(false, appStrings.get(R.string.dispatch_agent_query_prompt_missing))
-        return voiceActions.get().agentQuery(prompt)
-    }
-
-    /**
-     * "split_screen": launch two apps in freeform split layout via SplitSessionManager.
-     * Payload: {"narrow":"<pkg>","wide":"<pkg>","side":"left"|"right"}.
-     * No speed/safety gate — split is not a dangerous action.
-     */
-    private suspend fun dispatchSplitScreen(action: ActionDef): DispatchResult {
-        val json = parsePayload(action.payload)
-            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_payload_missing))
-        val narrow = json.optString("narrow").takeIf(String::isNotBlank)
-            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_split_narrow_missing))
-        val wide = json.optString("wide").takeIf(String::isNotBlank)
-            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_split_wide_missing))
-        val side = when (json.optString("side")) {
-            "left" -> SplitSide.LEFT
-            "right" -> SplitSide.RIGHT
-            else -> return DispatchResult(false, appStrings.get(R.string.dispatch_split_invalid_side))
-        }
-        return when (splitSessionManager.start(SplitPair(narrow, wide, side))) {
-            SplitStartResult.OK -> DispatchResult(true)
-            SplitStartResult.FREEFORM_UNAVAILABLE ->
-                DispatchResult(false, freeformUnavailableHint())
-            SplitStartResult.LAUNCH_FAILED ->
-                DispatchResult(false, appStrings.get(R.string.split_launch_failed))
-            SplitStartResult.DISABLED ->
-                DispatchResult(false, appStrings.get(R.string.split_feature_disabled))
-        }
-    }
-
-    /**
-     * "split_screen_close": end the split session. No payload, no speed gate.
-     * Idempotent — an absent session already IS the requested end state, and
-     * exit() is a no-op there, so this reports success either way.
-     */
-    private suspend fun dispatchSplitScreenClose(): DispatchResult {
-        splitSessionManager.exit()
-        return DispatchResult(true)
-    }
-
-    /**
-     * "split_screen_toggle": session running → exit, otherwise restore the last pair.
-     * No payload, no speed gate. The first-pair picker is deliberately NOT opened from
-     * automation (a rule fires without anyone waiting to answer a dialog), so a pair
-     * that was never saved is a plain failure.
-     */
-    private suspend fun dispatchSplitScreenToggle(): DispatchResult {
-        if (splitSessionManager.state.value is SplitSessionState.Active) {
-            splitSessionManager.exit()
-            return DispatchResult(true)
-        }
-        return when (splitSessionManager.startLastPair()) {
-            null -> DispatchResult(false, appStrings.get(R.string.dispatch_split_pair_not_saved))
-            SplitStartResult.OK -> DispatchResult(true)
-            SplitStartResult.FREEFORM_UNAVAILABLE ->
-                DispatchResult(false, freeformUnavailableHint())
-            SplitStartResult.LAUNCH_FAILED ->
-                DispatchResult(false, appStrings.get(R.string.split_launch_failed))
-            SplitStartResult.DISABLED ->
-                DispatchResult(false, appStrings.get(R.string.split_feature_disabled))
-        }
-    }
-
-    /**
-     * Hint for FREEFORM_UNAVAILABLE: on firmwares proven to ignore the freeform flag (#139)
-     * a reboot never helps, so promising one would be a lie.
-     */
-    private fun freeformUnavailableHint(): String = appStrings.get(
-        if (splitSessionManager.freeformUnsupported()) R.string.split_freeform_unsupported_hint
-        else R.string.split_freeform_reboot_hint
-    )
 
     private suspend fun dispatchDelay(action: ActionDef): DispatchResult {
         val ms = action.payload?.toLongOrNull()
@@ -1102,16 +929,10 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             ?: return DispatchResult(false, appStrings.get(R.string.dispatch_audio_unavailable))
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        // During a voice-session duck the stream sits at the near-zero duck level: "+N"/"-N"
-        // must step from the volume the user actually perceives (the pending restore value),
-        // and the result must survive the session's teardown restore (volume revert bug).
-        val current = audioCapture.pendingRestoreVolume()
-            ?: am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val current = am.getStreamVolume(AudioManager.STREAM_MUSIC)
         return when (val op = resolveVolumeOp(payload, current, max)) {
             is VolumeOp.SetTo -> {
-                // Set + restore-target registration must be one atomic step against the
-                // session teardown - AudioCapture.applyExplicitVolume holds the duck lock.
-                audioCapture.applyExplicitVolume(op.level)
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, op.level, 0)
                 DispatchResult(true)
             }
             VolumeOp.Mute -> {
@@ -1287,35 +1108,14 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     }
 
     /**
-     * Route dispatch. Two things happen around the intent itself (wave 2026-09-16):
-     *
-     * - with a split session standing, the firmware would answer the launch with startFullWindow
-     *   and the Navigator would lose the route — so the split is ended, the route is built, and
-     *   the pair is restarted. See [NavigateSplitFlow].
-     * - `go` = the driver said «поехали», not «построй маршрут»: then «Поехали» on the route
-     *   preview is pressed for him.
+     * Route dispatch. `go` = the driver said «поехали», not «построй маршрут»: then «Поехали» on
+     * the route preview is pressed for him (see [NavigateFlow]).
      */
     private suspend fun navigate(action: ActionDef): DispatchResult {
         val payload = parsePayload(action.payload)
             ?: return DispatchResult(false, appStrings.get(R.string.dispatch_payload_missing))
         val shortcut = payload.optString("shortcut").takeIf(String::isNotBlank)
-        val flow = NavigateSplitFlow(object : NavigateSplitFlow.Env {
-            override fun activeSplitPair(): SplitPair? =
-                (splitSessionManager.state.value as? SplitSessionState.Active)?.pair
-
-            override suspend fun exitSplit(): Boolean {
-                splitSessionManager.exit()
-                return splitSessionManager.state.value !is SplitSessionState.Active
-            }
-
-            override suspend fun restoreSplit(pair: SplitPair): String? =
-                when (splitSessionManager.start(pair)) {
-                    SplitStartResult.OK -> null
-                    SplitStartResult.FREEFORM_UNAVAILABLE -> freeformUnavailableHint()
-                    SplitStartResult.LAUNCH_FAILED -> appStrings.get(R.string.split_launch_failed)
-                    SplitStartResult.DISABLED -> appStrings.get(R.string.split_feature_disabled)
-                }
-
+        val flow = NavigateFlow(object : NavigateFlow.Env {
             override suspend fun sendIntent(): DispatchResult = sendNavigateIntent(payload, shortcut)
 
             override fun a11yConnected(): Boolean =
@@ -1329,8 +1129,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
 
             override suspend fun wait(ms: Long) = delay(ms)
 
-            // The split session's own transitions are journalled by SplitSessionManager; this
-            // is the navigate side of the story and lives in the log with the other dispatches.
             override fun log(line: String) {
                 Log.i(TAG, line)
             }
@@ -1475,8 +1273,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     /**
      * Whether [navigate]/[sendNavigateIntent] will land on Yandex Maps for this payload, either
      * because it named `app="maps"` or because that is the settings default (#200), Home/Work
-     * shortcut included — used by [com.bydmate.app.agent.AgentTools] to pick the right
-     * foreground-verification app. Mirrors [sendNavigateIntent]'s own routing exactly.
+     * shortcut included. Mirrors [sendNavigateIntent]'s own routing exactly.
      */
     fun willOpenMaps(payload: JSONObject): Boolean =
         isMapsRequest(payload) || resolveNavigator().first == RouteNavigatorUris.MAPS

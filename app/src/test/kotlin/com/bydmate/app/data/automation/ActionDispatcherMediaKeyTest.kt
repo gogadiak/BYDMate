@@ -7,10 +7,7 @@ import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.util.Log
 import com.bydmate.app.R
-import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.local.entity.ActionDef
-import com.bydmate.app.data.vehicle.HelperClient
-import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.util.AppStrings
 import io.mockk.every
 import io.mockk.mockk

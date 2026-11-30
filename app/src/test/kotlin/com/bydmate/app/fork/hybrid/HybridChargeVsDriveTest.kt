@@ -17,17 +17,12 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.remote.diParsData
 import com.bydmate.app.data.repository.ChargeRepository
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.fork.ledger.domain.DetectorAction
-import com.bydmate.app.fork.ledger.domain.DetectorState
-import com.bydmate.app.fork.ledger.domain.RefuelDetector
-import com.bydmate.app.fork.ledger.domain.TankReading
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -115,33 +110,5 @@ class HybridChargeVsDriveTest {
         val (d, _) = detector(car, anchorSoc = 42, anchorKm = 1000f)
         assertEquals(CatchUpOutcome.NO_DELTA, d.runCatchUp(now = 600_000L).outcome)
         coVerify(exactly = 0) { chargeDao.insert(any()) }
-    }
-
-    @Test fun `driving with the SOC rising and the tank falling is no refuel`() {
-        var state: DetectorState? = null
-        var drafts = 0
-        for (i in 0..30) {
-            val (next, action) = RefuelDetector.step(state, TankReading(60 - i / 10, 858.0 + i * 0.05, 1000.0 + i, i * 60_000L), 10)
-            state = next
-            if (action !is DetectorAction.None) drafts++
-        }
-        assertEquals(0, drafts)
-    }
-
-    @Test fun `the engine running on the spot drains the tank - no refuel`() {
-        var state: DetectorState? = null
-        var drafts = 0
-        for (i in 0..20) {
-            val (next, action) = RefuelDetector.step(state, TankReading(60 - i / 8, 858.0 + i * 0.03, 1000.0, i * 60_000L), 10)
-            state = next
-            if (action !is DetectorAction.None) drafts++
-        }
-        assertEquals(0, drafts)
-    }
-
-    @Test fun `a real refuel at a standstill is found`() {
-        val (s1, _) = RefuelDetector.step(null, TankReading(20, 858.0, 1000.0, 0L), 10)
-        val (_, action) = RefuelDetector.step(s1, TankReading(95, 858.0, 1000.1, 300_000L), 10)
-        assertTrue(action is DetectorAction.CreateDraft)
     }
 }

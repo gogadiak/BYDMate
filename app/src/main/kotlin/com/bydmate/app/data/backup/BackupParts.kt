@@ -58,7 +58,7 @@ object BackupParts {
         SettingsRepository.KEY_ENERGY_KWH_SANITY_DONE,
         SettingsRepository.KEY_NATIVE_KWH_SANITY_DONE,
         SettingsRepository.KEY_MIGRATION_V2_4_17,
-        SettingsRepository.KEY_INSIGHT_CACHE_V2_MIGRATION_DONE,
+        "insight_cache_v2_migration_done", // written by versions with AI insights
         SettingsRepository.KEY_MIGRATION_V281_DATA_SOURCE,
     ) + (1..2).flatMap { n ->
         listOf("reset_ts", "corr_km", "corr_kwh", "corr_ms", "corr_excl").map { "trip${n}_$it" }
@@ -71,17 +71,9 @@ object BackupParts {
         SettingsRepository.KEY_ZAI_API_KEY,
         SettingsRepository.KEY_CUSTOM_API_KEY,
         SettingsRepository.KEY_ALICE_API_KEY,
-        SettingsRepository.KEY_ABRP_API_KEY,
-        SettingsRepository.KEY_ABRP_USER_TOKEN,
-        SettingsRepository.KEY_WEBHOOK_SECRET,
-        SettingsRepository.KEY_TG_BACKUP_TOKEN,
-        SettingsRepository.KEY_TG_BACKUP_CHAT_ID,
         SettingsRepository.KEY_MINIMAX_TTS_KEY,
         SettingsRepository.KEY_ALICE_ENDPOINT,
-        SettingsRepository.KEY_WEBHOOK_URL,
         SettingsRepository.KEY_CUSTOM_BASE_URL,
-        SettingsRepository.KEY_TG_BACKUP_BOT_NAME,
-        SettingsRepository.KEY_TG_BACKUP_CHAT_NAME,
     )
 
     val RUNTIME_SETTINGS_KEYS: Set<String> = setOf(
@@ -101,7 +93,6 @@ object BackupParts {
         SettingsRepository.KEY_AUTO_BACKUP_LAST_TS,
         SettingsRepository.KEY_AUTO_BACKUP_LAST_RESULT,
         SettingsRepository.KEY_AUTO_BACKUP_PENDING_UPLOAD,
-        SettingsRepository.KEY_TG_REPORT_OUTBOX,
     )
 
     fun tablesOf(part: BackupPart): List<String> = when (part) {

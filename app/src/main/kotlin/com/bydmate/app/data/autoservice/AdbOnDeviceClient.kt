@@ -70,13 +70,6 @@ interface AdbOnDeviceClient {
     suspend fun spawnHelper(token: String): Boolean
 
     /**
-     * fork: saves a PNG of the whole screen (the car's bars included) to [path] via shell
-     * `screencap`. Only paths matching [com.bydmate.app.fork.ScreenshotTaker.PATH_REGEX] pass.
-     * Default false, so fakes and other implementations need not know about it.
-     */
-    suspend fun screencap(path: String): Boolean = false
-
-    /**
      * Kills any running helper daemon (by exact nice-name) under shell uid, so a fresh
      * daemon from a newer app version can re-take the binder service and the exclusive
      * file lock. The lock auto-releases on process death. Hardcoded cmdline — no caller
@@ -134,9 +127,8 @@ class AdbOnDeviceClientImpl @Inject constructor(
     override fun lastConnectFailure(): AdbConnectFailure? = protocol?.lastConnectFailure
 
     override suspend fun exec(cmd: String): String? = withContext(Dispatchers.IO) {
-        // Structural barrier against accidental WRITE — only allow GETs to autoservice, plus the
-        // fixed cloud-over-Wi-Fi command set the user switches on explicitly.
-        require(cmd.matches(WRITE_BARRIER_REGEX) || cmd.matches(CLOUD_OVER_WIFI_REGEX)) {
+        // Structural barrier against accidental WRITE — only allow GETs to autoservice.
+        require(cmd.matches(WRITE_BARRIER_REGEX)) {
             "AdbOnDeviceClient: refused command (write barrier): $cmd"
         }
         val p = protocol ?: return@withContext null
@@ -240,26 +232,6 @@ class AdbOnDeviceClientImpl @Inject constructor(
         }
     }
 
-    // fork: whole-screen screenshot for the settings button (ScreenshotTaker).
-    override suspend fun screencap(path: String): Boolean = withContext(Dispatchers.IO) {
-        require(path.matches(com.bydmate.app.fork.ScreenshotTaker.PATH_REGEX)) { "screencap: refused path" }
-        val p = protocol ?: run {
-            if (connect().isFailure) return@withContext false
-            protocol ?: return@withContext false
-        }
-        try {
-            // Raw exec like spawnHelper: a fixed command, the path checked above. Prints OK
-            // only when the file really landed.
-            val out = kotlinx.coroutines.runInterruptible {
-                p.exec("screencap -p $path && [ -s $path ] && echo OK")
-            }
-            out?.contains("OK") == true
-        } catch (e: Exception) {
-            Log.w(TAG, "screencap failed: ${e.message}")
-            false
-        }
-    }
-
     override suspend fun killHelper(): Boolean = withContext(Dispatchers.IO) {
         val p = protocol ?: run {
             val r = connect()
@@ -314,19 +286,6 @@ class AdbOnDeviceClientImpl @Inject constructor(
         // Allow only: service call autoservice <5|7|9> i32 <dev> i32 <fid>
         // Rejects tx=6 (setInt), tx=8 (setBuffer), and arbitrary shell.
         private val WRITE_BARRIER_REGEX = Regex("""^service call autoservice [579] i32 \d+ i32 -?\d+$""")
-
-        // The exact commands of CloudOverWifiManager (#310) and nothing around them: reads of the
-        // listed properties, the cloud status, the cloud start/stop, and the BYD data-profile
-        // broadcast whose profile name is plain [a-z_] (it is read back from the car).
-        private val CLOUD_OVER_WIFI_REGEX = Regex(
-            """^(getprop (persist\.sys\.byd\.apn_type|ro\.build\.byd\.apn_type|""" +
-                """persist\.radio\.net\.lte\.apn1\.disable|net\.lte\.apn[13]\.state|sys\.tcp_step|""" +
-                """sys\.tcp_reg_errcode|persist\.sys\.cloud\.app_reg_status|""" +
-                """gsm\.sim\.operator\.(numeric|iso-country))""" +
-                """|service call cloudmanager (7|1 i32 (4|-5))""" +
-                """|am broadcast --user 0 -a com\.byd\.action\.RADIO_CONFIG -p com\.android\.phone """ +
-                """-f 0x01000000 --es opt_name set_default_data --es apn_type [a-z_]+)$"""
-        )
 
         // Narrow whitelist for the two self-grants — only our own package.
         private val PACKAGE_NAME_REGEX = Regex("""^com\.bydmate\.app$""")

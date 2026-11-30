@@ -3,16 +3,12 @@ package com.bydmate.app.ui.settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.bydmate.app.data.autoservice.AdbRestoreState
-import com.bydmate.app.data.autoservice.CloudOverWifiState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,46 +52,28 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.runtime.LaunchedEffect
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.ui.theme.*
-import androidx.compose.material.icons.outlined.Mic
 import java.util.Date
 
 internal enum class SettingsSection(@StringRes val labelRes: Int, val icon: ImageVector) {
     MY_CAR(R.string.fork_my_car_title, Icons.Outlined.DirectionsCar), // fork: «Мой автомобиль», first
-    VOICE(R.string.settings_section_voice_agent, Icons.Outlined.Mic),
     DISPLAY(R.string.settings_section_display_title, Icons.Outlined.DirectionsCar),
-    SPLIT(R.string.settings_section_split_title, Icons.Outlined.Apps),
     BATTERY(R.string.settings_section_auto_battery_title, Icons.Outlined.BatteryChargingFull),
-    ALERTS(R.string.fork_alerts_settings_title, AlertsSectionIcon), // fork: problem-alerts (Предупреждения)
-    INTEGRATIONS(R.string.settings_section_integrations_title, Icons.Outlined.Link),
-    LEDGER(R.string.ledger_section_title, LedgerSectionIcon), // fork: fuel & expenses ledger
     SERVICE(R.string.settings_section_service_title, Icons.Outlined.Build),
-    APPEARANCE(R.string.fork_settings_section_appearance, AppearanceSectionIcon), // fork: home screen, app colours
+    APPEARANCE(R.string.fork_settings_section_appearance, AppearanceSectionIcon), // fork: the Graphite look
     APP(R.string.settings_section_application_title, Icons.Outlined.Settings),
-    SMART_HOME(R.string.settings_smart_home_section_title, Icons.Outlined.Home),
 }
 
 internal val PrimaryColor get() = AccentGreen // fork: a getter, so it follows the skin
 
-/** Own phrases for built-in commands are hidden while the built-in phrase list settles. */
-internal const val SHOW_VOICE_USER_PHRASES = false
-
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
-    onNavigateToAgentChat: () -> Unit = {},
-    onNavigateToVoiceJournal: () -> Unit = {},
-    onNavigateToVoiceUserPhrases: () -> Unit = {},
-    onNavigateToTariffPeriods: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-
-    // The fid recorder runs in the daemon, so its switch is re-read every time the screen opens.
-    LaunchedEffect(Unit) { viewModel.refreshFidRecorder() }
 
     // Manual range calculation table dialog
     if (state.showManualRangeTableDialog) {
@@ -107,54 +85,35 @@ fun SettingsScreen(
         )
     }
 
-    // Update dialog
-    if (state.showUpdateDialog) {
-        UpdateDialog(
-            currentVersion = state.appVersion,
-            state = state.updateDialogState,
-            onCheck = {
-                when (state.updateDialogState) {
-                    is UpdateState.Available -> viewModel.downloadUpdate()
-                    else -> viewModel.checkForUpdate()
-                }
-            },
-            onDismiss = { viewModel.hideUpdateDialog() }
-        )
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .skinBackground() // fork: skin background
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.settings_title),
-            color = TextPrimary,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-        )
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                color = TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            com.bydmate.app.ui.navigation.AppTabs()
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        var selected by rememberSaveable { mutableStateOf(SettingsSection.VOICE) }
-        val hiddenSelected = selected == SettingsSection.SMART_HOME
-        val safeSelected = if (hiddenSelected && !state.devModeUnlocked) {
-            SettingsSection.VOICE
-        } else {
-            selected
-        }
+        var selected by rememberSaveable { mutableStateOf(SettingsSection.MY_CAR) }
 
         Row(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SettingsRail(
-                selected = safeSelected,
-                smartHomeUnlocked = state.devModeUnlocked,
+                selected = selected,
                 appVersion = state.appVersion,
                 onSelect = { selected = it },
-                onVersionTap = { viewModel.onVersionTap() },
                 modifier = Modifier.width(260.dp).fillMaxSize(),
             )
 
@@ -169,21 +128,13 @@ fun SettingsScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    when (safeSelected) {
+                    when (selected) {
                         SettingsSection.MY_CAR -> MyCarSection() // fork: «Мой автомобиль»
-                        SettingsSection.BATTERY -> BatterySection(state, viewModel, onNavigateToTariffPeriods)
-                        SettingsSection.ALERTS -> AlertsSection() // fork: problem-alerts (Предупреждения)
-                        SettingsSection.INTEGRATIONS -> IntegrationsSection(state, viewModel)
-                        SettingsSection.VOICE -> VoiceSettingsContent(
-                            state, viewModel, onNavigateToVoiceJournal, onNavigateToAgentChat, onNavigateToVoiceUserPhrases,
-                        )
+                        SettingsSection.BATTERY -> BatterySection(state, viewModel)
                         SettingsSection.DISPLAY -> DisplaySection()
-                        SettingsSection.SPLIT -> SplitSection(viewModel)
-                        SettingsSection.LEDGER -> LedgerSection() // fork: fuel & expenses ledger
                         SettingsSection.SERVICE -> ServiceSection(state, viewModel)
-                        SettingsSection.APPEARANCE -> AppearanceSection() // fork: home screen, app colours
+                        SettingsSection.APPEARANCE -> AppearanceSection() // fork: the Graphite look
                         SettingsSection.APP -> AppSection(state, viewModel)
-                        SettingsSection.SMART_HOME -> SmartHomeSection(state, viewModel)
                     }
                 }
             }
@@ -194,10 +145,8 @@ fun SettingsScreen(
 @Composable
 private fun SettingsRail(
     selected: SettingsSection,
-    smartHomeUnlocked: Boolean,
     appVersion: String,
     onSelect: (SettingsSection) -> Unit,
-    onVersionTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -218,12 +167,9 @@ private fun SettingsRail(
                 )
 
                 SettingsSection.entries.forEach { section ->
-                    val isHidden = section == SettingsSection.SMART_HOME
-                    if (isHidden && !smartHomeUnlocked) return@forEach
                     RailItem(
                         section = section,
                         isActive = section == selected,
-                        isHidden = isHidden,
                         onClick = { onSelect(section) },
                     )
                 }
@@ -233,8 +179,7 @@ private fun SettingsRail(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .clickable { onVersionTap() },
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -251,16 +196,10 @@ private fun SettingsRail(
 private fun RailItem(
     section: SettingsSection,
     isActive: Boolean,
-    isHidden: Boolean,
     onClick: () -> Unit,
 ) {
-    val activeColor = if (isHidden) AccentOrange else AccentGreen
-    val bg = if (isActive) activeColor.copy(alpha = 0.12f) else Color.Transparent
-    val fg = when {
-        isActive -> activeColor
-        isHidden -> AccentOrange
-        else -> TextSecondary
-    }
+    val bg = if (isActive) AccentGreen.copy(alpha = 0.12f) else Color.Transparent
+    val fg = if (isActive) AccentGreen else TextSecondary
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -369,25 +308,3 @@ internal fun adbRestoreStatusText(state: AdbRestoreState): String? = when (state
     )
     is AdbRestoreState.Failed -> stringResource(R.string.settings_adb_restore_status_failed, state.reason)
 }
-
-@Composable
-internal fun cloudOverWifiStatusText(state: CloudOverWifiState): String? = when (state) {
-    CloudOverWifiState.Disabled -> null
-    CloudOverWifiState.NoAdb -> stringResource(R.string.settings_cloud_wifi_status_no_adb)
-    CloudOverWifiState.OwnCellular -> stringResource(R.string.settings_cloud_wifi_status_own_cellular)
-    CloudOverWifiState.WaitingInternet -> stringResource(R.string.settings_cloud_wifi_status_waiting)
-    CloudOverWifiState.ProfileRejected -> stringResource(R.string.settings_cloud_wifi_status_rejected)
-    CloudOverWifiState.CloudSilent -> stringResource(R.string.settings_cloud_wifi_status_silent)
-    CloudOverWifiState.ServerRefused -> stringResource(R.string.settings_cloud_wifi_status_refused)
-    CloudOverWifiState.Connected -> stringResource(R.string.settings_cloud_wifi_status_connected)
-    CloudOverWifiState.ReturnPending -> stringResource(R.string.settings_cloud_wifi_status_return_pending)
-    CloudOverWifiState.Unavailable -> stringResource(R.string.settings_cloud_wifi_status_unavailable)
-}
-
-/**
- * Whether the cloud switch can be pressed. Locked off without ADB; once on, switching off stays
- * possible so the return of the car's settings can wait for ADB to come back. On a firmware
- * without a data profile (#330) it can only go off.
- */
-internal fun cloudOverWifiSwitchEnabled(state: CloudOverWifiState, enabled: Boolean, adbReady: Boolean): Boolean =
-    if (state == CloudOverWifiState.Unavailable) enabled else enabled || adbReady

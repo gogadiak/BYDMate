@@ -21,7 +21,6 @@ import com.bydmate.app.data.automation.DriveModeRuleMigration
 import com.bydmate.app.data.automation.PowerStateRuleMigration
 import com.bydmate.app.data.automation.TrunkRuleMigration
 import com.bydmate.app.data.local.dao.ChargeDao
-import com.bydmate.app.data.remote.InsightsManager
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
@@ -48,14 +47,10 @@ class BYDMateApp : Application(), Configuration.Provider {
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var chargeDao: ChargeDao
     @Inject lateinit var localePreferences: LocalePreferences
-    @Inject lateinit var insightsManager: InsightsManager
-    @Inject lateinit var splitOverlayController: com.bydmate.app.split.SplitOverlayController
     @Inject lateinit var driveModeRuleMigration: DriveModeRuleMigration
     @Inject lateinit var trunkRuleMigration: TrunkRuleMigration
     @Inject lateinit var powerStateRuleMigration: PowerStateRuleMigration
     @Inject lateinit var traceJournal: TraceJournal
-    @Inject lateinit var ledgerDatabase: com.bydmate.app.fork.ledger.data.LedgerDatabase // fork: ledger
-    @Inject lateinit var ledgerLiveWatcher: com.bydmate.app.fork.ledger.live.LedgerLiveWatcher // fork: ledger
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -70,10 +65,6 @@ class BYDMateApp : Application(), Configuration.Provider {
         com.bydmate.app.ui.home.HomeStyleState.init(this)
         com.bydmate.app.fork.DisplayInfo.init(this) // fork: window size for the diagnostic dump
         com.bydmate.app.fork.hud.HudCustomIcons.init(this) // fork: custom HUD icons switch
-        if (!com.bydmate.app.demo.DemoMode.isOn(this)) com.bydmate.app.fork.ledger.backup.LedgerBackup.provider = { ledgerDatabase } // fork: ledger in backups, never the demo one
-        if (!com.bydmate.app.demo.DemoMode.isOn(this)) ledgerLiveWatcher.start() // fork: refuel drafts from the tank level
-        com.bydmate.app.fork.cells.collect.CellsStartup.start(this) // fork: battery check — cell collector (idle until a car profile is chosen)
-        com.bydmate.app.fork.update.BackgroundUpdateStartup.start(this) // fork: start the silent update download at process start, not only when the window opens
         Trace.install(traceJournal)
         Trace.event(TraceArea.APP, "start", "version" to BuildConfig.VERSION_CODE, "name" to BuildConfig.VERSION_NAME)
         // Rarely runs on Android (a killed process gets no hooks), but costs nothing when it does.
@@ -101,13 +92,7 @@ class BYDMateApp : Application(), Configuration.Provider {
             // v2.8.1: clear stale "DIPLUS" data_source value from pre-native-stack
             // builds. One-shot, gated by its own flag.
             settingsRepository.migrateDataSourceIfNeeded()
-            // 3.19.1: the odometer joins a power-off report choice saved before it existed. One-shot.
-            settingsRepository.addTgReportOdometerOnce()
 
-            if (!settingsRepository.isInsightCacheV2MigrationDone()) {
-                insightsManager.migrateLegacyCache()
-                settingsRepository.setInsightCacheV2MigrationDone()
-            }
             // One-shot migration: remove phantom autoservice rows created by the
             // lifetime_kwh driving-counter bug in v2.4.15/v2.4.16.
             if (!settingsRepository.isMigrationV2_4_17Done()) {
@@ -129,15 +114,7 @@ class BYDMateApp : Application(), Configuration.Provider {
             }
         }
         scheduleDataThinning()
-        appScope.launch {
-            com.bydmate.app.service.UpdateApkCleanup.run(
-                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
-                BuildConfig.VERSION_NAME,
-            )
-        }
-        registerActivityLifecycleCallbacks(AppForegroundCallbacks(splitOverlayController))
-        // Start split-screen overlay observers (mirrors WidgetController init pattern).
-        splitOverlayController.start(appScope)
+        registerActivityLifecycleCallbacks(AppForegroundCallbacks())
     }
 
     /**
@@ -201,27 +178,22 @@ class BYDMateApp : Application(), Configuration.Provider {
         }
     }
 
-    private class AppForegroundCallbacks(
-        private val splitOverlay: com.bydmate.app.split.SplitOverlayController,
-    ) : ActivityLifecycleCallbacks {
+    private class AppForegroundCallbacks : ActivityLifecycleCallbacks {
         private val counter = ForegroundActivityCounter()
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
         override fun onActivityStarted(activity: Activity) = Unit
 
         override fun onActivityResumed(activity: Activity) {
-            if (!counter.onResumed(activity.javaClass)) return
+            if (!counter.onResumed()) return
             Trace.event(TraceArea.USER, "app-open")
-            // Opening BYDMate hides the split pill (390-4) — the session keeps running.
-            splitOverlay.setOwnAppForegrounded(true)
         }
 
         override fun onActivityPaused(activity: Activity) {
-            if (!counter.onPaused(activity.javaClass)) return
+            if (!counter.onPaused()) return
             Trace.event(TraceArea.USER, "app-background")
             // A backgrounded process is the one the system kills first.
             Trace.flush()
-            splitOverlay.setOwnAppForegrounded(false)
         }
 
         override fun onActivityStopped(activity: Activity) = Unit

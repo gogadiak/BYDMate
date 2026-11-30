@@ -4,8 +4,6 @@
 <resources>
     <string name="home_gr_offline">Нет связи</string>
     <string name="home_gr_range_title">Общий запас хода</string>
-    <string name="home_gr_range_real_total">реально ≈ %1$s км</string>
-    <string name="home_gr_range_real">реально %1$s км</string>
     <string name="home_gr_odometer">Одометр %1$s</string>
     <string name="home_gr_battery">Батарея</string>
     <string name="home_gr_fuel">Бензин</string>
@@ -43,8 +41,6 @@
     <string name="home_gr_engine_title">Двигатель</string>
     <string name="home_gr_engine_running">Работает</string>
     <string name="home_gr_engine_off">Заглушён</string>
-    <string name="home_style_standard">Стандартная</string>
-    <string name="home_style_pro">Pro</string>
     <string name="home_gr_terrain_snow">Снег</string>
     <string name="home_gr_terrain_sand">Песок</string>
     <string name="home_gr_terrain_mud">Грязь</string>

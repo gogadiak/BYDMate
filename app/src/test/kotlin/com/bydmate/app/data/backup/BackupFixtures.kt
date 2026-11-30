@@ -16,7 +16,7 @@ import java.util.zip.ZipOutputStream
 /** Real Room databases and archives for the backup tests. */
 internal object BackupFixtures {
 
-    const val TOKEN = "tg-secret-7f3a9c1e5b"
+    const val TOKEN = "or-secret-7f3a9c1e5b"
 
     /** Fresh cursor per call: the snapshot closes it via .use on every retry attempt. */
     fun checkpointCursor(busy: Int = 0) =
@@ -69,7 +69,7 @@ internal object BackupFixtures {
         db.execSQL("INSERT INTO last_state (id, ts, energydata_available, open_trip_id) VALUES (1, 5, 1, $id)")
         setSetting(db, "currency", tag)
         setSetting(db, "trip1_reset_ts", tag)
-        setSetting(db, "tg_backup_token", token)
+        setSetting(db, "openrouter_api_key", token)
         setSetting(db, "last_known_soc", tag)
     }
 

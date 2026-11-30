@@ -1,6 +1,5 @@
 package com.bydmate.app.data.vehicle
 
-import android.graphics.Rect
 import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.Parcel
@@ -21,9 +20,6 @@ import com.bydmate.app.helper.dtc.TpmsStatus
 import com.bydmate.app.helper.dtc.readDtcScanStatus
 import com.bydmate.app.helper.dtc.readFirmwareStatus
 import com.bydmate.app.helper.dtc.readTpmsStatus
-import com.bydmate.app.helper.offreport.OffReportStatus
-import com.bydmate.app.helper.offreport.readOffReportStatus
-import com.bydmate.app.helper.offreport.writeOffReportArm
 import com.bydmate.app.helper.push.FID_REC_NO_ERROR
 import com.bydmate.app.helper.push.FidPushResult
 import com.bydmate.app.helper.push.FidPushStatus
@@ -135,80 +131,6 @@ data class DensityResult(val ok: Boolean, val readback: String = "")
  * reported configuration (or a single "(no ActivityRecord for …)" line).
  */
 data class ClusterWmDiag(val displays: List<String>, val taskConfig: List<String>)
-
-/**
- * One root task of the vehicle's native 3:7 split, as reported by TX_SPLIT37_AREA_INFO.
- * [rootTaskId] is the reparent target for [HelperClient.split37MoveTask]; the bounds are the
- * pane geometry the firmware itself gave that root (the narrow pane keeps its width across a swap).
- */
-data class Split37Root(
-    val rootTaskId: Int,
-    val left: Int,
-    val top: Int,
-    val right: Int,
-    val bottom: Int,
-)
-
-/**
- * Snapshot of the native split areas (TX_SPLIT37_AREA_INFO).
- * [areaMode] is getScreenAreaInfoForMulti(): 3 = split on screen, 4 = fullscreen, -1 unreadable.
- * A pane is null when the firmware reports no root for that area or its bounds are unreadable.
- */
-data class Split37AreaInfo(
-    val areaMode: Int,
-    val narrow: Split37Root?,
-    val wide: Split37Root?,
-    val full: Split37Root?,
-)
-
-/**
- * Diagnostic snapshot of one native split root and one task in it (TX_SPLIT37_ROOT_STATE), for
- * the journal only. Components are short flattened names (`pkg/.Activity`); every field is null
- * when the daemon could not read it. [children] are (taskId, name) in the framework's order.
- */
-data class Split37RootState(
-    val rootTop: String?,
-    val rootVisible: Boolean?,
-    val children: List<Pair<Int, String>>?,
-    val taskVisible: Boolean?,
-    val taskTop: String?,
-)
-
-/** Sanity cap on TX_SPLIT37_ROOT_STATE children: a pane root holds a handful of tasks. */
-private const val MAX_SPLIT37_ROOT_CHILDREN = 64
-
-/** Parses a TX_SPLIT37_ROOT_STATE reply; null on a non-OK status or a truncated parcel. */
-private fun readSplit37RootState(reply: Parcel): Split37RootState? {
-    if (reply.dataAvail() < 4) return null
-    if (reply.readInt() != HelperBinderProtocol.SPLIT37_OK) return null
-    val rootTop = reply.readString()
-    if (reply.dataAvail() < 8) return null
-    val rootVisible = visibilityFlag(reply.readInt())
-    val count = reply.readInt()
-    // A count past any real root is a foreign or corrupt parcel, not children to allocate.
-    if (count > MAX_SPLIT37_ROOT_CHILDREN) return null
-    val children = if (count < 0) null else List(count) {
-        if (reply.dataAvail() < 4) return null
-        reply.readInt() to reply.readString().orEmpty()
-    }
-    if (reply.dataAvail() < 4) return null
-    val taskVisible = visibilityFlag(reply.readInt())
-    val taskTop = reply.readString()
-    return Split37RootState(
-        rootTop?.takeIf { it.isNotEmpty() },
-        rootVisible,
-        children,
-        taskVisible,
-        taskTop?.takeIf { it.isNotEmpty() },
-    )
-}
-
-/** Daemon visibility flag: 1 / 0, anything else (-1) = not read. */
-private fun visibilityFlag(value: Int): Boolean? = when (value) {
-    1 -> true
-    0 -> false
-    else -> null
-}
 
 /** Result of the daemon's direct freeform launch (TX_LAUNCH_FREEFORM). */
 enum class FreeformLaunchResult { OK, UNAVAILABLE, FAILED }
@@ -350,11 +272,6 @@ interface HelperClient {
         taskId: Int, windowingMode: Int, activityType: Int = HelperBinderProtocol.PANE_TYPE_RECENTS,
     ): Boolean
 
-    /**
-     * Docks [taskId] into Android 10 split-screen-primary (windowing mode 3) (#385).
-     * Always false on SDK > 29 (without calling the daemon), on any failure, or on an older daemon.
-     */
-    suspend fun setTaskSplitPrimary(taskId: Int): Boolean = false
     /**
      * Narrow appops grant to our own package: SYSTEM_ALERT_WINDOW (draw the cluster overlay)
      * and PROJECT_MEDIA (third-party access to the fission screen-projection display, else
@@ -511,13 +428,6 @@ interface HelperClient {
     suspend fun getTaskState(packageName: String): SplitTaskState?
 
     /**
-     * Queries the BYD statusbar extension (IStatusBarService tx 82) to check whether
-     * [packageName] is eligible for split-screen on this head unit.
-     * Returns null when the channel is unavailable (daemon unreachable, exception in statusbar call).
-     */
-    suspend fun isAppSplitSupported(packageName: String): Boolean?
-
-    /**
      * Force-stops [packageName] via IActivityManager.forceStopPackage (shell uid holds
      * FORCE_STOP_PACKAGES). Clears a stale fullscreen task before a freeform re-launch so the
      * daemon's resolveOrLaunchTask creates a fresh task that accepts freeform windowing.
@@ -606,73 +516,6 @@ interface HelperClient {
     suspend fun getTopTask(): TopTaskInfo?
 
     /**
-     * Raises the vehicle's native 3:7 split (TX_SPLIT37_ENTER) and returns the area mode read
-     * right after the call: 3 = split is on screen, 4 = still fullscreen.
-     *
-     * Null on any transport failure and on a daemon that does not know the verb (an old daemon
-     * makes transact return false) — callers must read null as "daemon outdated / native split
-     * unavailable through this channel", never as a firmware verdict about the split itself.
-     * Null also covers every non-OK daemon status: SPLIT37_FAILED and SPLIT37_UNSUPPORTED are
-     * indistinguishable here, the two are told apart only in the daemon's log.
-     */
-    suspend fun split37Enter(): Int?
-
-    /**
-     * Geometry of the native split areas (TX_SPLIT37_AREA_INFO): the narrow pane, the wide pane
-     * and the fullscreen root, plus the current area mode. Null on any transport failure or on any
-     * non-OK daemon status — SPLIT37_FAILED and SPLIT37_UNSUPPORTED (firmware without the split
-     * surface) both arrive as null, the two are told apart only in the daemon's log.
-     */
-    suspend fun split37AreaInfo(): Split37AreaInfo?
-
-    /**
-     * Reparents [taskId] into the native split root [rootTaskId] and, when [bounds] is a non-empty
-     * rect, resizes the task to it (TX_SPLIT37_MOVE_TASK). Pass null to move without resizing.
-     * [toTop] false parks the task at the bottom of the root instead of raising it — the first half
-     * of the bounce that gives a task already living in that root a new order.
-     * False on any transport failure and on any non-OK daemon status (SPLIT37_FAILED and
-     * SPLIT37_UNSUPPORTED are indistinguishable here — see the daemon's log).
-     */
-    suspend fun split37MoveTask(
-        taskId: Int,
-        rootTaskId: Int,
-        bounds: Rect?,
-        toTop: Boolean = true,
-    ): Boolean
-
-    /**
-     * Area [taskId] currently lives in (TX_SPLIT37_TASK_AREA): 1 = narrow pane, 2 = wide pane,
-     * 4 = fullscreen (the task escaped the split). Null on any transport failure and on any non-OK
-     * status (SPLIT37_FAILED and SPLIT37_UNSUPPORTED are indistinguishable here — see the log).
-     */
-    suspend fun split37TaskArea(taskId: Int): Int?
-
-    /**
-     * Swaps the two split sides (TX_SPLIT37_SWAP). The roots keep their sizes, so the narrow pane
-     * simply changes edge. False on any transport failure and on any non-OK daemon status
-     * (SPLIT37_FAILED and SPLIT37_UNSUPPORTED are indistinguishable here — see the daemon's log).
-     */
-    suspend fun split37Swap(): Boolean
-
-    /**
-     * Switches the split container mode (TX_SPLIT37_CHANGE_MODE): 102 hands the whole screen to the
-     * wide container, which is how the split leaves the screen. Returns the area mode read right
-     * after the call: 1 = only the narrow container, 2 = only the wide one, 3 = split, 4 = fullscreen.
-     *
-     * Null on any transport failure and on a daemon that does not know the verb (an old daemon makes
-     * transact return false), exactly like [split37Enter] — callers must read null as "daemon
-     * outdated", never as a firmware verdict. Null also covers every non-OK daemon status.
-     */
-    suspend fun split37ChangeMode(mode: Int): Int?
-
-    /**
-     * What stands in the split root [rootTaskId] and whether [taskId] is visible
-     * (TX_SPLIT37_ROOT_STATE) — a read for the journal, never a decision input. Null on any
-     * transport failure, any non-OK status and on a daemon that does not know the verb.
-     */
-    suspend fun split37RootState(rootTaskId: Int, taskId: Int): Split37RootState?
-
-    /**
      * Installs the fid push subscription (TX_PUSH_SUBSCRIBE): [callback] is the app binder the
      * daemon pushes events to, [subs] the resolved fid/device pairs. Returns the daemon's
      * per-fid outcome table, or null when the daemon is unreachable or does not know the verb.
@@ -694,22 +537,6 @@ interface HelperClient {
 
     /** Live recorder counters (TX_REC_STATUS); null when the daemon is unreachable. */
     suspend fun recStatus(): FidRecStatus?
-
-    /**
-     * Arms the power-off Telegram report (TX_OFFREPORT_ARM); [lateMark] is the line a report
-     * delivered later carries, with `{{time}}`. False when the daemon is unreachable or too old to
-     * know the verb; [isAlive] tells the two apart.
-     */
-    suspend fun offReportArm(id: String, token: String, chatId: Long, text: String, lateMark: String): Boolean
-
-    /**
-     * Drops the armed power-off report and the pending ones (TX_OFFREPORT_DISARM). False on any
-     * transport failure, and while the daemon could not delete every pending file.
-     */
-    suspend fun offReportDisarm(): Boolean
-
-    /** Where report [id] stands in the daemon (TX_OFFREPORT_STATUS); null when there is no answer. */
-    suspend fun offReportStatus(id: String): OffReportStatus?
 
     /**
      * BYDAutoInstrumentDevice.sendAutoNaviStatus([status]) inside the daemon (TX_HUD_NAVI_STATUS);
@@ -848,23 +675,6 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
             val status = if (reply.dataAvail() >= 4) reply.readInt() else return@transactParsed false
             readAccepted(status)
         } ?: false
-
-    override suspend fun setTaskSplitPrimary(taskId: Int): Boolean {
-        val sdk = android.os.Build.VERSION.SDK_INT
-        if (sdk > SPLIT_PRIMARY_MAX_SDK) {
-            Log.i(TAG, "setTaskSplitPrimary task=$taskId ok=false (sdk=$sdk)")
-            return false
-        }
-        val ok = if (taskId <= 0) {
-            false
-        } else {
-            transactParsed(HelperBinderProtocol.TX_SET_TASK_SPLIT_PRIMARY, { it.writeInt(taskId) }) { reply ->
-                reply.dataAvail() >= 4 && reply.readInt() == 0
-            } ?: false
-        }
-        Log.i(TAG, "setTaskSplitPrimary task=$taskId ok=$ok")
-        return ok
-    }
 
     override suspend fun grantOverlayPermission(): Boolean =
         statusOk(HelperBinderProtocol.TX_GRANT_OVERLAY_PERMISSION) { }
@@ -1062,15 +872,6 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
             SplitTaskState(taskId, windowingMode, left, top, right, bottom, displayId)
         }
 
-    override suspend fun isAppSplitSupported(packageName: String): Boolean? =
-        transactParsed(HelperBinderProtocol.TX_APP_SPLIT_SUPPORTED, { it.writeString(packageName) }) { reply ->
-            if (reply.dataAvail() < 4) return@transactParsed null
-            val status = reply.readInt()
-            if (status != 0) return@transactParsed null
-            if (reply.dataAvail() < 4) return@transactParsed null
-            reply.readInt() != 0
-        }
-
     override suspend fun forceStop(packageName: String): Boolean =
         statusOk(HelperBinderProtocol.TX_FORCE_STOP) { it.writeString(packageName) }
 
@@ -1223,86 +1024,6 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
             }
             TopTaskInfo(pkg, taskId, windowingMode, activityType, displayId, visible)
         }
-
-    override suspend fun split37Enter(): Int? =
-        transactParsed(HelperBinderProtocol.TX_SPLIT37_ENTER, { }) { reply ->
-            if (reply.dataAvail() < 8) return@transactParsed null
-            val status = reply.readInt()
-            val areaMode = reply.readInt()
-            if (status == HelperBinderProtocol.SPLIT37_OK) areaMode else null
-        }
-
-    override suspend fun split37AreaInfo(): Split37AreaInfo? =
-        transactParsed(HelperBinderProtocol.TX_SPLIT37_AREA_INFO, { }) { reply ->
-            if (reply.dataAvail() < 8) return@transactParsed null
-            val status = reply.readInt()
-            val areaMode = reply.readInt()
-            if (status != HelperBinderProtocol.SPLIT37_OK) return@transactParsed null
-            // 3 areas × (rootTaskId + 4 bounds ints) = 60 bytes; the daemon writes them even on
-            // its failure paths, so a short reply here means a truncated/foreign transport.
-            if (reply.dataAvail() < 60) return@transactParsed null
-            val narrow = readSplit37Root(reply)
-            val wide = readSplit37Root(reply)
-            val full = readSplit37Root(reply)
-            Split37AreaInfo(areaMode, narrow, wide, full)
-        }
-
-    // RAISE_TIMEOUT_MS, not the default 2s: this verb spawns `am stack move-task`, and a process
-    // spawn can outrun REQ_TIMEOUT_MS on cold DiLink hardware (same reasoning as raiseFreeformTask).
-    override suspend fun split37MoveTask(
-        taskId: Int,
-        rootTaskId: Int,
-        bounds: Rect?,
-        toTop: Boolean,
-    ): Boolean =
-        transactParsed(HelperBinderProtocol.TX_SPLIT37_MOVE_TASK, { d ->
-            d.writeInt(taskId); d.writeInt(rootTaskId)
-            // A null rect is written as an empty one — the daemon skips the resize on right<=left.
-            d.writeInt(bounds?.left ?: 0); d.writeInt(bounds?.top ?: 0)
-            d.writeInt(bounds?.right ?: 0); d.writeInt(bounds?.bottom ?: 0)
-            // Trailing arg: an old daemon simply never reads it and keeps moving tasks on top.
-            d.writeInt(if (toTop) 1 else 0)
-        }, timeoutMs = RAISE_TIMEOUT_MS) { reply ->
-            if (reply.dataAvail() < 4) return@transactParsed false
-            reply.readInt() == HelperBinderProtocol.SPLIT37_OK
-        } ?: false
-
-    override suspend fun split37TaskArea(taskId: Int): Int? =
-        transactParsed(HelperBinderProtocol.TX_SPLIT37_TASK_AREA, { it.writeInt(taskId) }) { reply ->
-            if (reply.dataAvail() < 8) return@transactParsed null
-            val status = reply.readInt()
-            val areaId = reply.readInt()
-            if (status == HelperBinderProtocol.SPLIT37_OK) areaId else null
-        }
-
-    override suspend fun split37Swap(): Boolean =
-        transactParsed(HelperBinderProtocol.TX_SPLIT37_SWAP, { }) { reply ->
-            if (reply.dataAvail() < 4) return@transactParsed false
-            reply.readInt() == HelperBinderProtocol.SPLIT37_OK
-        } ?: false
-
-    override suspend fun split37ChangeMode(mode: Int): Int? =
-        transactParsed(HelperBinderProtocol.TX_SPLIT37_CHANGE_MODE, { it.writeInt(mode) }) { reply ->
-            if (reply.dataAvail() < 8) return@transactParsed null
-            val status = reply.readInt()
-            val areaMode = reply.readInt()
-            if (status == HelperBinderProtocol.SPLIT37_OK) areaMode else null
-        }
-
-    override suspend fun split37RootState(rootTaskId: Int, taskId: Int): Split37RootState? =
-        transactParsed(HelperBinderProtocol.TX_SPLIT37_ROOT_STATE, { d ->
-            d.writeInt(rootTaskId); d.writeInt(taskId)
-        }, parse = ::readSplit37RootState)
-
-    /** Reads one (rootTaskId, l, t, r, b) block of a TX_SPLIT37_AREA_INFO reply; null = area absent. */
-    private fun readSplit37Root(reply: Parcel): Split37Root? {
-        val rootTaskId = reply.readInt()
-        val left = reply.readInt()
-        val top = reply.readInt()
-        val right = reply.readInt()
-        val bottom = reply.readInt()
-        return if (rootTaskId < 0) null else Split37Root(rootTaskId, left, top, right, bottom)
-    }
 
     override suspend fun setAppHidden(packageName: String, hidden: Boolean): Boolean =
         statusOk(HelperBinderProtocol.TX_SET_APP_HIDDEN) {
@@ -1467,25 +1188,6 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
 
     override suspend fun firmwareStatus(): FirmwareStatus? =
         transactParsed(HelperBinderProtocol.TX_DIAG_JOB_STATUS, { }, parse = ::readFirmwareStatus)
-
-    override suspend fun offReportArm(id: String, token: String, chatId: Long, text: String, lateMark: String): Boolean =
-        transactParsed(
-            HelperBinderProtocol.TX_OFFREPORT_ARM,
-            { p -> writeOffReportArm(p, id, token, chatId, text, lateMark) },
-            // The daemon only stores the report and answers; registration and reads run on its
-            // worker, so the call holds the shared channel for a few ms, never a vendor call.
-        ) { reply -> reply.dataAvail() >= 4 && reply.readInt() == 0 } ?: false
-
-    override suspend fun offReportDisarm(): Boolean =
-        transactParsed(HelperBinderProtocol.TX_OFFREPORT_DISARM, { }) { reply ->
-            reply.dataAvail() >= 4 && reply.readInt() == 0
-        } ?: false
-
-    override suspend fun offReportStatus(id: String): OffReportStatus? =
-        transactParsed(HelperBinderProtocol.TX_OFFREPORT_STATUS, { it.writeString(id) }) { reply ->
-            if (reply.dataAvail() < 4 || reply.readInt() != 0) return@transactParsed null
-            readOffReportStatus(reply)
-        }
 
     override suspend fun hudNaviStatus(status: Int): HudNaviReply? {
         val reply = transact(HelperBinderProtocol.TX_HUD_NAVI_STATUS) { it.writeInt(status) }
@@ -1725,8 +1427,5 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
         /** Safety cap on the number of TX_DUMP_FIDS loop iterations (chunks). 64 × 64 KiB = 4 MiB,
          *  far above any realistic SDK catalog size; guards against a misbehaving daemon. */
         private const val MAX_DUMP_CHUNKS = 64
-
-        /** Highest Android SDK level where TX_SET_TASK_SPLIT_PRIMARY is allowed (#385). */
-        private const val SPLIT_PRIMARY_MAX_SDK = 29
     }
 }

@@ -26,7 +26,6 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.R
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.data.repository.PlaceRepository
-import com.bydmate.app.data.telegram.withReportRuleName
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.overlay.OverlayNotificationManager
@@ -67,7 +66,6 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         private const val NOTIF_BASE_ID = 5000
         // Trace `src=` of the edges that do not come from a manual trigger kind.
         private const val SRC_POLL = "poll"
-        private const val SRC_VOICE = "voice"
 
         const val ACTION_CONFIRM = "com.bydmate.app.AUTOMATION_CONFIRM"
         const val ACTION_CANCEL = "com.bydmate.app.AUTOMATION_CANCEL"
@@ -630,8 +628,8 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
             // fire only through the explicit onButtonPress() entry point, so a
             // rule built around a widget button can't be triggered by polling.
             // Same for steering-wheel keys: only the a11y filter fires them,
-            // through onSteeringKey(). Voice is fired on demand via fireVoiceRule.
-            "button_press", TRIGGER_KIND_STEERING_KEY, "voice" -> false
+            // through onSteeringKey().
+            "button_press", TRIGGER_KIND_STEERING_KEY -> false
             // One-shot: from its moment for a day, screen on. The rule is switched off once it fires.
             OneShotTrigger.KIND ->
                 OneShotTrigger.state(trigger.value, nowMs()) == OneShotTrigger.State.DUE && interactiveProvider()
@@ -813,7 +811,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                     Log.i(TAG, "rule ${rule.id} step ${i + 1}/${actions.size} delay ${action.payload} ms: waiting")
                 }
                 val result = withContext(Trace.causedBy(cause)) {
-                    actionDispatcher.dispatch(action.withReportRuleName(rule.name), stepData)
+                    actionDispatcher.dispatch(action, stepData)
                 }
                 AutoTrace.step(rule.id, i + 1, action, result, by = cause)
                 Log.i(
@@ -842,56 +840,6 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         } finally {
             runningRuns.compute(rule.id) { _, n -> if (n == null || n <= 1) null else n - 1 }
         }
-    }
-
-    /**
-     * Fire a voice-triggered rule's actions on demand (outside the polling loop).
-     * Honors requirePark and confirmBeforeExecute; bypasses cooldown / fireOncePerTrip
-     * (anti-spam concepts for automatic triggers, irrelevant to a spoken command).
-     * Param actions still pass through the per-action speed gate in ActionDispatcher.
-     * The non-confirm path launches execution in [scope] and returns [VoiceFireResult.Fired]
-     * as soon as the actions are handed off, not once they finish running.
-     */
-    suspend fun fireVoiceRule(ruleId: Long, data: DiParsData?): VoiceFireResult {
-        val rule = ruleDao.getById(ruleId) ?: return VoiceFireResult.NotFound
-        if (!rule.enabled) return VoiceFireResult.NotFound
-        val actions = ActionDef.listFromJson(rule.actions)
-        if (actions.isEmpty()) return VoiceFireResult.NotFound
-
-        // requirePark: gear 1 = P.
-        if (rule.requirePark && data?.gear != 1) {
-            journal.parkRequired(rule, JSONObject().put("voice", true).toString(), data?.gear)
-            AutoTrace.edge(rule.id, EdgeOutcome.SKIP_PARK, SRC_VOICE)
-            return VoiceFireResult.ParkRequired
-        }
-
-        // Fail-closed: safetyBlockReason() allows window/sunroof-open when the whole snapshot
-        // is missing. Guard here so voice automations can't open either at unknown speed
-        // (both are speed-gated predicates after the T12 split; sunshade is not held).
-        if (data == null && actions.any {
-                ActionDispatcher.isWindowOpenCommand(it.command) ||
-                    ActionDispatcher.isSunroofOpenCommand(it.command)
-            }) {
-            return VoiceFireResult.SpeedUnknown
-        }
-
-        ruleDao.updateLastTriggered(rule.id, System.currentTimeMillis())
-        val snapshot = JSONObject().put("voice", true).toString()
-
-        if (rule.confirmBeforeExecute) {
-            val edgeId = AutoTrace.edge(rule.id, EdgeOutcome.CONFIRM, SRC_VOICE)
-            confirmThenRun(rule, actions, snapshot, System.currentTimeMillis(), edgeId)
-            return VoiceFireResult.Confirming
-        }
-
-        // Run in the engine's own service-lifetime scope, not the caller's coroutine (mirrors
-        // the confirm branch above): a voice-fired rule can contain a delay action, and if we
-        // suspend here on the caller's routingJob, the assistant UI disappearing (button tap
-        // or timeout) cancels that job mid-sequence, aborting the rule with actions half-run.
-        Log.i(TAG, "voice fire: rule=${rule.id} actions=${actions.size} launched in engine scope")
-        val edgeId = AutoTrace.edge(rule.id, EdgeOutcome.FIRE, SRC_VOICE)
-        scope.launch { executeAndLog(rule, actions, snapshot, data, edgeId) }
-        return VoiceFireResult.Fired
     }
 
     private fun buildSnapshot(triggers: List<TriggerDef>, data: DiParsData): String {
@@ -946,9 +894,6 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
 
     /** Journal retention, run at service start: 30 days, 2000 rows. */
     suspend fun pruneJournal() = journal.prune(nowMs())
-
-    /** The `--- automation journal ---` dump section: the newest entries with their reasons. */
-    suspend fun journalDumpLines(): List<String> = journal.dumpLines()
 
     /** Every one of [params] as a condition reads it now, for the dump. */
     fun paramSnapshotLine(params: List<String>): String {

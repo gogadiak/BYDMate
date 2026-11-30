@@ -37,7 +37,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontWeight
@@ -127,7 +126,7 @@ object ConfirmOverlayManager {
         lifecycleOwner.onCreate()
 
         val composeView = ComposeView(context).apply {
-            // Dispose on view detach to avoid attach-vs-onDestroy race (see ListeningOverlay).
+            // Dispose on view detach to avoid attach-vs-onDestroy race.
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
         }
         composeView.setViewTreeLifecycleOwner(lifecycleOwner)

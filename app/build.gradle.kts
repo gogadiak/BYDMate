@@ -37,7 +37,7 @@ android {
 
         // Owner's build: Russian and English only — also drops the libraries' other translations.
         resourceConfigurations += listOf("ru", "en")
-        ndk { abiFilters += listOf("arm64-v8a") }  // DiLink is arm64-only; single ABI keeps sherpa-onnx native libs small
+        ndk { abiFilters += listOf("arm64-v8a") }  // DiLink is arm64-only
     }
 
     signingConfigs {
@@ -104,7 +104,13 @@ android {
                 // Robolectric suite on RAM-constrained CI runners (TtsModelManagerTest OOM,
                 // CI runs 2026-08-19/24); dev machines pass on GC luck. One worker → 2g is safe.
                 test.maxHeapSize = "2g"
-                test.systemProperty("user.timezone", "UTC") // fork: unit tests run in UTC, as on CI (TelegramReportBuilder formats in the JVM's zone)
+                test.systemProperty("user.timezone", "UTC") // fork: unit tests run in UTC, as on CI
+                // The failure message in the log, not only its class: CI is where the tests run.
+                test.testLogging {
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                    showStackTraces = false
+                    showCauses = false
+                }
                 // CI only: a failed test is rerun, but the run stays red even when the rerun
                 // passes. The rerun is there to tell in the log a test that fails at random
                 // (failed, then passed) from a real break (failed all 3 attempts); it no
@@ -253,12 +259,6 @@ dependencies {
     // Task 4 will use a hand-rolled ADB client fallback.
     // implementation("com.cgutman:adblib:1.0.0")
 
-    // Offline TTS: sherpa-onnx piper VITS. No Maven artifact exists — prebuilt AAR from
-    // GitHub releases, onnxruntime statically linked (single libsherpa-onnx-jni.so, arm64).
-    // STRICTLY >= 1.13.3: 1.13.2 crashed on int8 re-generation (k2-fsa/sherpa-onnx#3675).
-    implementation(files("libs/sherpa-onnx-static-link-onnxruntime-1.13.3.aar"))
-    // tar.bz2 unpack for downloaded piper voice archives
-    implementation("org.apache.commons:commons-compress:1.27.1")
 }
 
 // Coverage report only — no verification rule, nothing fails on a low number.

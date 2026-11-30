@@ -3,21 +3,15 @@ package com.bydmate.app.data.automation
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.R
-import com.bydmate.app.cluster.ClusterMode
-import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.entity.ActionDef
-import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.data.vehicle.VehicleWriteError
 import com.bydmate.app.data.vehicle.WindowPane
-import com.bydmate.app.split.SplitSessionManager
-import com.bydmate.app.split.SplitSessionState
 import com.bydmate.app.util.AppStrings
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,16 +33,8 @@ import java.io.File
 class ActionDispatcherFailureLocaleTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val vehicleApi = mockk<VehicleApi>(relaxed = true)
-    private val cluster = mockk<ClusterVoiceControl>(relaxUnitFun = true)
-    private val split = mockk<SplitSessionManager>(relaxed = true)
-    private val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = app, clusterVoiceControl = cluster, splitSessionManager = split, appStrings = AppStrings(app)).also {
-        it.clusterPollIntervalMs = 1L
+    private val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = app, appStrings = AppStrings(app)).also {
         it.readSpeedNow = { 0 } // a standing car unless a test says otherwise
-    }
-
-    init {
-        every { split.state } returns MutableStateFlow(SplitSessionState.Idle)
-        coEvery { split.startLastPair() } returns null
     }
 
     private fun lang(tag: String) = LocalePreferences(app).setLanguage(tag)
@@ -211,14 +197,6 @@ class ActionDispatcherFailureLocaleTest {
         action("hotspot", "7"),
         action("hotspot", "1"),
         action("screen", "7"),
-        action("cluster_projection", "7"),
-        action("speak", null),
-        action("agent_query", null),
-        action("split_screen", null),
-        action("split_screen", """{"wide":"b","side":"left"}"""),
-        action("split_screen", """{"narrow":"a","side":"left"}"""),
-        action("split_screen", """{"narrow":"a","wide":"b","side":"up"}"""),
-        action("split_screen_toggle", null),
         action("delay", null),
         action("delay", "86400001"),
         action("media_volume", null),
@@ -245,33 +223,11 @@ class ActionDispatcherFailureLocaleTest {
         }
     }
 
-    @Test fun `cluster projection failures follow the app language`() = runTest {
-        every { cluster.lastFailure() } returns null
-        every { cluster.projectionMode() } returns ClusterMode.OFF
-        assertReason("projection did not turn on", action("cluster_projection", "1")) { t(R.string.dispatch_cluster_not_on) }
-
-        every { cluster.projectionMode() } returns ClusterMode.FULLSCREEN
-        assertReason("projection did not leave", action("cluster_projection", "0")) { t(R.string.dispatch_cluster_not_off) }
-    }
-
-    // The agent tells a restarting daemon from a broken projection by the flag, not by the text.
-    @Test fun `a restarting cluster daemon is flagged whatever the language`() = runTest {
-        every { cluster.lastFailure() } returns "daemon"
-        every { cluster.projectionMode() } returns ClusterMode.OFF
-
-        for (tag in listOf("ru", "en")) {
-            lang(tag)
-            val result = dispatcher.dispatch(action("cluster_projection", "1"), null)
-            assertEquals(tag, t(R.string.dispatch_cluster_daemon_restarting), result.reason)
-            assertTrue(tag, result.daemonRestarting)
-        }
-    }
-
     // ── locale parity ──────────────────────────────────────────────────────────
 
-    @Test fun `every failure reason key exists in all six locales`() {
+    @Test fun `every failure reason key exists in both locales`() {
         val res = File("src/main/res").takeIf { it.isDirectory } ?: File("app/src/main/res")
-        val locales = listOf("values", "values-en", "values-be", "values-pl", "values-pt", "values-zh")
+        val locales = listOf("values", "values-en")
         val keyPattern = Regex("""<string name="((?:dispatch_|window_pane_|window_stuck_)[a-z_]+)">([^<]*)</string>""")
         val byLocale = locales.associateWith { dir ->
             keyPattern.findAll(File(res, "$dir/strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }

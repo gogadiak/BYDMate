@@ -1,10 +1,8 @@
 package com.bydmate.app.ui.settings
 
-import android.content.Context
 import com.bydmate.app.data.autoservice.FidRegistry.TX_GET_INT
 import com.bydmate.app.data.nativestack.FidAddresses
 import com.bydmate.app.data.vehicle.BatchReadItem
-import com.bydmate.app.data.vehicle.SeatCommandJournal
 
 /**
  * READ-side snapshot of the seat comfort channel for the diagnostic dump.
@@ -84,14 +82,4 @@ internal object SeatsDiagnostics {
         FIDS.withReadings(readings)?.map { (f, reading) -> fidDumpRow(f.name, f.dev, f.fid, reading) }
             ?: listOf("(unavailable)")
 
-    /**
-     * Command-journal ring for the dump, oldest first, "(none)" while nothing was actuated.
-     * Opens the journal's own prefs file read-only so the dump needs no extra injection.
-     */
-    fun journalLines(context: Context): List<String> {
-        val lines = SeatCommandJournal(
-            context.getSharedPreferences(SeatCommandJournal.PREFS_NAME, Context.MODE_PRIVATE)
-        ).lines()
-        return lines.ifEmpty { listOf("(none)") }
-    }
 }

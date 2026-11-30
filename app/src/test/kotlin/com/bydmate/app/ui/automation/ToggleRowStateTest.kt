@@ -32,11 +32,6 @@ class ToggleRowStateTest {
         assertEquals(SENTRY_ROW, toggleRowSpecFor(newSentryAction(app)))
     }
 
-    @Test fun `a stored cluster toggle comes back to the cluster row`() {
-        assertEquals(CLUSTER_ROW, toggleRowSpecFor(toggleAction(ActionDispatcher.TOGGLE_CLUSTER)))
-        assertEquals(CLUSTER_ROW, toggleRowSpecFor(newClusterAction(app)))
-    }
-
     @Test fun `catalog toggles keep the target dropdown as their editor`() {
         assertNull(toggleRowSpecFor(toggleAction(ActionDispatcher.TOGGLE_TRUNK)))
         assertNull(toggleRowSpecFor(toggleAction(ActionDispatcher.TOGGLE_CLIMATE)))
@@ -55,12 +50,5 @@ class ToggleRowStateTest {
         assertEquals(fresh, roundTrip)
         // And a fresh "off" is the same row the action factory produces, just flipped.
         assertEquals(newSentryAction(app).copy(displayName = offName, payload = "0"), fresh)
-    }
-
-    @Test fun `the cluster row restores its own kind and command after a toggle`() {
-        val restored = rowStateAction(CLUSTER_ROW, "1", "x")
-        assertEquals("cluster_projection", restored.kind)
-        assertEquals("cluster_projection", restored.command)
-        assertEquals("1", restored.payload)
     }
 }

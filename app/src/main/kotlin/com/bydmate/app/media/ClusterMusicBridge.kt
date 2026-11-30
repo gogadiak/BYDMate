@@ -9,7 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import com.bydmate.app.cluster.ClusterProjectionManager
+import com.bydmate.app.cluster.ClusterPrefs
 import com.bydmate.app.data.autoservice.SentinelDecoder
 import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.vehicle.HelperClient
@@ -17,7 +17,7 @@ import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.media.ClusterMusicCard.Target
 import com.bydmate.app.media.ClusterMusicSync.Outcome
-import com.bydmate.app.split.Split37Engine
+import com.bydmate.app.cluster.isPlatformizedFirmware
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -74,8 +74,8 @@ class ClusterMusicBridge @Inject constructor(
     private val helper: HelperClient,
     private val catalogManager: FidCatalogManager,
 ) : RebindHook {
-    private val prefs = context.getSharedPreferences(ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE)
-    private val ui7 = Split37Engine.isPlatformizedFirmware()
+    private val prefs = context.getSharedPreferences(ClusterPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+    private val ui7 = isPlatformizedFirmware()
     private val sync = ClusterMusicSync(object : ClusterMusicSync.Port {
         override suspend fun writeInt(dev: Int, fid: Int, value: Int): Int? = helper.writeStatus(dev, fid, value)
         override suspend fun writeBuffer(dev: Int, fid: Int, bytes: ByteArray): Int? =
@@ -168,7 +168,7 @@ class ClusterMusicBridge @Inject constructor(
         }
     }
 
-    private fun enabled(): Boolean = prefs.getBoolean(ClusterProjectionManager.KEY_CLUSTER_MUSIC_CARD, false)
+    private fun enabled(): Boolean = prefs.getBoolean(ClusterPrefs.KEY_CLUSTER_MUSIC_CARD, false)
 
     private suspend fun tick() {
         val enabled = enabled()

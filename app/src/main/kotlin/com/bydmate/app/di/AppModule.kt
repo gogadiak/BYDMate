@@ -429,16 +429,10 @@ object AppModule {
             Room.databaseBuilder(
                 context,
                 AppDatabase::class.java,
-                com.bydmate.app.demo.DemoMode.dbFile(context, AppDatabase.FILE_NAME) // fork: DEMO database
+                AppDatabase.FILE_NAME,
             )
         )
             .build()
-            .also { db ->
-                // fork: DEMO mode seeds its own database once (the real one is never opened).
-                if (com.bydmate.app.demo.DemoMode.isOn(context)) kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                    com.bydmate.app.demo.DemoSeeder.seedIfEmpty(db)
-                }
-            }
     }
 
     /** Every production migration: the app database and a restored archive of an older schema share them. */
@@ -461,9 +455,6 @@ object AppModule {
 
     @Provides
     fun provideVehicleWriteLogDao(db: AppDatabase): VehicleWriteLogDao = db.vehicleWriteLogDao()
-
-    @Provides
-    fun provideEndSnapshotSource(impl: com.bydmate.app.ui.settings.RecordingEndSnapshot): com.bydmate.app.diagnostics.EndSnapshotSource = impl
 
     @Provides
     fun provideTripTombstoneDao(db: AppDatabase): TripTombstoneDao = db.tripTombstoneDao()
@@ -536,17 +527,14 @@ object AppModule {
     fun provideAdbOnDeviceClient(
         @ApplicationContext context: Context,
         keyStore: com.bydmate.app.data.autoservice.AdbKeyStore
-    ): com.bydmate.app.data.autoservice.AdbOnDeviceClient = com.bydmate.app.demo.DemoBindings.adb( // fork: DEMO binding
-        context, com.bydmate.app.data.autoservice.AdbOnDeviceClientImpl(context, keyStore))
+    ): com.bydmate.app.data.autoservice.AdbOnDeviceClient =
+        com.bydmate.app.data.autoservice.AdbOnDeviceClientImpl(context, keyStore)
 
     @Provides
     @Singleton
     fun provideAutoserviceClient(
-        @ApplicationContext context: Context, // fork: DEMO binding
         adb: com.bydmate.app.data.autoservice.AdbOnDeviceClient
-    ): com.bydmate.app.data.autoservice.AutoserviceClient = com.bydmate.app.demo.DemoBindings.autoservice(context) { // fork: DEMO binding
-        com.bydmate.app.data.autoservice.AutoserviceClientImpl(adb)
-    } // fork: DEMO binding
+    ): com.bydmate.app.data.autoservice.AutoserviceClient = com.bydmate.app.data.autoservice.AutoserviceClientImpl(adb)
 
     @Provides
     @Singleton
@@ -604,76 +592,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideHelperClient(@ApplicationContext context: Context): com.bydmate.app.data.vehicle.HelperClient = // fork: DEMO binding
-        com.bydmate.app.demo.DemoBindings.helper(context, com.bydmate.app.data.vehicle.HelperClientImpl())
-
-    @Provides
-    @Singleton
-    fun provideDtcScanRepository(
-        @ApplicationContext context: Context,
-        helper: com.bydmate.app.data.vehicle.HelperClient,
-        settings: SettingsRepository,
-        sink: com.bydmate.app.data.backup.TelegramBackupSink,
-        vehicleKindMonitor: com.bydmate.app.data.nativestack.VehicleKindMonitor,
-    ): com.bydmate.app.data.dtc.DtcScanRepository = com.bydmate.app.data.dtc.DtcScanRepository(
-        helper = helper,
-        prefs = context.getSharedPreferences(com.bydmate.app.data.dtc.DtcScanRepository.PREFS_NAME, Context.MODE_PRIVATE),
-        settings = settings,
-        sink = sink,
-        scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default),
-        liveSample = { com.bydmate.app.service.TrackingService.lastSample },
-        serviceRunning = { com.bydmate.app.service.TrackingService.isRunning.value },
-        elapsedNow = { android.os.SystemClock.elapsedRealtime() },
-        wallNow = { System.currentTimeMillis() },
-        describer = com.bydmate.app.data.dtc.DtcDescriber(
-            open = { name -> context.assets.open("dtc/$name").reader(Charsets.UTF_8) },
-            autoType = { com.bydmate.app.data.dtc.CarAutoType.read(helper) },
-            energy = {
-                when (vehicleKindMonitor.kind.value) {
-                    com.bydmate.app.data.nativestack.VehicleKind.EV -> com.bydmate.app.data.dtc.DtcEnergy.EV
-                    com.bydmate.app.data.nativestack.VehicleKind.HYBRID -> com.bydmate.app.data.dtc.DtcEnergy.DM
-                    com.bydmate.app.data.nativestack.VehicleKind.UNKNOWN -> com.bydmate.app.data.dtc.DtcEnergy.UNKNOWN
-                }
-            },
-        ),
-    )
-
-    @Provides
-    @Singleton
-    fun provideTpmsRepository(
-        @ApplicationContext context: Context,
-        helper: com.bydmate.app.data.vehicle.HelperClient,
-        settings: SettingsRepository,
-    ): com.bydmate.app.data.tpms.TpmsRepository = com.bydmate.app.data.tpms.TpmsRepository(
-        helper = helper,
-        prefs = context.getSharedPreferences(com.bydmate.app.data.tpms.TpmsRepository.PREFS_NAME, Context.MODE_PRIVATE),
-        settings = settings,
-        scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default),
-        liveSample = { com.bydmate.app.service.TrackingService.lastSample },
-        serviceRunning = { com.bydmate.app.service.TrackingService.isRunning.value },
-        elapsedNow = { android.os.SystemClock.elapsedRealtime() },
-        wallNow = { System.currentTimeMillis() },
-    )
-
-    @Provides
-    @Singleton
-    fun provideEcuFirmwareRepository(
-        @ApplicationContext context: Context,
-        helper: com.bydmate.app.data.vehicle.HelperClient,
-        settings: SettingsRepository,
-        sink: com.bydmate.app.data.backup.TelegramBackupSink,
-    ): com.bydmate.app.data.dtc.EcuFirmwareRepository = com.bydmate.app.data.dtc.EcuFirmwareRepository(
-        helper = helper,
-        prefs = context.getSharedPreferences(com.bydmate.app.data.dtc.EcuFirmwareRepository.PREFS_NAME, Context.MODE_PRIVATE),
-        settings = settings,
-        sink = sink,
-        scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default),
-        liveSample = { com.bydmate.app.service.TrackingService.lastSample },
-        serviceRunning = { com.bydmate.app.service.TrackingService.isRunning.value },
-        elapsedNow = { android.os.SystemClock.elapsedRealtime() },
-        wallNow = { System.currentTimeMillis() },
-        huBuild = { android.os.Build.FINGERPRINT.orEmpty() },
-    )
+    fun provideHelperClient(): com.bydmate.app.data.vehicle.HelperClient =
+        com.bydmate.app.data.vehicle.HelperClientImpl()
 
     @Provides
     @Singleton
@@ -696,11 +616,6 @@ object AppModule {
         )
 
     /** The one journal instance the projection object and the camera both write into (#135). */
-    @Provides
-    @Singleton
-    fun provideClusterJournal(@ApplicationContext ctx: Context): com.bydmate.app.cluster.ClusterJournal =
-        com.bydmate.app.cluster.ClusterJournal.shared(ctx)
-
     @Provides
     @Singleton
     fun provideWindowChannelStore(@ApplicationContext ctx: Context): com.bydmate.app.data.vehicle.WindowChannelStore =
@@ -750,23 +665,6 @@ object AppModule {
 
     @Provides
     @Singleton
-    @Suppress("LongParameterList")
-    fun providePostRestoreCheck(
-        @ApplicationContext ctx: Context,
-        settingsRepository: SettingsRepository,
-        helperBootstrap: com.bydmate.app.data.vehicle.HelperBootstrap,
-        helperClient: com.bydmate.app.data.vehicle.HelperClient,
-        gigaAmModelManager: com.bydmate.app.voice.GigaAmModelManager,
-        ttsModelManager: com.bydmate.app.voice.TtsModelManager,
-    ): com.bydmate.app.data.backup.PostRestoreCheck = com.bydmate.app.data.backup.PostRestoreCheck(
-        state = ctx.getSharedPreferences(com.bydmate.app.data.backup.PostRestoreCheck.PREFS_NAME, Context.MODE_PRIVATE),
-        probes = com.bydmate.app.data.backup.AndroidPostRestoreProbes(
-            ctx, settingsRepository, helperBootstrap, helperClient, gigaAmModelManager, ttsModelManager,
-        ),
-    )
-
-    @Provides
-    @Singleton
     fun provideHelperBootstrap(
         adb: com.bydmate.app.data.autoservice.AdbOnDeviceClient,
         helper: com.bydmate.app.data.vehicle.HelperClient,
@@ -794,122 +692,4 @@ object AppModule {
     fun provideAdbRestoreSystem(
         impl: com.bydmate.app.data.autoservice.AndroidAdbRestoreSystem,
     ): com.bydmate.app.data.autoservice.AdbRestoreSystem = impl
-
-    @Provides
-    @Singleton
-    fun provideCloudOverWifiPreferences(
-        @ApplicationContext ctx: Context,
-    ): com.bydmate.app.data.autoservice.CloudOverWifiPreferences =
-        com.bydmate.app.data.autoservice.CloudOverWifiPreferencesImpl(ctx)
-
-    @Provides
-    @Singleton
-    fun provideCloudOverWifiSystem(
-        impl: com.bydmate.app.data.autoservice.AndroidCloudOverWifiSystem,
-    ): com.bydmate.app.data.autoservice.CloudOverWifiSystem = impl
-
-    @Provides
-    @Singleton
-    fun provideSplitPreferences(
-        @ApplicationContext ctx: Context,
-    ): com.bydmate.app.split.SplitPreferences =
-        com.bydmate.app.split.SplitPreferencesImpl(ctx)
-            // The cluster code computes enable_freeform_support from the split state too.
-            .also { com.bydmate.app.cluster.ClusterProjectionManager.splitPreferences = it }
-
-    @Provides
-    @Singleton
-    fun provideSplitJournal(
-        @ApplicationContext ctx: Context,
-    ): com.bydmate.app.split.SplitJournal =
-        com.bydmate.app.split.SplitJournalImpl(com.bydmate.app.split.PrefsSplitJournalStore(ctx))
-
-    @Provides
-    @Singleton
-    fun provideSplitBackdrop(
-        controller: com.bydmate.app.split.SplitOverlayController,
-    ): com.bydmate.app.split.SplitBackdrop = controller
-
-    @Provides
-    @Singleton
-    fun provideSplitSessionManager(
-        helper: com.bydmate.app.data.vehicle.HelperClient,
-        prefs: com.bydmate.app.split.SplitPreferences,
-        backdrop: com.bydmate.app.split.SplitBackdrop,
-        @javax.inject.Named("io") dispatcher: kotlinx.coroutines.CoroutineDispatcher,
-        @ApplicationContext ctx: Context,
-        bootstrap: com.bydmate.app.data.vehicle.HelperBootstrap,
-        journal: com.bydmate.app.split.SplitJournal,
-    ): com.bydmate.app.split.SplitSessionManager = com.bydmate.app.split.SplitSessionManager(
-        helper = helper,
-        prefs = prefs,
-        backdrop = backdrop,
-        scope = kotlinx.coroutines.CoroutineScope(
-            kotlinx.coroutines.SupervisorJob() + dispatcher
-        ),
-        onFreeformLive = { com.bydmate.app.cluster.ClusterProjectionManager.clearSplitRebootHint(ctx) },
-        nowMs = android.os.SystemClock::elapsedRealtime,
-        mediaSource = com.bydmate.app.split.ProductionMediaSessionSource(ctx),
-        applyCalibratedBounds = { taskId, displayId ->
-            com.bydmate.app.cluster.ClusterProjectionManager.applyCalibratedBoundsToTask(taskId, displayId, ctx, helper)
-        },
-        // W6-F1 FIX-B: end our own cluster projection of a pane app before the split places it,
-        // so the projection is not left reporting FULLSCREEN with an orphaned overlay/VD.
-        // Lock order SSM.mutex → CPM.mutex, same as applyCalibratedBounds.
-        endClusterProjection = { pkg ->
-            com.bydmate.app.cluster.ClusterProjectionManager.endProjectionForPkg(pkg, ctx, helper, bootstrap)
-        },
-        journal = journal,
-        // Alternative to our freeform split for firmwares that gate the freeform flag (#139).
-        // Only reached while the native-mode switch is on; off for the whole fleet by default.
-        nativeLauncher = com.bydmate.app.split.NativeSplitLauncher(ctx, journal),
-        // #385: below Android 12 (DiLink 3/4) a start is attempted and its outcome is checked.
-        platformSdk = android.os.Build.VERSION.SDK_INT,
-        // The firmware's own 3:7 split (OTA V1.6). isApplicable() is false on every other
-        // firmware, so this is inert for the rest of the fleet.
-        split37 = com.bydmate.app.split.Split37Engine(
-            helper = helper,
-            journal = journal,
-            nowMs = android.os.SystemClock::elapsedRealtime,
-            // Only an app the user could have started from a launcher is adopted into a pane. The
-            // engine asks on every tick for as long as a foreign package sits on top of the panes,
-            // so the PackageManager answer is remembered per package.
-            isLauncherApp = java.util.concurrent.ConcurrentHashMap<String, Boolean>().let { cache ->
-                { pkg: String ->
-                    cache.getOrPut(pkg) { ctx.packageManager.getLaunchIntentForPackage(pkg) != null }
-                }
-            },
-            ownPackage = ctx.packageName,
-        ),
-        // #139: BOOT_COUNT only moves on a real boot, so it is what proves the reboot the hint
-        // asked for has happened and freeform is still unavailable. -1 keeps the verdict inert.
-        verdict = com.bydmate.app.split.SplitFreeformVerdict(
-            ctx.getSharedPreferences(
-                com.bydmate.app.cluster.ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE,
-            ),
-            bootCount = {
-                runCatching {
-                    android.provider.Settings.Global.getInt(
-                        ctx.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1,
-                    )
-                }.getOrDefault(-1)
-            },
-        ),
-    ).also { mgr ->
-        // Wire departure-grace callback so ClusterProjectionManager can notify SplitSessionManager
-        // before a direct-projection cluster send (Q1 / F-1). onBeforeClusterSend lives on the
-        // process-level object (static); @Singleton ensures a single registration (no stale-ref risk).
-        // Lock order: CPM.mutex → [beginClusterSend lock-free] — no SSM.mutex acquired here.
-        com.bydmate.app.cluster.ClusterProjectionManager.onBeforeClusterSend = { pkg ->
-            mgr.beginClusterSend(pkg)
-        }
-        // F-1/D-3: release the departure grace when the whole projection pipeline terminates without
-        // placing the task on the cluster (terminal VD failures: surface timeout, createVd fail,
-        // launchAndForce=false, exception). UNAVAILABLE/FAILED from tryDirectProjection do NOT
-        // call this — grace must survive the VD-fallback which can run for up to ~22s total.
-        com.bydmate.app.cluster.ClusterProjectionManager.onClusterSendFailed = { pkg ->
-            mgr.endClusterSend(pkg)
-        }
-    }
-
 }

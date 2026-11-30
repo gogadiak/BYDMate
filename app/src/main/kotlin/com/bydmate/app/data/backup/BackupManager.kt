@@ -6,21 +6,13 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.Environment
 import android.util.Log
 import com.bydmate.app.R
-import com.bydmate.app.camera.BlindSpotPreferences
-import com.bydmate.app.cluster.ClusterFrameUi7
-import com.bydmate.app.cluster.ClusterJournal
-import com.bydmate.app.cluster.ClusterProjectionManager
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.autoservice.AdbRestorePreferencesImpl
 import com.bydmate.app.data.local.database.AppDatabase
-import com.bydmate.app.fork.ledger.backup.LedgerBackup // fork: ledger
 import com.bydmate.app.hud.HudAmapClusterLoop
 import com.bydmate.app.hud.HudController
 import com.bydmate.app.service.A11yRecoveryGate
-import com.bydmate.app.split.SplitPreferencesImpl
 import com.bydmate.app.util.AppStrings
-import com.bydmate.app.voice.AudioCapture
-import com.bydmate.app.voice.AutoVoiceDuck
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -86,19 +78,17 @@ class BackupManager(
             // Without the ADB-restore toggle the helper daemon never comes back after the first
             // reboot on firmwares that close port 5555, and every daemon-based feature dies.
             AdbRestorePreferencesImpl.PREFS_NAME,
-            BlindSpotPreferences.PREFS_NAME,
-            SplitPreferencesImpl.PREFS_NAME,
             HudController.PREFS_NAME,
         )
 
         /** SharedPreferences files carried by a backup. */
         val PREFS_FILES = listOf(
             "bydmate_locale",
-            ClusterProjectionManager.PREFS_NAME,
+            com.bydmate.app.cluster.ClusterPrefs.PREFS_NAME,
             "automation",
             "update_prefs",
             "bydmate_range_prefs",
-            // Durable user voice/agent settings (AC-03). Deliberately NOT included:
+            // The route navigator choice lives here. Deliberately NOT included:
             // energydata_sync / energydata_liveness / seat_channel / window_channel —
             // per-device learned state that must not migrate to another car.
             "voice",
@@ -110,22 +100,9 @@ class BackupManager(
          */
         val EXCLUDED_PREFS_KEYS: Map<String, Set<String>> = mapOf(
             HudController.PREFS_NAME to setOf(HudController.KEY_SUPPORTED, HudAmapClusterLoop.KEY_AMAP_CLUSTER_LEFT),
-            ClusterProjectionManager.PREFS_NAME to setOf(
-                ClusterProjectionManager.KEY_LAST_VD_ID,
-                ClusterProjectionManager.KEY_DIRECT_DISPLAY_ID,
-                ClusterProjectionManager.KEY_COMPOSITOR_POWERED,
-                ClusterProjectionManager.KEY_FREEFORM_REBOOT_PENDING,
+            com.bydmate.app.cluster.ClusterPrefs.PREFS_NAME to setOf(
                 A11yRecoveryGate.KEY_LAST_ATTEMPT_ELAPSED_MS,
                 A11yRecoveryGate.KEY_FAIL_STREAK,
-                ClusterProjectionManager.KEY_SPLIT_FREEFORM_REBOOT_PENDING,
-                ClusterProjectionManager.KEY_DIRECT_FORCED,
-                ClusterFrameUi7.KEY_SAVED_CENTER,
-                ClusterFrameUi7.KEY_SAVED_LEFT,
-                ClusterFrameUi7.KEY_SAVED_MENU,
-                ClusterJournal.KEY_JOURNAL,
-                // SplitFreeformVerdict: latched per boot count of this head unit.
-                "split_ff_*",
-                ClusterProjectionManager.KEY_DENSITY_UNSAFE_PREFIX + "*",
             ),
             // Cooldown of the last adb_wifi_enabled write: a record from the source device would
             // suppress the first write on a fresh install on the same Wi-Fi.
@@ -142,10 +119,6 @@ class BackupManager(
                 AutomationEngine.KEY_SERVICE_START_CAR_OFF,
                 AutomationEngine.KEY_SERVICE_START_SELF_RESTART_ELAPSED,
             ),
-            // Media volume saved while the voice agent speaks: another car would get it raised
-            // back to the source device's level.
-            // Same for the firmware voice duck marker and its last status (#353).
-            "voice" to setOf(AudioCapture.KEY_PRE_DUCK_VOLUME, AutoVoiceDuck.KEY_MARKER, AutoVoiceDuck.KEY_LAST),
         )
 
         internal fun isExcluded(patterns: Set<String>, key: String): Boolean =
@@ -438,7 +411,6 @@ class BackupManager(
             put("createdAt", manifest.createdAt)
             put(MANIFEST_PARTS, JSONArray(BackupPart.entries.filter { it in parts }.map { it.id }))
         }.toString()
-        val ledger = LedgerBackup.snapshot(parts, strings) // fork: ledger, taken before the zip exists
 
         // 6. Write zip to Downloads
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
@@ -458,7 +430,6 @@ class BackupManager(
             zip.putNextEntry(ZipEntry(ENTRY_MANIFEST))
             zip.write(manifestJson.toByteArray(Charsets.UTF_8))
             zip.closeEntry()
-            ledger?.writeTo(zip) // fork: ledger
         }
 
         return zipFile
@@ -598,9 +569,6 @@ class BackupManager(
                 BackupDatabaseFiles.deleteWithSideFiles(tmpDbFile)
                 error(strings.get(R.string.backup_error_version_mismatch))
             }
-            // fork: ledger — validated into a temp file before anything is replaced; swapped in after.
-            val ledger = runCatching { LedgerBackup.prepareRestore(context, file, selected) } // fork: ledger
-                .onFailure { BackupDatabaseFiles.deleteWithSideFiles(tmpDbFile) }.getOrThrow() // fork: ledger
 
             if (selected == BackupPart.ALL) {
                 // An archive of v3.17.5 or older carries when each rule last fired on the source
@@ -613,7 +581,6 @@ class BackupManager(
             } else {
                 mergeAndSwap(tmpDbFile, selected, prefsMap.takeIf { BackupPart.SETTINGS in selected })
             }
-            ledger?.let { synchronized(exportLock) { it.commit() } } // fork: ledger, never throws
             // Caller is responsible for restarting the process after this returns.
         }
     }
@@ -654,10 +621,6 @@ class BackupManager(
     private fun swapIn(dbFile: File, prefsMap: Map<String, Map<String, Any?>>?) {
         val targetDbFile = context.getDatabasePath(AppDatabase.FILE_NAME)
         val dbDir = targetDbFile.parentFile
-
-        // Mark the next start as the first one after a restore BEFORE anything is replaced,
-        // so a process death mid-restore still runs PostRestoreCheck (overlay, models).
-        PostRestoreCheck.markPending(context)
 
         // 3. Close the database so we can safely replace the file.
         appDatabase.close()

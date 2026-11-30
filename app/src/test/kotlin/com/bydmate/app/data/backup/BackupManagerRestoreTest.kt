@@ -3,12 +3,10 @@ package com.bydmate.app.data.backup
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
-import com.bydmate.app.camera.BlindSpotPreferences
 import com.bydmate.app.data.autoservice.AdbRestorePreferencesImpl
 import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.hud.HudController
-import com.bydmate.app.split.SplitPreferencesImpl
 import io.mockk.every
 import io.mockk.mockk
 import org.json.JSONObject
@@ -86,8 +84,6 @@ class BackupManagerRestoreTest {
         }
         assertEquals(message, error.message)
         assertArrayEquals(liveBytes, live.readBytes())
-        val state = context.getSharedPreferences(PostRestoreCheck.PREFS_NAME, Context.MODE_PRIVATE)
-        assertFalse(state.getBoolean(PostRestoreCheck.KEY_PENDING, false))
         assertTrue(live.parentFile!!.list()!!.none { it.endsWith(".tmp") })
     }
 
@@ -131,17 +127,6 @@ class BackupManagerRestoreTest {
     }
 
     @Test
-    fun `restore marks the next start as post-restore`() {
-        val (zip, _) = backupZip()
-
-        BackupManager(context, appDatabase, AppStrings(context), listOf("automation")).restore(zip)
-
-        val state = context.getSharedPreferences(PostRestoreCheck.PREFS_NAME, Context.MODE_PRIVATE)
-        assertTrue(state.getBoolean(PostRestoreCheck.KEY_PENDING, false))
-        assertTrue(state.getLong(PostRestoreCheck.KEY_TS, 0L) > 0L)
-    }
-
-    @Test
     fun `a second restore waits until the first one has swapped its database in`() {
         val (first, _) = backupZip(name = "first")
         val (second, secondBytes) = backupZip(name = "second")
@@ -179,8 +164,6 @@ class BackupManagerRestoreTest {
     @Test
     fun `old backup without the new prefs files restores and leaves them alone`() {
         prefs(AdbRestorePreferencesImpl.PREFS_NAME).edit().putBoolean(AdbRestorePreferencesImpl.KEY_ENABLED, true).commit()
-        prefs(BlindSpotPreferences.PREFS_NAME).edit().putBoolean(BlindSpotPreferences.KEY_ENABLED, true).commit()
-        prefs(SplitPreferencesImpl.PREFS_NAME).edit().putBoolean(SplitPreferencesImpl.KEY_FEATURE_ENABLED, true).commit()
         prefs(HudController.PREFS_NAME).edit().putBoolean(HudController.KEY_ENABLED, true).commit()
         val (zip, _) = backupZip()
 
@@ -188,36 +171,34 @@ class BackupManagerRestoreTest {
 
         assertEquals("yes", prefs("automation").getString("restored_key", null))
         assertTrue(AdbRestorePreferencesImpl(context).isEnabled())
-        assertTrue(BlindSpotPreferences(context).enabled)
-        assertTrue(SplitPreferencesImpl(context).isFeatureEnabled())
         assertTrue(prefs(HudController.PREFS_NAME).getBoolean(HudController.KEY_ENABLED, false))
     }
 
     @Test
     fun `legacy prefs file absent from the backup is cleared, per-device keys stay`() {
         prefs("bydmate_range_prefs").edit().putBoolean("x", true).commit()
-        prefs("cluster_projection").edit().putInt("last_vd_id", 5).putBoolean("mirror_enabled", true).commit()
+        prefs("cluster_projection").edit().putInt("a11y_recovery_fail_streak", 5).putBoolean("mirror_enabled", true).commit()
         // Older exports skipped empty files, so "absent" meant "empty" for these.
         val (zip, _) = backupZip()
 
         restoreWithProductionLists(zip)
 
         assertTrue(prefs("bydmate_range_prefs").all.isEmpty())
-        assertEquals(mapOf("last_vd_id" to 5), prefs("cluster_projection").all)
+        assertEquals(mapOf("a11y_recovery_fail_streak" to 5), prefs("cluster_projection").all)
     }
 
     @Test
     fun `explicit empty prefs file in the backup is cleared`() {
         prefs("bydmate_range_prefs").edit().putBoolean("x", true).commit()
-        prefs(BlindSpotPreferences.PREFS_NAME).edit().putBoolean(BlindSpotPreferences.KEY_ENABLED, true).commit()
+        prefs(HudController.PREFS_NAME).edit().putBoolean(HudController.KEY_ENABLED, true).commit()
         val (zip, _) = backupZip(
-            mapOf("bydmate_range_prefs" to emptyMap(), BlindSpotPreferences.PREFS_NAME to emptyMap()),
+            mapOf("bydmate_range_prefs" to emptyMap(), HudController.PREFS_NAME to emptyMap()),
         )
 
         restoreWithProductionLists(zip)
 
         assertTrue(prefs("bydmate_range_prefs").all.isEmpty())
-        assertFalse(BlindSpotPreferences(context).enabled)
+        assertFalse(prefs(HudController.PREFS_NAME).getBoolean(HudController.KEY_ENABLED, false))
     }
 
     @Test
@@ -244,21 +225,21 @@ class BackupManagerRestoreTest {
     @Test
     fun `restore keeps per-device keys of this car`() {
         val cluster = context.getSharedPreferences("cluster_projection", Context.MODE_PRIVATE)
-        cluster.edit().putInt("last_vd_id", 5).putInt("split_ff_seen_boot", 3).putBoolean("mirror_enabled", false).commit()
+        cluster.edit().putInt("a11y_recovery_fail_streak", 5).putLong("a11y_recovery_last_elapsed_ms", 3L).putBoolean("mirror_enabled", false).commit()
         val hud = context.getSharedPreferences("hud", Context.MODE_PRIVATE)
         hud.edit().putBoolean("hud_supported", false).commit()
         // A pre-change backup still carries the other car's runtime markers.
         val (zip, _) = backupZip(
             mapOf(
-                "cluster_projection" to mapOf("last_vd_id" to 9, "split_ff_seen_boot" to 8, "mirror_enabled" to true),
+                "cluster_projection" to mapOf("a11y_recovery_fail_streak" to 9, "a11y_recovery_last_elapsed_ms" to 8L, "mirror_enabled" to true),
                 "hud" to mapOf("hud_supported" to true, "hud_enabled" to true),
             )
         )
 
         restoreWithProductionLists(zip)
 
-        assertEquals(5, cluster.getInt("last_vd_id", -1))
-        assertEquals(3, cluster.getInt("split_ff_seen_boot", -1))
+        assertEquals(5, cluster.getInt("a11y_recovery_fail_streak", -1))
+        assertEquals(3L, cluster.getLong("a11y_recovery_last_elapsed_ms", -1L))
         assertTrue(cluster.getBoolean("mirror_enabled", false))
         assertTrue(!hud.getBoolean("hud_supported", true))
         assertTrue(hud.getBoolean("hud_enabled", false))

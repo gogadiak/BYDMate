@@ -99,11 +99,6 @@ class EnergyDataDeadDetector(
         sessionPendingMarked = false
     }
 
-    /** One line for the diagnostic dump. */
-    fun debugState(): String =
-        "dead=${store.isDead()} streak=${store.streak()} pending=${store.pendingDriving()} " +
-            "stored_fp=${store.fingerprint()} current_fp=${reader.sourceFingerprint()}"
-
     private fun evaluate() {
         val fpNow = reader.sourceFingerprint() ?: return
         val stored = store.fingerprint()

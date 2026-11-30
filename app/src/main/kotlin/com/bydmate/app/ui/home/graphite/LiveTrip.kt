@@ -6,7 +6,6 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
-import com.bydmate.app.demo.DemoMode
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.home.common.throttleLatest
 import kotlinx.coroutines.CoroutineScope
@@ -29,9 +28,7 @@ import java.time.ZoneId
  */
 object LiveTrip {
     private const val PREFS = "bydmate_live_trip"
-    private const val PREFS_DEMO = "bydmate_live_trip_demo"
     private const val PREFS_FINISHED = "bydmate_live_trip_finished"
-    private const val PREFS_FINISHED_DEMO = "bydmate_live_trip_finished_demo"
     private const val KEY_LEGACY = "state"
     private const val KEY_OPEN = "open"
     private const val KEY_FINISHED = "finished"
@@ -49,9 +46,8 @@ object LiveTrip {
     fun init(context: Context) {
         if (started) return
         started = true
-        val demo = DemoMode.isOn(context)
-        TripLog.init(context, demo)
-        val store = PrefsStore(context.applicationContext, demo)
+        TripLog.init(context, demo = false)
+        val store = PrefsStore(context.applicationContext)
         val restored = store.restore()
         val clock = BootClock(context.applicationContext)
         val startMs = System.currentTimeMillis()
@@ -61,7 +57,7 @@ object LiveTrip {
         TripLog.event(
             startMs, "process_start",
             listOf(
-                "demo" to demo, "exitReason" to exit?.reasonCode, "exitDesc" to exit?.description?.replace(' ', '_'),
+                "exitReason" to exit?.reasonCode, "exitDesc" to exit?.description?.replace(' ', '_'),
                 "exitAt" to exit?.atMs?.let { TripLogFormat.clock(it, ZoneId.systemDefault()) }, "bootCount" to boot0.bootCount,
                 "elapsedS" to boot0.elapsedMs / MS_PER_S, "uptimeS" to boot0.uptimeMs / MS_PER_S, "sleepS" to boot0.sleepMs / MS_PER_S,
                 "lastElapsedS" to restored.state.open?.elapsedAtLastMs?.div(MS_PER_S),
@@ -149,9 +145,9 @@ object LiveTrip {
         transition || nowMs - lastSaveMs >= SAVE_EVERY_MS
 
     /** The prefs side: the open session in one file, the finished list in its own, written only when it changed. */
-    private class PrefsStore(context: Context, demo: Boolean) {
-        private val open = prefs(context, if (demo) PREFS_DEMO else PREFS)
-        private val finished = prefs(context, if (demo) PREFS_FINISHED_DEMO else PREFS_FINISHED)
+    private class PrefsStore(context: Context) {
+        private val open = prefs(context, PREFS)
+        private val finished = prefs(context, PREFS_FINISHED)
         private var savedFinished: List<TripEstimate>? = null
 
         private fun prefs(context: Context, file: String) =

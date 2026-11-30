@@ -27,12 +27,4 @@ class OverlayLabelsLocaleTest {
         assertEquals("Cancel" to "Run", ConfirmOverlayManager.buttonLabels(app))
     }
 
-    @Test fun `voice orb captions follow the app language and a switch`() {
-        locale.setLanguage("ru")
-        ListeningOverlay.relocale(app)
-        assertEquals("Ты:" to "Агент:", ListeningOverlay.dialogLabels)
-        locale.setLanguage("en")
-        ListeningOverlay.relocale(app)
-        assertEquals("You:" to "Agent:", ListeningOverlay.dialogLabels)
-    }
 }

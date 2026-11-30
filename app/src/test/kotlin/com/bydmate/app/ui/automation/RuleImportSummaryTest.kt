@@ -3,7 +3,6 @@ package com.bydmate.app.ui.automation
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.R
-import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.OneShotTrigger
 import com.bydmate.app.data.automation.testDispatcher
 import com.bydmate.app.data.automation.SharedRule
@@ -11,7 +10,6 @@ import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.util.appLocalizedContext
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,12 +30,11 @@ class RuleImportSummaryTest {
 
     @Before fun setUp() { LocalePreferences(ctx).setLanguage("ru") }
 
-    @Test fun `import preview shows the trigger logic and what navigate, music and split really run`() {
+    @Test fun `import preview shows the trigger logic and what navigate and music really run`() {
         val lc = ctx.appLocalizedContext()
         val rule = SharedRuleFixture.withActions(
             ActionDef("", "Дача", "navigate", """{"lat":54.1,"lon":27.2,"name":"Дача","shortcut":"home","go":true}"""),
             ActionDef("", "Музыка", "yandex_music", """{"mode":"search","query":"Queen","minimize":true}"""),
-            ActionDef("", "Сплит", "split_screen", """{"narrow":"a.b","wide":"c.d","side":"right"}"""),
             ActionDef("", "Поиск", "navigate", """{"query":"АЗС","show":true,"go":true,"app":"maps"}"""),
         )
         val autoGo = realDispatcher()::autoGoWillRun
@@ -47,14 +44,12 @@ class RuleImportSummaryTest {
 
         val home = preview.actions[0]
         val music = preview.actions[1]
-        val split = preview.actions[2]
-        val search = preview.actions[3]
+        val search = preview.actions[2]
         assertTrue(home, home.contains(lc.getString(R.string.automation_import_nav_home)))
         assertTrue(home, home.contains(lc.getString(R.string.automation_import_nav_go)))
         assertFalse(home, home.contains("54.1"))
         assertTrue(music, music.contains("search «Queen»"))
         assertTrue(music, music.contains(lc.getString(R.string.automation_import_minimize)))
-        assertTrue(split, split.contains(lc.getString(R.string.split_action_side_right)))
         assertTrue(search, search.contains(lc.getString(R.string.automation_import_nav_search, "АЗС")))
         assertTrue(search, search.contains(lc.getString(R.string.automation_import_nav_maps)))
         assertFalse(search, search.contains(lc.getString(R.string.automation_import_nav_go)))

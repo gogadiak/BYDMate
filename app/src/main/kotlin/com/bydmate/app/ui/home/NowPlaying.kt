@@ -14,7 +14,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import com.bydmate.app.demo.DemoMode
 import com.bydmate.app.media.MediaSessionListenerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -134,21 +133,6 @@ object NowPlayingSource : MusicControls {
     private var scope: CoroutineScope? = null
     private val labelCache = HashMap<String, String?>()
 
-    // DEMO playlist
-    private val demoTracks = listOf(
-        Triple("КИНО", "Группа крови", 287_000L),
-        Triple("Сплин", "Выхода нет", 238_000L),
-        Triple("Ляпис Трубецкой", "Воины света", 219_000L),
-    )
-    private val demoAlbums = listOf("Группа крови" to 1988, "Гранатовый альбом" to 1998, "Золотая коллекция" to 2005)
-    private var demoIdx = 0
-    private var demoPos = 134_000L // the anchor: the position at demoTickAt
-    private var demoPlaying = true
-    private var demoTickAt = SystemClock.elapsedRealtime()
-    private var demoLiked = false
-    private var demoShuffle = false
-    private var demoRepeat = 0
-
     fun start(context: Context, scope: CoroutineScope) {
         appContext = context.applicationContext
         this.scope = scope
@@ -191,7 +175,6 @@ object NowPlayingSource : MusicControls {
     private fun refresh() {
         val ctx = appContext ?: return
         val winding = SystemClock.elapsedRealtime() < windingUntil
-        if (DemoMode.isOn(ctx)) { _state.value = demoNowPlaying(winding); return }
         val msm = ctx.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager ?: return
         val controllers = try {
             msm.getActiveSessions(ComponentName(ctx, MediaSessionListenerService::class.java))
@@ -237,33 +220,6 @@ object NowPlayingSource : MusicControls {
             repeatMode = repeatMode,
             positionAtMs = pb?.lastPositionUpdateTime ?: 0L,
         )
-    }
-
-    private fun demoNowPlaying(winding: Boolean): NowPlaying {
-        // The anchor moves only on a command or at the end of a track, so a poll republishes nothing.
-        if (demoCurrentPos() >= demoTracks[demoIdx].third) {
-            demoIdx = (demoIdx + 1) % demoTracks.size
-            demoPos = 0
-            demoTickAt = SystemClock.elapsedRealtime()
-        }
-        val t = demoTracks[demoIdx]
-        return NowPlaying(
-            t.first, t.second, demoPlaying, demoPos, t.third, winding, "Моя волна",
-            positionAtMs = demoTickAt,
-            album = demoAlbums[demoIdx].first, year = demoAlbums[demoIdx].second, sourceLabel = "Моя волна",
-            likeAction = DEMO_LIKE, dislikeAction = DEMO_DISLIKE, liked = demoLiked,
-            shuffleAction = DEMO_SHUFFLE, shuffleOn = demoShuffle,
-            repeatAction = DEMO_REPEAT, repeatMode = demoRepeat,
-        )
-    }
-
-    private fun demoCurrentPos(): Long =
-        demoPos + if (demoPlaying) SystemClock.elapsedRealtime() - demoTickAt else 0L
-
-    /** Folds the elapsed time into the anchor; call before a command changes the demo player. */
-    private fun demoFold() {
-        demoPos = demoCurrentPos()
-        demoTickAt = SystemClock.elapsedRealtime()
     }
 
     private fun PlaybackState.CustomAction.toMediaAction() = MediaAction(
@@ -372,10 +328,6 @@ object NowPlayingSource : MusicControls {
     private const val TAG = "NowPlaying"
     private const val COALESCE_MS = 100L
     private const val DESTROY_MS = 500L
-    private const val DEMO_LIKE = "like"
-    private const val DEMO_DISLIKE = "dislike"
-    private const val DEMO_SHUFFLE = "shuffle"
-    private const val DEMO_REPEAT = "repeat"
 
     private fun labelFor(ctx: Context, pkg: String): String? {
         if (labelCache.containsKey(pkg)) return labelCache[pkg]
@@ -387,8 +339,6 @@ object NowPlayingSource : MusicControls {
         return label
     }
 
-    private fun demo(): Boolean = appContext?.let { DemoMode.isOn(it) } == true
-
     private fun wind() {
         windingUntil = SystemClock.elapsedRealtime() + 700
         refresh()
@@ -397,30 +347,22 @@ object NowPlayingSource : MusicControls {
     override fun playPause() = if (_state.value.isPlaying) pause() else play()
 
     override fun play() {
-        if (demo()) { demoFold(); demoPlaying = true } else controller?.transportControls?.play()
+        controller?.transportControls?.play()
         refresh()
     }
 
     override fun pause() {
-        if (demo()) { demoFold(); demoPlaying = false } else controller?.transportControls?.pause()
+        controller?.transportControls?.pause()
         refresh()
     }
 
     override fun stop() {
-        if (demo()) { demoPlaying = false; demoPos = 0; demoTickAt = SystemClock.elapsedRealtime() } else controller?.transportControls?.stop()
+        controller?.transportControls?.stop()
         refresh()
     }
 
     override fun custom(action: String) {
-        if (demo()) {
-            when (action) {
-                DEMO_LIKE -> demoLiked = !demoLiked
-                DEMO_SHUFFLE -> demoShuffle = !demoShuffle
-                DEMO_REPEAT -> demoRepeat = when (demoRepeat) { 0 -> 2; 2 -> 1; else -> 0 }
-            }
-        } else {
-            controller?.transportControls?.sendCustomAction(action, null)
-        }
+        controller?.transportControls?.sendCustomAction(action, null)
         refresh()
     }
 
@@ -428,12 +370,12 @@ object NowPlayingSource : MusicControls {
 
     override fun dislike() {
         val act = _state.value.dislikeAction ?: return
-        if (demo()) { demoLiked = false; next() } else { custom(act); wind() }
+        custom(act)
+        wind()
     }
 
     override fun openSource() {
         val ctx = appContext ?: return
-        if (demo()) return
         val c = controller ?: return
         val session = c.sessionActivity
         // Android 14+ would need ActivityOptions.setPendingIntentBackgroundActivityStartMode for send(); DiLink 12 (API 31) does not.
@@ -467,14 +409,12 @@ object NowPlayingSource : MusicControls {
     }
 
     override fun next() {
-        if (demo()) { demoIdx = (demoIdx + 1) % demoTracks.size; demoPos = 0; demoTickAt = SystemClock.elapsedRealtime(); demoPlaying = true }
-        else controller?.transportControls?.skipToNext()
+        controller?.transportControls?.skipToNext()
         wind()
     }
 
     override fun previous() {
-        if (demo()) { demoIdx = (demoIdx + demoTracks.size - 1) % demoTracks.size; demoPos = 0; demoTickAt = SystemClock.elapsedRealtime(); demoPlaying = true }
-        else controller?.transportControls?.skipToPrevious()
+        controller?.transportControls?.skipToPrevious()
         wind()
     }
 }

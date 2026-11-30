@@ -16,9 +16,7 @@ class RuleDraftValidatorAuditTest {
         TriggerDef(param = kind, chineseName = "", operator = "==", value = value, displayName = kind, kind = kind)
 
     private fun validate(vararg triggers: TriggerDef, logic: String = "AND") =
-        RuleDraftValidator.validateTriggers(
-            triggers.toList(), editingId = -1L, existingRules = emptyList(), triggerLogic = logic,
-        )
+        RuleDraftValidator.validateTriggers(triggers.toList(), triggerLogic = logic)
 
     private val moment = "2026-10-01T08:30"
 
@@ -47,8 +45,8 @@ class RuleDraftValidatorAuditTest {
     // An import accepts the unassigned key, so it must be the last verdict: nothing else hides behind it.
     @Test fun `an unassigned key is reported after every other check`() {
         assertEquals(
-            TriggerValidationError.VoicePhraseEmpty,
-            validate(of(AutomationEngine.TRIGGER_KIND_STEERING_KEY, "0"), of("voice", " ")),
+            TriggerValidationError.ValueNotNumber("SOC"),
+            validate(of(AutomationEngine.TRIGGER_KIND_STEERING_KEY, "0"), param("SOC", "abc")),
         )
     }
 

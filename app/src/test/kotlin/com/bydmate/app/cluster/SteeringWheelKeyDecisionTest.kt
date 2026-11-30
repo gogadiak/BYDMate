@@ -7,46 +7,6 @@ import org.junit.Test
 
 class SteeringWheelKeyDecisionTest {
 
-    @Test fun `trigger down while enabled toggles and is consumed`() {
-        assertEquals(
-            StarDecision.CONSUME_AND_TOGGLE,
-            starDecision(351, isDown = true, enabled = true, triggerKeyCode = 351),
-        )
-    }
-
-    @Test fun `trigger up while enabled is consumed without toggling`() {
-        assertEquals(
-            StarDecision.CONSUME,
-            starDecision(351, isDown = false, enabled = true, triggerKeyCode = 351),
-        )
-    }
-
-    @Test fun `trigger while disabled passes through to native action`() {
-        assertEquals(
-            StarDecision.PASS_THROUGH,
-            starDecision(351, isDown = true, enabled = false, triggerKeyCode = 351),
-        )
-    }
-
-    @Test fun `a non-trigger key passes through even when enabled`() {
-        // Right star is 351, but the user assigned the LEFT star (305): 351 must now be native.
-        assertEquals(
-            StarDecision.PASS_THROUGH,
-            starDecision(351, isDown = true, enabled = true, triggerKeyCode = 305),
-        )
-    }
-
-    @Test fun `the assigned non-default key toggles`() {
-        assertEquals(
-            StarDecision.CONSUME_AND_TOGGLE,
-            starDecision(305, isDown = true, enabled = true, triggerKeyCode = 305),
-        )
-    }
-
-    @Test fun `default trigger constant is the right star`() {
-        assertEquals(351, DEFAULT_TRIGGER_KEYCODE)
-    }
-
     @Test fun `system keys, 360-view and carousel are not assignable`() {
         // System keys
         assertFalse(isAssignable(24)) // VOLUME_UP
@@ -106,46 +66,6 @@ class SteeringWheelKeyDecisionTest {
 
     @Test fun `an up edge is not a companion`() {
         assertFalse(isLearnCompanion(327, isDown = false, primaryKeyCode = 304, primaryAtMs = 1_000, nowMs = 1_100))
-    }
-
-    @Test fun `knob press while disabled passes through to the native source switch`() {
-        assertEquals(
-            KnobDecision.PASS_THROUGH,
-            knobDecision(353, isDown = true, enabled = false),
-        )
-    }
-
-    @Test fun `a non-knob key passes through even when the knob feature is on`() {
-        assertEquals(KnobDecision.PASS_THROUGH, knobDecision(351, isDown = true, enabled = true))
-    }
-
-    @Test fun `knob down while enabled sends play pause and is consumed`() {
-        assertEquals(
-            KnobDecision.CONSUME_AND_PLAY_PAUSE,
-            knobDecision(353, isDown = true, enabled = true),
-        )
-    }
-
-    @Test fun `knob up while enabled is consumed without a second play pause`() {
-        assertEquals(
-            KnobDecision.CONSUME,
-            knobDecision(353, isDown = false, enabled = true),
-        )
-    }
-
-    // #326 / #367: on DiLink 3/4 (Han 2022, Seal 2022) the knob press arrives as 293, not 353.
-    @Test fun `DiLink 4 knob press 293 sends play pause and is consumed`() {
-        assertEquals(KnobDecision.CONSUME_AND_PLAY_PAUSE, knobDecision(293, isDown = true, enabled = true))
-        assertEquals(KnobDecision.CONSUME, knobDecision(293, isDown = false, enabled = true))
-    }
-
-    @Test fun `DiLink 4 knob press 293 passes through while the feature is off`() {
-        assertEquals(KnobDecision.PASS_THROUGH, knobDecision(293, isDown = true, enabled = false))
-    }
-
-    @Test fun `knob rotation codes 291 and 292 stay with the car`() {
-        assertEquals(KnobDecision.PASS_THROUGH, knobDecision(291, isDown = true, enabled = true))
-        assertEquals(KnobDecision.PASS_THROUGH, knobDecision(292, isDown = true, enabled = true))
     }
 
     @Test fun `assigned key down fires the bound rules`() {

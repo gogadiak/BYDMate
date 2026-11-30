@@ -240,7 +240,7 @@ object SkinState {
     private const val KEY = "skin_id"
 
     /** The skin chosen in settings, as listed in [Skins.ALL]. */
-    var selected: Skin by mutableStateOf(Skins.CLASSIC)
+    var selected: Skin by mutableStateOf(Skins.GRAPHITE)
         private set
 
     /** The skin in effect: [selected] in its [live] form, so «Graphite» follows the Graphite home. */
@@ -250,12 +250,10 @@ object SkinState {
     val palette: SkinPalette
         get() = selected.let { if (it.isGraphite) graphitePalette(GraphiteLookState.scheme) else it.palette }
 
-    /** Loads the saved skin. Call once from Application.onCreate, before any UI. */
+    /** The app has one look, Graphite; a skin stored by an older build is ignored. */
+    @Suppress("UNUSED_PARAMETER", "UnusedParameter") // kept: BYDMateApp calls it before any UI
     fun init(context: Context) {
-        val id = runCatching {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-        }.getOrNull()
-        selected = Skins.byId(id)
+        selected = Skins.GRAPHITE
     }
 
     fun select(context: Context, skin: Skin) {

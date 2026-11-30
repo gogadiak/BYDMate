@@ -28,7 +28,6 @@ import com.bydmate.app.data.automation.RuleShareUrl
 import com.bydmate.app.data.automation.RuleStepPacing
 import com.bydmate.app.data.automation.SharedRule
 import com.bydmate.app.data.automation.TriggerValidationError
-import com.bydmate.app.voice.VoiceUserPhrases
 import com.bydmate.app.data.local.dao.RuleDao
 import com.bydmate.app.data.local.dao.RuleLogDao
 import com.bydmate.app.data.local.entity.ActionDef
@@ -41,7 +40,6 @@ import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.loop.TimedSnapshot
 import com.bydmate.app.data.remote.DiParsData
-import com.bydmate.app.data.telegram.withReportRuleName
 import com.bydmate.app.data.vehicle.RearSeat
 import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.service.TrackingService
@@ -56,7 +54,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -176,8 +173,6 @@ data class AutomationUiState(
     val testRunning: Boolean = false,
     /** A share file is being written: the «Поделиться» buttons wait for it. */
     val shareInProgress: Boolean = false,
-    /** The Telegram bot is connected in Settings: the report dialog warns when it is not. */
-    val tgBotConnected: Boolean = false,
     /** The newest journal entry of each rule, by rule id: the status line on its card. */
     val lastLogs: Map<Long, RuleLogEntity> = emptyMap(),
     /** The journal shows only this rule's entries: opened from the rule's status line. */
@@ -215,9 +210,6 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     internal var liveSnapshot: () -> DiParsData? = { TrackingService.lastData.value }
     internal var liveSample: () -> TimedSnapshot? = { TrackingService.lastSample }
-    // The user's own phrases for built-in commands (normalized phrase -> command name): a voice
-    // trigger may not reuse one. Read fresh from SharedPreferences on every save.
-    internal var userCommandPhrases: () -> Map<String, String> = { VoiceUserPhrases(context).owners() }
     internal var serviceRunning: () -> Boolean = { TrackingService.isRunning.value }
     internal var elapsedNow: () -> Long = { SystemClock.elapsedRealtime() }
     internal var shareSheet: (File) -> Unit = { startShareSheet(it) }
@@ -241,13 +233,6 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             ruleDao.getAll().collect { rules ->
                 _uiState.update { it.copy(rules = RuleOrder.apply(ruleOrder, rules)) }
             }
-        }
-        viewModelScope.launch {
-            combine(
-                settingsRepository.observeString(SettingsRepository.KEY_TG_BACKUP_TOKEN),
-                settingsRepository.observeString(SettingsRepository.KEY_TG_BACKUP_CHAT_ID),
-            ) { token, chat -> !token.isNullOrBlank() && chat?.toLongOrNull() != null }
-                .collect { connected -> _uiState.update { it.copy(tgBotConnected = connected) } }
         }
         viewModelScope.launch {
             ruleLogDao.getRecent(100).collect { logs ->
@@ -463,13 +448,11 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
 
     private fun validateTriggers(
         triggers: List<TriggerDef>,
-        editingId: Long,
         triggerLogic: String,
         keyPickedLater: Boolean = false,
     ): String? {
         val ctx = context.appLocalizedContext()
-        val userPhrases = runCatching { userCommandPhrases() }.getOrDefault(emptyMap())
-        val err = RuleDraftValidator.validateTriggers(triggers, editingId, _uiState.value.rules, userPhrases, triggerLogic)
+        val err = RuleDraftValidator.validateTriggers(triggers, triggerLogic)
             ?.takeUnless { keyPickedLater && it == TriggerValidationError.SteeringKeyUnassigned }
         if (err != null) Log.i("AutomationViewModel", "rule not saved: $err")
         return err?.let { triggerErrorText(it, triggers, ctx) }
@@ -488,9 +471,6 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
         TriggerValidationError.OneShotWithOr -> ctx.getString(R.string.auto_ui_err_one_shot_or)
         TriggerValidationError.OneShotWithEvent -> ctx.getString(R.string.auto_ui_err_one_shot_event)
         TriggerValidationError.OneShotTwice -> ctx.getString(R.string.auto_ui_err_one_shot_twice)
-        TriggerValidationError.VoicePhraseEmpty -> ctx.getString(R.string.automation_voice_phrase_empty)
-        is TriggerValidationError.VoicePhraseBuiltin -> ctx.getString(R.string.automation_voice_phrase_taken, err.command)
-        is TriggerValidationError.VoicePhraseTaken -> ctx.getString(R.string.automation_voice_phrase_taken, err.rule)
     }
 
     fun saveRule() {
@@ -515,7 +495,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             )
             return
         }
-        val triggerError = validateTriggers(e.triggers, if (e.isNew) -1L else e.id, e.triggerLogic)
+        val triggerError = validateTriggers(e.triggers, e.triggerLogic)
         if (triggerError != null) {
             _uiState.value = _uiState.value.copy(editorError = triggerError)
             return
@@ -744,7 +724,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
         } else {
             liveSnapshot()
         }
-        val result = actionDispatcher.dispatch(action.withReportRuleName(_uiState.value.editing.name), snapshot)
+        val result = actionDispatcher.dispatch(action, snapshot)
         return if (result.success) null else result.reason ?: lc.getString(R.string.auto_msg_unavailable)
     }
 
@@ -1009,7 +989,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
     /** The [importProblem] of [rule] (logged), then the editor's trigger checks; null when the rule is fine. */
     private fun importCheckError(rule: SharedRule): String? {
         val problem = importProblem(rule)
-            ?: return validateTriggers(rule.triggers, -1L, rule.triggerLogic, keyPickedLater = true)
+            ?: return validateTriggers(rule.triggers, rule.triggerLogic, keyPickedLater = true)
         Log.i("AutomationViewModel", "import refused: $problem")
         return problem.text(context.appLocalizedContext())
     }
@@ -1022,15 +1002,8 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             if (RuleInserts.insertAllWithinLimit(ruleDao, starterTemplates(currentLang(context)), MAX_RULES) == null) {
                 Log.i("AutomationViewModel", "starter templates refused: limit of $MAX_RULES rules reached")
             }
-            prefs.edit().putBoolean("templates_inserted", true).putBoolean(TG_TEMPLATES_KEY, true).apply()
-            return
+            prefs.edit().putBoolean("templates_inserted", true).apply()
         }
-        // Installs from before 3.19 got their templates already: add only the Telegram report ones,
-        // once, and only where both fit under the rule limit.
-        if (prefs.getBoolean(TG_TEMPLATES_KEY, false)) return
-        val ids = RuleInserts.insertAllWithinLimit(ruleDao, telegramReportTemplates(currentLang(context)), MAX_RULES)
-        Log.i("AutomationViewModel", "telegram report templates: added=${ids != null} (limit $MAX_RULES rules)")
-        prefs.edit().putBoolean(TG_TEMPLATES_KEY, true).apply()
     }
 }
 
@@ -1045,9 +1018,6 @@ internal const val MAX_RULES = 50
 
 /** Actions one rule can hold: the editor stops offering «add» at this many. */
 internal const val MAX_RULE_ACTIONS = 20
-
-/** Set once the Telegram report templates were offered (3.19), on fresh and older installs alike. */
-private const val TG_TEMPLATES_KEY = "templates_tg_report_inserted"
 
 /** How old the telemetry snapshot may be for a test run to send a speed-gated action. */
 internal const val TEST_RUN_MAX_SNAPSHOT_AGE_MS = 10_000L

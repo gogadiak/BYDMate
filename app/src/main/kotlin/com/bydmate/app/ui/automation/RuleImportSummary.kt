@@ -10,7 +10,6 @@ import com.bydmate.app.data.automation.ScheduleSpec
 import com.bydmate.app.data.automation.SharedRule
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.TriggerDef
-import com.bydmate.app.data.telegram.TELEGRAM_REPORT_KIND
 import com.bydmate.app.util.appLocalizedContext
 import org.json.JSONObject
 import java.time.ZoneId
@@ -49,20 +48,11 @@ internal object RuleImportSummary {
         "media_volume" to R.string.automation_action_media_volume,
         "sentry" to R.string.automation_action_sentry,
         "hotspot" to R.string.automation_action_hotspot,
-        "cluster_projection" to R.string.automation_action_cluster_projection,
-        "speak" to R.string.automation_action_speak,
-        "agent_query" to R.string.automation_action_agent_query,
-        "split_screen" to R.string.automation_action_split_screen,
-        "split_screen_close" to R.string.automation_action_split_screen_close,
-        "split_screen_toggle" to R.string.automation_action_split_screen_toggle,
-        TELEGRAM_REPORT_KIND to R.string.automation_action_tg_report,
     )
 
     /** Kinds whose decisive parameter is one text field of the payload. */
     private val ACTION_TEXT_FIELDS = mapOf(
         "url" to "url",
-        "speak" to "text",
-        "agent_query" to "prompt",
         "youtube" to "query",
     )
 
@@ -78,7 +68,6 @@ internal object RuleImportSummary {
         "network_available" to R.string.automation_trigger_type_internet,
         "button_press" to R.string.automation_trigger_type_button_press,
         "steering_key" to R.string.automation_trigger_type_steering_key,
-        "voice" to R.string.automation_trigger_type_voice,
         AutomationEngine.TRIGGER_KIND_BT_CONNECTED to R.string.automation_trigger_type_bt_connected,
         AutomationEngine.TRIGGER_KIND_BT_DISCONNECTED to R.string.automation_trigger_type_bt_disconnected,
     )
@@ -125,10 +114,8 @@ internal object RuleImportSummary {
             "call" -> callDetail(json, lc)
             "delay" -> action.payload?.toLongOrNull()?.let { durationText(it, lc) } ?: action.payload
             "media_volume" -> action.payload
-            "sentry", "hotspot", "cluster_projection" ->
+            "sentry", "hotspot" ->
                 lc.getString(if (action.payload == "1") R.string.auto_enum_on else R.string.auto_enum_off)
-            TELEGRAM_REPORT_KIND -> (action.reportFields().map { lc.getString(it.labelRes) } + action.reportText())
-                .filter { it.isNotBlank() }.joinToString(", ")
             else -> launchDetail(action.kind, json, lc, autoGo) ?: ACTION_TEXT_FIELDS[action.kind]?.let { json.optString(it) }
         }
     }
@@ -157,7 +144,6 @@ internal object RuleImportSummary {
         "time_range" -> ScheduleSpec.fromJson(trigger.value)?.let { scheduleDisplayName(lc, it) } ?: trigger.value
         "button_press" -> trigger.value
         "steering_key" -> steeringKeyValue(trigger, lc)
-        "voice" -> "«${trigger.value}»"
         AutomationEngine.TRIGGER_KIND_BT_CONNECTED,
         AutomationEngine.TRIGGER_KIND_BT_DISCONNECTED -> trigger.displayName.ifBlank { trigger.value }
         else -> null
@@ -210,12 +196,11 @@ internal object RuleImportSummary {
 /** Yandex Music modes that search for the `query` of the payload. */
 private val MUSIC_QUERY_MODES = setOf("play", "search")
 
-/** What navigate, Yandex Music and the split really run; null for the other kinds. */
+/** What navigate and Yandex Music really run; null for the other kinds. */
 private fun launchDetail(kind: String, json: JSONObject, lc: Context, autoGo: (JSONObject) -> Boolean): String? = when (kind) {
     "navigate" -> navigateDetail(json, lc, autoGo)
     "yandex_music" -> musicDetail(json)
     "yamusic_car" -> com.bydmate.app.fork.automation.yamusicCarDetail(json.toString(), lc) // fork: yamusic_car
-    "split_screen" -> "${json.optString("narrow")} / ${json.optString("wide")}, ${splitSide(json, lc)}"
     else -> null
 }
 
@@ -250,12 +235,6 @@ private fun musicDetail(json: JSONObject): String {
     val mode = json.optString("mode").ifBlank { "mybeat" }
     val query = json.optString("query")
     return if (mode in MUSIC_QUERY_MODES && query.isNotBlank()) "$mode «$query»" else mode
-}
-
-private fun splitSide(json: JSONObject, lc: Context): String = when (val side = json.optString("side")) {
-    "left" -> lc.getString(R.string.split_action_side_left)
-    "right" -> lc.getString(R.string.split_action_side_right)
-    else -> side
 }
 
 private fun callDetail(json: JSONObject, lc: Context): String {

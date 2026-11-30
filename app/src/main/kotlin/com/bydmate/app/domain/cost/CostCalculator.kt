@@ -31,16 +31,6 @@ data class RecalcResult(
 private fun TripEntity.needsPrice(fuelCost: Double?): Boolean =
     if (cost == null) kwhConsumed != null || fuelCost != null else this.fuelCost == null && fuelCost != null
 
-/** Measured AC/DC losses derived from the charges where a meter reading was typed in. */
-data class MeasuredLosses(
-    val acPct: Double?,
-    val acSamples: Int,
-    val dcPct: Double?,
-    val dcSamples: Int,
-) {
-    val hasAny: Boolean get() = acSamples > 0 || dcSamples > 0
-}
-
 /**
  * The single place where a price is attached to a charge or a trip. Everything else —
  * the charging detector, the voice agent, the history importer, the settings screen —
@@ -234,29 +224,6 @@ class CostCalculator @Inject constructor(
         Log.d(TAG, "trip cost rule=$TRIP_RULE_CHARGES ts=$tripStartTs price=$rate " +
             "fallback=${priced == null}")
         return rate
-    }
-
-    /**
-     * Average losses the driver actually measured: for every session with a meter reading,
-     * `1 - pack intake / meter`. Feeds the hint under the periods list; null when nothing
-     * of that type was ever measured.
-     */
-    suspend fun measuredLosses(): MeasuredLosses {
-        val samples = chargeDao.getWithMeterReading()
-            .mapNotNull { charge ->
-                val meter = charge.meterKwh ?: return@mapNotNull null
-                val kwh = charge.kwhCharged ?: return@mapNotNull null
-                if (meter <= kwh || meter <= 0.0) return@mapNotNull null
-                TariffSchedule.isDc(charge.type) to (1.0 - kwh / meter) * 100.0
-            }
-        val ac = samples.filterNot { it.first }.map { it.second }
-        val dc = samples.filter { it.first }.map { it.second }
-        return MeasuredLosses(
-            acPct = ac.takeIf { it.isNotEmpty() }?.average(),
-            acSamples = ac.size,
-            dcPct = dc.takeIf { it.isNotEmpty() }?.average(),
-            dcSamples = dc.size,
-        )
     }
 
     companion object {

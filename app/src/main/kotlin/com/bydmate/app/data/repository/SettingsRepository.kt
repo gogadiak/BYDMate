@@ -2,16 +2,12 @@ package com.bydmate.app.data.repository
 
 import com.bydmate.app.data.backup.AutoBackupPeriod
 import com.bydmate.app.data.backup.BackupPart
-import com.bydmate.app.data.backup.TgBackupConfig
-import com.bydmate.app.data.charging.ChargeConnector
-import com.bydmate.app.data.telegram.ReportField
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.dao.SettingsDao
 import com.bydmate.app.data.local.entity.SettingEntity
 import com.bydmate.app.data.trips.TripAutoResetMode
 import com.bydmate.app.data.trips.TripResetState
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
@@ -37,11 +33,7 @@ open class SettingsRepository @Inject constructor(
         const val KEY_UNITS = "units" // "km" or "miles"
         const val KEY_PRESSURE_UNIT = "pressure_unit" // "bar" or "psi"
         const val KEY_CURRENCY = "currency" // "BYN", "RUB", "USD", "EUR", "CNY"
-        /** The car's charging connector the voice agent filters stations by (ChargeConnector.key). */
-        const val KEY_CHARGE_CONNECTOR = "charge_connector"
         const val KEY_TRIP_COST_TARIFF = "trip_cost_tariff" // "home", "dc", or numeric
-        const val KEY_CONSUMPTION_GOOD = "consumption_good_threshold"
-        const val KEY_CONSUMPTION_BAD = "consumption_bad_threshold"
         /** "auto" (historical/live blend, default) or "manual" (user temperature table). */
         const val KEY_RANGE_CALC_METHOD = "range_calc_method"
         const val KEY_MANUAL_RANGE_TABLE = "manual_range_table_json"
@@ -63,76 +55,29 @@ open class SettingsRepository @Inject constructor(
         /** PowerState conditions rewritten to the BYDMate start or gear D, rules needing the car off removed. */
         const val KEY_POWERSTATE_RULE_MIGRATION = "powerstate_rule_migration_v1"
         const val KEY_OPENROUTER_API_KEY = "openrouter_api_key"
-        const val KEY_OPENROUTER_MODEL = "openrouter_model"
         /** Exa (api.exa.ai) BYOK for the web_search tool. Blank = openrouter:web_search server tool
          *  (billed from OpenRouter credits); non-blank = Exa. */
         const val KEY_EXA_API_KEY = "exa_api_key"
         // Wave J: multi-provider LLM connections for the voice agent
         const val KEY_ZAI_API_KEY = "zai_api_key"
-        const val KEY_CUSTOM_NAME = "custom_llm_name"
         const val KEY_CUSTOM_BASE_URL = "custom_llm_base_url"
         const val KEY_CUSTOM_API_KEY = "custom_llm_api_key"
-        const val KEY_CUSTOM_MODEL = "custom_llm_model"
-        /** Optional JSON object merged into every chat-completions body of the custom connection
-         *  (e.g. {"thinking": false} to switch off reasoning). Blank = nothing extra. */
-        const val KEY_CUSTOM_EXTRA_JSON = "custom_llm_extra_json"
-        /** "openrouter" | "zai" | "custom"; blank = openrouter (pre-wave-J default). */
-        const val KEY_AGENT_PRIMARY_CONN = "agent_primary_conn"
-        /** Same values; blank = no fallback. */
-        const val KEY_AGENT_FALLBACK_CONN = "agent_fallback_conn"
         const val KEY_ALICE_ENDPOINT = "alice_endpoint"
         const val KEY_ALICE_API_KEY = "alice_api_key"
-        const val KEY_ALICE_ENABLED = "alice_enabled"
-        /** Передавать живые данные DiPars в A Better Route Planner (Iternio Telemetry API). GPS передаётся только если включён KEY_ABRP_SEND_LOCATION. */
-        const val KEY_ABRP_ENABLED = "abrp_telemetry_enabled"
-        /** API-ключ приложения Iternio ([abetterrouteplanner.com/resources/api](https://abetterrouteplanner.com/resources/api)). */
-        const val KEY_ABRP_API_KEY = "abrp_api_key"
-        /** Токен живых данных автомобиля из ABRP. */
-        const val KEY_ABRP_USER_TOKEN = "abrp_user_token"
-        /** Необязательный код модели автомобиля из библиотеки ABRP. */
-        const val KEY_ABRP_CAR_MODEL = "abrp_car_model"
-        /**
-         * Отправлять GPS-координаты и курс в телеметрию ABRP (opt-in, по умолчанию выкл).
-         * Узкий случай: следить за машиной в ABRP с телефона, когда ABRP на головном устройстве
-         * не запущен. Если он запущен, он сам читает GPS, и с двумя источниками метка прыгает.
-         */
-        const val KEY_ABRP_SEND_LOCATION = "abrp_send_location"
-        /** Слать тот же JSON телеметрии POST-запросом на свой URL. Работает независимо от ABRP. */
-        const val KEY_WEBHOOK_ENABLED = "webhook_enabled"
-        /** URL вебхука (http/https). Пустой = вебхук выключен, даже если KEY_WEBHOOK_ENABLED="true". */
-        const val KEY_WEBHOOK_URL = "webhook_url"
-        /** Необязательный секрет; уходит заголовком `Authorization: Bearer`. */
-        const val KEY_WEBHOOK_SECRET = "webhook_secret"
-        /** Отправлять GPS-координаты и курс на вебхук (opt-in, по умолчанию выкл). */
-        const val KEY_WEBHOOK_SEND_LOCATION = "webhook_send_location"
+        /** Fuel tank volume, litres (was kept by the removed fuel ledger). */
+        const val KEY_TANK_CAPACITY_L = "tank_capacity_l"
         // Automatic backup (#237). Period = AutoBackupPeriod.key; last_ts = 0 until the first export.
         const val KEY_AUTO_BACKUP_PERIOD = "auto_backup_period"
         const val KEY_AUTO_BACKUP_LAST_TS = "auto_backup_last_ts"
-        /** Short Russian text for the Settings status line («отправлен в Telegram», …). */
+        /** Key of the last run's result (AutoBackupRunner RESULT_*), translated in Settings. */
         const val KEY_AUTO_BACKUP_LAST_RESULT = "auto_backup_last_result"
-        /** Absolute path of an exported backup not yet delivered to Telegram; empty = none. */
+        /** Left by the removed Telegram upload; kept only so backups never carry the old value. */
         const val KEY_AUTO_BACKUP_PENDING_UPLOAD = "auto_backup_pending_upload"
         /** Parts (#238) the automatic and the manual save export: BackupPart ids, comma separated. */
         const val KEY_AUTO_BACKUP_PARTS = "auto_backup_parts"
         const val KEY_MANUAL_BACKUP_PARTS = "manual_backup_parts"
-        /** Telegram bot the backups go to: token (secret), private chat id, bot username. */
-        const val KEY_TG_BACKUP_TOKEN = "tg_backup_token"
-        const val KEY_TG_BACKUP_CHAT_ID = "tg_backup_chat_id"
-        const val KEY_TG_BACKUP_BOT_NAME = "tg_backup_bot_name"
-        const val KEY_TG_BACKUP_CHAT_NAME = "tg_backup_chat_name"
-        /** Power-off Telegram report (3.19): "true" = on, and its ReportField ids, comma separated. */
-        const val KEY_TG_REPORT_OFF_ENABLED = "tg_report_off_enabled"
-        const val KEY_TG_REPORT_OFF_FIELDS = "tg_report_off_fields"
-        /** One-shot flag: the odometer was added to a power-off choice saved before it existed. */
-        const val KEY_TG_REPORT_ODOMETER_ADDED = "tg_report_odometer_added"
-        /** Telegram reports waiting for the network: a JSON array, see TelegramReporter. */
-        const val KEY_TG_REPORT_OUTBOX = "tg_report_outbox"
-        /** "true" = a finished log recording goes to the bot by itself (#324). */
-        const val KEY_TG_LOG_AUTO_SEND = "tg_log_auto_send"
         const val KEY_DATA_SOURCE = "data_source"
         const val KEY_MAP_TILE_SOURCE = "map_tile_source"
-        /** "true" hides the native BYD voice assistant (pm disable-user); default "false". */
-        const val KEY_DISABLE_NATIVE_ASSISTANT = "disable_native_assistant"
         /** Confirmed car type (VehicleKindMonitor): "EV" or "HYBRID"; absent until confirmed. */
         const val KEY_VEHICLE_KIND = "vehicle_kind"
         /** The raw words that confirmed it: "hev=…;ev=…;fuel=…". */
@@ -156,36 +101,17 @@ open class SettingsRepository @Inject constructor(
         // Included in the diagnostic dump — logcat rotates out the startup
         // window within minutes on DiLink, so field reports need this.
         const val KEY_CATCHUP_JOURNAL = "catchup_journal"
-        /** Comma-separated TechCard ids in the order the driver dragged them into. */
-        const val KEY_TECH_CARD_ORDER = "tech_card_order"
         /** Last positive BMS lifetime energy counter (kWh): the cycle count when the car reads none. */
         const val KEY_BMS_LIFETIME_KWH_LAST = "bms_lifetime_kwh_last"
-        /** "true" once a card has actually been dragged — hides the reorder hint. */
-        const val KEY_TECH_ORDER_HINT_SEEN = "tech_card_order_hint_seen"
-        /** The owner's winter and summer tyre-sensor sets, TyreSetsCodec JSON; in the backup with the settings. */
-        const val KEY_TYRE_SETS = "tyre_sets"
         /** Comma-separated automation rule ids in the order the driver dragged them into (#249). */
         const val KEY_AUTOMATION_RULE_ORDER = "automation_rule_order"
         const val KEY_MIGRATION_V2_4_17 = "migration_v2_4_17_done"
-        const val KEY_INSIGHT_CACHE_V2_MIGRATION_DONE = "insight_cache_v2_migration_done"
         // One-shot migration flag: v2.8.1 — clear stale "DIPLUS" data_source value
         // left from pre-native-stack versions. The DataSource.DIPLUS enum was removed
         // in the native-stack migration; getDataSource() now always returns ENERGYDATA.
         const val KEY_MIGRATION_V281_DATA_SOURCE = "migration_v281_data_source_done"
 
-        // Voice feature keys (also mirrored into SharedPreferences("voice") for SteeringWheelKeyService)
-        const val KEY_VOICE_ENABLED = "voice_enabled"
-        /** "" = follow app language; "RU" or "EN" to override */
-        const val KEY_VOICE_KEYCODE = "voice_keycode"
-        /** Other keycodes one press of the voice button sends, comma-separated; "" when none. */
-        const val KEY_VOICE_COMPANIONS = "voice_keycode_companions"
-        /** Offline TTS for agent replies; also mirrored into SharedPreferences("voice") for VoiceGate. */
-        const val KEY_TTS_ENABLED = "tts_enabled"
-        // Wave N: online TTS backends (provider selection is wired in a later task)
-        const val KEY_MINIMAX_TTS_PROVIDER = "minimax_tts_provider" // "official" | "fal" | "replicate", default "official"
         const val KEY_MINIMAX_TTS_KEY = "minimax_tts_key"
-
-        const val KEY_AGENT_ENABLED = "agent_enabled"
 
         const val DEFAULT_BATTERY_CAPACITY = "72.9"
         const val DEFAULT_BATTERY_RESERVE_PCT = "18" // fork: realistic-range
@@ -194,8 +120,6 @@ open class SettingsRepository @Inject constructor(
         const val DEFAULT_UNITS = "km"
         const val DEFAULT_PRESSURE_UNIT = "bar"
         const val DEFAULT_CURRENCY = "BYN"
-        const val DEFAULT_CONSUMPTION_GOOD = "20"
-        const val DEFAULT_CONSUMPTION_BAD = "30"
         const val DEFAULT_MAP_TILE_SOURCE = "osm" // "osm" or "amap"
         const val RANGE_CALC_AUTO = "auto"
         const val RANGE_CALC_MANUAL = "manual"
@@ -250,6 +174,13 @@ open class SettingsRepository @Inject constructor(
         val rangeKmAt100Soc: Double? = null,
     )
 
+    /** Fuel tank volume set in «Мой автомобиль», litres; null when not set (owner, 2026-11-30). */
+    suspend fun tankCapacityL(): Double? =
+        getString(KEY_TANK_CAPACITY_L, "").replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
+
+    suspend fun setTankCapacityL(liters: Double?) =
+        setString(KEY_TANK_CAPACITY_L, liters?.takeIf { it > 0.0 }?.toString() ?: "")
+
     suspend fun getString(key: String, default: String): String =
         settingsDao.get(key) ?: default
 
@@ -264,10 +195,6 @@ open class SettingsRepository @Inject constructor(
 
     suspend fun getBatteryCapacity(): Double =
         getString(KEY_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY).parseNumericSetting() ?: 72.9
-
-    // fork: realistic-range — the honest EV range needs the usable SOC floor (reserve kept for the engine)
-    suspend fun getBatteryReservePct(): Int =
-        com.bydmate.app.fork.range.parseReservePct(getString(KEY_BATTERY_RESERVE_PCT, DEFAULT_BATTERY_RESERVE_PCT))
 
     suspend fun getHomeTariff(): Double =
         getString(KEY_HOME_TARIFF, DEFAULT_HOME_TARIFF).parseNumericSetting() ?: 0.20
@@ -284,28 +211,6 @@ open class SettingsRepository @Inject constructor(
 
     suspend fun getTripCostTariffKey(): String =
         getString(KEY_TRIP_COST_TARIFF, "home")
-
-    /**
-     * Mirrors the period in force today into the three flat tariff keys. Nothing reads a
-     * period directly except [com.bydmate.app.domain.cost.CostCalculator]; the Welcome
-     * Wizard and every pre-period reader keep working off these keys.
-     */
-    suspend fun mirrorCurrentTariffPeriod(homeRate: Double, dcRate: Double, tripRule: String) =
-        setStrings(mapOf(
-            KEY_HOME_TARIFF to homeRate.toString(),
-            KEY_DC_TARIFF to dcRate.toString(),
-            KEY_TRIP_COST_TARIFF to tripRule,
-        ))
-
-    /** Live (good, bad) pair for UI coloring. Emits on every Settings edit. */
-    fun observeConsumptionThresholds(): Flow<Pair<Double, Double>> = combine(
-        observeString(KEY_CONSUMPTION_GOOD).map {
-            it?.parseNumericSetting() ?: DEFAULT_CONSUMPTION_GOOD.toDouble()
-        },
-        observeString(KEY_CONSUMPTION_BAD).map {
-            it?.parseNumericSetting() ?: DEFAULT_CONSUMPTION_BAD.toDouble()
-        },
-    ) { good, bad -> good to bad }
 
     suspend fun getRangeCalcMethod(): String =
         getString(KEY_RANGE_CALC_METHOD, DEFAULT_RANGE_CALC_METHOD)
@@ -482,12 +387,6 @@ open class SettingsRepository @Inject constructor(
         observeString("trip${n}_auto_reset").map { TripAutoResetMode.fromKey(it) }
 
     /** «Разъём для зарядки»; unknown or absent value = GB/T. */
-    suspend fun getChargeConnector(): ChargeConnector =
-        ChargeConnector.fromKey(settingsDao.get(KEY_CHARGE_CONNECTOR))
-
-    suspend fun setChargeConnector(connector: ChargeConnector) =
-        setString(KEY_CHARGE_CONNECTOR, connector.key)
-
     // --- Automatic backup (#237) ---
 
     suspend fun getAutoBackupPeriod(): AutoBackupPeriod =
@@ -517,12 +416,6 @@ open class SettingsRepository @Inject constructor(
     fun observeAutoBackupLastResult(): Flow<String> =
         observeString(KEY_AUTO_BACKUP_LAST_RESULT).map { it.orEmpty() }
 
-    suspend fun getAutoBackupPendingUpload(): String =
-        getString(KEY_AUTO_BACKUP_PENDING_UPLOAD, "")
-
-    suspend fun setAutoBackupPendingUpload(path: String) =
-        setString(KEY_AUTO_BACKUP_PENDING_UPLOAD, path)
-
     suspend fun getAutoBackupParts(): Set<BackupPart> =
         BackupPart.parseCsv(settingsDao.get(KEY_AUTO_BACKUP_PARTS))
 
@@ -538,90 +431,6 @@ open class SettingsRepository @Inject constructor(
     suspend fun setManualBackupParts(parts: Set<BackupPart>) =
         setString(KEY_MANUAL_BACKUP_PARTS, BackupPart.toCsv(parts))
 
-    suspend fun getTgBackupToken(): String =
-        getString(KEY_TG_BACKUP_TOKEN, "")
-
-    suspend fun getTgBackupChatId(): Long? =
-        getString(KEY_TG_BACKUP_CHAT_ID, "").toLongOrNull()
-
-    suspend fun getTgBackupBotName(): String =
-        getString(KEY_TG_BACKUP_BOT_NAME, "")
-
-    /** Token, chat and names read in one query, so a run never pairs a new token with an old chat. */
-    suspend fun getTgBackupConfig(): TgBackupConfig {
-        val keys = listOf(KEY_TG_BACKUP_TOKEN, KEY_TG_BACKUP_CHAT_ID, KEY_TG_BACKUP_BOT_NAME, KEY_TG_BACKUP_CHAT_NAME)
-        val values = settingsDao.getMany(keys).associate { it.key to it.value.orEmpty() }
-        return TgBackupConfig(
-            token = values[KEY_TG_BACKUP_TOKEN].orEmpty(),
-            chatId = values[KEY_TG_BACKUP_CHAT_ID]?.toLongOrNull(),
-            botName = values[KEY_TG_BACKUP_BOT_NAME].orEmpty(),
-            chatName = values[KEY_TG_BACKUP_CHAT_NAME].orEmpty(),
-        )
-    }
-
-    /** A checked bot in one transaction, so a half-checked token never pairs with an old chat. */
-    suspend fun saveTgBackup(token: String, botName: String, chatId: Long?, chatName: String) = setStrings(mapOf(
-        KEY_TG_BACKUP_TOKEN to token,
-        KEY_TG_BACKUP_BOT_NAME to botName,
-        KEY_TG_BACKUP_CHAT_ID to (chatId?.toString() ?: ""),
-        KEY_TG_BACKUP_CHAT_NAME to chatName,
-    ))
-
-    /** «Отключить»: forgets the bot in one transaction. */
-    suspend fun clearTgBackup() = saveTgBackup("", "", null, "")
-
-    suspend fun isTgReportOffEnabled(): Boolean = getString(KEY_TG_REPORT_OFF_ENABLED, "false") == "true"
-
-    suspend fun setTgReportOffEnabled(enabled: Boolean) = setString(KEY_TG_REPORT_OFF_ENABLED, enabled.toString())
-
-    fun observeTgReportOffEnabled(): Flow<Boolean> = observeString(KEY_TG_REPORT_OFF_ENABLED).map { it == "true" }
-
-    suspend fun getTgReportOffFields(): Set<ReportField> = ReportField.parseCsv(settingsDao.get(KEY_TG_REPORT_OFF_FIELDS))
-
-    suspend fun setTgReportOffFields(fields: Set<ReportField>) =
-        setString(KEY_TG_REPORT_OFF_FIELDS, ReportField.toCsv(fields))
-
-    fun observeTgReportOffFields(): Flow<Set<ReportField>> =
-        observeString(KEY_TG_REPORT_OFF_FIELDS).map { ReportField.parseCsv(it) }
-
-    /**
-     * One-shot (3.19.1): a power-off choice saved before the odometer existed gets it once; an
-     * install with no saved choice already has it through [ReportField.DEFAULT]. Rules keep theirs.
-     */
-    suspend fun addTgReportOdometerOnce() {
-        if (getString(KEY_TG_REPORT_ODOMETER_ADDED, "false") == "true") return
-        settingsDao.get(KEY_TG_REPORT_OFF_FIELDS)?.let { setTgReportOffFields(ReportField.parseCsv(it) + ReportField.ODOMETER) }
-        setString(KEY_TG_REPORT_ODOMETER_ADDED, "true")
-    }
-
-    suspend fun getTgReportOutbox(): String = getString(KEY_TG_REPORT_OUTBOX, "")
-
-    suspend fun setTgReportOutbox(json: String) = setString(KEY_TG_REPORT_OUTBOX, json)
-
-    suspend fun isTgLogAutoSendEnabled(): Boolean = getString(KEY_TG_LOG_AUTO_SEND, "false") == "true"
-
-    suspend fun setTgLogAutoSendEnabled(enabled: Boolean) = setString(KEY_TG_LOG_AUTO_SEND, enabled.toString())
-
-    fun observeTgLogAutoSendEnabled(): Flow<Boolean> = observeString(KEY_TG_LOG_AUTO_SEND).map { it == "true" }
-
-    suspend fun getTechCardOrder(): String =
-        getString(KEY_TECH_CARD_ORDER, "")
-
-    suspend fun setTechCardOrder(ids: String) =
-        setString(KEY_TECH_CARD_ORDER, ids)
-
-    suspend fun getTyreSets(): String =
-        getString(KEY_TYRE_SETS, "")
-
-    suspend fun setTyreSets(json: String) =
-        setString(KEY_TYRE_SETS, json)
-
-    suspend fun isTechOrderHintSeen(): Boolean =
-        getString(KEY_TECH_ORDER_HINT_SEEN, "false") == "true"
-
-    suspend fun setTechOrderHintSeen() =
-        setString(KEY_TECH_ORDER_HINT_SEEN, "true")
-
     suspend fun getAutomationRuleOrder(): String =
         getString(KEY_AUTOMATION_RULE_ORDER, "")
 
@@ -634,34 +443,7 @@ open class SettingsRepository @Inject constructor(
     suspend fun setMigrationV2_4_17Done() =
         setString(KEY_MIGRATION_V2_4_17, "true")
 
-    suspend fun isInsightCacheV2MigrationDone(): Boolean =
-        getString(KEY_INSIGHT_CACHE_V2_MIGRATION_DONE, "false") == "true"
-
-    suspend fun setInsightCacheV2MigrationDone() =
-        setString(KEY_INSIGHT_CACHE_V2_MIGRATION_DONE, "true")
-
     // --- Voice settings ---
-
-    suspend fun isVoiceEnabled(): Boolean =
-        getString(KEY_VOICE_ENABLED, "false") == "true"
-
-    suspend fun setVoiceEnabled(enabled: Boolean) =
-        setString(KEY_VOICE_ENABLED, enabled.toString())
-
-    suspend fun getVoiceKeycode(): Int =
-        getString(KEY_VOICE_KEYCODE, "").toIntOrNull() ?: 0
-
-    suspend fun setVoiceKeycode(keycode: Int) =
-        setString(KEY_VOICE_KEYCODE, keycode.toString())
-
-    suspend fun isTtsEnabled(): Boolean =
-        getString(KEY_TTS_ENABLED, "false") == "true"
-
-    suspend fun setTtsEnabled(enabled: Boolean) =
-        setString(KEY_TTS_ENABLED, enabled.toString())
-
-    suspend fun isAgentEnabled(): Boolean = getString(KEY_AGENT_ENABLED, "false") == "true"
-    suspend fun setAgentEnabled(enabled: Boolean) = setString(KEY_AGENT_ENABLED, enabled.toString())
 
     /**
      * One-shot: if KEY_DATA_SOURCE is still "DIPLUS" (persisted by a pre-native-stack

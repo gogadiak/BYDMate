@@ -2,7 +2,6 @@ package com.bydmate.app.ui.home.graphite
 
 import android.content.Context
 import com.bydmate.app.data.autoservice.Pm25
-import com.bydmate.app.demo.DemoMode
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 
 /** What the last PM2.5 read found: nothing known yet, no sensor, or a reading. */
@@ -139,7 +138,6 @@ internal object GraphiteWarmCodec {
  */
 object GraphiteWarm {
     private const val PREFS = "bydmate_graphite_warm"
-    private const val PREFS_DEMO = "bydmate_graphite_warm_demo"
     private const val KEY = "state"
 
     private val lock = Any()
@@ -191,8 +189,7 @@ object GraphiteWarm {
     fun init(context: Context): Unit = synchronized(lock) {
         if (started) return
         started = true
-        val name = if (DemoMode.isOn(context)) PREFS_DEMO else PREFS
-        val p = runCatching { context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE) }.getOrNull()
+        val p = runCatching { context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }.getOrNull()
         val raw = runCatching { p?.getString(KEY, null) }.getOrNull()
         val w = GraphiteWarmCodec.decode(raw)
         saved = raw

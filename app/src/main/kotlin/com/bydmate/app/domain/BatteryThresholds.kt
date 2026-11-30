@@ -8,8 +8,6 @@ package com.bydmate.app.domain
 object BatteryThresholds {
     const val V12_WARN = 12.5
     const val V12_CRIT = 12.0
-    const val SOC_WARN = 20
-    const val SOC_CRIT = 10
 
     /** Degrees C. Below COLD_WARN and above HOT_WARN is a warning, above HOT_CRIT is critical. */
     const val BAT_TEMP_COLD_WARN = 5

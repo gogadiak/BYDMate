@@ -8,7 +8,6 @@ import com.bydmate.app.data.local.HistoryImporter
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.repository.TripRepository
-import com.bydmate.app.split.SplitUserToggle
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -40,15 +39,12 @@ class WelcomeViewModelTest {
     private val tripRepository: TripRepository = mockk(relaxed = true)
     private val historyImporter: HistoryImporter = mockk(relaxed = true)
     private val adbClient: AdbOnDeviceClient = mockk(relaxed = true)
-    private val productionRelocale = SplitUserToggle.overlayRelocaleAction
     private lateinit var ctx: Context
     private lateinit var localePreferences: LocalePreferences
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        // Keep the split overlay out of unit tests.
-        SplitUserToggle.overlayRelocaleAction = {}
         ctx = ApplicationProvider.getApplicationContext()
         localePreferences = LocalePreferences(ctx)
         localePreferences.setLanguage("en")
@@ -57,7 +53,6 @@ class WelcomeViewModelTest {
 
     @After
     fun tearDown() {
-        SplitUserToggle.overlayRelocaleAction = productionRelocale
         Dispatchers.resetMain()
     }
 

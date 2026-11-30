@@ -16,7 +16,6 @@ import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.local.entity.RuleLogEntity
 import com.bydmate.app.data.local.entity.TriggerDef
-import com.bydmate.app.data.telegram.TELEGRAM_REPORT_KIND
 import com.bydmate.app.util.appLocalizedContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -140,8 +139,6 @@ internal fun conditionText(t: TriggerDef, lc: Context, now: Long, zone: ZoneId):
             else -> lc.getString(R.string.auto_ui_phrase_steering, steeringKeyLabel(lc, code))
         }
     }
-    "voice" -> if (t.value.isBlank()) lc.getString(R.string.automation_trigger_type_voice)
-        else lc.getString(R.string.auto_ui_phrase_voice, t.value.trim())
     OneShotTrigger.KIND -> OneShotTrigger.momentMs(t.value, zone)
         ?.let { lc.getString(R.string.auto_ui_phrase_once, whenText(it, lc, now, zone)) } ?: t.displayName
     else -> t.displayName
@@ -263,24 +260,17 @@ internal fun actionText(a: ActionDef, lc: Context): String = when (a.kind) {
     "delay" -> lc.getString(R.string.auto_ui_act_wait, durationText(a.payload?.toLongOrNull() ?: 1000L, lc))
     "notification", "notification_silent", "notification_sound" ->
         quoted(R.string.auto_act_notification, a.notificationTitle(), lc)
-    "speak" -> quoted(R.string.automation_action_speak, a.speakText(), lc)
-    "agent_query" -> quoted(R.string.automation_action_agent_query, a.agentPrompt(), lc)
     "app_launch" -> quoted(R.string.automation_action_app_launch, a.appLaunchLabel(), lc)
     "app_close" -> quoted(R.string.automation_action_app_close, a.appLaunchLabel(), lc)
     "call" -> quoted(R.string.automation_action_call, a.callName().ifBlank { a.callPhone() }, lc)
     "navigate" -> quoted(R.string.automation_action_navigate, a.navigateName(), lc)
     "url" -> quoted(R.string.automation_action_url, a.urlString(), lc)
     "yamusic_car" -> com.bydmate.app.fork.automation.yamusicCarLine(a.payload, lc) ?: a.displayName // fork: yamusic_car
-    TELEGRAM_REPORT_KIND -> lc.getString(R.string.automation_action_tg_report)
     "sentry" -> onOffText(
         R.string.automation_action_sentry, R.string.automation_action_sentry_on, R.string.automation_action_sentry_off, a.payload, lc,
     )
     "hotspot" -> onOffText(
         R.string.automation_action_hotspot, R.string.automation_action_hotspot_on, R.string.automation_action_hotspot_off, a.payload, lc,
-    )
-    "cluster_projection" -> onOffText(
-        R.string.automation_action_cluster_projection, R.string.automation_action_cluster_projection_on,
-        R.string.automation_action_cluster_projection_off, a.payload, lc,
     )
     "media_key" -> ActionDispatcher.mediaKeyNameRes(a.payload)?.let { lc.getString(it) } ?: a.displayName
     "screen" -> ActionDispatcher.screenNameRes(a.payload)?.let { lc.getString(it) } ?: a.displayName
@@ -358,8 +348,6 @@ private val PAYLOAD_KIND_NAMES = mapOf(
     "notification" to R.string.auto_act_notification,
     "notification_silent" to R.string.auto_act_notification,
     "notification_sound" to R.string.auto_act_notification,
-    "speak" to R.string.automation_action_speak,
-    "agent_query" to R.string.automation_action_agent_query,
     "app_launch" to R.string.automation_action_app_launch,
     "app_close" to R.string.automation_action_app_close,
     "call" to R.string.automation_action_call,
@@ -367,7 +355,6 @@ private val PAYLOAD_KIND_NAMES = mapOf(
     "url" to R.string.automation_action_url,
     "sentry" to R.string.automation_action_sentry,
     "hotspot" to R.string.automation_action_hotspot,
-    "cluster_projection" to R.string.automation_action_cluster_projection,
     "media_volume" to R.string.automation_action_media_volume,
 )
 
@@ -537,7 +524,7 @@ internal fun eventTriggerWithOthers(triggers: List<TriggerDef>): String? {
     return triggers.firstOrNull { it.kind in EVENT_KINDS }?.kind
 }
 
-private val EVENT_KINDS = setOf("button_press", AutomationEngine.TRIGGER_KIND_STEERING_KEY, "voice")
+private val EVENT_KINDS = setOf("button_press", AutomationEngine.TRIGGER_KIND_STEERING_KEY)
 
 /** The operators a parameter offers: «равно / не равно» for a list, all six for a number. */
 internal fun operatorsFor(option: TriggerParamOption?): List<String> =
@@ -581,13 +568,6 @@ internal fun ActionValidationError.toMissing(lc: Context): Missing.Action = when
     is ActionValidationError.HotspotInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_hotspot_invalid, index))
     is ActionValidationError.ScreenInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_screen_invalid, index))
     is ActionValidationError.MediaKeyInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_media_key_invalid, index))
-    is ActionValidationError.SpeakTextEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_speak_text_empty, index))
-    is ActionValidationError.AgentQueryPromptEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_agent_query_prompt_empty, index))
-    is ActionValidationError.SplitScreenNarrowEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_split_narrow_empty, index))
-    is ActionValidationError.SplitScreenWideEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_split_wide_empty, index))
-    is ActionValidationError.SplitScreenSamePackage -> Missing.Action(index, lc.getString(R.string.auto_msg_split_same_package, index))
-    is ActionValidationError.SplitScreenInvalidSide -> Missing.Action(index, lc.getString(R.string.auto_msg_split_invalid_side, index))
-    is ActionValidationError.TelegramReportEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_tg_report_empty, index))
     is ActionValidationError.DelayInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_delay_invalid, index))
     is ActionValidationError.YamusicCarInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_yamusic_car_invalid, index)) // fork: yamusic_car
 }

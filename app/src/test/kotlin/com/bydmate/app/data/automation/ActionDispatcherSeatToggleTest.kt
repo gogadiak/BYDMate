@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.BuildConfig
-import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.nativestack.FidCatalogCache
 import com.bydmate.app.data.nativestack.FidCatalogManager
@@ -39,13 +38,11 @@ class ActionDispatcherSeatToggleTest {
 
     private val vehicleApi = mockk<VehicleApi>(relaxed = true)
     private val helper = mockk<HelperClient>(relaxed = true)
-    private val cluster = mockk<ClusterVoiceControl>(relaxed = true)
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val dispatcher = testDispatcher(
         vehicleApi = vehicleApi,
         helper = helper,
         context = app,
-        clusterVoiceControl = cluster,
         appStrings = AppStrings(app),
     ).also { it.readSpeedNow = { 0 } }
 

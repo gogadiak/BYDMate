@@ -1,11 +1,7 @@
 package com.bydmate.app.data.automation
 
 import com.bydmate.app.data.local.entity.ActionDef
-import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.local.entity.TriggerDef
-import com.bydmate.app.data.telegram.ReportField
-import com.bydmate.app.voice.VoicePhrase
-import com.bydmate.app.voice.VoiceTriggerValidation
 import org.json.JSONObject
 
 /** Reason an action draft failed validation, with the 1-based index of the offending action. */
@@ -23,14 +19,6 @@ sealed class ActionValidationError {
     data class HotspotInvalid(val index: Int) : ActionValidationError()
     data class ScreenInvalid(val index: Int) : ActionValidationError()
     data class MediaKeyInvalid(val index: Int) : ActionValidationError()
-    data class SpeakTextEmpty(val index: Int) : ActionValidationError()
-    data class AgentQueryPromptEmpty(val index: Int) : ActionValidationError()
-    data class SplitScreenNarrowEmpty(val index: Int) : ActionValidationError()
-    data class SplitScreenWideEmpty(val index: Int) : ActionValidationError()
-    data class SplitScreenSamePackage(val index: Int) : ActionValidationError()
-    data class SplitScreenInvalidSide(val index: Int) : ActionValidationError()
-    /** A Telegram report with no item checked and no text of its own. */
-    data class TelegramReportEmpty(val index: Int) : ActionValidationError()
     /** A pause that is empty, not a number, negative or above [ActionDispatcher.MAX_DELAY_MS]. */
     data class DelayInvalid(val index: Int) : ActionValidationError()
     data class YamusicCarInvalid(val index: Int) : ActionValidationError() // fork: yamusic_car — bad command or ID
@@ -52,11 +40,6 @@ sealed class TriggerValidationError {
     object OneShotWithEvent : TriggerValidationError()
     /** More than one one-shot moment in a rule. */
     object OneShotTwice : TriggerValidationError()
-    object VoicePhraseEmpty : TriggerValidationError()
-    /** The phrase is the user's own phrase for the built-in command [command]. */
-    data class VoicePhraseBuiltin(val command: String) : TriggerValidationError()
-    /** The phrase already triggers the automation [rule]. */
-    data class VoicePhraseTaken(val rule: String) : TriggerValidationError()
 }
 
 /**
@@ -133,33 +116,6 @@ object RuleDraftValidator {
                 "media_key" -> {
                     if (ActionDispatcher.mediaKeyNameRes(a.payload) == null) return ActionValidationError.MediaKeyInvalid(n)
                 }
-                "speak" -> {
-                    if (payloadJson(a.payload).optString("text").isBlank()) {
-                        return ActionValidationError.SpeakTextEmpty(n)
-                    }
-                }
-                "agent_query" -> {
-                    if (payloadJson(a.payload).optString("prompt").isBlank()) {
-                        return ActionValidationError.AgentQueryPromptEmpty(n)
-                    }
-                }
-                "split_screen" -> {
-                    val json = payloadJson(a.payload)
-                    val narrow = json.optString("narrow")
-                    if (narrow.isBlank()) return ActionValidationError.SplitScreenNarrowEmpty(n)
-                    val wide = json.optString("wide")
-                    if (wide.isBlank()) return ActionValidationError.SplitScreenWideEmpty(n)
-                    if (narrow == wide) return ActionValidationError.SplitScreenSamePackage(n)
-                    val side = json.optString("side")
-                    if (side !in listOf("left", "right")) return ActionValidationError.SplitScreenInvalidSide(n)
-                }
-                "telegram_report" -> {
-                    val json = payloadJson(a.payload)
-                    val fields = ReportField.fromJson(json.optJSONArray("fields"))
-                    if (fields.isEmpty() && json.optString("text").isBlank()) {
-                        return ActionValidationError.TelegramReportEmpty(n)
-                    }
-                }
                 "delay" -> {
                     val ms = a.payload?.toLongOrNull()
                     if (ms == null || ms !in 0..ActionDispatcher.MAX_DELAY_MS) return ActionValidationError.DelayInvalid(n)
@@ -170,22 +126,17 @@ object RuleDraftValidator {
     }
 
     /**
-     * [userCommandPhrases]: normalized user phrases of built-in commands → command name.
      * [triggerLogic]: the rule's AND / OR, checked against a one-shot moment.
      * [TriggerValidationError.SteeringKeyUnassigned] comes last: an import accepts it (the key
      * codes differ per car, the driver picks the key after the import) and loses no other check.
      */
     fun validateTriggers(
         triggers: List<TriggerDef>,
-        editingId: Long,
-        existingRules: List<RuleEntity>,
-        userCommandPhrases: Map<String, String> = emptyMap(),
         triggerLogic: String = "AND",
     ): TriggerValidationError? {
         triggers.firstOrNull { it.kind == "param" && TriggerNumber.parse(it.value) == null }
             ?.let { return TriggerValidationError.ValueNotNumber(it.param) }
         validateOneShot(triggers, triggerLogic)?.let { return it }
-        validateVoice(triggers, editingId, existingRules, userCommandPhrases)?.let { return it }
         val btMissing = triggers.any {
             (it.kind == AutomationEngine.TRIGGER_KIND_BT_CONNECTED ||
                 it.kind == AutomationEngine.TRIGGER_KIND_BT_DISCONNECTED) && it.value.isBlank()
@@ -195,34 +146,6 @@ object RuleDraftValidator {
             it.kind == AutomationEngine.TRIGGER_KIND_STEERING_KEY && (it.value.toIntOrNull() ?: 0) <= 0
         }
         return if (unassignedKey) TriggerValidationError.SteeringKeyUnassigned else null
-    }
-
-    private fun validateVoice(
-        triggers: List<TriggerDef>,
-        editingId: Long,
-        existingRules: List<RuleEntity>,
-        userCommandPhrases: Map<String, String>,
-    ): TriggerValidationError? {
-        val voiceTriggers = triggers.filter { it.kind == "voice" }
-        if (voiceTriggers.isEmpty()) return null
-        val otherPhrases = buildMap {
-            for (rule in existingRules) {
-                if (rule.id == editingId) continue
-                TriggerDef.listFromJson(rule.triggers)
-                    .filter { it.kind == "voice" && it.value.isNotBlank() }
-                    .forEach { putIfAbsent(VoicePhrase.normalize(it.value), rule.name) }
-            }
-        }
-        for (t in voiceTriggers) {
-            when (val c = VoiceTriggerValidation.check(t.value, otherPhrases, userCommandPhrases)) {
-                VoiceTriggerValidation.Collision.Empty -> return TriggerValidationError.VoicePhraseEmpty
-                is VoiceTriggerValidation.Collision.UserCommandPhrase ->
-                    return TriggerValidationError.VoicePhraseBuiltin(c.command)
-                is VoiceTriggerValidation.Collision.OtherRule -> return TriggerValidationError.VoicePhraseTaken(c.rule)
-                VoiceTriggerValidation.Collision.None -> {}
-            }
-        }
-        return null
     }
 
     private fun validateOneShot(triggers: List<TriggerDef>, logic: String): TriggerValidationError? {

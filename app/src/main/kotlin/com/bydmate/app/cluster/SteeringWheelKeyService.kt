@@ -13,21 +13,15 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import com.bydmate.app.data.autoservice.AdbRestorePreferencesImpl
 import com.bydmate.app.data.autoservice.WifiDebuggingDialogAutoAllow
-import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
-import com.bydmate.app.media.KnobPlayPause
 import com.bydmate.app.navdata.NavA11yFeed
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.split.toggleSplitByUser
-import com.bydmate.app.util.appLocalizedContext
-import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 
 /**
  * False for a key that types text (digits, letters, punctuation, numpad): the a11y filter also
@@ -43,34 +37,22 @@ fun isTraceableKey(keyCode: Int): Boolean =
 private val TEXT_KEYS_OUTSIDE_RANGES = setOf(81, 216, 217)
 
 /**
- * Steering-wheel key filter for cluster projection. When the settings master switch
- * ([ClusterProjectionManager.KEY_MIRROR_ENABLED]) is ON, a short press of the configured trigger
- * button (keycode in [ClusterProjectionManager.KEY_TRIGGER_KEYCODE], default
- * [DEFAULT_TRIGGER_KEYCODE] = the right star) toggles Yandex Navi between the cluster and the centre
- * screen and is consumed; every other key (switch OFF, a non-trigger button, the right-star
- * long-press that opens the native action menu) passes through untouched. A separate switch
- * ([ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE]) makes a volume-knob press play/pause the active
- * MediaSession instead of letting the firmware switch the audio source.
- *
- * Inert unless enabled in secure settings (self-enabled via the daemon when the switch turns on —
- * no Accessibility UI on DiLink) AND the settings switch is on, so it does nothing for users who
- * never opt in.
+ * The accessibility service: steering-wheel keys bound to automation rules, the Navigator's
+ * guidance read for the home and the HUD, and the ADB wireless-debugging dialog. Every key no
+ * rule owns passes through untouched.
  */
 @Suppress("TooManyFunctions") // the service callbacks, key handling and the Navigator window lookups
 class SteeringWheelKeyService : AccessibilityService() {
 
-    private var cachedEntryPoint: ClusterEntryPoint? = null
     // Start of the companion window of the key in capturedKey (isLearnCompanion, learnWindowAnchor).
     private var learnCaptureAtMs = 0L
-    // The split key's toggle runs here; the start itself runs in SplitSessionManager's own scope.
     private val keyScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val splitKeyGuard = SplitKeyBusyGuard()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val doublePress = SteeringDoublePress()
     private val doublePressDeadlines = mutableMapOf<Int, PendingDoublePress>()
     private class PendingDoublePress(val runnable: Runnable, val keyId: Long)
     private val prefs: SharedPreferences by lazy {
-        applicationContext.getSharedPreferences(ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE)
+        applicationContext.getSharedPreferences(ClusterPrefs.PREFS_NAME, Context.MODE_PRIVATE)
     }
 
     override fun onServiceConnected() {
@@ -114,50 +96,8 @@ class SteeringWheelKeyService : AccessibilityService() {
         val firstDown = isDown && event.repeatCount == 0
         if (firstDown) keyCounters.onPress(event.keyCode)
         learnVerdict(event, isDown)?.let { return it }
-        // Voice check: runs after learn-mode, before star decision. Returns true only when voice is
-        // enabled and the configured voice key is pressed (isDown). Non-voice keys fall through.
-        val voicePrefs = applicationContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        val voiceEnabled = voicePrefs.getBoolean(SettingsRepository.KEY_VOICE_ENABLED, false)
-        val voiceKey = voicePrefs.getInt(SettingsRepository.KEY_VOICE_KEYCODE, DEFAULT_VOICE_KEYCODE)
-        val voiceCompanions = voiceCompanionsFromCsv(
-            voicePrefs.getString(SettingsRepository.KEY_VOICE_COMPANIONS, null))
-        when (voiceDecision(event.keyCode, isDown, voiceEnabled, voiceKey, voiceCompanions)) {
-            VoiceKeyDecision.TRIGGER -> {
-                entryPoint().voiceController().onPttPressed()
-                return traced(event, "voice")
-            }
-            // Swallow the matching key's UP edge too — otherwise it falls through to the
-            // native BYD assistant, which owns the same hardware keycode (Finding 2). A DOWN
-            // consumed here is a companion code of the same press, the only one traced.
-            VoiceKeyDecision.CONSUME -> return traced(event, "voice_companion")
-            VoiceKeyDecision.IGNORE -> {}
-        }
-        // Volume-knob press: runs before the star decision, own switch, default off. The key is
-        // consumed whenever the feature is on — even when no MediaSession answers — because the
-        // alternative is the firmware's source switch, which is exactly what the user turned this
-        // on to avoid (pre-V1.6 firmware behaved the same: first controller or nothing).
-        val knobEnabled = prefs.getBoolean(ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE, false)
-        when (knobDecision(event.keyCode, isDown, knobEnabled)) {
-            KnobDecision.CONSUME_AND_PLAY_PAUSE -> {
-                KnobPlayPause.dispatch(applicationContext)
-                return traced(event, "play_pause")
-            }
-            KnobDecision.CONSUME -> return true
-            KnobDecision.PASS_THROUGH -> {}
-        }
-        val enabled = prefs.getBoolean(ClusterProjectionManager.KEY_MIRROR_ENABLED, false)
-        val trigger = prefs.getInt(ClusterProjectionManager.KEY_TRIGGER_KEYCODE, DEFAULT_TRIGGER_KEYCODE)
-        return when (starDecision(event.keyCode, isDown, enabled, trigger)) {
-            StarDecision.CONSUME_AND_TOGGLE -> {
-                val ep = entryPoint()
-                ClusterProjectionManager.toggle(applicationContext, ep.helperClient(), ep.helperBootstrap())
-                traced(event, "cluster_toggle")
-            }
-            StarDecision.CONSUME -> true
-            // Automation rules bound to a key run LAST: projection, voice, the knob and the split
-            // key keep priority over a user assignment, and the settings UI warns about occupied keys.
-            StarDecision.PASS_THROUGH -> splitKeyVerdict(event, isDown) ?: steeringAutomationVerdict(event, isDown, firstDown)
-        }
+        // Automation rules bound to a steering-wheel key; every other key passes through.
+        return steeringAutomationVerdict(event, isDown, firstDown)
     }
 
     /** Automation rules bound to a steering-wheel key (double-press keys or single-press keys). */
@@ -244,27 +184,6 @@ class SteeringWheelKeyService : AccessibilityService() {
         doublePress.clear()
     }
 
-    /** The split key: after voice, knob and projection, before the automation rules. Null = not it. */
-    private fun splitKeyVerdict(event: KeyEvent, isDown: Boolean): Boolean? {
-        val split = entryPoint().splitPreferences()
-        return when (splitKeyDecision(event.keyCode, isDown, event.repeatCount,
-            split.isFeatureEnabled(), split.getSteeringKeyCode(), split.getSteeringKeyCompanions())) {
-            SplitKeyDecision.TOGGLE -> {
-                val keyCode = event.keyCode
-                keyScope.launch {
-                    // A press while the previous start/exit still runs would decide on a stale state.
-                    val ran = splitKeyGuard.runIfIdle {
-                        toggleSplitByUser(applicationContext.appLocalizedContext())
-                    }
-                    if (!ran) Log.i(TAG, "split key $keyCode: ignored, previous toggle still running")
-                }
-                traced(event, "split_toggle")
-            }
-            SplitKeyDecision.CONSUME -> true
-            SplitKeyDecision.PASS_THROUGH -> null
-        }
-    }
-
     /** Learn mode and the companion window right after a capture; null when the key is not part
      *  of learning and the normal filter decides. */
     private fun learnVerdict(event: KeyEvent, isDown: Boolean): Boolean? {
@@ -316,11 +235,6 @@ class SteeringWheelKeyService : AccessibilityService() {
             0L
         }
 
-    private fun entryPoint(): ClusterEntryPoint =
-        cachedEntryPoint ?: EntryPointAccessors
-            .fromApplication(applicationContext, ClusterEntryPoint::class.java)
-            .also { cachedEntryPoint = it }
-
     /** Root of the Navigator window wherever it lives: the active window, a minimized
      *  mini-window, or the instrument cluster (display 2, projection mode). Caller must
      *  recycle the returned node. Null when the Navigator has no window anywhere. */
@@ -362,16 +276,7 @@ class SteeringWheelKeyService : AccessibilityService() {
     // Single volatile read when the HUD feature is off - see NavA11yFeed.enabled.
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         NavA11yFeed.onEvent(this, event)
-        // Whoever just took the MAIN screen, reported the moment it happens: the blind-spot
-        // window has to be gone before the native 360 view is drawn, and the UsageStats poll is
-        // half a second behind. Events from the cluster are dropped by the filter, and the poll
-        // stays the fallback for everything the hints miss.
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            val pkg = event.packageName?.toString()
-            if (pkg != null && ForegroundHintFilter.allows(this, event, pkg)) {
-                entryPoint().cameraStateMonitor().onForegroundHint(
-                    pkg, event.className?.toString(), ForegroundHintFilter.eventDisplayId(event))
-            }
             // ADB restore: the wireless-debugging dialog returns on every boot on a hotspot
             // (new BSSID each time), and nobody but us can press Allow before ADB is back.
             if (WifiDebuggingDialogAutoAllow.isDialog(event.packageName, event.className)) {
@@ -390,7 +295,7 @@ class SteeringWheelKeyService : AccessibilityService() {
         clearDoublePressState()
         instance = null
         isConnected = false
-        Log.i(TAG, "unbound; star key filter inactive")
+        Log.i(TAG, "unbound; key filter inactive")
         Trace.event(TraceArea.APP, "a11y-unbound")
         return super.onUnbind(intent)
     }
@@ -425,7 +330,7 @@ class SteeringWheelKeyService : AccessibilityService() {
 
         /**
          * Learn mode: when true, the next steering-wheel key is captured into [capturedKey] instead
-         * of toggling projection, and every key is consumed so its native action can't fire. Set by
+         * of reaching its rules, and every key is consumed so its native action can't fire. Set by
          * the settings learn dialog; cleared by the service on CAPTURE or by the dialog on dismiss.
          */
         @Volatile

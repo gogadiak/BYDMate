@@ -441,7 +441,6 @@ class AutomationI18nGoldenTest {
         "front_trunk" to Triple("Передний багажник", "Front trunk", "前备箱"),
         "sunroof" to Triple("Люк", "Sunroof", "天窗"),
         "locks" to Triple("Замки дверей", "Door locks", "车门锁"),
-        "cluster" to Triple("Вывод на приборку", "Projection to cluster", "投射到仪表盘"),
         "sentry" to Triple("Режим охраны", "Sentry mode", "哨兵模式"),
         "hazard" to Triple("Аварийка", "Hazard lights", "双闪"),
         "climate" to Triple("Климат", "Climate", "空调"),

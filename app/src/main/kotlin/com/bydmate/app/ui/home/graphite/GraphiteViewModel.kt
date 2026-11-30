@@ -10,11 +10,9 @@ import com.bydmate.app.data.autoservice.Pm25
 import com.bydmate.app.data.autoservice.Pm25Reader
 import com.bydmate.app.data.local.dao.TripDao
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.demo.DemoMode
 import com.bydmate.app.domain.battery.BatteryStateRepository
 import com.bydmate.app.fork.cells.coolant.CoolantReader
 import com.bydmate.app.fork.cells.motors.MotorTempsReader
-import com.bydmate.app.fork.ledger.data.LedgerRepository
 import com.bydmate.app.fork.range.ConsumptionModel
 import com.bydmate.app.fork.range.ConsumptionStore
 import com.bydmate.app.fork.range.RangeEstimator
@@ -51,7 +49,6 @@ import kotlinx.coroutines.flow.stateIn
 @Suppress("LongParameterList") // Hilt constructor injection
 class GraphiteViewModel @Inject constructor(
     private val tripDao: TripDao,
-    ledger: LedgerRepository,
     settings: SettingsRepository,
     private val battery: BatteryStateRepository,
     private val pm25Reader: Pm25Reader,
@@ -61,7 +58,6 @@ class GraphiteViewModel @Inject constructor(
     @ApplicationContext ctx: Context,
 ) : ViewModel() {
     private val prefs = ctx.getSharedPreferences("bydmate_home", Context.MODE_PRIVATE)
-    private val demo = DemoMode.isOn(ctx)
 
     private val _period = MutableStateFlow(
         runCatching { ChartPeriod.valueOf(prefs.getString(KEY, null) ?: "") }.getOrDefault(ChartPeriod.WEEK)
@@ -166,8 +162,8 @@ class GraphiteViewModel @Inject constructor(
      */
     val pm25: StateFlow<Pm25?> = flow {
         while (true) {
-            val read = if (demo) Result.success(DEMO_PM25) else runCatching { pm25Reader.read() }
-            val linkUp = demo || runCatching { adb.isConnected() }.getOrDefault(false)
+            val read = runCatching { pm25Reader.read() }
+            val linkUp = runCatching { adb.isConnected() }.getOrDefault(false)
             read.onSuccess { GraphiteWarm.onPmRead(it, linkUp) }
             emit(warmPm())
             delay(PM25_POLL_MS)
@@ -211,9 +207,9 @@ class GraphiteViewModel @Inject constructor(
         .map { it ?: SettingsRepository.DEFAULT_PRESSURE_UNIT }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.DEFAULT_PRESSURE_UNIT)
 
-    val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { ledger.tankCapacityL() }) }
+    val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { settings.tankCapacityL() }) }
         .onEach { r -> r.onSuccess { GraphiteWarm.tankL = it } } // a cleared capacity (null) is forgotten too
-        // fork (gogadiak): no tank volume set in the ledger → the Leopard 5's 83 L, so litres always show.
+        // fork (gogadiak): no tank volume set in «Мой автомобиль» → the Leopard 5's 83 L, so litres always show.
         .map { it.getOrNull() ?: LEOPARD5_TANK_L }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GraphiteWarm.tankL ?: LEOPARD5_TANK_L)
@@ -222,11 +218,6 @@ class GraphiteViewModel @Inject constructor(
         .onEach { v -> v?.let { GraphiteWarm.capacityKwh = it } }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GraphiteWarm.capacityKwh)
-
-    /** EV reserve floor (%), set in «Мой автомобиль»; used by the honest range estimate. */
-    val batteryReservePct: StateFlow<Int> = flow { emit(runCatching { settings.getBatteryReservePct() }.getOrDefault(18)) }
-        .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 18)
 
     private val consumptionStore = ConsumptionStore(prefs)
 
@@ -246,11 +237,10 @@ class GraphiteViewModel @Inject constructor(
         const val CONSUMPTION_WINDOW_DAYS = 90L
         const val SOH_POLL_MS = 10 * 60_000L
         const val PM25_POLL_MS = 60_000L
-        val DEMO_PM25 = Pm25(inside = 12, outside = 35, levelIn = 1, levelOut = 2)
     }
 }
 
-/** Fuel tank of the Leopard 5 (方程豹 豹5), litres: the default when the ledger has no tank volume. */
+/** Fuel tank of the Leopard 5 (方程豹 豹5), litres: the default when no tank volume is set. */
 internal const val LEOPARD5_TANK_L = 83.0
 
 /** Temperatures move slowly: the Temperature card re-reads them this often. */

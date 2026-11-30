@@ -19,7 +19,6 @@ import com.bydmate.app.R
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.common.fs
 import com.bydmate.app.ui.home.common.px
-import com.bydmate.app.ui.tech.TyrePressureUnit
 
 /* ---------------------------------------------------------------- «Tires» (owner, 2026-11-30) */
 

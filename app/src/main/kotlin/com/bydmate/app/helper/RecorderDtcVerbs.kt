@@ -9,9 +9,6 @@ import com.bydmate.app.helper.dtc.TpmsWire
 import com.bydmate.app.helper.dtc.writeDtcScanStatus
 import com.bydmate.app.helper.dtc.writeFirmwareStatus
 import com.bydmate.app.helper.dtc.writeTpmsStatus
-import com.bydmate.app.helper.offreport.OffReport
-import com.bydmate.app.helper.offreport.readOffReportArm
-import com.bydmate.app.helper.offreport.writeOffReportStatus
 import com.bydmate.app.helper.push.readRecStartRequest
 import com.bydmate.app.helper.push.writeRecStatus
 import android.os.IBinder
@@ -53,37 +50,6 @@ internal fun handleRecorderTransact(code: Int, data: Parcel, reply: Parcel?): Bo
             android.util.Log.w("FidRec", "TX_REC_STATUS failed", e)
             reply?.writeInt(-1)
         }
-    }
-    return true
-}
-
-/**
- * The three power-off report verbs, out of line like the recorder's. Every reply starts with a
- * status int; a failure here costs this call only, never the daemon.
- */
-internal fun handleOffReportTransact(code: Int, data: Parcel, reply: Parcel?): Boolean {
-    runCatching {
-        when (code) {
-            HelperBinderProtocol.TX_OFFREPORT_ARM -> {
-                val request = readOffReportArm(data)
-                if (request != null) OffReport.arm(request)
-                reply?.writeInt(if (request != null) 0 else -1)
-            }
-            HelperBinderProtocol.TX_OFFREPORT_DISARM -> {
-                // Non-zero while a pending file survived the delete: the app keeps asking.
-                reply?.writeInt(if (OffReport.disarm()) 0 else 1)
-            }
-            else -> {
-                val status = OffReport.status(data.readString().orEmpty())
-                reply?.writeInt(0)
-                reply?.let { writeOffReportStatus(it, status) }
-            }
-        }
-    }.onFailure { e ->
-        // The class name only: a message could carry what the request held.
-        android.util.Log.w("OffReport", "offreport: tx=$code failed: ${e.javaClass.simpleName}")
-        reply?.setDataSize(0)
-        reply?.writeInt(-1)
     }
     return true
 }
