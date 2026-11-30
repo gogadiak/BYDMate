@@ -5,7 +5,6 @@ import com.bydmate.app.BuildConfig
 import com.bydmate.app.data.vehicle.NativeAssistant
 import com.bydmate.app.helper.push.FidPushRegistry
 import com.bydmate.app.helper.push.FidRecorder
-import com.bydmate.app.helper.offreport.OffReport
 import com.bydmate.app.helper.push.PermissiveContext
 import com.bydmate.app.helper.push.readSubscribeRequest
 import com.bydmate.app.helper.push.writeResultTable
@@ -192,12 +191,6 @@ fun main(args: Array<String>) {
             exitProcess(3)
         }
     val autoIface: String = svc.interfaceDescriptor ?: ""
-    // The power-off report seeds its listener with a direct getInt of the power fids.
-    OffReport.reader = { dev, fid ->
-        autoserviceTransact(svc, autoIface, 5, dev, fid, 0, writeValue = false)
-            .takeIf { (status, _) -> status == 0 }?.second
-    }
-
     // Keeps created VirtualDisplays alive (their backing Surface comes from the app overlay).
     // Keyed by displayId so TX_RELEASE_VIRTUAL_DISPLAY can release the right one.
     val virtualDisplays = ConcurrentHashMap<Int, VirtualDisplay>()
@@ -926,10 +919,6 @@ fun main(args: Array<String>) {
                 HelperBinderProtocol.TX_REC_START,
                 HelperBinderProtocol.TX_REC_STOP,
                 HelperBinderProtocol.TX_REC_STATUS -> handleRecorderTransact(code, data, reply)
-
-                HelperBinderProtocol.TX_OFFREPORT_ARM,
-                HelperBinderProtocol.TX_OFFREPORT_DISARM,
-                HelperBinderProtocol.TX_OFFREPORT_STATUS -> handleOffReportTransact(code, data, reply)
 
                 HelperBinderProtocol.TX_HUD_NAVI_STATUS,
                 HelperBinderProtocol.TX_HUD_SDK,

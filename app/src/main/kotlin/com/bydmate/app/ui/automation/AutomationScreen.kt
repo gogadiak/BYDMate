@@ -226,7 +226,6 @@ fun AutomationScreen(
         EditorDialog(
             editing = state.editing,
             places = state.places,
-            tgBotConnected = state.tgBotConnected,
             editorError = state.editorError,
             message = state.message,
             onUpdate = { viewModel.updateEditing(it) },

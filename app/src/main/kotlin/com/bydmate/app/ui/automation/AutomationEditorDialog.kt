@@ -139,7 +139,6 @@ private fun Missing.anchor(): Pair<Boolean, String> = when (this) {
 internal fun EditorDialog(
     editing: EditingRule,
     places: List<PlaceEntity>,
-    tgBotConnected: Boolean,
     editorError: String?,
     message: String?,
     onUpdate: (EditingRule.() -> EditingRule) -> Unit,
@@ -315,7 +314,6 @@ internal fun EditorDialog(
                                     index = idx,
                                     action = action,
                                     places = places,
-                                    tgBotConnected = tgBotConnected,
                                     highlight = missing.any { it is Missing.Action && it.action == idx + 1 },
                                     showArrows = editing.actions.size > 1,
                                     onUpdate = { newAction ->

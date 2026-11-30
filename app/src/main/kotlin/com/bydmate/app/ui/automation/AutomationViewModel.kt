@@ -41,7 +41,6 @@ import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.loop.TimedSnapshot
 import com.bydmate.app.data.remote.DiParsData
-import com.bydmate.app.data.telegram.withReportRuleName
 import com.bydmate.app.data.vehicle.RearSeat
 import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.service.TrackingService
@@ -56,7 +55,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -176,8 +174,6 @@ data class AutomationUiState(
     val testRunning: Boolean = false,
     /** A share file is being written: the «Поделиться» buttons wait for it. */
     val shareInProgress: Boolean = false,
-    /** The Telegram bot is connected in Settings: the report dialog warns when it is not. */
-    val tgBotConnected: Boolean = false,
     /** The newest journal entry of each rule, by rule id: the status line on its card. */
     val lastLogs: Map<Long, RuleLogEntity> = emptyMap(),
     /** The journal shows only this rule's entries: opened from the rule's status line. */
@@ -241,13 +237,6 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             ruleDao.getAll().collect { rules ->
                 _uiState.update { it.copy(rules = RuleOrder.apply(ruleOrder, rules)) }
             }
-        }
-        viewModelScope.launch {
-            combine(
-                settingsRepository.observeString(SettingsRepository.KEY_TG_BACKUP_TOKEN),
-                settingsRepository.observeString(SettingsRepository.KEY_TG_BACKUP_CHAT_ID),
-            ) { token, chat -> !token.isNullOrBlank() && chat?.toLongOrNull() != null }
-                .collect { connected -> _uiState.update { it.copy(tgBotConnected = connected) } }
         }
         viewModelScope.launch {
             ruleLogDao.getRecent(100).collect { logs ->
@@ -744,7 +733,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
         } else {
             liveSnapshot()
         }
-        val result = actionDispatcher.dispatch(action.withReportRuleName(_uiState.value.editing.name), snapshot)
+        val result = actionDispatcher.dispatch(action, snapshot)
         return if (result.success) null else result.reason ?: lc.getString(R.string.auto_msg_unavailable)
     }
 

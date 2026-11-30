@@ -9,7 +9,6 @@ import com.bydmate.app.data.dtc.DtcParser
 import com.bydmate.app.data.dtc.DtcScanPhase
 import com.bydmate.app.data.dtc.DtcScanState
 import com.bydmate.app.data.dtc.DtcScanSummary
-import com.bydmate.app.data.dtc.DtcSendResult
 import com.bydmate.app.data.dtc.FirmwarePhase
 import com.bydmate.app.data.dtc.FirmwareUiState
 import com.bydmate.app.data.nativestack.VehicleKind
@@ -127,11 +126,6 @@ data class TechPanelUiState(
     /** Descriptions of [dtcSummary]'s codes that have one, by model + block + code. */
     val dtcDescriptions: Map<DtcFound, DtcDescription> = emptyMap(),
     val dtcDialogOpen: Boolean = false,
-    /** «Отправить в Telegram» shows only with a bot bound; read when the dialog opens. */
-    val dtcTelegramReady: Boolean = false,
-    val dtcSending: Boolean = false,
-    /** Result of the last send from the open dialog, null until one is made. */
-    val dtcSendResult: DtcSendResult? = null,
     /** The last erase of this process: progress, then a result per block. */
     val dtcErase: DtcEraseState? = null,
     /** When the last erase whose outcome is unknown ended, epoch ms. */

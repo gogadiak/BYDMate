@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,8 +58,6 @@ import com.bydmate.app.ui.theme.AccentGreen
 import com.bydmate.app.ui.theme.CardBorder
 import com.bydmate.app.ui.theme.CardSurface
 import com.bydmate.app.ui.theme.CardSurfaceElevated
-import com.bydmate.app.ui.theme.NavyDark
-import com.bydmate.app.ui.theme.NavyDeep
 import com.bydmate.app.ui.theme.SocRed
 import com.bydmate.app.ui.theme.SocYellow
 import com.bydmate.app.ui.theme.TextMuted
@@ -129,11 +126,9 @@ fun TechPanelScreen(
     }
 
     if (state.dtcDialogOpen) {
-        val context = LocalContext.current
         DtcScanDialog(
             state = state,
             onScan = viewModel::scanDtc,
-            onSend = { viewModel.sendDtc(dtcLabels(context)) },
             onErase = viewModel::eraseDtc,
             onDismiss = viewModel::closeDtcDialog,
         )
@@ -155,12 +150,9 @@ fun TechPanelScreen(
     }
 
     if (firmwareWindow.open) {
-        val context = LocalContext.current
         EcuFirmwareDialog(
             state = state,
-            window = firmwareWindow,
             onCheck = { firmwareViewModel.check(state.gear, state.serviceRunning) },
-            onSend = { firmwareViewModel.send(firmwareLabels(context)) },
             onDismiss = firmwareViewModel::closeDialog,
         )
     }

@@ -71,13 +71,9 @@ object BackupParts {
         SettingsRepository.KEY_ZAI_API_KEY,
         SettingsRepository.KEY_CUSTOM_API_KEY,
         SettingsRepository.KEY_ALICE_API_KEY,
-        SettingsRepository.KEY_TG_BACKUP_TOKEN,
-        SettingsRepository.KEY_TG_BACKUP_CHAT_ID,
         SettingsRepository.KEY_MINIMAX_TTS_KEY,
         SettingsRepository.KEY_ALICE_ENDPOINT,
         SettingsRepository.KEY_CUSTOM_BASE_URL,
-        SettingsRepository.KEY_TG_BACKUP_BOT_NAME,
-        SettingsRepository.KEY_TG_BACKUP_CHAT_NAME,
     )
 
     val RUNTIME_SETTINGS_KEYS: Set<String> = setOf(
@@ -97,7 +93,6 @@ object BackupParts {
         SettingsRepository.KEY_AUTO_BACKUP_LAST_TS,
         SettingsRepository.KEY_AUTO_BACKUP_LAST_RESULT,
         SettingsRepository.KEY_AUTO_BACKUP_PENDING_UPLOAD,
-        SettingsRepository.KEY_TG_REPORT_OUTBOX,
     )
 
     fun tablesOf(part: BackupPart): List<String> = when (part) {

@@ -245,7 +245,6 @@ class SettingsViewModelConnectionsTest {
             costCalculator = costCalculator,
             blindSpotController = mockk(relaxed = true),
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramReporter = mockk(relaxed = true),
             clusterMusicBridge = mockk(relaxed = true),
             vehicleWriteLogDao = mockk(relaxed = true),
             vehicleKindMonitor = vehicleKindMonitor,
@@ -282,12 +281,8 @@ class SettingsViewModelConnectionsTest {
             tariffPeriodDao = mockk(relaxed = true),
             costCalculator = costCalculator,
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramBackupSink = mockk(relaxed = true),
             autoBackupScheduler = mockk(relaxed = true),
             appStrings = com.bydmate.app.util.AppStrings(ctx),
-            logTelegramSender = com.bydmate.app.diagnostics.LogTelegramSender(
-                logRecorder, settingsRepo, mockk(relaxed = true), com.bydmate.app.util.AppStrings(ctx),
-            ),
             vehicleKindMonitor = vehicleKindMonitor,
         )
     }

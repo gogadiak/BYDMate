@@ -64,7 +64,6 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
     private val costCalculator: CostCalculator,
     private val blindSpotController: com.bydmate.app.camera.BlindSpotController,
     private val adbVerdictMonitor: com.bydmate.app.data.autoservice.AdbVerdictMonitor,
-    private val telegramReporter: com.bydmate.app.data.telegram.TelegramReporter,
     private val clusterMusicBridge: com.bydmate.app.media.ClusterMusicBridge,
     private val vehicleWriteLogDao: com.bydmate.app.data.local.dao.VehicleWriteLogDao,
     private val vehicleKindMonitor: com.bydmate.app.data.nativestack.VehicleKindMonitor,
@@ -905,8 +904,6 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
             appendLine("--- auto backup ---")
             try {
                 val lastTs = settingsRepository.getAutoBackupLastTs()
-                val chatId = settingsRepository.getTgBackupChatId()
-                val tgConfigured = settingsRepository.getTgBackupToken().isNotEmpty() && chatId != null
                 appendLine("period: ${settingsRepository.getAutoBackupPeriod().key}")
                 appendLine(
                     "parts: auto=${BackupPart.toCsv(settingsRepository.getAutoBackupParts())} " +
@@ -915,14 +912,6 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                 appendLine("last_ts: " + if (lastTs > 0L)
                     SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).format(Date(lastTs)) else "(never)")
                 appendLine("last_result: ${settingsRepository.getAutoBackupLastResult().ifEmpty { "(none)" }}")
-                appendLine("pending: ${File(settingsRepository.getAutoBackupPendingUpload()).name.ifEmpty { "(none)" }}")
-                // Never the token; chat id only by its last 4 digits.
-                appendLine(
-                    "telegram: configured=${if (tgConfigured) "yes" else "no"} " +
-                        "bot=${settingsRepository.getTgBackupBotName().ifEmpty { null }?.let { "@$it" } ?: "-"} " +
-                        "chat=${chatId?.let { "…" + it.toString().takeLast(4) } ?: "(none)"}"
-                )
-                telegramReporter.diagnosticsLines().forEach { appendLine(it) }
             } catch (e: Exception) { appendLine("error: ${e.message}") }
 
             appendLine("--- vehicle writes ---")

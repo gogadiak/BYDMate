@@ -102,7 +102,6 @@ class SettingsViewModelTest {
     private val splitPreferences: com.bydmate.app.split.SplitPreferences by lazy { mockk(relaxed = true) }
     private val splitSessionManager: com.bydmate.app.split.SplitSessionManager by lazy { mockk(relaxed = true) }
     private val cloudOverWifiManager: com.bydmate.app.data.autoservice.CloudOverWifiManager by lazy { mockk(relaxed = true) }
-    private val telegramReporter: com.bydmate.app.data.telegram.TelegramReporter by lazy { mockk(relaxed = true) }
     private val vehicleWriteLogDao: com.bydmate.app.data.local.dao.VehicleWriteLogDao by lazy { mockk(relaxed = true) }
     private val fidPushChannel: com.bydmate.app.data.push.FidPushChannel by lazy { mockk(relaxed = true) }
 
@@ -211,10 +210,6 @@ class SettingsViewModelTest {
     // Car type handed to the next built VM; null keeps the relaxed monitor.
     private var vehicleKind: com.bydmate.app.data.nativestack.VehicleKind? = null
     private var tariffPeriodDaoOverride: TariffPeriodDao? = null
-    // The log sender of the last built VM, to play the automatic upload (#324).
-    private lateinit var logTelegramSender: com.bydmate.app.diagnostics.LogTelegramSender
-    // Recorder state handed to the next built VM; null keeps the real recorder that never records.
-    private var logRecorderState: kotlinx.coroutines.flow.MutableStateFlow<com.bydmate.app.diagnostics.LogRecorder.State>? = null
 
     /** In-memory stand-in for the Room DAO, including the unique `start_ts` constraint. */
     private class FakeTariffPeriodDao(initial: List<TariffPeriodEntity>) : TariffPeriodDao {
@@ -240,9 +235,6 @@ class SettingsViewModelTest {
 
     // Stub BackupManager: no AppDatabase available in unit tests, use mockk
     private var backupManager: BackupManager = mockk(relaxed = true)
-
-    // Telegram Bot API stand-in for the auto-backup «Проверить» flow (#237).
-    private var telegramBackupSink: com.bydmate.app.data.backup.TelegramBackupSink = mockk(relaxed = true)
 
     private fun buildViewModel(
         ttsModelManager: com.bydmate.app.voice.TtsModelManager? = null,
@@ -289,14 +281,9 @@ class SettingsViewModelTest {
         val continuousAsr = mockk<com.bydmate.app.voice.ContinuousAsr>(relaxed = true)
 
         // Real recorder with an exec seam that would blow up: these tests never record.
-        val logRecorder = logRecorderState?.let { flow ->
-            mockk<com.bydmate.app.diagnostics.LogRecorder>(relaxed = true) { every { state } returns flow }
-        } ?: com.bydmate.app.diagnostics.LogRecorder(ctx) {
+        val logRecorder = com.bydmate.app.diagnostics.LogRecorder(ctx) {
             throw UnsupportedOperationException("no logcat in tests")
         }
-        logTelegramSender = com.bydmate.app.diagnostics.LogTelegramSender(
-            logRecorder, settingsRepo, telegramBackupSink, com.bydmate.app.util.AppStrings(ctx),
-        )
         val localePreferences = LocalePreferences(ctx)
         val resolvedLlmConnectionResolver = llmConnectionResolver ?: mockk(relaxed = true)
         val costCalculator = exportCostCalculator ?: mockk(relaxed = true)
@@ -337,7 +324,6 @@ class SettingsViewModelTest {
             costCalculator = costCalculator,
             blindSpotController = blindSpotController,
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramReporter = telegramReporter,
             clusterMusicBridge = clusterMusicBridge,
             vehicleWriteLogDao = vehicleWriteLogDao,
             vehicleKindMonitor = vehicleKindMonitor,
@@ -374,10 +360,8 @@ class SettingsViewModelTest {
             tariffPeriodDao = tariffPeriodDaoOverride ?: mockk(relaxed = true),
             costCalculator = costCalculator,
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramBackupSink = telegramBackupSink,
             autoBackupScheduler = mockk(relaxed = true),
             appStrings = com.bydmate.app.util.AppStrings(ctx),
-            logTelegramSender = logTelegramSender,
             vehicleKindMonitor = vehicleKindMonitor,
         )
     }
@@ -1385,22 +1369,6 @@ class SettingsViewModelTest {
         assertTrue("no session line, was:\n$header", header.contains("route=agent heard=\"закрой окна\" cmd=- reason=- result=ok"))
     }
 
-    /** #237: the backup section names the bot and the chat tail, never the token. */
-    @Test fun `the diagnostic header never contains the telegram token`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123456:SECRET-token-value"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "987654321"
-
-        vm.startLogRecording()
-        testDispatcher.scheduler.advanceUntilIdle()
-        val header = awaitDiagnosticHeader()
-
-        assertTrue("no auto backup section, was:\n$header", header.contains("--- auto backup ---"))
-        assertTrue(header, header.contains("telegram: configured=yes bot=- chat=…4321"))
-        assertFalse("token leaked into the dump", header.contains("SECRET-token-value"))
-    }
-
     /** #238: the backup section prints the parts of the automatic and of the manual save. */
     @Test fun `the diagnostic header reports the backup parts`() = runTest {
         val vm = buildViewModel()
@@ -1513,10 +1481,6 @@ class SettingsViewModelTest {
                 SettingsRepository.KEY_AUTO_BACKUP_PERIOD to "daily",
                 SettingsRepository.KEY_AUTO_BACKUP_LAST_TS to "1700000000000",
                 SettingsRepository.KEY_AUTO_BACKUP_LAST_RESULT to "ok",
-                SettingsRepository.KEY_AUTO_BACKUP_PENDING_UPLOAD to "/sdcard/backup-1.zip",
-                SettingsRepository.KEY_TG_BACKUP_TOKEN to "123456:SECRET",
-                SettingsRepository.KEY_TG_BACKUP_CHAT_ID to "987654321",
-                SettingsRepository.KEY_TG_BACKUP_BOT_NAME to "test_bot",
                 SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT to "true",
                 "trip1_reset_ts" to "1700000000000",
                 "trip1_corr_km" to "1.5",
@@ -1544,7 +1508,6 @@ class SettingsViewModelTest {
         every { blindSpotController.dumpLines() } returns listOf("blind line")
         every { clusterMusicBridge.dumpLines() } returns listOf("music line")
         coEvery { cloudOverWifiManager.dumpLine() } returns "cloud_over_wifi: fixed"
-        coEvery { telegramReporter.diagnosticsLines() } returns listOf("reporter line")
         coEvery { fidPushChannel.diagnosticsSnapshot() } returns listOf("push line")
         coEvery { vehicleWriteLogDao.getLatest(any()) } returns listOf(
             com.bydmate.app.data.local.entity.VehicleWriteLogEntity(
@@ -2073,436 +2036,4 @@ class SettingsViewModelTest {
         assertNull(dao.rows.single { it.startTs == septemberStart }.fuelPricePerLiter)
     }
 
-    // --- Telegram backup bot «Проверить» (#237) ---
-
-    private fun tgSinkFake(): com.bydmate.app.data.backup.TelegramBackupSink = mockk<com.bydmate.app.data.backup.TelegramBackupSink>().also {
-        telegramBackupSink = it
-    }
-
-    private fun checkToken(vm: SettingsViewModel, token: String) {
-        vm.updateTgBackupToken(token)
-        vm.checkTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-    }
-
-    @Test
-    fun `telegram check with a rejected token shows the reason and stores nothing`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("bad") } returns Result.failure(
-            com.bydmate.app.data.backup.TelegramSinkException(com.bydmate.app.data.backup.TelegramError.BAD_TOKEN, 401)
-        )
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        checkToken(vm, " bad ")
-
-        val ctx: Context = ApplicationProvider.getApplicationContext()
-        val state = vm.uiState.value
-        assertFalse(state.tgBackupChecking)
-        assertEquals("bad", state.tgBackupToken)
-        val reason = ctx.getString(com.bydmate.app.R.string.settings_tg_error_bad_token)
-        assertTrue(state.tgBackupStatus!!, state.tgBackupStatus!!.contains(reason))
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        coVerify(exactly = 0) { sink.findLinkChat(any(), any()) }
-    }
-
-    private val ctxForTg: Context get() = ApplicationProvider.getApplicationContext()
-
-    @Test
-    fun `first check of a new bot moves to the code step and stores nothing`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        checkToken(vm, "123:abc")
-
-        val code = vm.uiState.value.tgBackupCode!!
-        assertTrue(code, Regex("\\d{6}").matches(code))
-        assertEquals("my_car_bot", vm.uiState.value.tgBackupBotName)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertNull(vm.uiState.value.tgBackupBinding)
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        coVerify(exactly = 0) { sink.findLinkChat(any(), any()) }
-    }
-
-    @Test
-    fun `check before the code was sent keeps the same code and stores nothing`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.findLinkChat("123:abc", any()) } returns Result.success(null)
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "123:abc")
-        val code = vm.uiState.value.tgBackupCode!!
-
-        checkToken(vm, "123:abc")
-
-        assertEquals(code, vm.uiState.value.tgBackupCode)
-        assertEquals(
-            ctxForTg.getString(com.bydmate.app.R.string.settings_tg_backup_code_not_received),
-            vm.uiState.value.tgBackupStatus,
-        )
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        coVerify(exactly = 0) { sink.sendMessage(any(), any(), any()) }
-    }
-
-    @Test
-    fun `chat that sent the code is greeted and then stored`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.sendMessage("123:abc", 777L, any()) } returns Result.success(Unit)
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "123:abc")
-        val code = vm.uiState.value.tgBackupCode!!
-        coEvery { sink.findLinkChat("123:abc", code) } returns
-            Result.success(com.bydmate.app.data.backup.TelegramChat(777L, "Andy @andy_s"))
-
-        checkToken(vm, "123:abc")
-
-        assertEquals(TgBackupBinding("my_car_bot", "Andy @andy_s"), vm.uiState.value.tgBackupBinding)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertNull(vm.uiState.value.tgBackupCode)
-        assertEquals("123:abc", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertEquals("my_car_bot", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME])
-        assertEquals("777", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-        assertEquals("Andy @andy_s", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME])
-        coVerify(exactly = 1) {
-            sink.sendMessage("123:abc", 777L, ctxForTg.getString(com.bydmate.app.R.string.settings_tg_backup_greeting))
-        }
-    }
-
-    @Test
-    fun `failed greeting stores nothing and shows the reason`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.findLinkChat("123:abc", any()) } returns
-            Result.success(com.bydmate.app.data.backup.TelegramChat(777L, "Andy"))
-        coEvery { sink.sendMessage(any(), any(), any()) } returns Result.failure(
-            com.bydmate.app.data.backup.TelegramSinkException(com.bydmate.app.data.backup.TelegramError.HTTP, 403)
-        )
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "123:abc")
-
-        checkToken(vm, "123:abc")
-
-        val reason = ctxForTg.getString(com.bydmate.app.R.string.settings_tg_error_http, "403")
-        assertTrue(vm.uiState.value.tgBackupStatus!!, vm.uiState.value.tgBackupStatus!!.contains(reason))
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-    }
-
-    @Test
-    fun `re-checking a bound bot keeps its chat without a code`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.sendMessage("123:abc", 777L, any()) } returns Result.success(Unit)
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Andy"
-
-        checkToken(vm, "123:abc")
-
-        assertNull(vm.uiState.value.tgBackupCode)
-        assertEquals("777", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-        assertEquals("Andy", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME])
-        coVerify(exactly = 0) { sink.findLinkChat(any(), any()) }
-        coVerify(exactly = 1) { sink.sendMessage("123:abc", 777L, any()) }
-    }
-
-    @Test
-    fun `failed chat lookup keeps the previously connected bot untouched`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("456:new") } returns Result.success("new_bot")
-        coEvery { sink.findLinkChat("456:new", any()) } returns Result.failure(
-            com.bydmate.app.data.backup.TelegramSinkException(com.bydmate.app.data.backup.TelegramError.WEBHOOK, 409)
-        )
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "my_car_bot"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        checkToken(vm, "456:new")
-
-        checkToken(vm, "456:new")
-
-        val reason = ctxForTg.getString(com.bydmate.app.R.string.settings_tg_error_webhook)
-        assertTrue(vm.uiState.value.tgBackupStatus!!, vm.uiState.value.tgBackupStatus!!.contains(reason))
-        assertEquals("123:abc", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertEquals("my_car_bot", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME])
-        assertEquals("777", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-    }
-
-    @Test
-    fun `token edited during the check makes its result ignored`() = runTest {
-        val sink = tgSinkFake()
-        lateinit var vm: SettingsViewModel
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.findLinkChat("123:abc", any()) } returns
-            Result.success(com.bydmate.app.data.backup.TelegramChat(777L, "Andy"))
-        coEvery { sink.sendMessage(any(), any(), any()) } coAnswers {
-            vm.updateTgBackupToken("999:other")
-            Result.success(Unit)
-        }
-        vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "123:abc")
-
-        vm.checkTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.tgBackupChecking)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertNull(vm.uiState.value.tgBackupBinding)
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-    }
-
-    @Test
-    fun `a connected bot opens on the done step, back on the code step returns to the token`() = runTest {
-        // The stored bot is read by the init coroutine, which runs on the first advance.
-        val connected = buildViewModel()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "my_car_bot"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Andy"
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(TgBackupBinding("my_car_bot", "Andy"), connected.uiState.value.tgBackupBinding)
-
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("456:new") } returns Result.success("new_bot")
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "456:new")
-        vm.cancelTelegramCode()
-
-        assertNull(vm.uiState.value.tgBackupCode)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertEquals("456:new", vm.uiState.value.tgBackupToken)
-    }
-
-    @Test
-    fun `disconnect during a running check cancels it and nothing is stored`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } coAnswers { kotlinx.coroutines.awaitCancellation() }
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        checkToken(vm, "123:abc")
-        assertTrue(vm.uiState.value.tgBackupChecking)
-        vm.disconnectTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.tgBackupChecking)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        coVerify(exactly = 0) { sink.findLinkChat(any(), any()) }
-    }
-
-    @Test
-    fun `telegram disconnect clears token, chat and bot name`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "my_car_bot"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Andy"
-
-        vm.disconnectTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME])
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME])
-        assertEquals("", vm.uiState.value.tgBackupToken)
-        assertNull(vm.uiState.value.tgBackupBinding)
-    }
-
-    // --- «Отправить в Telegram» for a saved log (#324) ---
-
-    private fun savedLog(bytes: Long = 10): File =
-        File.createTempFile("bydmate_logs_", ".txt").apply {
-            deleteOnExit()
-            java.io.RandomAccessFile(this, "rw").use { it.setLength(bytes) }
-        }
-
-    /** A VM whose recorder goes idle -> recording -> stopped at [log]; [connected] stores a bound bot. */
-    private fun vmWithStoppedLog(log: File, connected: Boolean = true): SettingsViewModel {
-        val recorder = kotlinx.coroutines.flow.MutableStateFlow(com.bydmate.app.diagnostics.LogRecorder.State())
-        logRecorderState = recorder
-        val vm = buildViewModel()
-        if (connected) {
-            settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-            settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-            settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "my_car_bot"
-            settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Andy"
-        }
-        testDispatcher.scheduler.advanceUntilIdle()
-        recorder.value = com.bydmate.app.diagnostics.LogRecorder.State(isRecording = true, filePath = log.absolutePath)
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.canSendLogToTelegram)
-        recorder.value = com.bydmate.app.diagnostics.LogRecorder.State(
-            lastStopped = com.bydmate.app.diagnostics.LogRecorder.Stopped(log.absolutePath, 0),
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
-        return vm
-    }
-
-    @Test
-    fun `the send button shows only for a saved log with a connected bot`() = runTest {
-        val log = savedLog()
-        assertTrue(vmWithStoppedLog(log).uiState.value.canSendLogToTelegram)
-        assertFalse(vmWithStoppedLog(log, connected = false).uiState.value.canSendLogToTelegram)
-
-        logRecorderState = null
-        val idle = buildViewModel()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(idle.uiState.value.canSendLogToTelegram)
-    }
-
-    @Test
-    fun `sending a saved log uploads it once with the file name as caption`() = runTest {
-        val log = savedLog()
-        val sink = tgSinkFake()
-        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.success(Unit)
-        val vm = vmWithStoppedLog(log)
-
-        vm.sendLogToTelegram()
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        coVerify(exactly = 1) { sink.sendDocument("123:abc", 777L, log, log.name) }
-        assertFalse(vm.uiState.value.logSending)
-        assertEquals(
-            ctxForTg.getString(com.bydmate.app.R.string.settings_log_tg_sent),
-            vm.uiState.value.logSaveStatus,
-        )
-    }
-
-    @Test
-    fun `a failed log upload names the reason`() = runTest {
-        val log = savedLog()
-        val sink = tgSinkFake()
-        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.failure(
-            com.bydmate.app.data.backup.TelegramSinkException(com.bydmate.app.data.backup.TelegramError.NO_NETWORK)
-        )
-        val vm = vmWithStoppedLog(log)
-
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.logSending)
-        val reason = ctxForTg.getString(com.bydmate.app.R.string.settings_tg_error_no_network)
-        assertEquals(
-            ctxForTg.getString(com.bydmate.app.R.string.settings_log_tg_failed, reason),
-            vm.uiState.value.logSaveStatus,
-        )
-    }
-
-    @Test
-    fun `a log over the Telegram limit is not uploaded`() = runTest {
-        val log = savedLog(com.bydmate.app.data.backup.TelegramBackupSink.MAX_UPLOAD_BYTES + 1)
-        val sink = tgSinkFake()
-        val vm = vmWithStoppedLog(log)
-
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        coVerify(exactly = 0) { sink.sendDocument(any(), any(), any(), any()) }
-        assertEquals(
-            ctxForTg.getString(com.bydmate.app.R.string.settings_log_tg_too_big),
-            vm.uiState.value.logSaveStatus,
-        )
-    }
-
-    @Test
-    fun `an automatic log upload shows its result under the log row`() = runTest {
-        val log = savedLog()
-        val sink = tgSinkFake()
-        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.success(Unit)
-        val vm = vmWithStoppedLog(log)
-
-        logTelegramSender.send(log)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.logSending)
-        assertEquals(
-            ctxForTg.getString(com.bydmate.app.R.string.settings_log_tg_sent),
-            vm.uiState.value.logSaveStatus,
-        )
-    }
-
-    @Test
-    fun `the log auto-send switch is stored and read back`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.tgLogAutoSendEnabled)
-
-        vm.setTgLogAutoSendEnabled(true)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals("true", settingsDao.map[SettingsRepository.KEY_TG_LOG_AUTO_SEND])
-        assertTrue(vm.uiState.value.tgLogAutoSendEnabled)
-    }
-
-    @Test
-    fun `canSendLogToTelegram is false when lastLogSent is true and true when false`() {
-        val bound = TgBackupBinding("my_car_bot", "Andy")
-        assertFalse(
-            SettingsUiState(
-                lastLogPath = "/tmp/log.txt",
-                isRecordingLogs = false,
-                tgBackupBinding = bound,
-                lastLogSent = true,
-            ).canSendLogToTelegram,
-        )
-        assertTrue(
-            SettingsUiState(
-                lastLogPath = "/tmp/log.txt",
-                isRecordingLogs = false,
-                tgBackupBinding = bound,
-                lastLogSent = false,
-            ).canSendLogToTelegram,
-        )
-    }
-
-    @Test
-    fun `re-binding or disconnecting Telegram resets lastLogSent so the saved log can be sent again`() = runTest {
-        val log = savedLog()
-        val sink = tgSinkFake()
-        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.success(Unit)
-        val vm = vmWithStoppedLog(log)
-
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.lastLogSent)
-
-        // Binding another bot or chat clears the sent mark.
-        coEvery { sink.getMe("456:new") } returns Result.success("new_bot")
-        checkToken(vm, "456:new")
-        val code = vm.uiState.value.tgBackupCode!!
-        coEvery { sink.findLinkChat("456:new", code) } returns
-            Result.success(com.bydmate.app.data.backup.TelegramChat(888L, "Other"))
-        coEvery { sink.sendMessage("456:new", 888L, any()) } returns Result.success(Unit)
-        checkToken(vm, "456:new")
-
-        assertFalse(vm.uiState.value.lastLogSent)
-        assertTrue(vm.uiState.value.canSendLogToTelegram)
-
-        // Disconnecting also clears the sent mark after a subsequent upload.
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.lastLogSent)
-
-        vm.disconnectTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.lastLogSent)
-    }
 }

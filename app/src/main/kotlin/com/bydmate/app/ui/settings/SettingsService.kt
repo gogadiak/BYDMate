@@ -170,7 +170,7 @@ internal fun ServiceSection(
         )
     }
 
-    // After a manual save: the file, the Telegram outcome and the system share sheet (#237, #238).
+    // After a manual save: the file and the system share sheet (#237, #238).
     state.savedBackup?.let { saved ->
         SavedBackupDialog(
             saved = saved,
@@ -859,7 +859,7 @@ private fun BackupPartsDialog(
     )
 }
 
-/** «Сохранено»: file name and size, the Telegram outcome, «Поделиться» and «Закрыть». */
+/** «Сохранено»: file name and size, «Поделиться» and «Закрыть». */
 @Composable
 private fun SavedBackupDialog(saved: SavedBackup, withKeys: Boolean, onShare: () -> Unit, onDismiss: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
@@ -876,9 +876,6 @@ private fun SavedBackupDialog(saved: SavedBackup, withKeys: Boolean, onShare: ()
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(R.string.settings_config_saved_file, saved.file.name, sizeMb), color = TextPrimary)
-                if (saved.telegramStatus != null) {
-                    Text(saved.telegramStatus, color = TextPrimary, fontSize = 14.sp)
-                }
                 if (withKeys) {
                     Text(stringResource(R.string.settings_backup_share_hint), color = TextSecondary, fontSize = 13.sp)
                 }

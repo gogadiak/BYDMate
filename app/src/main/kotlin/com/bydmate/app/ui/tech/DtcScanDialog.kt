@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Refresh
@@ -59,7 +58,7 @@ import com.bydmate.app.data.dtc.DtcKind
 import com.bydmate.app.data.dtc.DtcParser
 import com.bydmate.app.data.dtc.DtcScanPhase
 import com.bydmate.app.data.dtc.DtcScanState
-import com.bydmate.app.data.dtc.DtcTelegramText
+import com.bydmate.app.data.dtc.isDtcKeyCode
 import com.bydmate.app.ui.theme.AccentBlue
 import com.bydmate.app.ui.theme.AccentGreen
 import com.bydmate.app.ui.theme.CardBorder
@@ -93,15 +92,13 @@ internal fun DtcProgress(scan: DtcScanState) {
 
 /**
  * «Диагностика · ошибки в блоках»: the saved scan in full. Opening it never scans; «Сканировать
- * снова» has the card button's gates, «Отправить в Telegram» is one plain attempt and shows only
- * with a bot bound. «Стереть все» and «стереть ›» on a block have the scan's gate and always ask
+ * снова» has the card button's gates. «Стереть все» and «стереть ›» on a block have the scan's gate and always ask
  * first. No red.
  */
 @Composable
 internal fun DtcScanDialog(
     state: TechPanelUiState,
     onScan: () -> Unit,
-    onSend: () -> Unit,
     onErase: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -180,7 +177,7 @@ internal fun DtcScanDialog(
                         if (!scanning) dtcErrorText(state.dtcScan.error)?.let { NoneText(it) }
                         if (!scanning && state.dtcScan.firmwareHint) NoneText(R.string.tech_dtc_firmware_hint)
                     }
-                    DialogFooter(state, onScan, onSend, onEraseAll = { confirm = EraseTarget.All })
+                    DialogFooter(state, onScan, onEraseAll = { confirm = EraseTarget.All })
                 }
             }
         }
@@ -305,7 +302,7 @@ private fun CodeRow(found: DtcFound, description: DtcDescription?, zh: Boolean) 
             }
             Text(stringResource(dtcKindText(kind)), color = dtcKindColor(kind), fontSize = 11.sp)
         }
-        if (DtcTelegramText.isKeyCode(found)) KeyHint()
+        if (isDtcKeyCode(found)) KeyHint()
     }
 }
 
@@ -341,8 +338,7 @@ internal fun NoneText(text: String) {
 }
 
 @Composable
-private fun DialogFooter(state: TechPanelUiState, onScan: () -> Unit, onSend: () -> Unit, onEraseAll: () -> Unit) {
-    val context = LocalContext.current
+private fun DialogFooter(state: TechPanelUiState, onScan: () -> Unit, onEraseAll: () -> Unit) {
     val scanning = state.dtcScan.phase == DtcScanPhase.SCANNING
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         DialogButton(
@@ -352,15 +348,6 @@ private fun DialogFooter(state: TechPanelUiState, onScan: () -> Unit, onSend: ()
             accent = true,
             onClick = onScan,
         )
-        if (state.dtcTelegramReady && state.dtcSummary != null) {
-            DialogButton(
-                text = stringResource(if (state.dtcSending) R.string.tech_dtc_tg_sending else R.string.tech_dtc_send_tg),
-                icon = { Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                enabled = !state.dtcSending,
-                accent = false,
-                onClick = onSend,
-            )
-        }
         if (state.showErase) {
             DialogButton(
                 text = stringResource(R.string.tech_dtc_erase_all),
@@ -378,7 +365,6 @@ private fun DialogFooter(state: TechPanelUiState, onScan: () -> Unit, onSend: ()
                     fontSize = 11.sp,
                 )
             }
-            sendResultText(context, state.dtcSendResult)?.let { Text(it, color = TextSecondary, fontSize = 11.sp) }
             Text(
                 stringResource(if (state.showErase) R.string.tech_dtc_note_erase else R.string.tech_dtc_note),
                 color = TextMuted,

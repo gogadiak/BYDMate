@@ -2,9 +2,7 @@ package com.bydmate.app.data.repository
 
 import com.bydmate.app.data.backup.AutoBackupPeriod
 import com.bydmate.app.data.backup.BackupPart
-import com.bydmate.app.data.backup.TgBackupConfig
 import com.bydmate.app.data.charging.ChargeConnector
-import com.bydmate.app.data.telegram.ReportField
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.dao.SettingsDao
 import com.bydmate.app.data.local.entity.SettingEntity
@@ -88,27 +86,13 @@ open class SettingsRepository @Inject constructor(
         // Automatic backup (#237). Period = AutoBackupPeriod.key; last_ts = 0 until the first export.
         const val KEY_AUTO_BACKUP_PERIOD = "auto_backup_period"
         const val KEY_AUTO_BACKUP_LAST_TS = "auto_backup_last_ts"
-        /** Short Russian text for the Settings status line («отправлен в Telegram», …). */
+        /** Key of the last run's result (AutoBackupRunner RESULT_*), translated in Settings. */
         const val KEY_AUTO_BACKUP_LAST_RESULT = "auto_backup_last_result"
-        /** Absolute path of an exported backup not yet delivered to Telegram; empty = none. */
+        /** Left by the removed Telegram upload; kept only so backups never carry the old value. */
         const val KEY_AUTO_BACKUP_PENDING_UPLOAD = "auto_backup_pending_upload"
         /** Parts (#238) the automatic and the manual save export: BackupPart ids, comma separated. */
         const val KEY_AUTO_BACKUP_PARTS = "auto_backup_parts"
         const val KEY_MANUAL_BACKUP_PARTS = "manual_backup_parts"
-        /** Telegram bot the backups go to: token (secret), private chat id, bot username. */
-        const val KEY_TG_BACKUP_TOKEN = "tg_backup_token"
-        const val KEY_TG_BACKUP_CHAT_ID = "tg_backup_chat_id"
-        const val KEY_TG_BACKUP_BOT_NAME = "tg_backup_bot_name"
-        const val KEY_TG_BACKUP_CHAT_NAME = "tg_backup_chat_name"
-        /** Power-off Telegram report (3.19): "true" = on, and its ReportField ids, comma separated. */
-        const val KEY_TG_REPORT_OFF_ENABLED = "tg_report_off_enabled"
-        const val KEY_TG_REPORT_OFF_FIELDS = "tg_report_off_fields"
-        /** One-shot flag: the odometer was added to a power-off choice saved before it existed. */
-        const val KEY_TG_REPORT_ODOMETER_ADDED = "tg_report_odometer_added"
-        /** Telegram reports waiting for the network: a JSON array, see TelegramReporter. */
-        const val KEY_TG_REPORT_OUTBOX = "tg_report_outbox"
-        /** "true" = a finished log recording goes to the bot by itself (#324). */
-        const val KEY_TG_LOG_AUTO_SEND = "tg_log_auto_send"
         const val KEY_DATA_SOURCE = "data_source"
         const val KEY_MAP_TILE_SOURCE = "map_tile_source"
         /** "true" hides the native BYD voice assistant (pm disable-user); default "false". */
@@ -504,12 +488,6 @@ open class SettingsRepository @Inject constructor(
     fun observeAutoBackupLastResult(): Flow<String> =
         observeString(KEY_AUTO_BACKUP_LAST_RESULT).map { it.orEmpty() }
 
-    suspend fun getAutoBackupPendingUpload(): String =
-        getString(KEY_AUTO_BACKUP_PENDING_UPLOAD, "")
-
-    suspend fun setAutoBackupPendingUpload(path: String) =
-        setString(KEY_AUTO_BACKUP_PENDING_UPLOAD, path)
-
     suspend fun getAutoBackupParts(): Set<BackupPart> =
         BackupPart.parseCsv(settingsDao.get(KEY_AUTO_BACKUP_PARTS))
 
@@ -524,72 +502,6 @@ open class SettingsRepository @Inject constructor(
 
     suspend fun setManualBackupParts(parts: Set<BackupPart>) =
         setString(KEY_MANUAL_BACKUP_PARTS, BackupPart.toCsv(parts))
-
-    suspend fun getTgBackupToken(): String =
-        getString(KEY_TG_BACKUP_TOKEN, "")
-
-    suspend fun getTgBackupChatId(): Long? =
-        getString(KEY_TG_BACKUP_CHAT_ID, "").toLongOrNull()
-
-    suspend fun getTgBackupBotName(): String =
-        getString(KEY_TG_BACKUP_BOT_NAME, "")
-
-    /** Token, chat and names read in one query, so a run never pairs a new token with an old chat. */
-    suspend fun getTgBackupConfig(): TgBackupConfig {
-        val keys = listOf(KEY_TG_BACKUP_TOKEN, KEY_TG_BACKUP_CHAT_ID, KEY_TG_BACKUP_BOT_NAME, KEY_TG_BACKUP_CHAT_NAME)
-        val values = settingsDao.getMany(keys).associate { it.key to it.value.orEmpty() }
-        return TgBackupConfig(
-            token = values[KEY_TG_BACKUP_TOKEN].orEmpty(),
-            chatId = values[KEY_TG_BACKUP_CHAT_ID]?.toLongOrNull(),
-            botName = values[KEY_TG_BACKUP_BOT_NAME].orEmpty(),
-            chatName = values[KEY_TG_BACKUP_CHAT_NAME].orEmpty(),
-        )
-    }
-
-    /** A checked bot in one transaction, so a half-checked token never pairs with an old chat. */
-    suspend fun saveTgBackup(token: String, botName: String, chatId: Long?, chatName: String) = setStrings(mapOf(
-        KEY_TG_BACKUP_TOKEN to token,
-        KEY_TG_BACKUP_BOT_NAME to botName,
-        KEY_TG_BACKUP_CHAT_ID to (chatId?.toString() ?: ""),
-        KEY_TG_BACKUP_CHAT_NAME to chatName,
-    ))
-
-    /** «Отключить»: forgets the bot in one transaction. */
-    suspend fun clearTgBackup() = saveTgBackup("", "", null, "")
-
-    suspend fun isTgReportOffEnabled(): Boolean = getString(KEY_TG_REPORT_OFF_ENABLED, "false") == "true"
-
-    suspend fun setTgReportOffEnabled(enabled: Boolean) = setString(KEY_TG_REPORT_OFF_ENABLED, enabled.toString())
-
-    fun observeTgReportOffEnabled(): Flow<Boolean> = observeString(KEY_TG_REPORT_OFF_ENABLED).map { it == "true" }
-
-    suspend fun getTgReportOffFields(): Set<ReportField> = ReportField.parseCsv(settingsDao.get(KEY_TG_REPORT_OFF_FIELDS))
-
-    suspend fun setTgReportOffFields(fields: Set<ReportField>) =
-        setString(KEY_TG_REPORT_OFF_FIELDS, ReportField.toCsv(fields))
-
-    fun observeTgReportOffFields(): Flow<Set<ReportField>> =
-        observeString(KEY_TG_REPORT_OFF_FIELDS).map { ReportField.parseCsv(it) }
-
-    /**
-     * One-shot (3.19.1): a power-off choice saved before the odometer existed gets it once; an
-     * install with no saved choice already has it through [ReportField.DEFAULT]. Rules keep theirs.
-     */
-    suspend fun addTgReportOdometerOnce() {
-        if (getString(KEY_TG_REPORT_ODOMETER_ADDED, "false") == "true") return
-        settingsDao.get(KEY_TG_REPORT_OFF_FIELDS)?.let { setTgReportOffFields(ReportField.parseCsv(it) + ReportField.ODOMETER) }
-        setString(KEY_TG_REPORT_ODOMETER_ADDED, "true")
-    }
-
-    suspend fun getTgReportOutbox(): String = getString(KEY_TG_REPORT_OUTBOX, "")
-
-    suspend fun setTgReportOutbox(json: String) = setString(KEY_TG_REPORT_OUTBOX, json)
-
-    suspend fun isTgLogAutoSendEnabled(): Boolean = getString(KEY_TG_LOG_AUTO_SEND, "false") == "true"
-
-    suspend fun setTgLogAutoSendEnabled(enabled: Boolean) = setString(KEY_TG_LOG_AUTO_SEND, enabled.toString())
-
-    fun observeTgLogAutoSendEnabled(): Flow<Boolean> = observeString(KEY_TG_LOG_AUTO_SEND).map { it == "true" }
 
     suspend fun getTechCardOrder(): String =
         getString(KEY_TECH_CARD_ORDER, "")

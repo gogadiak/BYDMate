@@ -26,7 +26,6 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.R
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.data.repository.PlaceRepository
-import com.bydmate.app.data.telegram.withReportRuleName
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.overlay.OverlayNotificationManager

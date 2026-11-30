@@ -21,9 +21,6 @@ import com.bydmate.app.helper.dtc.TpmsStatus
 import com.bydmate.app.helper.dtc.readDtcScanStatus
 import com.bydmate.app.helper.dtc.readFirmwareStatus
 import com.bydmate.app.helper.dtc.readTpmsStatus
-import com.bydmate.app.helper.offreport.OffReportStatus
-import com.bydmate.app.helper.offreport.readOffReportStatus
-import com.bydmate.app.helper.offreport.writeOffReportArm
 import com.bydmate.app.helper.push.FID_REC_NO_ERROR
 import com.bydmate.app.helper.push.FidPushResult
 import com.bydmate.app.helper.push.FidPushStatus
@@ -694,22 +691,6 @@ interface HelperClient {
 
     /** Live recorder counters (TX_REC_STATUS); null when the daemon is unreachable. */
     suspend fun recStatus(): FidRecStatus?
-
-    /**
-     * Arms the power-off Telegram report (TX_OFFREPORT_ARM); [lateMark] is the line a report
-     * delivered later carries, with `{{time}}`. False when the daemon is unreachable or too old to
-     * know the verb; [isAlive] tells the two apart.
-     */
-    suspend fun offReportArm(id: String, token: String, chatId: Long, text: String, lateMark: String): Boolean
-
-    /**
-     * Drops the armed power-off report and the pending ones (TX_OFFREPORT_DISARM). False on any
-     * transport failure, and while the daemon could not delete every pending file.
-     */
-    suspend fun offReportDisarm(): Boolean
-
-    /** Where report [id] stands in the daemon (TX_OFFREPORT_STATUS); null when there is no answer. */
-    suspend fun offReportStatus(id: String): OffReportStatus?
 
     /**
      * BYDAutoInstrumentDevice.sendAutoNaviStatus([status]) inside the daemon (TX_HUD_NAVI_STATUS);
@@ -1467,25 +1448,6 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
 
     override suspend fun firmwareStatus(): FirmwareStatus? =
         transactParsed(HelperBinderProtocol.TX_DIAG_JOB_STATUS, { }, parse = ::readFirmwareStatus)
-
-    override suspend fun offReportArm(id: String, token: String, chatId: Long, text: String, lateMark: String): Boolean =
-        transactParsed(
-            HelperBinderProtocol.TX_OFFREPORT_ARM,
-            { p -> writeOffReportArm(p, id, token, chatId, text, lateMark) },
-            // The daemon only stores the report and answers; registration and reads run on its
-            // worker, so the call holds the shared channel for a few ms, never a vendor call.
-        ) { reply -> reply.dataAvail() >= 4 && reply.readInt() == 0 } ?: false
-
-    override suspend fun offReportDisarm(): Boolean =
-        transactParsed(HelperBinderProtocol.TX_OFFREPORT_DISARM, { }) { reply ->
-            reply.dataAvail() >= 4 && reply.readInt() == 0
-        } ?: false
-
-    override suspend fun offReportStatus(id: String): OffReportStatus? =
-        transactParsed(HelperBinderProtocol.TX_OFFREPORT_STATUS, { it.writeString(id) }) { reply ->
-            if (reply.dataAvail() < 4 || reply.readInt() != 0) return@transactParsed null
-            readOffReportStatus(reply)
-        }
 
     override suspend fun hudNaviStatus(status: Int): HudNaviReply? {
         val reply = transact(HelperBinderProtocol.TX_HUD_NAVI_STATUS) { it.writeInt(status) }

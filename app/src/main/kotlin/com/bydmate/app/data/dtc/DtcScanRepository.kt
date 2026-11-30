@@ -2,13 +2,9 @@ package com.bydmate.app.data.dtc
 
 import android.content.SharedPreferences
 import android.util.Log
-import com.bydmate.app.data.backup.TelegramBackupSink
-import com.bydmate.app.data.backup.TelegramError
-import com.bydmate.app.data.backup.TelegramSinkException
 import com.bydmate.app.data.loop.TimedSnapshot
 import com.bydmate.app.data.nativestack.FidAddress
 import com.bydmate.app.data.nativestack.FidAddresses
-import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.helper.dtc.DtcAddressResult
 import com.bydmate.app.helper.dtc.DtcEraseResult
@@ -79,12 +75,8 @@ class DtcSavedScan(
     val eraseLocked: Set<Int> = emptySet(),
 )
 
-enum class DtcSendOutcome { SENT, NO_BOT, FAILED }
-
-data class DtcSendResult(val outcome: DtcSendOutcome, val error: TelegramError? = null)
-
 /**
- * Owner of the manual scan at app scope. One attempt per tap, no automatic start or send.
+ * Owner of the manual scan at app scope. One attempt per tap, no automatic start.
  * Seams ([liveSample], [serviceRunning], [elapsedNow], [wallNow], [gearAddress]) let tests
  * run it without the service; without a [describer] the codes go out without descriptions.
  */
@@ -92,8 +84,6 @@ data class DtcSendResult(val outcome: DtcSendOutcome, val error: TelegramError? 
 class DtcScanRepository(
     private val helper: HelperClient,
     private val prefs: SharedPreferences,
-    private val settings: SettingsRepository,
-    private val sink: TelegramBackupSink,
     private val scope: CoroutineScope,
     private val liveSample: () -> TimedSnapshot?,
     private val serviceRunning: () -> Boolean,
@@ -363,34 +353,6 @@ class DtcScanRepository(
         val at = wallNow()
         prefs.edit().putLong(KEY_ERASED_AT, at).apply()
         _erasedAt.value = at
-    }
-
-    /** One plain-text attempt, never queued. */
-    suspend fun sendLastScan(labels: DtcLabels): DtcSendResult {
-        val config = runCatching { settings.getTgBackupConfig() }.getOrNull()
-        val chatId = config?.chatId
-        if (config == null || !config.configured || chatId == null) {
-            Log.i(TAG, "telegram skipped no_bot")
-            return DtcSendResult(DtcSendOutcome.NO_BOT)
-        }
-        val scan = _last.value ?: run {
-            Log.i(TAG, "telegram skipped no_scan")
-            return DtcSendResult(DtcSendOutcome.FAILED)
-        }
-        val summary = DtcParser.summarize(scan.results)
-        val descriptions = describe(summary)
-        val text = DtcTelegramText.build(summary, formatShort(scan.at), labels, { descriptions[it] }, labels.zh)
-        return sink.sendMessage(config.token, chatId, text, null, false).fold(
-            onSuccess = {
-                Log.i(TAG, "telegram rc=ok len=${text.length}")
-                DtcSendResult(DtcSendOutcome.SENT)
-            },
-            onFailure = { e ->
-                val error = (e as? TelegramSinkException)
-                Log.w(TAG, "telegram rc=${error?.key ?: e.javaClass.simpleName}")
-                DtcSendResult(DtcSendOutcome.FAILED, error?.error)
-            },
-        )
     }
 
     /** Descriptions of the found codes by model + block + code; empty without a [describer]. */

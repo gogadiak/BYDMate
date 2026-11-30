@@ -7,7 +7,6 @@ import com.bydmate.app.data.autoservice.Pm25Reader
 import com.bydmate.app.data.carstatus.CarStatusReader
 import com.bydmate.app.data.dtc.DtcBlockNames
 import com.bydmate.app.data.dtc.DtcErasePlan
-import com.bydmate.app.data.dtc.DtcLabels
 import com.bydmate.app.data.dtc.DtcParser
 import com.bydmate.app.data.dtc.DtcSavedScan
 import com.bydmate.app.data.dtc.DtcScanRepository
@@ -330,25 +329,11 @@ class TechPanelViewModel @Inject constructor(
 
     /** Opens the saved scan; never starts a new one. */
     fun openDtcDialog() {
-        _uiState.update { it.copy(dtcDialogOpen = true, dtcSendResult = null) }
-        viewModelScope.launch {
-            val ready = runCatching { settingsRepository.getTgBackupConfig().configured }.getOrDefault(false)
-            _uiState.update { it.copy(dtcTelegramReady = ready) }
-        }
+        _uiState.update { it.copy(dtcDialogOpen = true) }
     }
 
     fun closeDtcDialog() {
         _uiState.update { it.copy(dtcDialogOpen = false) }
-    }
-
-    /** One send per tap, nothing queued; a tap while one is on its way does nothing. */
-    fun sendDtc(labels: DtcLabels) {
-        if (_uiState.value.dtcSending) return
-        _uiState.update { it.copy(dtcSending = true, dtcSendResult = null) }
-        viewModelScope.launch {
-            val result = dtcScanRepository.sendLastScan(labels)
-            _uiState.update { it.copy(dtcSending = false, dtcSendResult = result) }
-        }
     }
 
     private fun observePressureUnit() {

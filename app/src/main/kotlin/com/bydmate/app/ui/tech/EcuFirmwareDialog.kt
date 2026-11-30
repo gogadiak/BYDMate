@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Refresh
 import com.bydmate.app.ui.skin.Card // fork: skin
@@ -57,14 +56,12 @@ import com.bydmate.app.ui.theme.TextSecondary
 /**
  * «Прошивки блоков» (CONTEXT.md «Прошивки блоков (2026-11-20)»): the last saved check, the
  * reflashed blocks «было → стало» on top, the rest below. Opening it reads nothing; «Проверить
- * сейчас» has the scan's gates, «Отправить в Telegram» is one plain attempt with a bot bound.
+ * сейчас» has the scan's gates.
  */
 @Composable
 internal fun EcuFirmwareDialog(
     state: TechPanelUiState,
-    window: FirmwareWindowState,
     onCheck: () -> Unit,
-    onSend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -105,7 +102,7 @@ internal fun EcuFirmwareDialog(
                         }
                         if (!checking) firmwareErrorText(fw.error)?.let { NoneText(it) }
                     }
-                    Footer(state, window, onCheck, onSend)
+                    Footer(state, onCheck)
                 }
             }
         }
@@ -173,8 +170,7 @@ private fun BlockRow(row: FirmwareRow, name: String) {
 }
 
 @Composable
-private fun Footer(state: TechPanelUiState, window: FirmwareWindowState, onCheck: () -> Unit, onSend: () -> Unit) {
-    val context = LocalContext.current
+private fun Footer(state: TechPanelUiState, onCheck: () -> Unit) {
     val checking = state.firmware.phase == FirmwarePhase.CHECKING
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         DialogButton(
@@ -184,20 +180,10 @@ private fun Footer(state: TechPanelUiState, window: FirmwareWindowState, onCheck
             accent = true,
             onClick = onCheck,
         )
-        if (window.telegramReady && state.firmware.history.isNotEmpty()) {
-            DialogButton(
-                text = stringResource(if (window.sending) R.string.tech_dtc_tg_sending else R.string.tech_dtc_send_tg),
-                icon = { Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                enabled = !window.sending,
-                accent = false,
-                onClick = onSend,
-            )
-        }
         Column(modifier = Modifier.weight(1f)) {
             if (!checking && state.scanLabel == DtcScanLabel.ONLY_PARK) {
                 Text(stringResource(R.string.tech_fw_only_on_p), color = TextMuted, fontSize = 11.sp)
             }
-            sendResultText(context, window.sendResult)?.let { Text(it, color = TextSecondary, fontSize = 11.sp) }
         }
     }
 }
