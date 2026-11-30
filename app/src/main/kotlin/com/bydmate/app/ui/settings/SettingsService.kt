@@ -12,7 +12,6 @@ import com.bydmate.app.cluster.ClusterProjectionManager
 import dagger.hilt.android.EntryPointAccessors
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.foundation.layout.Arrangement
@@ -21,14 +20,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.foundation.verticalScroll
 import com.bydmate.app.ui.components.AppAlertDialog
@@ -46,30 +41,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.rememberCoroutineScope
-import com.bydmate.app.data.telegram.ReportField
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -523,126 +509,7 @@ internal fun ServiceSection(
                 )
             }
             AutoBackupRows(state, viewModel)
-            SettingDivider()
-            DiagnosticsRows(state, viewModel)
         }
-    }
-
-    // Diagnostic resets card
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            SettingActionRow(
-                title = stringResource(R.string.settings_reset_seat_channel),
-                description = stringResource(R.string.settings_reset_seat_channel_hint),
-                buttonLabel = stringResource(R.string.settings_reset_seat_channel),
-                onClick = { viewModel.resetSeatChannel() },
-                style = SettingButtonStyle.Warning,
-            )
-            SettingDivider()
-            SettingActionRow(
-                title = stringResource(R.string.settings_reset_trip_source),
-                description = stringResource(R.string.settings_reset_trip_source_hint),
-                buttonLabel = stringResource(R.string.settings_reset_trip_source),
-                onClick = { viewModel.resetTripSourceDetection() },
-                style = SettingButtonStyle.Warning,
-            )
-        }
-    }
-}
-
-/** Log recording, the fid recorder (test builds) and the fid catalog dump, each with a [?] (#238). */
-@Composable
-private fun DiagnosticsRows(state: SettingsUiState, viewModel: SettingsViewModel) {
-    // Title and body of the open [?] dialog; null = closed.
-    var help by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    help?.let { (title, body) ->
-        AppAlertDialog(
-            onDismissRequest = { help = null },
-            containerColor = CardSurface,
-            title = { Text(stringResource(title), color = TextPrimary) },
-            text = {
-                Text(
-                    stringResource(body),
-                    color = TextSecondary, fontSize = 14.sp, lineHeight = 19.sp,
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { help = null }) {
-                    Text(stringResource(R.string.nav_autostart_dialog_button), color = AccentGreen)
-                }
-            },
-        )
-    }
-    SettingSubhead(stringResource(R.string.settings_diagnostics_header))
-    NetworkDiagRow() // fork: network diagnostics
-    SettingActionRow(
-        title = stringResource(R.string.settings_log_recording_start_button),
-        description = stringResource(R.string.settings_log_recording_desc),
-        buttonLabel = if (state.isRecordingLogs) {
-            stringResource(R.string.settings_log_recording_stop_button)
-        } else {
-            stringResource(R.string.settings_log_recording_start_button)
-        },
-        onClick = {
-            if (state.isRecordingLogs) viewModel.stopLogRecording()
-            else viewModel.startLogRecording()
-        },
-        // The saved log to the user's own bot, on a tap only: it holds trips and coordinates (#324).
-        // Without a bot, the system share sheet (#380).
-        secondButtonLabel = when {
-            state.canSendLogToTelegram -> stringResource(R.string.settings_log_tg_send)
-            state.canShareLog -> stringResource(R.string.settings_backup_share)
-            else -> null
-        },
-        onSecondClick = { viewModel.sendLog() },
-        secondButtonEnabled = !state.logSending,
-        onHelp = { help = R.string.settings_log_recording_start_button to R.string.settings_log_recording_help },
-    )
-    if (state.logSaveStatus != null) {
-        SettingHint(
-            text = state.logSaveStatus!!,
-        )
-    }
-    // Diagnostic fid recorder (-test/debug builds only): the daemon owns the run, this row
-    // only reflects and toggles it, so a reopened screen still shows a recording in force.
-    if (state.fidRecorderVisible) {
-        SettingDivider()
-        SettingToggleRow(
-            title = stringResource(R.string.settings_fid_recorder_title),
-            traceId = "fid_recorder",
-            description = stringResource(R.string.settings_fid_recorder_desc),
-            checked = state.fidRecorderRunning,
-            onCheckedChange = { viewModel.setFidRecorder(it) },
-            onHelp = { help = R.string.settings_fid_recorder_title to R.string.settings_fid_recorder_help },
-        )
-        if (state.fidRecorderError != null) {
-            SettingHint(
-                text = stringResource(R.string.settings_fid_recorder_error, state.fidRecorderError!!),
-            )
-        }
-        if (state.fidRecorderFile != null) {
-            SettingHint(
-                text = stringResource(R.string.settings_fid_recorder_file, state.fidRecorderFile!!),
-            )
-        }
-    }
-    SettingDivider()
-    SettingActionRow(
-        title = stringResource(R.string.settings_fid_dump_button),
-        description = stringResource(R.string.settings_fid_dump_desc),
-        buttonLabel = stringResource(R.string.settings_config_save_button),
-        onClick = { viewModel.dumpFids() },
-        onHelp = { help = R.string.settings_fid_dump_button to R.string.settings_fid_dump_help },
-    )
-    if (state.fidDumpStatus != null) {
-        SettingHint(
-            text = state.fidDumpStatus!!,
-        )
     }
 }
 
@@ -820,15 +687,12 @@ private fun HudCheckNoticeDialog(notice: HudCheck.State, onDone: () -> Unit) {
 }
 
 /**
- * Automatic save (#237, #238): period and part chips with the last run, then the Telegram bot and
- * the power-off report it sends (3.19).
+ * Automatic save (#237, #238): period and part chips with the last run.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun AutoBackupRows(state: SettingsUiState, viewModel: SettingsViewModel) {
     val context = LocalContext.current
-    val tokenFocus = remember { FocusRequester() }
-    val botBringer = remember { BringIntoViewRequester() }
     val periods = AutoBackupPeriod.entries
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) { SimpleDateFormat("d MMM HH:mm", locale) }
@@ -899,260 +763,6 @@ private fun AutoBackupRows(state: SettingsUiState, viewModel: SettingsViewModel)
                     )
                 }
             }
-        }
-    }
-    SettingDivider()
-    TelegramBotRows(state, viewModel, tokenFocus, botBringer)
-    SettingDivider()
-    PowerOffReportRows(state, viewModel, tokenFocus, botBringer)
-    SettingDivider()
-    // Needs the bot above too; the link to connect it already sits under the power-off report.
-    val connected = state.tgBackupBinding != null
-    SettingToggleRow(
-        title = stringResource(R.string.settings_tg_log_auto_title),
-        traceId = "tg_log_auto_send",
-        description = stringResource(R.string.settings_tg_log_auto_hint),
-        checked = connected && state.tgLogAutoSendEnabled,
-        onCheckedChange = { viewModel.setTgLogAutoSendEnabled(it) },
-        enabled = connected,
-    )
-}
-
-/**
- * «Отчёт при выключении машины»: needs the bot above, so without it the switch is grey and a link
- * takes the driver to the token field. The items show only while the report is on.
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun PowerOffReportRows(
-    state: SettingsUiState,
-    viewModel: SettingsViewModel,
-    tokenFocus: FocusRequester,
-    botBringer: BringIntoViewRequester,
-) {
-    val connected = state.tgBackupBinding != null
-    val scope = rememberCoroutineScope()
-    SettingToggleRow(
-        title = stringResource(R.string.settings_tg_report_off_title),
-        traceId = "tg_report_off",
-        description = stringResource(R.string.settings_tg_report_off_hint),
-        checked = connected && state.tgReportOffEnabled,
-        onCheckedChange = { viewModel.setTgReportOffEnabled(it) },
-        enabled = connected,
-    )
-    if (!connected) {
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable {
-                    scope.launch {
-                        botBringer.bringIntoView()
-                        // The token field exists only on the first step; on the code step the block is enough.
-                        if (state.tgBackupCode == null) tokenFocus.requestFocus()
-                    }
-                }
-                .padding(bottom = 4.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                stringResource(R.string.settings_tg_report_off_no_bot),
-                color = TextSecondary, fontSize = 12.5.sp, lineHeight = 17.sp,
-                modifier = Modifier.padding(end = 4.dp),
-            )
-            Text(
-                stringResource(R.string.settings_tg_report_off_connect),
-                color = AccentBlue, fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
-            )
-        }
-    } else if (state.tgReportOffEnabled) {
-        Text(
-            stringResource(R.string.settings_tg_report_items_label),
-            color = TextSecondary, fontSize = 12.sp, lineHeight = 16.sp,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(bottom = 6.dp),
-        ) {
-            ReportField.entries.forEach { field ->
-                val label = stringResource(field.labelRes)
-                val selected = field in state.tgReportOffFields
-                UnitChip(
-                    label = if (selected) "✓ $label" else label,
-                    selected = selected,
-                    onClick = { viewModel.toggleTgReportOffField(field) },
-                )
-            }
-        }
-    }
-}
-
-/** Telegram bot as a three-step stepper: token, code sent to the bot, connected (#238). */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun TelegramBotRows(
-    state: SettingsUiState,
-    viewModel: SettingsViewModel,
-    tokenFocus: FocusRequester,
-    botBringer: BringIntoViewRequester,
-) {
-    val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
-    val copiedToast = stringResource(R.string.settings_tg_backup_code_copied)
-    val binding = state.tgBackupBinding
-    val code = state.tgBackupCode
-    val step = when {
-        binding != null -> 3
-        code != null -> 2
-        else -> 1
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(botBringer).padding(vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            stringResource(R.string.settings_tg_backup_title),
-            color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-        )
-        TelegramStepper(step)
-        when {
-            binding != null -> {
-                Text(
-                    "✓ " + stringResource(R.string.settings_tg_backup_connected_chip),
-                    color = AccentGreen, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .background(AccentGreen.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-                Text(
-                    stringResource(R.string.settings_tg_backup_chat_line, binding.botName, binding.chatName),
-                    color = TextPrimary, fontSize = 14.sp,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.settings_tg_backup_connected_note),
-                        color = TextMuted, fontSize = 12.sp, lineHeight = 16.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { viewModel.disconnectTelegramBackup() }) {
-                        Text(stringResource(R.string.settings_tg_backup_disconnect), color = TextSecondary, fontSize = 13.sp)
-                    }
-                }
-            }
-            code != null -> {
-                Text(
-                    code,
-                    color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace, letterSpacing = 6.sp,
-                    modifier = Modifier
-                        .background(NavyDark, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                )
-                Text(
-                    stringResource(R.string.settings_tg_backup_code_instruction, state.tgBackupBotName),
-                    color = TextSecondary, fontSize = 13.sp, lineHeight = 18.sp,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            clipboard.setText(AnnotatedString(code))
-                            Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()
-                        },
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, CardBorder),
-                    ) { Text(stringResource(R.string.settings_tg_backup_copy_code), color = TextPrimary, fontSize = 13.sp) }
-                    TelegramCheckButton(state, viewModel)
-                    TextButton(onClick = { viewModel.cancelTelegramCode() }) {
-                        Text(stringResource(R.string.settings_tg_backup_back), color = TextSecondary, fontSize = 13.sp)
-                    }
-                }
-            }
-            else -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        SettingsTextField(
-                            label = stringResource(R.string.settings_tg_backup_token_label),
-                            value = state.tgBackupToken,
-                            onValueChange = { viewModel.updateTgBackupToken(it) },
-                            keyboardType = KeyboardType.Password,
-                            secret = true,
-                            modifier = Modifier.focusRequester(tokenFocus),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    TelegramCheckButton(state, viewModel)
-                }
-                Text(
-                    stringResource(R.string.settings_tg_backup_hint),
-                    color = TextMuted, fontSize = 12.sp, lineHeight = 16.sp,
-                )
-            }
-        }
-        // Progress and errors right under the controls, in colour: easy to miss as a grey hint.
-        state.tgBackupStatus?.takeIf { step != 3 }?.let { status ->
-            Text(
-                status,
-                color = if (state.tgBackupChecking) TextSecondary else AccentOrange,
-                fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TelegramCheckButton(state: SettingsUiState, viewModel: SettingsViewModel) {
-    Button(
-        onClick = { viewModel.checkTelegramBackup() },
-        enabled = !state.tgBackupChecking && state.tgBackupToken.isNotBlank(),
-        shape = RoundedCornerShape(8.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = NavyDark),
-    ) { Text(stringResource(R.string.settings_tg_backup_check), fontSize = 13.sp, fontWeight = FontWeight.Medium) }
-}
-
-/** «1 Токен — 2 Код — 3 Готово»; steps before [current] show a check mark. */
-@Composable
-private fun TelegramStepper(current: Int) {
-    val labels = listOf(
-        stringResource(R.string.settings_tg_backup_step_token),
-        stringResource(R.string.settings_tg_backup_step_code),
-        stringResource(R.string.settings_tg_backup_step_done),
-    )
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        labels.forEachIndexed { index, label ->
-            val step = index + 1
-            val active = step == current
-            val done = step < current || (active && step == labels.size)
-            if (index > 0) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
-                        .height(1.dp)
-                        .background(if (step <= current) AccentGreen else CardBorder),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .background(if (active || done) AccentGreen else CardBorder, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (done) "✓" else step.toString(),
-                    color = if (active || done) NavyDark else TextSecondary,
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                )
-            }
-            Text(
-                label,
-                color = if (active) TextPrimary else TextSecondary,
-                fontSize = 13.sp, fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 6.dp),
-            )
         }
     }
 }

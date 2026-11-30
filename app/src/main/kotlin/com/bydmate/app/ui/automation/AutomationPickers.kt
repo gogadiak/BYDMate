@@ -200,7 +200,6 @@ private fun pickerSections(): List<PickerSection> {
                 PickerTile(lc.getString(R.string.automation_action_notification), needsOverlay = true) { newNotificationAction(it) },
                 PickerTile(lc.getString(R.string.automation_action_speak)) { newSpeakAction(it) },
                 PickerTile(lc.getString(R.string.automation_action_agent_query)) { newAgentQueryAction(it) },
-                PickerTile(lc.getString(R.string.automation_action_tg_report_add)) { newTelegramReportAction(it) },
             )),
             PickerSection(lc.getString(R.string.auto_ui_section_apps), listOf(
                 PickerTile(lc.getString(R.string.automation_action_app_launch)) { newAppLaunchAction(it) },

@@ -1022,15 +1022,8 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             if (RuleInserts.insertAllWithinLimit(ruleDao, starterTemplates(currentLang(context)), MAX_RULES) == null) {
                 Log.i("AutomationViewModel", "starter templates refused: limit of $MAX_RULES rules reached")
             }
-            prefs.edit().putBoolean("templates_inserted", true).putBoolean(TG_TEMPLATES_KEY, true).apply()
-            return
+            prefs.edit().putBoolean("templates_inserted", true).apply()
         }
-        // Installs from before 3.19 got their templates already: add only the Telegram report ones,
-        // once, and only where both fit under the rule limit.
-        if (prefs.getBoolean(TG_TEMPLATES_KEY, false)) return
-        val ids = RuleInserts.insertAllWithinLimit(ruleDao, telegramReportTemplates(currentLang(context)), MAX_RULES)
-        Log.i("AutomationViewModel", "telegram report templates: added=${ids != null} (limit $MAX_RULES rules)")
-        prefs.edit().putBoolean(TG_TEMPLATES_KEY, true).apply()
     }
 }
 
@@ -1045,9 +1038,6 @@ internal const val MAX_RULES = 50
 
 /** Actions one rule can hold: the editor stops offering «add» at this many. */
 internal const val MAX_RULE_ACTIONS = 20
-
-/** Set once the Telegram report templates were offered (3.19), on fresh and older installs alike. */
-private const val TG_TEMPLATES_KEY = "templates_tg_report_inserted"
 
 /** How old the telemetry snapshot may be for a test run to send a speed-gated action. */
 internal const val TEST_RUN_MAX_SNAPSHOT_AGE_MS = 10_000L
