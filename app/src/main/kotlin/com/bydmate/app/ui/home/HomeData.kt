@@ -75,6 +75,10 @@ data class HomeData(
     val chargingStatus: Int? = null,
     /** Traction battery power, kW (+ draw / − charge). */
     val batteryPowerKw: Double? = null,
+    /** Lifetime fuel used, L (0.1 L step); with [engineKm] it gives the recent L/100 km. */
+    val fuelTotalL: Double? = null,
+    /** Lifetime km driven on the engine. */
+    val engineKm: Int? = null,
     /** Battery capacity the car reports, kWh. */
     val liveCapacityKwh: Double? = null,
     /** 12 V battery, V. */
@@ -160,6 +164,8 @@ data class HomeData(
                 acTemp = live?.acTemp,
                 chargingStatus = live?.chargingStatus,
                 batteryPowerKw = live?.batteryPowerW?.let { it / 1000.0 },
+                fuelTotalL = live?.fuelTotalL,
+                engineKm = live?.mileageHevKm,
                 liveCapacityKwh = live?.batteryCapacityKwh,
                 voltage12v = live?.voltage12v,
                 insulationKohm = live?.insulationKohm,
