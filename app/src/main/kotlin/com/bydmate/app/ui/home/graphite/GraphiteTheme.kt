@@ -142,17 +142,22 @@ fun GrIcon(id: Int, size: Float, tint: Color) {
  * [text] 22/500 TextPrimary, then [note] 19/400 TextTertiary after a space.
  */
 @Composable
-fun Chip(text: String, modifier: Modifier = Modifier, note: String? = null, lead: (@Composable () -> Unit)? = null) {
+fun Chip(
+    text: String, modifier: Modifier = Modifier, note: String? = null, tint: Color? = null, lead: (@Composable () -> Unit)? = null,
+) {
     val p = LocalGr.current
+    // [tint]: a highlighted chip (terrain mode) — tinted fill and edge, the text in the tint.
+    val fill = tint?.copy(alpha = 0.10f) ?: p.chip
+    val edge = tint?.copy(alpha = 0.35f) ?: p.chipEdge
     Row(
-        modifier.height(px(56)).grPill(p.chip, p.chipEdge, p.edgeStyle, 28f).padding(start = px(18), end = px(24)),
+        modifier.height(px(56)).grPill(fill, edge, p.edgeStyle, 28f).padding(start = px(18), end = px(24)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (lead != null) {
             lead()
             Spacer(Modifier.width(px(12)))
         }
-        Text(chipText(text, note, p), maxLines = 1, softWrap = false, style = grStyle(22f, 500, color = p.textPrimary))
+        Text(chipText(text, note, p), maxLines = 1, softWrap = false, style = grStyle(22f, 500, color = tint ?: p.textPrimary))
     }
 }
 

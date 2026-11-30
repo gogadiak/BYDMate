@@ -45,4 +45,10 @@
     <string name="home_gr_engine_off">Off</string>
     <string name="home_style_standard">Standard</string>
     <string name="home_style_pro">Pro</string>
+    <string name="home_gr_terrain_snow">Snow</string>
+    <string name="home_gr_terrain_sand">Sand</string>
+    <string name="home_gr_terrain_mud">Mud</string>
+    <string name="home_gr_terrain_mountain">Mountain</string>
+    <string name="home_gr_terrain_rock">Rock</string>
+    <string name="home_gr_terrain_smart">Smart</string>
 </resources>

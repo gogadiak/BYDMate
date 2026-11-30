@@ -72,15 +72,19 @@ internal fun powerChip(powerState: Int?, lang: GrLang = GrLang.RU): String? = wh
 internal fun engineChip(rpm: Int?, lang: GrLang = GrLang.RU): String? =
     if (rpm != null && rpm > 0) lang.words.engineRunning else null
 
-internal fun modeChip(driveMode: String?, profile: String?): String? {
+internal fun modeChip(driveMode: String?, profile: String?, terrainName: (String) -> String? = { null }): String? {
     val base = when (driveMode) {
         "EV" -> "EV"
         "HEV" -> "HEV"
         else -> return null
     }
-    // Profiles read as the car names them: ECO, NORMAL, SPORT, SNOW…
-    return if (profile == null) base else "$base · $profile"
+    // Everyday profiles read as the car names them (ECO, NORMAL, SPORT); a terrain mode in the app's language.
+    return if (profile == null) base else "$base · ${terrainName(profile) ?: profile}"
 }
+
+/** True when [profile] is an off-road (terrain) mode: SNOW, SAND, MUD, MOUNTAIN, ROCK, SMART. */
+internal fun isTerrain(profile: String?): Boolean =
+    profile != null && com.bydmate.app.data.vehicle.DriveMode.entries.firstOrNull { it.name == profile }?.terrain == true
 
 internal object ChargeEta {
     fun minutesToFull(charging: Boolean, socPercent: Int?, capacityKwh: Double?, powerKw: Double?): Int? {
