@@ -40,11 +40,11 @@ class WithAppLocaleTest {
     // ---------------------------------------------------------------------------
 
     @Test
-    fun `appLocalizedContext returns English split menu string when app locale is en`() {
+    fun `appLocalizedContext returns the English tab name when app locale is en`() {
         LocalePreferences(ctx).setLanguage("en")
-        val result = ctx.appLocalizedContext().getString(R.string.split_menu_mirror)
-        // values-en/strings.xml: "Switch sides"
-        assertEquals("Switch sides", result)
+        val result = ctx.appLocalizedContext().getString(R.string.nav_tab_trips)
+        // values-en/strings.xml: "Trips"
+        assertEquals("Trips", result)
     }
 
     @Test
@@ -65,7 +65,7 @@ class WithAppLocaleTest {
         // Set the app locale to Russian — but intentionally do NOT use appLocalizedContext().
         LocalePreferences(ctx).setLanguage("ru")
         // The bare ApplicationContext stays on the system locale (qualifiers="en").
-        val withoutWrapper = ctx.getString(R.string.split_menu_mirror)
+        val withoutWrapper = ctx.getString(R.string.nav_tab_trips)
         // Must be English (system locale) — proving the wrapper IS what fixes the locale.
         assertEquals(
             "Without appLocalizedContext() the ApplicationContext must resolve to system locale (English)",
@@ -73,7 +73,7 @@ class WithAppLocaleTest {
             withoutWrapper,
         )
         // And with the wrapper it MUST differ.
-        val withWrapper = ctx.appLocalizedContext().getString(R.string.split_menu_mirror)
+        val withWrapper = ctx.appLocalizedContext().getString(R.string.nav_tab_trips)
         assertNotEquals(
             "appLocalizedContext() must produce a different string than the bare context when locales differ",
             withoutWrapper,
