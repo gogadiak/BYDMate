@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.data.autoservice.AdbRestoreManager
-import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.ui.components.AdbEnableSteps
 import com.bydmate.app.ui.theme.*
 import com.bydmate.app.util.APP_LANGUAGES
@@ -99,9 +98,8 @@ fun WelcomeScreen(
 
         when (state.step) {
             1 -> LanguageStep(state, viewModel)
-            2 -> TariffStep(state, viewModel)
-            3 -> AdbStep(state, viewModel)
-            4 -> AutoStartStep(state, viewModel)
+            2 -> AdbStep(state, viewModel)
+            3 -> AutoStartStep(state, viewModel)
         }
     }
 }
@@ -136,90 +134,6 @@ private fun LanguageStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
             colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
         ) {
             Text(stringResource(R.string.welcome_next_button), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun TariffStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
-    Row(
-        modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
-        // LEFT: Battery & Currency
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SectionCard(stringResource(R.string.welcome_battery_section_title)) {
-                WelcomeTextField(
-                    label = stringResource(R.string.settings_battery_capacity_label),
-                    value = state.batteryCapacity,
-                    onValueChange = { viewModel.setBatteryCapacity(it) }
-                )
-                Text(
-                    stringResource(R.string.welcome_battery_capacity_hint),
-                    color = TextMuted,
-                    fontSize = 11.sp
-                )
-            }
-
-            SectionCard(stringResource(R.string.settings_app_currency_label)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
-                ) {
-                    SettingsRepository.CURRENCIES.forEach { currency ->
-                        WelcomeChip(
-                            label = currency.code,
-                            selected = state.currency == currency.code,
-                            onClick = { viewModel.setCurrency(currency.code) }
-                        )
-                    }
-                }
-            }
-        }
-
-        // RIGHT: Tariffs
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SectionCard(stringResource(R.string.welcome_tariff_section_title)) {
-                WelcomeTextField(
-                    label = stringResource(R.string.welcome_tariff_home_label, state.currencySymbol),
-                    value = state.homeTariff,
-                    onValueChange = { viewModel.setHomeTariff(it) }
-                )
-                WelcomeTextField(
-                    label = stringResource(R.string.welcome_tariff_dc_label, state.currencySymbol),
-                    value = state.dcTariff,
-                    onValueChange = { viewModel.setDcTariff(it) }
-                )
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { viewModel.prevStep() },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(R.string.welcome_back_button), color = TextSecondary, fontSize = 14.sp)
-                }
-                Button(
-                    onClick = { viewModel.nextStep() },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
-                ) {
-                    Text(stringResource(R.string.welcome_next_button), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-            }
         }
     }
 }

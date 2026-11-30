@@ -79,140 +79,21 @@ class ActionDispatcherNavigateTest {
     }
 
     /** #190: the setting sends the route to 2GIS, package pinned, longitude first. */
-    @Test fun `2GIS chosen gets the route, search and point, and falls back to Yandex while missing`() = runTest {
-        selectNavigator(RouteNavigatorUris.DGIS)
-
-        // 2GIS chosen but absent: the action still works, through Yandex, and says why.
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("missing: success", res.success)
-            assertTrue("missing: the reason must mention the fallback: ${res.reason}", res.reason!!.contains("2ГИС"))
-            assertEquals("missing: uri", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
-            assertEquals("missing: package", null, intent.`package`)
-        }
-
-        installDgis()
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("route: success", res.success)
-            assertEquals("route: reason", null, res.reason)
-            assertEquals("route: uri", "dgis://2gis.ru/routeSearch/rsType/car/to/36.0,57.0", intent!!.dataString)
-            assertEquals("route: package", "ru.dublgis.dgismobile", intent.`package`)
-        }
-        open("""{"query":"кафе"}""").let { (_, intent) ->
-            assertTrue("search: uri", intent!!.dataString!!.startsWith("dgis://2gis.ru/search/"))
-        }
-        open("""{"show":true,"lat":55.75,"lon":37.62}""").let { (_, intent) ->
-            assertEquals("show: uri", "dgis://2gis.ru/geo/37.62,55.75", intent!!.dataString)
+    @Test fun `an old stored navigator choice is ignored, routes stay on the Yandex Navigator`() = runTest {
+        for (old in listOf(RouteNavigatorUris.DGIS, RouteNavigatorUris.MAPS, RouteNavigatorUris.WAZE)) {
+            selectNavigator(old)
+            installDgis()
+            installYandexMaps()
+            assertEquals(old, null, dispatcher.willOpenPinned(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
+            assertFalse(old, dispatcher.willOpenMaps(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
         }
     }
 
-    /** #200: the setting sends the route to Yandex Maps' own dialect, no package pin. */
-    @Test fun `Yandex Maps chosen gets its own dialect, and falls back to the Navigator while missing`() = runTest {
-        selectNavigator(RouteNavigatorUris.MAPS)
+    // --- willOpenMaps ---
 
-        // Maps chosen but absent: the action still works, through Yandex Navigator, and says why.
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("missing: success", res.success)
-            assertTrue("missing: the reason must mention the fallback: ${res.reason}", res.reason!!.contains("Яндекс Карты"))
-            assertEquals("missing: uri", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
-            assertEquals("missing: package", null, intent.`package`)
-        }
-
-        installYandexMaps()
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("route: success", res.success)
-            assertEquals("route: reason", null, res.reason)
-            assertEquals("route: uri", "yandexmaps://maps.yandex.ru/?rtext=~57.0,36.0&rtt=auto", intent!!.dataString)
-            assertEquals("route: package", null, intent.`package`)
-        }
-        open("""{"query":"кафе"}""").let { (_, intent) ->
-            assertTrue("search: uri", intent!!.dataString!!.startsWith("yandexmaps://maps.yandex.ru/?text="))
-        }
-        open("""{"show":true,"lat":55.75,"lon":37.62}""").let { (_, intent) ->
-            assertEquals("show: uri", "yandexmaps://maps.yandex.ru/?pt=55.75,37.62&z=14", intent!!.dataString)
-        }
-        // Maps chosen also covers «поехали домой/на работу» - navigateMaps() has its own
-        // ROUTE_TO_HOME/WORK dialect for that.
-        open("""{"shortcut":"home"}""").let { (res, intent) ->
-            assertTrue("home: success", res.success)
-            assertEquals("home: action", "ru.yandex.yandexmaps.action.ROUTE_TO_HOME_SHORTCUT", intent!!.action)
-            assertEquals("home: package", "ru.yandex.yandexmaps", intent.`package`)
-        }
-        // Review P2: with Maps chosen, «поехали домой» (go=true) must not wait for the Navigator's
-        // «Поехали» button - that a11y read only ever looks at the Navigator's window. Without the
-        // fix autoGoSupported stays true for any shortcut, and the dispatch fails with the
-        // "не удалось проверить маршрут" a11y timeout even though Maps opened successfully.
-        val go = dispatcher.dispatch(actionDef("""{"shortcut":"home","go":true}"""), null)
-        assertTrue("go on a Maps shortcut must not wait for the Navigator's «Поехали»: ${go.reason}", go.success)
-    }
-
-    /** #305: the setting sends the route to Waze, package pinned, latitude first. */
-    @Test fun `Waze chosen gets routes, searches and favorites, and falls back to Yandex while missing`() = runTest {
-        selectNavigator("waze")
-
-        // Waze chosen but absent: the action still works, through Yandex, and says why.
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("missing: success", res.success)
-            assertTrue("missing: the reason must mention the fallback: ${res.reason}", res.reason!!.contains("Waze"))
-            assertEquals("missing: uri", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
-            assertEquals("missing: package", null, intent.`package`)
-        }
-        // Waze chosen but absent: Home stays on the Navigator's own shortcut, as before.
-        open("""{"shortcut":"home"}""").let { (_, intent) ->
-            assertEquals("missing, home: action", "ru.yandex.yandexmaps.action.ROUTE_TO_HOME_SHORTCUT", intent!!.action)
-        }
-
-        installWaze()
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("route: success", res.success)
-            assertEquals("route: reason", null, res.reason)
-            assertEquals("route: uri", "waze://?ll=57.0,36.0&navigate=yes", intent!!.dataString)
-            assertEquals("route: package", "com.waze", intent.`package`)
-        }
-        open("""{"query":"кафе"}""").let { (_, intent) ->
-            assertTrue("search: uri", intent!!.dataString!!.startsWith("waze://?q="))
-        }
-        open("""{"show":true,"lat":55.75,"lon":37.62}""").let { (_, intent) ->
-            assertEquals("show: uri", "waze://?ll=55.75,37.62", intent!!.dataString)
-        }
-        // #334: Home/Work with Waze chosen goes to Waze's own saved favorites, not to Yandex.
-        open("""{"shortcut":"home"}""").let { (res, intent) ->
-            assertTrue("home: success", res.success)
-            assertEquals("home: uri", "waze://?favorite=home&navigate=yes", intent!!.dataString)
-            assertEquals("home: package", "com.waze", intent.`package`)
-        }
-        open("""{"shortcut":"work"}""").let { (_, intent) ->
-            assertEquals("work: uri", "waze://?favorite=work&navigate=yes", intent!!.dataString)
-        }
-        // The Waze favorite link starts the route itself, and «Поехали» is pressed through the
-        // Yandex Navigator's a11y window that Waze does not have: nothing waits for it.
-        assertFalse("home: no auto go", dispatcher.autoGoSupported(org.json.JSONObject("""{"shortcut":"home"}""")))
-        assertFalse("route: no auto go", dispatcher.autoGoSupported(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
-    }
-
-    /** #305: AgentTools waits for the package the intent was pinned to, so this must agree with
-     *  sendNavigateIntent: pinned only for an installed 2GIS/Waze (Waze Home/Work included, #334) and never for Maps. */
-    @Test fun willOpenPinned_follows_the_routing() {
-        selectNavigator("waze")
-        assertEquals(null, dispatcher.willOpenPinned(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
-
-        installWaze()
-        assertEquals("com.waze", dispatcher.willOpenPinned(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
-        assertEquals(null, dispatcher.willOpenPinned(org.json.JSONObject("""{"app":"maps","lat":57.0,"lon":36.0}""")))
-        assertEquals("com.waze", dispatcher.willOpenPinned(org.json.JSONObject("""{"shortcut":"home"}""")))
-    }
-
-    // --- willOpenMaps: what AgentTools asks to pick the right foreground-verification app ---
-
-    @Test fun `willOpenMaps follows an explicit app and the installed Maps setting`() {
+    @Test fun `willOpenMaps follows an explicit app`() {
         assertTrue("explicit app maps", dispatcher.willOpenMaps(org.json.JSONObject("""{"app":"maps"}""")))
-
-        selectNavigator(RouteNavigatorUris.MAPS)
-        assertFalse("setting maps, not installed",
-            dispatcher.willOpenMaps(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
-
-        installYandexMaps()
-        assertTrue("setting maps, installed", dispatcher.willOpenMaps(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
-        assertTrue("setting maps, shortcut", dispatcher.willOpenMaps(org.json.JSONObject("""{"shortcut":"home"}""")))
+        assertFalse("no app", dispatcher.willOpenMaps(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
     }
 
     private fun selectNavigator(value: String) {
@@ -228,18 +109,6 @@ class ActionDispatcherNavigateTest {
             android.content.ComponentName("ru.dublgis.dgismobile", "ru.dublgis.dgismobile.Main"))
         pm.addIntentFilterForActivity(
             android.content.ComponentName("ru.dublgis.dgismobile", "ru.dublgis.dgismobile.Main"),
-            android.content.IntentFilter(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_LAUNCHER)
-            },
-        )
-    }
-
-    /** Same as [installDgis], for Waze (#305). */
-    private fun installWaze() {
-        val pm = shadowOf(app.packageManager)
-        pm.addActivityIfNotPresent(android.content.ComponentName("com.waze", "com.waze.FreeMapAppActivity"))
-        pm.addIntentFilterForActivity(
-            android.content.ComponentName("com.waze", "com.waze.FreeMapAppActivity"),
             android.content.IntentFilter(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_LAUNCHER)
             },

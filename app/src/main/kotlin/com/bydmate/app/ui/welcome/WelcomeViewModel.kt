@@ -25,13 +25,6 @@ import javax.inject.Inject
 data class WelcomeUiState(
     val step: Int = 1,
     val language: String = "ru",
-    val batteryCapacity: String = SettingsRepository.DEFAULT_BATTERY_CAPACITY,
-    val currency: String = SettingsRepository.DEFAULT_CURRENCY,
-    val currencySymbol: String = "BYN",
-    /** True once the user picked a currency; language changes stop overriding it. */
-    val currencyTouched: Boolean = false,
-    val homeTariff: String = SettingsRepository.DEFAULT_HOME_TARIFF,
-    val dcTariff: String = SettingsRepository.DEFAULT_DC_TARIFF,
     val isLoading: Boolean = false,
     val importStatus: String? = null,
     val isComplete: Boolean = false,
@@ -51,37 +44,13 @@ class WelcomeViewModel @Inject constructor(
     private val adbClient: AdbOnDeviceClient,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(
-        (localePreferences.getLanguage() ?: "ru").let { lang ->
-            val currency = findCurrency(currencyForLanguage(lang))
-            WelcomeUiState(language = lang, currency = currency.code, currencySymbol = currency.symbol)
-        }
-    )
+    private val _uiState = MutableStateFlow(WelcomeUiState(language = localePreferences.getLanguage() ?: "ru"))
     val uiState: StateFlow<WelcomeUiState> = _uiState.asStateFlow()
-
-    fun setBatteryCapacity(value: String) = _uiState.update { it.copy(batteryCapacity = value) }
-    fun setHomeTariff(value: String) = _uiState.update { it.copy(homeTariff = value) }
-    fun setDcTariff(value: String) = _uiState.update { it.copy(dcTariff = value) }
-
-    fun setCurrency(code: String) {
-        val currency = findCurrency(code)
-        _uiState.update {
-            it.copy(currency = currency.code, currencySymbol = currency.symbol, currencyTouched = true)
-        }
-    }
 
     /** Applies the language right away so the following wizard steps render in it. */
     fun setLanguage(lang: String) {
         applyAppLanguage(appContext, localePreferences, lang)
-        _uiState.update { state ->
-            if (state.currencyTouched) {
-                state.copy(language = lang)
-            } else {
-                // Follow the language until the user picks a currency: Chinese implies CNY
-                val currency = findCurrency(currencyForLanguage(lang))
-                state.copy(language = lang, currency = currency.code, currencySymbol = currency.symbol)
-            }
-        }
+        _uiState.update { it.copy(language = lang) }
     }
 
     /**
@@ -106,13 +75,6 @@ class WelcomeViewModel @Inject constructor(
             // @ApplicationContext is not localized — resolve status strings via the app-selected language.
             val ctx = appContext.appLocalizedContext()
             _uiState.update { it.copy(isLoading = true, importStatus = ctx.getString(R.string.welcome_saving_settings_status)) }
-
-            // Save all settings
-            val state = _uiState.value
-            settingsRepository.setString(SettingsRepository.KEY_BATTERY_CAPACITY, state.batteryCapacity)
-            settingsRepository.setString(SettingsRepository.KEY_CURRENCY, state.currency)
-            settingsRepository.setString(SettingsRepository.KEY_HOME_TARIFF, state.homeTariff)
-            settingsRepository.setString(SettingsRepository.KEY_DC_TARIFF, state.dcTariff)
 
             // Detect upgrade vs fresh install
             val tripCount = tripRepository.getTripCount()
@@ -141,13 +103,7 @@ class WelcomeViewModel @Inject constructor(
     }
 
     companion object {
-        const val TOTAL_STEPS = 4
+        const val TOTAL_STEPS = 3
         private const val TAG = "Welcome"
-
-        private fun currencyForLanguage(lang: String): String =
-            if (lang == "zh") "CNY" else SettingsRepository.DEFAULT_CURRENCY
-
-        private fun findCurrency(code: String): SettingsRepository.Currency =
-            SettingsRepository.CURRENCIES.find { it.code == code } ?: SettingsRepository.CURRENCIES.first()
     }
 }

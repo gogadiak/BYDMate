@@ -46,8 +46,6 @@ data class RestoreChoice(val file: File, val parts: Set<BackupPart>)
 data class SettingsUiState(
     val units: String = SettingsRepository.DEFAULT_UNITS,
     val pressureUnit: String = SettingsRepository.DEFAULT_PRESSURE_UNIT,
-    val currency: String = SettingsRepository.DEFAULT_CURRENCY,
-    val currencySymbol: String = "BYN",
     val appVersion: String = "0.0.0",
     val rangeCalcMethod: String = SettingsRepository.DEFAULT_RANGE_CALC_METHOD,
     val manualRangeTable: List<SettingsRepository.ManualRangePoint> = SettingsRepository.defaultManualRangeTable(),
@@ -71,9 +69,6 @@ data class SettingsUiState(
     /** 0 = never ran. */
     val autoBackupLastTs: Long = 0L,
     val autoBackupLastResult: String = "",
-    val mapTileSource: String = SettingsRepository.DEFAULT_MAP_TILE_SOURCE,
-    /** #190: which map app the navigate action opens — "yandex" (default) or "dgis". */
-    val routeNavigator: String = com.bydmate.app.data.automation.RouteNavigatorUris.YANDEX,
 )
 
 @HiltViewModel
@@ -134,26 +129,16 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 SettingsRepository.KEY_PRESSURE_UNIT,
                 SettingsRepository.DEFAULT_PRESSURE_UNIT
             )
-            val currency = settingsRepository.getCurrency()
             val rangeCalcMethod = settingsRepository.getRangeCalcMethod()
             val manualRangeTable = settingsRepository.getManualRangeTable()
             val bootInfo = readBootInfo()
-            val mapTileSource = settingsRepository.getMapTileSource()
-            val routeNavigator = com.bydmate.app.data.automation.RouteNavigatorUris.normalize(
-                appContext.getSharedPreferences(
-                    com.bydmate.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
-                ).getString(com.bydmate.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null))
             _uiState.update {
                 it.copy(
                     units = units,
                     pressureUnit = pressureUnit,
-                    currency = currency.code,
-                    currencySymbol = currency.symbol,
                     rangeCalcMethod = rangeCalcMethod,
                     manualRangeTable = manualRangeTable,
                     lastBootInfo = bootInfo,
-                    mapTileSource = mapTileSource,
-                    routeNavigator = routeNavigator,
                 )
             }
         }
@@ -199,16 +184,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    /** Save currency preference. */
-    fun saveCurrency(code: String) {
-        val currency = SettingsRepository.CURRENCIES.find { it.code == code }
-            ?: SettingsRepository.CURRENCIES.first()
-        _uiState.update { it.copy(currency = currency.code, currencySymbol = currency.symbol) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_CURRENCY, code)
-        }
-    }
-
     private fun readBootInfo(): String? {
         return try {
             val prefs = appContext.getSharedPreferences(BootReceiver.PREFS_NAME, Context.MODE_PRIVATE)
@@ -218,23 +193,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val sdf = SimpleDateFormat("dd.MM.yy HH:mm:ss", Locale.US)
             "${sdf.format(Date(ts))} ($method)"
         } catch (_: Exception) { null }
-    }
-
-    fun saveMapTileSource(source: String) {
-        _uiState.update { it.copy(mapTileSource = source) }
-        viewModelScope.launch {
-            settingsRepository.setMapTileSource(source)
-        }
-    }
-
-    fun setRouteNavigator(value: String) {
-        val normalized = com.bydmate.app.data.automation.RouteNavigatorUris.normalize(value)
-        _uiState.update { it.copy(routeNavigator = normalized) }
-        appContext.getSharedPreferences(
-            com.bydmate.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
-        ).edit()
-            .putString(com.bydmate.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, normalized)
-            .apply()
     }
 
     fun saveConfiguration(parts: Set<BackupPart>) {

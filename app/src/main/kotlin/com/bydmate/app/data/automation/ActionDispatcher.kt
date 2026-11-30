@@ -1175,34 +1175,11 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     }
 
     /**
-     * Which map app routes go to, plus the reason text when 2GIS, Maps or Waze was replaced by
-     * Yandex Navigator because it is not installed (#190, #200, #305).
+     * Which map app routes go to, plus a reason text when it was replaced. BYDMateLite has no
+     * navigator choice: routes always go to Yandex Navigator, whose guidance the HUD and the
+     * cluster track read. An old stored choice (2GIS, Maps, Waze) is ignored.
      */
-    private fun resolveNavigator(): Pair<String, String?> {
-        val chosen = RouteNavigatorUris.normalize(
-            context.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null))
-        Log.i(TAG, "navigate: navigator=$chosen")
-        val dgisFellBack = chosen == RouteNavigatorUris.DGIS &&
-            !isPackageInstalled(RouteNavigatorUris.DGIS_PACKAGE)
-        if (dgisFellBack) {
-            Log.i(TAG, "navigate: 2gis not installed, falling back to yandex")
-            return RouteNavigatorUris.YANDEX to appStrings.get(R.string.dispatch_dgis_fallback)
-        }
-        val mapsFellBack = chosen == RouteNavigatorUris.MAPS &&
-            NavPackages.YANDEX_MAPS.none { isPackageInstalled(it) }
-        if (mapsFellBack) {
-            Log.i(TAG, "navigate: yandex maps not installed, falling back to yandex")
-            return RouteNavigatorUris.YANDEX to appStrings.get(R.string.dispatch_maps_fallback)
-        }
-        val wazeFellBack = chosen == RouteNavigatorUris.WAZE &&
-            !isPackageInstalled(RouteNavigatorUris.WAZE_PACKAGE)
-        if (wazeFellBack) {
-            Log.i(TAG, "navigate: waze not installed, falling back to yandex")
-            return RouteNavigatorUris.YANDEX to appStrings.get(R.string.dispatch_waze_fallback)
-        }
-        return chosen to null
-    }
+    private fun resolveNavigator(): Pair<String, String?> = RouteNavigatorUris.YANDEX to null
 
     private fun sendNavigateIntent(payload: JSONObject, shortcut: String?): DispatchResult {
         // #190/#200: which map app the user picked for routes and map search. 2GIS or Maps that

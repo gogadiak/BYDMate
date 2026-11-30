@@ -116,15 +116,13 @@
     <!-- Settings: Trips section -->
 
     <string name="settings_cancel_button">Cancel</string>
-    <string name="settings_app_units_header">Units and currency</string>
+    <string name="settings_app_units_header">Units</string>
     <string name="settings_app_distance_label">Distance</string>
     <string name="settings_app_pressure_unit_label">Tire pressure</string>
-    <string name="settings_app_currency_label">Currency</string>
-    <string name="settings_map_tile_source_label">Map tile source</string>
     <string name="settings_app_data_header">Data</string>
     <string name="settings_about_header">About</string>
-    <string name="settings_copyright">© 2026 AndyShaman</string>
-    <string name="settings_weather_attribution">Weather data by Open-Meteo.com</string>
+    <string name="settings_about_tagline">A light trip computer for BYD DiLink</string>
+    <string name="settings_based_on">Based on BYDMate © 2026 AndyShaman (github.com/AndyShaman/BYDMate) · PolyForm Noncommercial 1.0.0 license</string>
     <string name="settings_autostart_recorded">Autostart: %1$s</string>
     <string name="settings_autostart_not_recorded">Autostart: not recorded</string>
     <string name="settings_autostart_open_button">Autostart setting</string>
@@ -282,11 +280,6 @@
     <string name="welcome_step_indicator">Step %1$d of %2$d</string>
     <string name="welcome_language_title">App language</string>
     <string name="welcome_next_button">Next</string>
-    <string name="welcome_battery_section_title">Battery</string>
-    <string name="welcome_battery_capacity_hint">Check your car\'s specifications. Leopard 3: 72.9 kWh (BEV) or 31.8 kWh (PHEV)</string>
-    <string name="welcome_tariff_section_title">Tariffs</string>
-    <string name="welcome_tariff_home_label">Home AC charge (%1$s/kWh)</string>
-    <string name="welcome_tariff_dc_label">Fast DC charge (%1$s/kWh)</string>
     <string name="welcome_autostart_step_title">Autostart on DiLink</string>
     <string name="welcome_autostart_step_description">To make BYDMateLite start automatically when the head unit turns on:</string>
     <string name="welcome_autostart_instruction_1">1. Tap the button on the right</string>
@@ -734,12 +727,6 @@
     <!-- Voice tuning: speed/liveliness sliders + preview (local voices only) -->
 
     <!-- Agent identity: name + persona + gender -->
-    <string name="settings_route_navigator_label">Navigator for routes</string>
-    <string name="settings_route_navigator_yandex">Yandex Navigator</string>
-    <string name="settings_route_navigator_dgis">2GIS</string>
-    <string name="settings_route_navigator_maps">Yandex Maps</string>
-    <string name="settings_route_navigator_waze">Waze</string>
-    <string name="settings_route_navigator_hint">Which app opens for routes and map search</string>
 
     <!-- Voice agent (Phase 1) -->
 
@@ -882,9 +869,6 @@
     <string name="dispatch_media_key_invalid">Unknown player command</string>
     <string name="dispatch_media_key_failed">The player did not accept the command: %1$s</string>
     <string name="dispatch_phone_missing">phone not set</string>
-    <string name="dispatch_dgis_fallback">2GIS is not installed, Yandex Navigator opened</string>
-    <string name="dispatch_maps_fallback">Yandex Maps is not installed, Yandex Navigator opened</string>
-    <string name="dispatch_waze_fallback">Waze is not installed, Yandex Navigator opened</string>
     <string name="dispatch_shortcut_unknown">unknown shortcut: %1$s</string>
     <string name="dispatch_coords_missing">lat/lon not set</string>
     <string name="dispatch_url_missing">url not set</string>

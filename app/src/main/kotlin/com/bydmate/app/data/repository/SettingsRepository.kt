@@ -77,7 +77,6 @@ open class SettingsRepository @Inject constructor(
         const val KEY_AUTO_BACKUP_PARTS = "auto_backup_parts"
         const val KEY_MANUAL_BACKUP_PARTS = "manual_backup_parts"
         const val KEY_DATA_SOURCE = "data_source"
-        const val KEY_MAP_TILE_SOURCE = "map_tile_source"
         /** Confirmed car type (VehicleKindMonitor): "EV" or "HYBRID"; absent until confirmed. */
         const val KEY_VEHICLE_KIND = "vehicle_kind"
         /** The raw words that confirmed it: "hev=…;ev=…;fuel=…". */
@@ -120,7 +119,6 @@ open class SettingsRepository @Inject constructor(
         const val DEFAULT_UNITS = "km"
         const val DEFAULT_PRESSURE_UNIT = "bar"
         const val DEFAULT_CURRENCY = "BYN"
-        const val DEFAULT_MAP_TILE_SOURCE = "osm" // "osm" or "amap"
         const val RANGE_CALC_AUTO = "auto"
         const val RANGE_CALC_MANUAL = "manual"
         const val DEFAULT_RANGE_CALC_METHOD = RANGE_CALC_AUTO
@@ -299,12 +297,6 @@ open class SettingsRepository @Inject constructor(
 
     suspend fun setNativeKwhSanityDone() =
         setString(KEY_NATIVE_KWH_SANITY_DONE, "true")
-
-    suspend fun getMapTileSource(): String =
-        getString(KEY_MAP_TILE_SOURCE, DEFAULT_MAP_TILE_SOURCE)
-
-    suspend fun setMapTileSource(source: String) =
-        setString(KEY_MAP_TILE_SOURCE, source)
 
     suspend fun isIdleDrainV2CleanupDone(): Boolean =
         getString(KEY_IDLE_DRAIN_V2_CLEANUP, "false") == "true"

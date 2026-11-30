@@ -133,15 +133,13 @@
 
 
     <!-- Settings: Application section -->
-    <string name="settings_app_units_header">Единицы и валюта</string>
+    <string name="settings_app_units_header">Единицы</string>
     <string name="settings_app_distance_label">Расстояние</string>
     <string name="settings_app_pressure_unit_label">Давление в шинах</string>
-    <string name="settings_app_currency_label">Валюта</string>
-    <string name="settings_map_tile_source_label">Источник карты</string>
     <string name="settings_app_data_header">Данные</string>
     <string name="settings_about_header">О приложении</string>
-    <string name="settings_copyright">© 2026 AndyShaman</string>
-    <string name="settings_weather_attribution">Данные о погоде: Open-Meteo.com</string>
+    <string name="settings_about_tagline">Облегчённый бортовой компьютер для BYD DiLink</string>
+    <string name="settings_based_on">Основано на BYDMate © 2026 AndyShaman (github.com/AndyShaman/BYDMate) · лицензия PolyForm Noncommercial 1.0.0</string>
     <string name="settings_autostart_recorded">Автозапуск: %1$s</string>
     <string name="settings_autostart_not_recorded">Автозапуск: не зафиксирован</string>
     <string name="settings_autostart_open_button">Настройка автозапуска</string>
@@ -361,11 +359,6 @@
     <string name="welcome_step_indicator">Шаг %1$d из %2$d</string>
     <string name="welcome_language_title">Язык приложения</string>
     <string name="welcome_next_button">Далее</string>
-    <string name="welcome_battery_section_title">Батарея</string>
-    <string name="welcome_battery_capacity_hint">Сверьте с паспортом машины. Leopard 3: 72,9 кВт·ч (BEV) или 31,8 кВт·ч (PHEV)</string>
-    <string name="welcome_tariff_section_title">Тарифы</string>
-    <string name="welcome_tariff_home_label">Домашняя зарядка (%1$s/кВт·ч)</string>
-    <string name="welcome_tariff_dc_label">Быстрая зарядка DC (%1$s/кВт·ч)</string>
     <string name="welcome_autostart_step_title">Автозапуск на DiLink</string>
     <string name="welcome_autostart_step_description">Чтобы BYDMateLite запускался автоматически при включении магнитолы:</string>
     <string name="welcome_autostart_instruction_1">1. Нажмите кнопку справа</string>
@@ -879,12 +872,6 @@
     <!-- Voice tuning: speed/liveliness sliders + preview (local voices only) -->
 
     <!-- Agent identity: name + persona + gender -->
-    <string name="settings_route_navigator_label">Навигатор для маршрутов</string>
-    <string name="settings_route_navigator_yandex">Яндекс Навигатор</string>
-    <string name="settings_route_navigator_dgis">2ГИС</string>
-    <string name="settings_route_navigator_maps">Яндекс Карты</string>
-    <string name="settings_route_navigator_waze">Waze</string>
-    <string name="settings_route_navigator_hint">Какое приложение открывать для маршрутов и поиска на карте</string>
 
     <!-- Voice agent (Phase 1) -->
 
@@ -1038,9 +1025,6 @@
     <string name="dispatch_media_key_invalid">Неизвестная команда плеера</string>
     <string name="dispatch_media_key_failed">Плеер не принял команду: %1$s</string>
     <string name="dispatch_phone_missing">phone не задан</string>
-    <string name="dispatch_dgis_fallback">2ГИС не установлен, открыт Яндекс Навигатор</string>
-    <string name="dispatch_maps_fallback">Яндекс Карты не установлены, открыт Яндекс Навигатор</string>
-    <string name="dispatch_waze_fallback">Waze не установлен, открыт Яндекс Навигатор</string>
     <string name="dispatch_shortcut_unknown">неизвестный shortcut: %1$s</string>
     <string name="dispatch_coords_missing">lat/lon не заданы</string>
     <string name="dispatch_url_missing">url не задан</string>

@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
-import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.ui.home.graphite.TyrePressureUnit
 import com.bydmate.app.ui.theme.*
 import com.bydmate.app.util.APP_LANGUAGES
@@ -63,39 +62,6 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                     )
                 },
             )
-            SettingDivider()
-            SettingChipRow(
-                title = stringResource(R.string.settings_app_currency_label),
-                options = SettingsRepository.CURRENCIES.map { it.code },
-                selectedIndex = SettingsRepository.CURRENCIES.indexOfFirst { it.code == state.currency }.coerceAtLeast(0),
-                onSelect = { idx -> viewModel.saveCurrency(SettingsRepository.CURRENCIES[idx].code) },
-            )
-            SettingDivider()
-            val routeNavigatorIds = listOf(
-                com.bydmate.app.data.automation.RouteNavigatorUris.YANDEX,
-                com.bydmate.app.data.automation.RouteNavigatorUris.DGIS,
-                com.bydmate.app.data.automation.RouteNavigatorUris.MAPS,
-                com.bydmate.app.data.automation.RouteNavigatorUris.WAZE,
-            )
-            SettingChipRow(
-                title = stringResource(R.string.settings_route_navigator_label),
-                description = stringResource(R.string.settings_route_navigator_hint),
-                options = listOf(
-                    stringResource(R.string.settings_route_navigator_yandex),
-                    stringResource(R.string.settings_route_navigator_dgis),
-                    stringResource(R.string.settings_route_navigator_maps),
-                    stringResource(R.string.settings_route_navigator_waze),
-                ),
-                selectedIndex = routeNavigatorIds.indexOf(state.routeNavigator).coerceAtLeast(0),
-                onSelect = { viewModel.setRouteNavigator(routeNavigatorIds[it]) },
-            )
-            SettingDivider()
-            SettingChipRow(
-                title = stringResource(R.string.settings_map_tile_source_label),
-                options = listOf("OpenStreetMap", "Amap"),
-                selectedIndex = if (state.mapTileSource == "osm") 0 else 1,
-                onSelect = { idx -> viewModel.saveMapTileSource(if (idx == 0) "osm" else "amap") },
-            )
         }
     }
 
@@ -110,23 +76,24 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("BYDMateLite v${state.appVersion}", color = TextPrimary, fontSize = 14.sp)
-            Text(stringResource(R.string.settings_copyright), color = TextSecondary, fontSize = 14.sp)
+            Text("BYDMateLite ${state.appVersion}", color = TextPrimary, fontSize = 14.sp)
+            Text(stringResource(R.string.settings_about_tagline), color = TextSecondary, fontSize = 13.sp)
             Text(
-                text = "github.com/AndyShaman/BYDMate",
+                text = "github.com/gogadiak/BYDMate",
                 color = AccentBlue,
                 fontSize = 14.sp,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier.clickable {
-                    context.startActivity(Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/AndyShaman/BYDMate")))
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gogadiak/BYDMate/tree/lite"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
                 }
             )
-            Text(
-                text = stringResource(R.string.settings_weather_attribution),
-                color = TextSecondary,
-                fontSize = 12.sp,
-            )
+            // PolyForm Noncommercial: every copy carries the licensor's Required Notice.
+            Text(stringResource(R.string.settings_based_on), color = TextSecondary, fontSize = 12.sp)
         }
     }
 }

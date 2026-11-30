@@ -72,15 +72,15 @@ class WelcomeViewModelTest {
     }
 
     @Test
-    fun `wizard has four steps and the ADB step sits between tariffs and autostart`() {
-        assertEquals(4, WelcomeViewModel.TOTAL_STEPS)
+    fun `wizard has three steps and the ADB step sits between language and autostart`() {
+        assertEquals(3, WelcomeViewModel.TOTAL_STEPS)
         val vm = viewModel()
-        repeat(2) { vm.nextStep() }
-        assertEquals(3, vm.uiState.value.step)
         vm.nextStep()
-        assertEquals(4, vm.uiState.value.step)
-        vm.prevStep()
+        assertEquals(2, vm.uiState.value.step)
+        vm.nextStep()
         assertEquals(3, vm.uiState.value.step)
+        vm.prevStep()
+        assertEquals(2, vm.uiState.value.step)
     }
 
     @Test
@@ -138,54 +138,15 @@ class WelcomeViewModelTest {
     }
 
     @Test
-    fun `choosing Chinese switches wizard currency to CNY`() {
+    fun `startBydMate writes no currency or tariffs`() = runTest(testDispatcher) {
         val vm = viewModel()
-        vm.setLanguage("zh")
-        assertEquals("CNY", vm.uiState.value.currency)
-    }
-
-    @Test
-    fun `switching from Chinese back to English restores the default currency`() {
-        val vm = viewModel()
-        vm.setLanguage("zh")
-        vm.setLanguage("en")
-        assertEquals(SettingsRepository.DEFAULT_CURRENCY, vm.uiState.value.currency)
-    }
-
-    @Test
-    fun `currency picked by the user is not overridden by a language change`() {
-        val vm = viewModel()
-        vm.setCurrency("USD")
-        vm.setLanguage("zh")
-        assertEquals("USD", vm.uiState.value.currency)
-        assertEquals("$", vm.uiState.value.currencySymbol)
-    }
-
-    @Test
-    fun `initial currency follows the stored language`() {
-        localePreferences.setLanguage("zh")
-        val state = viewModel().uiState.value
-        assertEquals("zh", state.language)
-        assertEquals("CNY", state.currency)
-        assertEquals("¥", state.currencySymbol)
-    }
-
-    @Test
-    fun `startBydMate saves capacity, currency and tariffs but not the trip cost tariff`() = runTest(testDispatcher) {
-        val vm = viewModel()
-        vm.setBatteryCapacity("31.8")
-        vm.setCurrency("RUB")
-        vm.setHomeTariff("5.5")
-        vm.setDcTariff("20")
 
         vm.startBydMate()
         advanceUntilIdle()
 
-        coVerify { settingsRepository.setString(SettingsRepository.KEY_BATTERY_CAPACITY, "31.8") }
-        coVerify { settingsRepository.setString(SettingsRepository.KEY_CURRENCY, "RUB") }
-        coVerify { settingsRepository.setString(SettingsRepository.KEY_HOME_TARIFF, "5.5") }
-        coVerify { settingsRepository.setString(SettingsRepository.KEY_DC_TARIFF, "20") }
-        coVerify(exactly = 0) { settingsRepository.setString(SettingsRepository.KEY_TRIP_COST_TARIFF, any()) }
+        coVerify(exactly = 0) { settingsRepository.setString(SettingsRepository.KEY_CURRENCY, any()) }
+        coVerify(exactly = 0) { settingsRepository.setString(SettingsRepository.KEY_HOME_TARIFF, any()) }
+        coVerify(exactly = 0) { settingsRepository.setString(SettingsRepository.KEY_DC_TARIFF, any()) }
         assertTrue(vm.uiState.value.isComplete)
     }
 }
