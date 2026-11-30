@@ -1,14 +1,10 @@
 package com.bydmate.app.ui.settings
 
 import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import com.bydmate.app.cluster.ClusterEntryPoint
 import com.bydmate.app.data.autoservice.AdbVerdict
-import com.bydmate.app.data.autoservice.CloudOverWifiState
 import com.bydmate.app.data.backup.AutoBackupPeriod
 import com.bydmate.app.data.backup.BackupPart
-import com.bydmate.app.cluster.ClusterProjectionManager
 import dagger.hilt.android.EntryPointAccessors
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -55,8 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.window.DialogProperties
@@ -79,7 +73,7 @@ internal fun ServiceSection(
 ) {
     val context = LocalContext.current
     val clusterPrefs = remember {
-        context.getSharedPreferences(ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(com.bydmate.app.cluster.ClusterPrefs.PREFS_NAME, Context.MODE_PRIVATE)
     }
     val clusterEntryPoint = remember {
         EntryPointAccessors.fromApplication(context.applicationContext, ClusterEntryPoint::class.java)
@@ -183,34 +177,6 @@ internal fun ServiceSection(
     // Car system: settings that change the head unit itself, not the app.
     SectionHeader(text = stringResource(R.string.settings_car_system_header))
 
-    // Volume-knob press → play/pause. The interception lives in the a11y key filter, so turning
-    // the switch on self-enables it via the daemon, exactly like the projection card.
-    var knobPlayPause by remember {
-        mutableStateOf(clusterPrefs.getBoolean(ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE, false))
-    }
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_knob_play_pause_title),
-                traceId = "knob_play_pause",
-                description = stringResource(R.string.settings_knob_play_pause_desc),
-                checked = knobPlayPause,
-                onCheckedChange = {
-                    knobPlayPause = it
-                    clusterPrefs.edit().putBoolean(ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE, it).apply()
-                    if (it) {
-                        ClusterProjectionManager.enableStarControl(
-                            clusterEntryPoint.helperClient(), clusterEntryPoint.helperBootstrap())
-                    }
-                },
-            )
-        }
-    }
-
     // ADB restore (firmwares that close port 5555 on every reboot). The toggle is shown on
     // every car: where the port survives a reboot the status line simply says so.
     val adbRestore = remember { clusterEntryPoint.adbRestoreManager() }
@@ -233,15 +199,6 @@ internal fun ServiceSection(
     // follows a successful restore.
     LaunchedEffect(adbRestoreEnabled) {
         if (adbRestoreEnabled) adbRestore.requestAttempt("settings")
-    }
-    // BYD cloud over Wi-Fi (#310), same card. Every step goes through ADB to ourselves.
-    val cloudOverWifi = remember { clusterEntryPoint.cloudOverWifiManager() }
-    var cloudOverWifiEnabled by remember { mutableStateOf(cloudOverWifi.isEnabled()) }
-    var cloudOverWifiHelpOpen by remember { mutableStateOf(false) }
-    val cloudOverWifiState by cloudOverWifi.state.collectAsStateWithLifecycle()
-    val cloudAdbReady = adbVerdict == AdbVerdict.OK || adbVerdict == AdbVerdict.HELPER_DOWN
-    LaunchedEffect(cloudOverWifiEnabled) {
-        if (cloudOverWifiEnabled) cloudOverWifi.requestAttempt("settings")
     }
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -293,29 +250,6 @@ internal fun ServiceSection(
                         .padding(bottom = 8.dp),
                 )
             }
-            SettingDivider()
-            SettingToggleRow(
-                title = stringResource(R.string.settings_cloud_wifi_title),
-                traceId = "cloud_over_wifi",
-                description = stringResource(R.string.settings_cloud_wifi_desc),
-                checked = cloudOverWifiEnabled,
-                onCheckedChange = { enabled ->
-                    cloudOverWifiEnabled = enabled
-                    cloudOverWifi.setEnabled(enabled)
-                },
-                enabled = cloudOverWifiSwitchEnabled(cloudOverWifiState, cloudOverWifiEnabled, cloudAdbReady),
-                onHelp = { cloudOverWifiHelpOpen = true },
-            )
-            // A known verdict only: while the check runs there is nothing true to say yet.
-            val cloudLockedNoAdb = adbVerdict != null && !cloudAdbReady
-            val cloudStatus = if (!cloudOverWifiEnabled && cloudLockedNoAdb &&
-                cloudOverWifiState == CloudOverWifiState.Disabled
-            ) {
-                stringResource(R.string.settings_cloud_wifi_status_no_adb)
-            } else {
-                cloudOverWifiStatusText(cloudOverWifiState)
-            }
-            cloudStatus?.let { SettingHint(text = it) }
         }
     }
     val dialogVerdict = adbVerdict
@@ -355,91 +289,6 @@ internal fun ServiceSection(
             },
         )
     }
-    if (cloudOverWifiHelpOpen) {
-        AppAlertDialog(
-            onDismissRequest = { cloudOverWifiHelpOpen = false },
-            containerColor = CardSurface,
-            title = {
-                Text(stringResource(R.string.settings_cloud_wifi_help_title), color = TextPrimary)
-            },
-            text = {
-                Text(
-                    stringResource(R.string.settings_cloud_wifi_help_body),
-                    color = TextSecondary, fontSize = 14.sp, lineHeight = 19.sp,
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { cloudOverWifiHelpOpen = false }) {
-                    Text(stringResource(R.string.nav_autostart_dialog_button), color = AccentGreen)
-                }
-            },
-        )
-    }
-
-    // Hidden BYD language dialog (UI7 only). We never write the locale ourselves — the button just
-    // opens the factory dialog, and the card stays hidden on firmwares that do not ship it.
-    val localeIntent = remember { Intent("android.settings.LOCALE_SETTINGS1") }
-    val localeDialogAvailable = remember {
-        context.packageManager.resolveActivity(localeIntent, 0) != null
-    }
-    if (localeDialogAvailable) {
-        val localeUnavailableToast = stringResource(R.string.settings_car_language_unavailable)
-        Card(
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                SettingActionRow(
-                    title = stringResource(R.string.settings_car_language_title),
-                    description = stringResource(R.string.settings_car_language_desc),
-                    buttonLabel = stringResource(R.string.settings_car_language_button),
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(localeIntent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }.onFailure {
-                            Toast.makeText(context, localeUnavailableToast, Toast.LENGTH_LONG).show()
-                        }
-                    },
-                )
-            }
-        }
-    }
-
-    // Time zone lock (#379): off by default; the switch follows what the helper confirmed.
-    var timezoneLock by remember { mutableStateOf(viewModel.isTimezoneLockOn()) }
-    var timezoneLockFailed by remember { mutableStateOf(false) }
-    var timezoneLockBusy by remember { mutableStateOf(false) }
-    val timezoneScope = rememberCoroutineScope()
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_timezone_lock_title),
-                traceId = "timezone_lock",
-                description = stringResource(R.string.settings_timezone_lock_desc),
-                checked = timezoneLock,
-                onCheckedChange = { on ->
-                    timezoneLockBusy = true
-                    timezoneScope.launch {
-                        val ok = viewModel.setTimezoneLock(on)
-                        if (ok) timezoneLock = on
-                        timezoneLockFailed = !ok
-                        timezoneLockBusy = false
-                    }
-                },
-                enabled = !timezoneLockBusy,
-            )
-            if (timezoneLockFailed) SettingHint(text = stringResource(R.string.settings_timezone_lock_failed))
-        }
-    }
-    BatteryCheckBlock() // fork: battery check — car profile, cell data collection, view choice
-
     // Autostart status card
     SectionHeader(text = stringResource(R.string.settings_autostart_header))
     Card(

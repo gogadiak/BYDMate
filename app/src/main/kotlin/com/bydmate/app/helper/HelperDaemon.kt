@@ -778,7 +778,6 @@ fun main(args: Array<String>) {
                 HelperBinderProtocol.TX_FW_READ_START,
                 HelperBinderProtocol.TX_DIAG_JOB_STATUS -> handleDtcScanTransact(code, data, reply, svc, autoIface)
 
-                in com.bydmate.app.fork.cells.stream.CellTx.RANGE -> com.bydmate.app.fork.cells.helper.CellTapDaemon.onTransact(code, data, reply) // fork: battery check — cell stream listener (own codes)
                 else -> super.onTransact(code, data, reply, flags)
             }
         }

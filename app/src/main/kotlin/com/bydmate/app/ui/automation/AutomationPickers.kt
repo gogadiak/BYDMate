@@ -198,8 +198,6 @@ private fun pickerSections(): List<PickerSection> {
         catalog + listOf(
             PickerSection(lc.getString(R.string.auto_ui_section_messages), listOf(
                 PickerTile(lc.getString(R.string.automation_action_notification), needsOverlay = true) { newNotificationAction(it) },
-                PickerTile(lc.getString(R.string.automation_action_speak)) { newSpeakAction(it) },
-                PickerTile(lc.getString(R.string.automation_action_agent_query)) { newAgentQueryAction(it) },
             )),
             PickerSection(lc.getString(R.string.auto_ui_section_apps), listOf(
                 PickerTile(lc.getString(R.string.automation_action_app_launch)) { newAppLaunchAction(it) },
@@ -212,9 +210,6 @@ private fun pickerSections(): List<PickerSection> {
                 PickerTile(lc.getString(R.string.automation_action_call)) { newCallAction(it) },
                 PickerTile(lc.getString(R.string.automation_action_navigate)) { newNavigateAction(it) },
                 PickerTile(lc.getString(R.string.automation_action_url)) { newUrlAction(it) },
-            )),
-            PickerSection(lc.getString(R.string.auto_ui_section_screen), listOf(
-                PickerTile(lc.getString(R.string.automation_action_cluster_projection)) { newClusterAction(it) },
             )),
             PickerSection(lc.getString(R.string.auto_ui_section_system), listOf(
                 PickerTile(lc.getString(R.string.automation_action_sentry)) { newSentryAction(it) },
@@ -458,10 +453,6 @@ internal fun AddTriggerButton(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.automation_trigger_type_steering_key), fontSize = EDITOR_TEXT) },
                     onClick = { add(newSteeringKeyTrigger(0)) }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.automation_trigger_type_voice), fontSize = EDITOR_TEXT) },
-                    onClick = { add(newVoiceTrigger(context)) }
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.automation_trigger_type_bt_connected), fontSize = EDITOR_TEXT) },

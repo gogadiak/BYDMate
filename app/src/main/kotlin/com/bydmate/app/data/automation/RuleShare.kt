@@ -83,7 +83,7 @@ object RuleShare {
     /** Trigger kinds AutomationEngine evaluates or fires in this build. */
     internal val KNOWN_TRIGGER_KINDS = setOf(
         "param", "place_enter", "place_exit", "time_of_day", "time_range", "service_start",
-        "network_available", "button_press", AutomationEngine.TRIGGER_KIND_STEERING_KEY, "voice",
+        "network_available", "button_press", AutomationEngine.TRIGGER_KIND_STEERING_KEY,
         OneShotTrigger.KIND,
         AutomationEngine.TRIGGER_KIND_BT_CONNECTED, AutomationEngine.TRIGGER_KIND_BT_DISCONNECTED,
     )
@@ -93,7 +93,7 @@ object RuleShare {
         "param", "notification", "notification_silent", "notification_sound", "app_launch", "call",
         "yamusic_car", // fork: yamusic_car — payload copied as is on export
         "navigate", "url", "yandex_music", "youtube", "go_home", "delay", "media_volume", "sentry",
-        "hotspot", "cluster_projection", "toggle", "speak", "agent_query", "app_close",
+        "hotspot", "toggle", "app_close",
         "media_key", "screen", "go_back",
     )
 
@@ -119,7 +119,7 @@ object RuleShare {
      * - action `url`: what [RuleShareUrl.strip] removes, and the display name is rebuilt from the
      *   stripped address (the voice agent stores the original address there).
      * - every other kind (`param`, `notification*`, `app_launch`, `navigate`, `yandex_music`,
-     *   `youtube`, `go_home`, `go_back`, `delay`, `media_volume`, `sentry`, `hotspot`, `screen`, `cluster_projection`,
+     *   `youtube`, `go_home`, `go_back`, `delay`, `media_volume`, `sentry`, `hotspot`, `screen`,
      *   `toggle`, `speak`, `agent_query`): copied as is. Free texts (notification
      *   and speak texts, agent prompts, navigation points, voice phrases, the rule name) stay: the
      *   user shares their own rule and the share note asks them to check those.

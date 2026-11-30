@@ -232,30 +232,20 @@ fun newScreenAction(context: Context, on: Boolean): ActionDef = ActionDef(
     payload = if (on) "1" else "0"
 )
 
-// --- Cluster projection helpers ---
-
-fun newClusterAction(context: Context): ActionDef = ActionDef(
-    command = "cluster_projection",
-    displayName = context.getString(R.string.automation_action_cluster_projection),
-    kind = "cluster_projection",
-    payload = "1"
-)
-
 /**
- * A kind that has its own control row AND a toggle target: sentry and the cluster projection.
+ * A kind that has its own control row AND a toggle target: sentry.
  * Their row shows three states, and «Переключить» stores a `toggle` action on [toggleTarget]
  * instead of the row's own [kind], so the same target has one storage shape everywhere.
  */
 data class ToggleRowSpec(val kind: String, val command: String, val toggleTarget: String)
 
 val SENTRY_ROW = ToggleRowSpec("sentry", "sentry", ActionDispatcher.TOGGLE_SENTRY)
-val CLUSTER_ROW = ToggleRowSpec("cluster_projection", "cluster_projection", ActionDispatcher.TOGGLE_CLUSTER)
 
 /**
  * The three-state row that edits [action], or null when it belongs to another control. A stored
  * toggle on one of these targets comes back to its own row, so «Вкл» and «Выкл» stay reachable.
  */
-fun toggleRowSpecFor(action: ActionDef): ToggleRowSpec? = listOf(SENTRY_ROW, CLUSTER_ROW).firstOrNull {
+fun toggleRowSpecFor(action: ActionDef): ToggleRowSpec? = listOf(SENTRY_ROW).firstOrNull {
     action.kind == it.kind || (action.kind == "toggle" && action.payload == it.toggleTarget)
 }
 
@@ -287,40 +277,6 @@ fun toggleDisplayName(context: Context, target: String): String {
     val nameRes = ActionDispatcher.toggleTargetNameRes(target) ?: return lc.getString(R.string.automation_action_toggle)
     return lc.getString(R.string.automation_action_toggle_display_name, lc.getString(nameRes))
 }
-
-// --- Speak helpers (v3.6) ---
-
-fun newSpeakAction(context: Context): ActionDef = ActionDef(
-    command = "",
-    displayName = context.getString(R.string.auto_act_speak),
-    kind = "speak",
-    payload = """{"text":""}"""
-)
-
-fun ActionDef.speakText(): String = try {
-    org.json.JSONObject(payload ?: "{}").optString("text")
-} catch (e: Exception) { "" }
-
-fun ActionDef.withSpeakText(text: String): ActionDef = copy(
-    payload = org.json.JSONObject().apply { put("text", text) }.toString()
-)
-
-// --- Agent query helpers (v3.6) ---
-
-fun newAgentQueryAction(context: Context): ActionDef = ActionDef(
-    command = "",
-    displayName = context.getString(R.string.auto_act_agent_query),
-    kind = "agent_query",
-    payload = """{"prompt":""}"""
-)
-
-fun ActionDef.agentPrompt(): String = try {
-    org.json.JSONObject(payload ?: "{}").optString("prompt")
-} catch (e: Exception) { "" }
-
-fun ActionDef.withAgentPrompt(prompt: String): ActionDef = copy(
-    payload = org.json.JSONObject().apply { put("prompt", prompt) }.toString()
-)
 
 /** «Назад» — no payload: one system Back key press. */
 fun newGoBackAction(context: Context): ActionDef = ActionDef(

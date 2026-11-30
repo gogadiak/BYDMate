@@ -10,8 +10,6 @@ import com.bydmate.app.data.local.dao.IdleDrainDao
 import com.bydmate.app.data.local.dao.TariffPeriodDao
 import com.bydmate.app.data.nativestack.VehicleKind
 import com.bydmate.app.data.nativestack.VehicleKindMonitor
-import com.bydmate.app.data.remote.DynamicMetric
-import com.bydmate.app.data.remote.InsightsManager
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.repository.TripRepository
 import com.bydmate.app.data.trips.TripAutoResetMode
@@ -27,7 +25,6 @@ import com.bydmate.app.domain.calculator.Trend
 import com.bydmate.app.domain.cost.CostCalculator
 import com.bydmate.app.domain.cost.TariffSchedule
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.trips.litersKm
 import com.bydmate.app.util.CalendarPeriods
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -72,15 +69,6 @@ data class DashboardUiState(
     val exteriorTemp: Int? = null,
     val batteryHealthStatus: String = "ok",
     val voltage12vStatus: String = "ok",
-    val insightTitle: String? = null,
-    val insightSummary: String? = null,
-    val insightDynamics: List<DynamicMetric> = emptyList(),
-    val insightInsights: List<String> = emptyList(),
-    val insightTone: String = "good",
-    val effectiveInsightTone: String = "good",
-    val insightDate: String? = null,
-    val insightPeriodDays: Int = 7,
-    val insightExpanded: Boolean = false,
     val estimatedRangeKm: Double? = null,
     val vehicleDataConnected: Boolean = true,
     // ADB control-channel verdict for the header; null = nothing to show.
@@ -157,7 +145,6 @@ class DashboardViewModel @Inject constructor(
     private val tripRepository: TripRepository,
     private val settingsRepository: SettingsRepository,
     private val idleDrainDao: IdleDrainDao,
-    private val insightsManager: InsightsManager,
     private val batteryStateRepository: BatteryStateRepository,
     private val adbVerdictMonitor: AdbVerdictMonitor,
     private val tripCounterResets: TripCounterResets,
@@ -174,7 +161,6 @@ class DashboardViewModel @Inject constructor(
         observeLiveData()
         observeRecentTrips()
         loadCurrency()
-        loadInsight()
         loadPeriodSummary()
         viewModelScope.launch { loadAutoserviceFlag() }
         observeTripCounters()
@@ -195,33 +181,6 @@ class DashboardViewModel @Inject constructor(
     fun setPeriod(period: DashboardPeriod) {
         _uiState.update { it.copy(period = period) }
         loadPeriodSummary()
-    }
-
-    /** Recompute both the dynamics table and the generated text for a 7- or
-     *  30-day window (dialog toggle). InsightsManager caches per period/day,
-     *  so re-toggling within the same day is served from cache. On failure
-     *  (unguarded Room/derived-text errors) leave state untouched: chip stays
-     *  on the old period, no label/data mismatch. */
-    fun setInsightPeriod(days: Int) {
-        viewModelScope.launch {
-            val insight = runCatching {
-                insightsManager.getDisplayInsight(days) ?: insightsManager.refreshIfNeeded(days)
-            }.getOrNull() ?: return@launch
-            _uiState.update { current -> current.copy(
-                insightPeriodDays = days,
-                insightTitle = insight.title,
-                insightSummary = insight.summary,
-                insightDynamics = insight.dynamics,
-                insightInsights = insight.insights,
-                insightTone = insight.tone,
-                effectiveInsightTone = com.bydmate.app.data.automation.InsightToneLogic.worst(
-                    insight.tone,
-                    com.bydmate.app.data.automation.InsightToneLogic.voltage12vTone(current.voltage12v),
-                    com.bydmate.app.data.automation.InsightToneLogic.cellDeltaTone(current.cellVoltageMax, current.cellVoltageMin, current.soc)
-                ),
-                insightDate = insightsManager.getCachedDate(days)
-            ) }
-        }
     }
 
     /**
@@ -289,17 +248,6 @@ class DashboardViewModel @Inject constructor(
                         exteriorTemp = data?.exteriorTemp ?: current.exteriorTemp,
                         batteryHealthStatus = calculateBatteryStatus(data, current),
                         voltage12vStatus = calculate12vStatus(data?.voltage12v ?: current.voltage12v),
-                        effectiveInsightTone = com.bydmate.app.data.automation.InsightToneLogic.worst(
-                            current.insightTone,
-                            com.bydmate.app.data.automation.InsightToneLogic.voltage12vTone(
-                                data?.voltage12v ?: current.voltage12v
-                            ),
-                            com.bydmate.app.data.automation.InsightToneLogic.cellDeltaTone(
-                                data?.maxCellVoltage ?: current.cellVoltageMax,
-                                data?.minCellVoltage ?: current.cellVoltageMin,
-                                data?.soc ?: current.soc
-                            )
-                        ),
                         estimatedRangeKm = rangeKm ?: current.estimatedRangeKm,
                         vehicleDataConnected = connected,
                         insideTemp = data?.insideTemp ?: current.insideTemp,
@@ -425,31 +373,6 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    private fun loadInsight() {
-        viewModelScope.launch {
-            var cached = insightsManager.getDisplayInsight()
-            if (cached == null) cached = insightsManager.refreshIfNeeded()
-            if (cached != null) {
-                _uiState.update { current -> current.copy(
-                    insightTitle = cached.title,
-                    insightSummary = cached.summary,
-                    insightDynamics = cached.dynamics,
-                    // Cached insight dynamics are always weekly — reset the chip so
-                    // it doesn't show a stale "Месяц" selection over weekly data.
-                    insightPeriodDays = 7,
-                    insightInsights = cached.insights,
-                    insightTone = cached.tone,
-                    effectiveInsightTone = com.bydmate.app.data.automation.InsightToneLogic.worst(
-                        cached.tone,
-                        com.bydmate.app.data.automation.InsightToneLogic.voltage12vTone(current.voltage12v),
-                        com.bydmate.app.data.automation.InsightToneLogic.cellDeltaTone(current.cellVoltageMax, current.cellVoltageMin, current.soc)
-                    ),
-                    insightDate = insightsManager.getCachedDate()
-                ) }
-            }
-        }
-    }
-
     val adbRestoreEnabled: Boolean get() = adbVerdictMonitor.isRestoreEnabled()
 
     val adbRestoreSupported: Boolean get() = adbVerdictMonitor.isRestoreSupported()
@@ -461,7 +384,6 @@ class DashboardViewModel @Inject constructor(
     /** Refresh today's summary, can be called on pull-to-refresh or screen resume. */
     fun refresh() {
         loadPeriodSummary()
-        loadInsight()
         viewModelScope.launch { loadAutoserviceFlag() }
     }
 
@@ -539,16 +461,8 @@ class DashboardViewModel @Inject constructor(
         _uiState.update {
             val t1 = n == 1 && !it.trip1Expanded
             val t2 = n == 2 && !it.trip2Expanded
-            it.copy(trip1Expanded = t1, trip2Expanded = t2, insightExpanded = false)
+            it.copy(trip1Expanded = t1, trip2Expanded = t2)
         }
-    }
-
-    fun toggleInsightExpanded() {
-        _uiState.update { it.copy(
-            insightExpanded = !it.insightExpanded,
-            trip1Expanded = false,
-            trip2Expanded = false,
-        ) }
     }
 
     private fun calculateBatteryStatus(
@@ -584,3 +498,10 @@ class DashboardViewModel @Inject constructor(
         }
     }
 }
+
+/**
+ * Km of the trips that know their litres (a zero-litre trip counts), the denominator of the
+ * period's litres per 100 km; null when none does. A trip with unknown litres would dilute it.
+ */
+internal fun litersKm(trips: List<TripEntity>): Double? =
+    trips.filter { it.fuelLiters != null }.takeIf { it.isNotEmpty() }?.sumOf { it.distanceKm ?: 0.0 }

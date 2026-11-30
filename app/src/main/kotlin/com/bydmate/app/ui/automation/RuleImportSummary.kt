@@ -48,16 +48,11 @@ internal object RuleImportSummary {
         "media_volume" to R.string.automation_action_media_volume,
         "sentry" to R.string.automation_action_sentry,
         "hotspot" to R.string.automation_action_hotspot,
-        "cluster_projection" to R.string.automation_action_cluster_projection,
-        "speak" to R.string.automation_action_speak,
-        "agent_query" to R.string.automation_action_agent_query,
     )
 
     /** Kinds whose decisive parameter is one text field of the payload. */
     private val ACTION_TEXT_FIELDS = mapOf(
         "url" to "url",
-        "speak" to "text",
-        "agent_query" to "prompt",
         "youtube" to "query",
     )
 
@@ -73,7 +68,6 @@ internal object RuleImportSummary {
         "network_available" to R.string.automation_trigger_type_internet,
         "button_press" to R.string.automation_trigger_type_button_press,
         "steering_key" to R.string.automation_trigger_type_steering_key,
-        "voice" to R.string.automation_trigger_type_voice,
         AutomationEngine.TRIGGER_KIND_BT_CONNECTED to R.string.automation_trigger_type_bt_connected,
         AutomationEngine.TRIGGER_KIND_BT_DISCONNECTED to R.string.automation_trigger_type_bt_disconnected,
     )
@@ -120,7 +114,7 @@ internal object RuleImportSummary {
             "call" -> callDetail(json, lc)
             "delay" -> action.payload?.toLongOrNull()?.let { durationText(it, lc) } ?: action.payload
             "media_volume" -> action.payload
-            "sentry", "hotspot", "cluster_projection" ->
+            "sentry", "hotspot" ->
                 lc.getString(if (action.payload == "1") R.string.auto_enum_on else R.string.auto_enum_off)
             else -> launchDetail(action.kind, json, lc, autoGo) ?: ACTION_TEXT_FIELDS[action.kind]?.let { json.optString(it) }
         }
@@ -150,7 +144,6 @@ internal object RuleImportSummary {
         "time_range" -> ScheduleSpec.fromJson(trigger.value)?.let { scheduleDisplayName(lc, it) } ?: trigger.value
         "button_press" -> trigger.value
         "steering_key" -> steeringKeyValue(trigger, lc)
-        "voice" -> "«${trigger.value}»"
         AutomationEngine.TRIGGER_KIND_BT_CONNECTED,
         AutomationEngine.TRIGGER_KIND_BT_DISCONNECTED -> trigger.displayName.ifBlank { trigger.value }
         else -> null

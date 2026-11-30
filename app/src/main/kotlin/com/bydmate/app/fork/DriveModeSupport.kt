@@ -7,7 +7,6 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.vehicle.DriveMode
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.WriteAllowlist
-import com.bydmate.app.demo.DemoMode
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -55,10 +54,6 @@ object DriveModeSupport {
     fun ensureProbed(context: Context) {
         if (_supported.value != null || job?.isActive == true) return
         val app = context.applicationContext
-        if (DemoMode.isOn(app)) {
-            _supported.value = EVERYDAY
-            return
-        }
         val helper = EntryPointAccessors.fromApplication(app, Deps::class.java).helper()
         job = scope.launch {
             repeat(TRIES) {

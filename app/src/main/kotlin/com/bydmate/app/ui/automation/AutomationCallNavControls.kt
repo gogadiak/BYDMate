@@ -520,15 +520,6 @@ internal fun newNetworkAvailableTrigger(context: android.content.Context): Trigg
     )
 }
 
-internal fun newVoiceTrigger(context: android.content.Context): TriggerDef = TriggerDef(
-    param = "Voice",
-    chineseName = "语音",
-    operator = "==",
-    value = "",
-    displayName = context.getString(R.string.automation_trigger_type_voice),
-    kind = "voice"
-)
-
 internal fun newMediaVolumeAction(context: android.content.Context): ActionDef = ActionDef(
     command = "media_volume",
     displayName = context.getString(R.string.auto_act_media_volume),

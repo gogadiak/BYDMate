@@ -30,9 +30,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.bydmate.app.MainActivity
 import com.bydmate.app.R
-import com.bydmate.app.cluster.ClusterProjectionManager
 import com.bydmate.app.data.automation.AutomationEngine
-import com.bydmate.app.data.remote.AlicePollingManager
 import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.nativestack.ParsReader
 import com.bydmate.app.data.remote.DiParsData
@@ -72,7 +70,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import javax.inject.Inject
-import javax.inject.Named
 
 @AndroidEntryPoint
 class TrackingService : Service(), LocationListener {
@@ -84,10 +81,8 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var tripRepository: com.bydmate.app.data.repository.TripRepository
     @Inject lateinit var historyImporter: com.bydmate.app.data.local.HistoryImporter
     @Inject lateinit var settingsRepository: com.bydmate.app.data.repository.SettingsRepository
-    @Inject lateinit var insightsManager: com.bydmate.app.data.remote.InsightsManager
     @Inject lateinit var automationEngine: AutomationEngine
     @Inject lateinit var networkAvailableMonitor: com.bydmate.app.data.automation.NetworkAvailableMonitor
-    @Inject lateinit var alicePollingManager: AlicePollingManager
     @Inject lateinit var odometerBuffer: OdometerConsumptionBuffer
     @Inject lateinit var liveTripBuffer: LiveTripBuffer
     @Inject lateinit var socInterpolator: SocInterpolator
@@ -95,10 +90,8 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var autoserviceDetector: com.bydmate.app.data.charging.AutoserviceChargingDetector
     @Inject lateinit var catchUpJournal: com.bydmate.app.data.charging.CatchUpJournal
     @Inject lateinit var autoserviceClient: com.bydmate.app.data.autoservice.AutoserviceClient
-    @Inject lateinit var cameraStateMonitor: com.bydmate.app.data.camera.CameraStateMonitor
     @Inject lateinit var adbOnDeviceClient: com.bydmate.app.data.autoservice.AdbOnDeviceClient
     @Inject lateinit var adbRestoreManager: com.bydmate.app.data.autoservice.AdbRestoreManager
-    @Inject lateinit var cloudOverWifiManager: com.bydmate.app.data.autoservice.CloudOverWifiManager
     @Inject lateinit var adbVerdictMonitor: com.bydmate.app.data.autoservice.AdbVerdictMonitor
     @Inject lateinit var lastSessionRepository: com.bydmate.app.data.repository.LastSessionRepository
     @Inject lateinit var odometerMarks: com.bydmate.app.data.repository.OdometerMarks
@@ -109,22 +102,10 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var fidCatalogManager: FidCatalogManager
     @Inject lateinit var helperClient: com.bydmate.app.data.vehicle.HelperClient
     @Inject lateinit var motorPresence: com.bydmate.app.data.nativestack.MotorPresence
-    @Inject lateinit var continuousAsr: com.bydmate.app.voice.ContinuousAsr
-    @Inject lateinit var asrLoadGuard: com.bydmate.app.voice.AsrLoadGuard
-    @Inject lateinit var gigaAmModelManager: com.bydmate.app.voice.GigaAmModelManager
-    @Inject lateinit var voiceGate: com.bydmate.app.voice.VoiceGate
-    @Named("ttsLoadGuard") @Inject lateinit var ttsLoadGuard: com.bydmate.app.voice.AsrLoadGuard
-    @Inject lateinit var ttsModelManager: com.bydmate.app.voice.TtsModelManager
-    @Inject lateinit var ttsEngine: com.bydmate.app.voice.TtsEngine
-    @Inject lateinit var audioCapture: com.bydmate.app.voice.AudioCapture
-    @Inject lateinit var autoVoiceDuck: com.bydmate.app.voice.AutoVoiceDuck
     @Inject lateinit var hudController: com.bydmate.app.hud.HudController
     @Inject lateinit var fidPushChannel: com.bydmate.app.data.push.FidPushChannel
-    @Inject lateinit var blindSpotController: com.bydmate.app.camera.BlindSpotController
     @Inject lateinit var clusterMusicBridge: com.bydmate.app.media.ClusterMusicBridge
-    @Inject lateinit var logRecorder: com.bydmate.app.diagnostics.LogRecorder
     @Inject lateinit var autoBackupScheduler: com.bydmate.app.data.backup.AutoBackupScheduler
-    @Inject lateinit var postRestoreCheck: com.bydmate.app.data.backup.PostRestoreCheck
     @Inject lateinit var appStrings: com.bydmate.app.util.AppStrings
     @Inject lateinit var vehicleKindMonitor: com.bydmate.app.data.nativestack.VehicleKindMonitor
     @Inject lateinit var counterSnapshotWriter: com.bydmate.app.data.trips.CounterSnapshotWriter
@@ -250,17 +231,6 @@ class TrackingService : Service(), LocationListener {
         )
     }
 
-    private val readLogsGrant by lazy {
-        GrantSelfHeal(
-            name = "read logs",
-            isGranted = {
-                checkSelfPermission(android.Manifest.permission.READ_LOGS) ==
-                    android.content.pm.PackageManager.PERMISSION_GRANTED
-            },
-            reassert = { helperBootstrap.ensureRunning() && helperClient.grantReadLogs() },
-        )
-    }
-
     /** [location] paired with whether the GPS listener delivered it in this service run (true)
      *  or it is only the getLastKnownLocation() seed from start, which may predate the whole
      *  drive (false). A live fix then stays put while parked (8 m filter), so its age alone does
@@ -303,10 +273,6 @@ class TrackingService : Service(), LocationListener {
 
         /** Per process, not per service instance: MAX_ATTEMPTS counts this process's rebinds (#325). */
         @Volatile private var notifListenerRebinder: com.bydmate.app.media.NotificationListenerRebinder? = null
-        // Resuming a log recording interrupted by ignition-off: a couple of retries
-        // cover the storage mount lagging the service start, then we stop trying.
-        private const val LOG_RESUME_ATTEMPTS = 3
-        private const val LOG_RESUME_RETRY_DELAY_MS = 20_000L
         // Startup catch-up retries while the autoservice SOC fid is still
         // sentinel/unavailable during the cold-start window. 4 extra tries × 3 s
         // ≈ 12 s of grace before giving up — enough for the fid cache to warm so
@@ -535,8 +501,6 @@ class TrackingService : Service(), LocationListener {
             // A binder that just arrived carries no subscription yet: the daemon clears its
             // listener table when it dies, and a fresh one starts empty.
             serviceScope.launch { fidPushChannel.resubscribe("binder accepted") { fidCatalogManager.catalog } }
-            // An off call of the firmware voice duck that found no daemon lands now (#353).
-            runCatching { autoVoiceDuck.recoverStuck() }
             // Tell the daemon we hold its binder so it stops re-announcing it (#64/#148).
             // Must not block the receiver thread — registerClient is a binder transact.
             serviceScope.launch { helperClient.registerClient() }
@@ -609,10 +573,6 @@ class TrackingService : Service(), LocationListener {
             }
         }
 
-        // Recover media volume left stuck at the duck level by a process death mid
-        // voice session (restore state used to live only in process memory).
-        runCatching { audioCapture.restoreStuckDuck() }
-
         // Refresh cached last-trip-avg so the widget's parking-mode big-number is
         // ready before the first DiPars tick lands.
         serviceScope.launch {
@@ -621,7 +581,7 @@ class TrackingService : Service(), LocationListener {
         }
 
         // Bootstrap the native helper daemon BEFORE polling so the first write
-        // (automation rule, Alice command) reaches a live bydmate_helper binder service.
+        // (automation rule) reaches a live bydmate_helper binder service.
         // Fire-and-forget — reads via autoservice don't depend on the daemon, so
         // a slow / failed bootstrap must not block trip recording or dashboard.
         // Writes that race the bootstrap fail-soft via VehicleApi.HelperUnreachable.
@@ -629,118 +589,14 @@ class TrackingService : Service(), LocationListener {
             try {
                 val ok = helperBootstrap.ensureRunning()
                 Log.i(TAG, "HelperBootstrap.ensureRunning → $ok")
-                // Time zone lock (#379): re-assert auto_time_zone=0 if the user turned it on.
-                if (ok) {
-                    runCatching {
-                        com.bydmate.app.data.settings.TimezoneLock.create(this@TrackingService, helperClient).onServiceStart()
-                    }.onFailure { Log.w(TAG, "TimezoneLock: service start failed: ${it.message}") }
-                }
-                // First start after a backup restore: re-grant the overlay through the daemon
-                // that is now up, report the rest to the dialog in MainActivity.
-                serviceScope.launch {
-                    try {
-                        postRestoreCheck.runIfPending()
-                    } catch (e: Exception) {
-                        Log.w(TAG, "PostRestore: check failed: ${e.message}")
-                    }
-                }
                 adbVerdictMonitor.recompute()
                 ChainLog.append(this@TrackingService, "Helper daemon: ${if (ok) "alive" else "unreachable"}")
-                // Companion of restoreStuckDuck() above (#353): turn the firmware voice duck off
-                // if a process died with it on. Needs the daemon, hence here; without an answer
-                // the duck retries, and so does every later daemon arrival.
-                runCatching { autoVoiceDuck.recoverStuck() }
                 // Not gated on ok: a cached catalog resolves over the ADB read path without the
                 // daemon, and without one the call just returns and the respawn path retries.
                 resolveFidCatalog()
-                // Reconcile the native-assistant package state with the toggle in BOTH
-                // directions once the daemon is live, so a drift self-heals. An earlier
-                // enable/disable can silently miss the daemon (bootstrap race, or the daemon
-                // wasn't up yet when the toggle was flipped in Settings), leaving the pm
-                // enabled-state disagreeing with the stored choice. The old code only ever
-                // re-applied the *disable*, so a stuck-disabled state (toggle OFF but packages
-                // DISABLED_USER) never recovered. Now we assert the stored choice both ways.
-                // Only touch packages the user explicitly chose for (pref written at least
-                // once) — a fresh install that never toggled leaves the BYD default alone.
-                // The effect is visible after the next boot: the assistant is a boot-bound
-                // system service, so runtime enable/disable only takes hold on reload (this is
-                // why the Settings toggle warns about a required head-unit restart).
-                // Chained after ensureRunning() (not a separate coroutine) so it cannot race
-                // an unregistered binder on cold start.
-                if (ok) {
-                    val pref = settingsRepository.getString(
-                        com.bydmate.app.data.repository.SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT,
-                        "")
-                    if (pref.isNotEmpty()) {
-                        com.bydmate.app.data.vehicle.NativeAssistant.setDisabled(
-                            helperClient, packageManager, pref == "true")
-                    }
-                }
-                // Power down a cluster compositor left "on" by a car shutdown mid-projection —
-                // otherwise the cluster boots black (projection mode, nobody drawing). Runs even
-                // when the bootstrap above failed: it retries ensureRunning itself, and on failure
-                // keeps the marker so the next service start tries again.
-                com.bydmate.app.cluster.ClusterProjectionManager.recoverStaleCompositor(
-                    this@TrackingService, helperClient, helperBootstrap)
-                com.bydmate.app.cluster.ClusterProjectionManager.recoverStaleDirectTask(
-                    this@TrackingService, helperClient, helperBootstrap)
-                // Factory-restore self-heal: with the VD transport pref, re-assert the freeform
-                // flag to 0 at service start - covers a flip whose write failed (daemon down)
-                // and cars where project() never reaches its own write (no cluster display).
-                com.bydmate.app.cluster.ClusterProjectionManager.realignFreeformFlag(
-                    this@TrackingService, helperClient, helperBootstrap)
             } catch (e: Exception) {
                 Log.w(TAG, "HelperBootstrap.ensureRunning failed: ${e.message}")
                 ChainLog.append(this@TrackingService, "Helper bootstrap failed: ${e.message}")
-            }
-        }
-
-        // Pre-warm the GigaAM recognizer (Task 5): building it now, off the main thread, means
-        // the first PTT's transcribe() doesn't pay the ~1.3 s cold model-load cost before the
-        // mic starts recording (field defect: first words swallowed). Fire-and-forget, gated on
-        // the voice toggle so we don't load a 226 MiB model for drivers who never enabled voice.
-        serviceScope.launch(Dispatchers.IO) {
-            runCatching {
-                // A tripped guard means the last ASR model loads did not finish: a corrupt .onnx
-                // aborting the process from native code (SIGABRT, no Java exception), or just a
-                // process kill mid-load. The files are checked against their known-good hashes
-                // and deleted only when that check says they are bad (AsrGuardRecovery).
-                var outcome = com.bydmate.app.voice.AsrGuardRecovery.Outcome.NOT_TRIPPED
-                if (asrLoadGuard.isTripped()) {
-                    outcome = com.bydmate.app.voice.AsrGuardRecovery(
-                        asrLoadGuard, gigaAmModelManager,
-                        getSharedPreferences(com.bydmate.app.voice.AsrGuardRecovery.PREFS_NAME, Context.MODE_PRIVATE),
-                    ).run()
-                    Log.w(TAG, "ASR load guard tripped: $outcome")
-                    Trace.event(TraceArea.VOICE, "asr-guard", "outcome" to outcome.name.lowercase())
-                }
-                val keptMark = gigaAmModelManager.unverifiedKeptBefore()
-                if (!com.bydmate.app.voice.AsrGuardRecovery.warmUpAtStart(outcome, keptMark)) {
-                    Log.i(TAG, "ASR pre-warm skipped: outcome=$outcome kept_mark=$keptMark, loads on the first voice press")
-                    return@runCatching
-                }
-                if (voiceGate.isEnabled()) {
-                    continuousAsr.warmUp()
-                    com.bydmate.app.voice.NluParser.warmUp()
-                }
-            }
-            // TTS guard: symmetric check in its own runCatching so ASR path is unaffected.
-            runCatching {
-                if (ttsLoadGuard.isTripped()) {
-                    Log.w(TAG, "TTS load guard tripped: deleting corrupt TTS model")
-                    val voicePrefs = getSharedPreferences("voice", Context.MODE_PRIVATE)
-                    val voiceId = voicePrefs.getString("tts_voice", com.bydmate.app.voice.TtsModelManager.DEFAULT_VOICE_ID)
-                        ?: com.bydmate.app.voice.TtsModelManager.DEFAULT_VOICE_ID
-                    val modelDirId = com.bydmate.app.voice.TtsVoiceCatalog.byId(voiceId).modelDirId
-                    ttsModelManager.delete(modelDirId)
-                    ttsLoadGuard.reset()
-                } else if (voiceGate.isEnabled() && voiceGate.ttsEnabled()) {
-                    // Same pre-warm reasoning as the recognizer above: creating the synthesis
-                    // engine now, off the main thread, keeps the first reply from waiting on the
-                    // model load. Gated on both toggles so a driver who never speaks (or muted
-                    // the replies) does not pay the memory.
-                    ttsEngine.warmUp()
-                }
             }
         }
 
@@ -749,24 +605,6 @@ class TrackingService : Service(), LocationListener {
         // helper bootstrap above) and re-run on every SCREEN_ON / USER_PRESENT.
         serviceScope.launch { ensureStarServiceRunning("startup") }
         serviceScope.launch { notificationListenerGrant.ensure("startup") }
-        // READ_LOGS lands in this process' gids only on the NEXT app start, so granting early
-        // (service start, not first recorder use) minimizes the window where the log recorder
-        // still cannot see the helper daemon's lines.
-        serviceScope.launch { readLogsGrant.ensure("startup") }
-        // A recording the user started before ignition-off continues into the same
-        // file, so the startup itself (launch automations, steering-wheel keys) is
-        // in the log the user sends us.
-        serviceScope.launch {
-            // Retried while nothing is recording: this early the storage holding the
-            // log may still be unmounted, and a resumed logcat can die right away
-            // when the READ_LOGS grant above has not landed yet.
-            repeat(LOG_RESUME_ATTEMPTS) { attempt ->
-                if (attempt > 0) delay(LOG_RESUME_RETRY_DELAY_MS)
-                if (!logRecorder.state.value.isRecording && logRecorder.resumeIfPending()) {
-                    Log.i(TAG, "log recording resumed: ${logRecorder.state.value.filePath}")
-                }
-            }
-        }
         registerScreenWakeReceiver()
 
         // Start the network monitor BEFORE polling so the first evaluate() tick
@@ -776,16 +614,11 @@ class TrackingService : Service(), LocationListener {
         automationEngine.connectedBtAddresses = { bluetoothTracker.addresses() }
         // Car type (EV / DM-i hybrid): cache first, then a read round; the poll tick continues it.
         serviceScope.launch { vehicleKindMonitor.onServiceStart(System.currentTimeMillis()) }
-        // Car model code (AutoType): read once per process, logged for the DTC descriptions.
-        serviceScope.launch { com.bydmate.app.data.dtc.CarAutoType.read(helperClient) }
         startPolling()
         startCameraMonitor()
         // Pushed fid values are laid into the live snapshot as they arrive; the poll above is
         // untouched and stays the source of truth.
         serviceScope.launch { fidPushChannel.events.collect { applyPushEvent(it) } }
-        // Blind-spot pipeline: idle until the poll below reports the car near the speed
-        // threshold, and only when the feature is switched on (default off).
-        blindSpotController.start(serviceScope)
         // Cluster music card: mirrors Yandex music the stock controller leaves blank.
         clusterMusicBridge.start(serviceScope) { reason -> notificationListenerGrant.ensure(reason) }
         // #325: an approved listener the framework never bound after a car start. Healthy starts
@@ -798,14 +631,6 @@ class TrackingService : Service(), LocationListener {
         _isRunning.value = true
         adbVerdictMonitor.onServiceStarted()
         ChainLog.append(this, "TrackingService fully started")
-
-        // Start Smart Home polling if configured
-        serviceScope.launch {
-            val enabled = settingsRepository.getString(
-                com.bydmate.app.data.repository.SettingsRepository.KEY_ALICE_ENABLED, "false"
-            ) == "true"
-            if (enabled) alicePollingManager.start()
-        }
 
         // v2.0: event-based sync on service start
         serviceScope.launch {
@@ -822,8 +647,6 @@ class TrackingService : Service(), LocationListener {
                     Log.w(TAG, "deleteEmpty failed: ${e.message}")
                 }
                 Log.i(TAG, "Sync: ${result.details ?: result.error ?: "ok"}")
-                // AI insights (once per day)
-                insightsManager.refreshIfNeeded()
             } catch (e: Exception) {
                 Log.w(TAG, "Sync failed: ${e.message}")
             }
@@ -931,20 +754,6 @@ class TrackingService : Service(), LocationListener {
     private fun pushLogThrottleFor(field: String) =
         if (com.bydmate.app.data.push.FidPushLogPolicy.isAnalog(field)) analogPushLogThrottle else pushLogThrottle
     private val beltProbeLog = BeltProbeLog()
-    private val batteryCurrentProbe = com.bydmate.app.data.nativestack.BatteryCurrentProbe()
-
-    /** #429: the battery current candidates, read only while «Запись логов» records. */
-    private fun probeBatteryCurrent(data: DiParsData) {
-        if (!logRecorder.state.value.isRecording) return
-        if (!batteryCurrentProbe.shouldRead(SystemClock.elapsedRealtime())) return
-        serviceScope.launch {
-            val items = batteryCurrentProbe.items(
-                fidCatalogManager.catalog,
-                com.bydmate.app.data.nativestack.FidAddresses.of("hvCurrent"),
-            )
-            Log.i("TechPanel", batteryCurrentProbe.line(data, helperClient.readBatch(items)))
-        }
-    }
 
     private fun resolveFidCatalog() {
         serviceScope.launch {
@@ -1223,10 +1032,7 @@ class TrackingService : Service(), LocationListener {
             }
         }
 
-        alicePollingManager.stop()
-        blindSpotController.stop()
         clusterMusicBridge.stop()
-        cameraStateMonitor.stop()
         networkAvailableMonitor.stop()
         bluetoothTracker.stop(this)
         automationEngine.connectedBtAddresses = { emptySet() }
@@ -1363,10 +1169,7 @@ class TrackingService : Service(), LocationListener {
                     _lastData.value = data
                     lastDataAtMs = System.currentTimeMillis()
                     lastSample = sample
-                    blindSpotController.onPollSnapshot(data)
                     beltProbeLog.onSnapshot(data)
-                    probeBatteryCurrent(data)
-                    alicePollingManager.latestData = data
                     // Cache for AutoserviceChargingDetector — avoids extra parsReader.fetch() inside runCatchUp.
                     autoserviceDetector.onSample(data)
                     // Roll the charge-start anchor forward while driving/parked so a
@@ -1695,10 +1498,7 @@ class TrackingService : Service(), LocationListener {
             } catch (e: Exception) {
                 Log.w(TAG, "ADB appop grant failed: ${e.message}")
             }
-            // Cloud over Wi-Fi (#310): the manager gates itself on its toggle.
-            cloudOverWifiManager.requestAttempt("service_start")
         }
-        cameraStateMonitor.start()
     }
 
     /**
@@ -1735,7 +1535,6 @@ class TrackingService : Service(), LocationListener {
                     runCatching { adbRestoreManager.attemptIfNeeded("wifi_validated") }
                         .onFailure { Log.w(TAG, "ADB restore on validated wifi failed: ${it.message}") }
                 }
-                cloudOverWifiManager.onWifiValidated()
             }
 
             override fun onLost(network: Network) {
@@ -1906,8 +1705,8 @@ class TrackingService : Service(), LocationListener {
     }
 
     private suspend fun ensureStarServiceRunning(reason: String) {
-        val prefs = getSharedPreferences(ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE)
-        if (!starServiceNeeded(prefs)) return
+        val prefs = getSharedPreferences(com.bydmate.app.cluster.ClusterPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+        if (!starServiceNeeded()) return
         starGrant.ensure(reason)
         // Android 10 (DiLink 3.0/4.0): once our process died while bound, AccessibilityManagerService
         // parks the component in mBindingServices and skips it on every settings rewrite until a
@@ -1938,10 +1737,6 @@ class TrackingService : Service(), LocationListener {
                     Trace.event(TraceArea.APP, "a11y-recovery-force-stop", "reason" to reason, "streak" to streak)
                     Trace.flushBlocking(A11Y_RECOVERY_TRACE_FLUSH_MS)
                     automationEngine.markSelfRestart()
-                    // A model load still running dies with the process: a kill we ask for says
-                    // nothing about the model files, so it must not count towards their quarantine.
-                    asrLoadGuard.withdrawInFlight()
-                    ttsLoadGuard.withdrawInFlight()
                     helperClient.recoverAccessibilityService()
                     // Still alive: the force-stop did not happen, the next process is a real start.
                     automationEngine.clearSelfRestartMark()
@@ -1959,18 +1754,10 @@ class TrackingService : Service(), LocationListener {
         }
     }
 
-    private suspend fun starServiceNeeded(prefs: android.content.SharedPreferences): Boolean {
-        val mirrorEnabled = prefs.getBoolean(ClusterProjectionManager.KEY_MIRROR_ENABLED, false)
-        // Voice PTT depends on the same a11y service (SteeringWheelKeyService reads "voice" prefs
-        // itself); without this, enabling Voice alone never re-binds the service (Finding 3).
-        val voiceEnabled = getSharedPreferences("voice", Context.MODE_PRIVATE)
-            .getBoolean(SettingsRepository.KEY_VOICE_ENABLED, false)
-        // The volume-knob play/pause interception lives in the same a11y filter: without the
-        // service bound the knob falls back to the firmware's audio-source switch.
-        val knobEnabled = prefs.getBoolean(ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE, false)
-        // HUD guidance also reads Navigator via this a11y service; gate on CONFIRMED
+    private suspend fun starServiceNeeded(): Boolean {
+        // HUD guidance reads Navigator via this a11y service; gate on CONFIRMED
         // support, not the raw pref, so unsupported cars stay untouched (Codex fix 1).
-        if (!mirrorEnabled && !voiceEnabled && !knobEnabled && !hudController.requiresA11y()) {
+        if (!hudController.requiresA11y()) {
             // A steering-key rule is caught by the same a11y filter (#262); the DB is read last,
             // only when every cheap check above left the gate closed.
             return steeringKeyRuleEnabled()
@@ -2039,7 +1826,7 @@ class TrackingService : Service(), LocationListener {
     }
 
     private fun activeChannelId(): String {
-        val quiet = getSharedPreferences(ClusterProjectionManager.PREFS_NAME, Context.MODE_PRIVATE)
+        val quiet = getSharedPreferences(com.bydmate.app.cluster.ClusterPrefs.PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_QUIET_NOTIFICATION, false)
         return if (quiet) QUIET_CHANNEL_ID else CHANNEL_ID
     }

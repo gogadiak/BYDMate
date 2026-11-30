@@ -2,7 +2,6 @@ package com.bydmate.app.data.repository
 
 import com.bydmate.app.data.backup.AutoBackupPeriod
 import com.bydmate.app.data.backup.BackupPart
-import com.bydmate.app.data.charging.ChargeConnector
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.dao.SettingsDao
 import com.bydmate.app.data.local.entity.SettingEntity
@@ -453,12 +452,6 @@ open class SettingsRepository @Inject constructor(
         observeString("trip${n}_auto_reset").map { TripAutoResetMode.fromKey(it) }
 
     /** «Разъём для зарядки»; unknown or absent value = GB/T. */
-    suspend fun getChargeConnector(): ChargeConnector =
-        ChargeConnector.fromKey(settingsDao.get(KEY_CHARGE_CONNECTOR))
-
-    suspend fun setChargeConnector(connector: ChargeConnector) =
-        setString(KEY_CHARGE_CONNECTOR, connector.key)
-
     // --- Automatic backup (#237) ---
 
     suspend fun getAutoBackupPeriod(): AutoBackupPeriod =

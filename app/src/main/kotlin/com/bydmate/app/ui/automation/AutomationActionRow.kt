@@ -15,7 +15,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WifiTethering
 import com.bydmate.app.util.appLocalizedContext
@@ -156,22 +155,14 @@ internal fun ActionRow(
                     ScreenActionControls(payload = action.payload, modifier = fill)
                 "go_back", "go_home" ->
                     SystemKeyActionControls(kind = action.kind, modifier = fill)
-                "cluster_projection" ->
-                    ClusterActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                // A toggle on sentry or the cluster goes back to its own three-state row, so the
+                // A toggle on sentry goes back to its own three-state row, so the
                 // user can return to Вкл/Выкл; every other target is edited by the target dropdown.
                 "toggle" -> when (toggleRowSpecFor(action)) {
                     SENTRY_ROW ->
                         SentryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                    CLUSTER_ROW ->
-                        ClusterActionControls(action = action, onUpdate = onUpdate, modifier = fill)
                     else ->
                         ToggleActionControls(action = action, onUpdate = onUpdate, modifier = fill)
                 }
-                "speak" ->
-                    SpeakActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "agent_query" ->
-                    AgentQueryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
                 else -> { // "param" (default); a graded command is edited as its level row
                     val level = LevelFamily.of(action.command)
                     if (level != null) LevelActionControls(action = action, level = level, onUpdate = onUpdate, modifier = fill)
@@ -606,28 +597,6 @@ private fun SystemKeyActionControls(kind: String, modifier: Modifier = Modifier)
             maxLines = 1,
         )
     }
-}
-
-// --- Cluster Projection Action Controls ---
-
-@Composable
-private fun ClusterActionControls(
-    action: ActionDef,
-    onUpdate: (ActionDef) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    OnOffToggleControls(
-        action = action,
-        icon = Icons.Outlined.Speed,
-        displayLabel = stringResource(R.string.automation_action_cluster_projection),
-        onLabel = stringResource(R.string.automation_action_cluster_projection_on),
-        offLabel = stringResource(R.string.automation_action_cluster_projection_off),
-        spec = CLUSTER_ROW,
-        context = context,
-        onUpdate = onUpdate,
-        modifier = modifier,
-    )
 }
 
 // --- Toggle Action Controls ---

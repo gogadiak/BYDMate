@@ -59,7 +59,6 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.ui.platform.LocalContext
@@ -93,10 +92,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
 import com.bydmate.app.R
-import com.bydmate.app.cluster.SteeringKeyOwner
 import com.bydmate.app.cluster.knownButtonNameRes
-import com.bydmate.app.cluster.readSteeringKeyOwners
-import com.bydmate.app.cluster.steeringKeyOwner
 import java.time.ZoneId
 import com.bydmate.app.data.automation.ScheduleSpec
 import com.bydmate.app.data.automation.minuteToHHmm
@@ -744,7 +740,6 @@ private fun triggerIcon(kind: String): ImageVector = when (kind) {
     "network_available" -> Icons.Outlined.Wifi
     "button_press" -> Icons.Outlined.TouchApp
     AutomationEngine.TRIGGER_KIND_STEERING_KEY -> Icons.Outlined.Gamepad
-    "voice" -> Icons.Outlined.RecordVoiceOver
     OneShotTrigger.KIND -> Icons.Outlined.CalendarMonth
     else -> Icons.Outlined.Tune
 }
@@ -761,7 +756,6 @@ private fun triggerTitle(kind: String): String = stringResource(
         "network_available" -> R.string.automation_trigger_type_internet
         "button_press" -> R.string.auto_ui_event_button
         AutomationEngine.TRIGGER_KIND_STEERING_KEY -> R.string.auto_ui_event_key
-        "voice" -> R.string.auto_ui_event_voice
         OneShotTrigger.KIND -> R.string.auto_ui_trigger_once
         else -> R.string.automation_trigger_type_param
     }
@@ -831,7 +825,6 @@ private fun TriggerRow(
                 "button_press" -> Unit
                 AutomationEngine.TRIGGER_KIND_STEERING_KEY ->
                     SteeringKeyTriggerControls(trigger, highlight = Missing.Key(n) in missing, onUpdate = onUpdate)
-                "voice" -> VoiceTriggerControls(trigger, onUpdate)
                 OneShotTrigger.KIND -> OneShotTriggerControls(trigger, onUpdate)
                 else -> TRIGGER_PARAMS.find { it.param == trigger.param }?.let { option ->
                     ParamTriggerControls(
@@ -1216,19 +1209,6 @@ private fun scheduleDaysShort(context: android.content.Context, days: Set<Int>):
     return days.sorted().joinToString(",") { context.getString(DAY_NAMES[it - 1]) }
 }
 
-@Composable
-private fun VoiceTriggerControls(trigger: TriggerDef, onUpdate: (TriggerDef) -> Unit) {
-    val voiceLabel = stringResource(R.string.automation_trigger_type_voice)
-    EditorField(
-        value = trigger.value,
-        onValueChange = { phrase ->
-            onUpdate(trigger.copy(value = phrase, displayName = phrase.ifBlank { voiceLabel }))
-        },
-        placeholder = stringResource(R.string.automation_trigger_voice_phrase_label),
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SteeringKeyTriggerControls(
@@ -1281,7 +1261,6 @@ private fun SteeringKeyTriggerControls(
                 learning = false
             },
             onDismiss = { learning = false },
-            occupiedReason = steeringKeyOccupiedReason(context),
         )
     }
 }
@@ -1292,22 +1271,3 @@ internal fun steeringKeyLabel(context: Context, keyCode: Int): String {
     return if (res != 0) context.getString(res)
     else context.getString(R.string.steering_button_unknown, keyCode)
 }
-
-/**
- * Keys already owned by another BYDMate feature. SteeringWheelKeyService handles projection, the
- * voice button and the volume knob BEFORE automation rules, so a rule bound to one
- * of those keys would never fire — the learn dialog says so instead of saving a dead binding.
- */
-private fun steeringKeyOccupiedReason(context: Context): (Int) -> String? {
-    val owners = readSteeringKeyOwners(context)
-    return { keyCode -> steeringKeyOwner(keyCode, owners)?.let { steeringKeyOwnerText(context, it) } }
-}
-
-/** Why a key cannot be learned: the feature that already owns it. */
-internal fun steeringKeyOwnerText(context: Context, owner: SteeringKeyOwner): String = context.getString(
-    when (owner) {
-        SteeringKeyOwner.VOICE -> R.string.automation_steering_key_occupied_voice
-        SteeringKeyOwner.KNOB -> R.string.automation_steering_key_occupied_knob
-        SteeringKeyOwner.PROJECTION -> R.string.automation_steering_key_occupied_projection
-    }
-)

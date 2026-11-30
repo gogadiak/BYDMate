@@ -28,7 +28,6 @@ import com.bydmate.app.data.automation.RuleShareUrl
 import com.bydmate.app.data.automation.RuleStepPacing
 import com.bydmate.app.data.automation.SharedRule
 import com.bydmate.app.data.automation.TriggerValidationError
-import com.bydmate.app.voice.VoiceUserPhrases
 import com.bydmate.app.data.local.dao.RuleDao
 import com.bydmate.app.data.local.dao.RuleLogDao
 import com.bydmate.app.data.local.entity.ActionDef
@@ -211,9 +210,6 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     internal var liveSnapshot: () -> DiParsData? = { TrackingService.lastData.value }
     internal var liveSample: () -> TimedSnapshot? = { TrackingService.lastSample }
-    // The user's own phrases for built-in commands (normalized phrase -> command name): a voice
-    // trigger may not reuse one. Read fresh from SharedPreferences on every save.
-    internal var userCommandPhrases: () -> Map<String, String> = { VoiceUserPhrases(context).owners() }
     internal var serviceRunning: () -> Boolean = { TrackingService.isRunning.value }
     internal var elapsedNow: () -> Long = { SystemClock.elapsedRealtime() }
     internal var shareSheet: (File) -> Unit = { startShareSheet(it) }
@@ -452,13 +448,11 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
 
     private fun validateTriggers(
         triggers: List<TriggerDef>,
-        editingId: Long,
         triggerLogic: String,
         keyPickedLater: Boolean = false,
     ): String? {
         val ctx = context.appLocalizedContext()
-        val userPhrases = runCatching { userCommandPhrases() }.getOrDefault(emptyMap())
-        val err = RuleDraftValidator.validateTriggers(triggers, editingId, _uiState.value.rules, userPhrases, triggerLogic)
+        val err = RuleDraftValidator.validateTriggers(triggers, triggerLogic)
             ?.takeUnless { keyPickedLater && it == TriggerValidationError.SteeringKeyUnassigned }
         if (err != null) Log.i("AutomationViewModel", "rule not saved: $err")
         return err?.let { triggerErrorText(it, triggers, ctx) }
@@ -477,9 +471,6 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
         TriggerValidationError.OneShotWithOr -> ctx.getString(R.string.auto_ui_err_one_shot_or)
         TriggerValidationError.OneShotWithEvent -> ctx.getString(R.string.auto_ui_err_one_shot_event)
         TriggerValidationError.OneShotTwice -> ctx.getString(R.string.auto_ui_err_one_shot_twice)
-        TriggerValidationError.VoicePhraseEmpty -> ctx.getString(R.string.automation_voice_phrase_empty)
-        is TriggerValidationError.VoicePhraseBuiltin -> ctx.getString(R.string.automation_voice_phrase_taken, err.command)
-        is TriggerValidationError.VoicePhraseTaken -> ctx.getString(R.string.automation_voice_phrase_taken, err.rule)
     }
 
     fun saveRule() {
@@ -504,7 +495,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             )
             return
         }
-        val triggerError = validateTriggers(e.triggers, if (e.isNew) -1L else e.id, e.triggerLogic)
+        val triggerError = validateTriggers(e.triggers, e.triggerLogic)
         if (triggerError != null) {
             _uiState.value = _uiState.value.copy(editorError = triggerError)
             return
@@ -998,7 +989,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
     /** The [importProblem] of [rule] (logged), then the editor's trigger checks; null when the rule is fine. */
     private fun importCheckError(rule: SharedRule): String? {
         val problem = importProblem(rule)
-            ?: return validateTriggers(rule.triggers, -1L, rule.triggerLogic, keyPickedLater = true)
+            ?: return validateTriggers(rule.triggers, rule.triggerLogic, keyPickedLater = true)
         Log.i("AutomationViewModel", "import refused: $problem")
         return problem.text(context.appLocalizedContext())
     }

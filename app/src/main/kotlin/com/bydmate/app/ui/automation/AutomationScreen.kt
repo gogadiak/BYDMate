@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -89,6 +90,11 @@ fun AutomationScreen(
                 .skinBackground() // fork: skin background
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
+            // The app's tabs, top right (there is no bottom bar).
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                com.bydmate.app.ui.navigation.AppTabs()
+            }
+            Spacer(Modifier.height(8.dp))
             // Header: title and filters on the left; «Места» / «Журнал», a divider, then «Импорт» /
             // «+ Создать» and the list/grid toggle on the right. When both groups do not fit one
             // line, the action group moves whole under the filters (and wraps only if still too wide).

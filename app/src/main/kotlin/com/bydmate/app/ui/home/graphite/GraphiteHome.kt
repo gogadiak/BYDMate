@@ -24,13 +24,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.bydmate.app.demo.DemoMode
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.MusicControls
@@ -168,12 +166,10 @@ private fun backgroundModifier(p: GrPalette): Modifier = Modifier.drawWithCache 
 
 /**
  * The car link: the transport is up and a snapshot came in recently (TrackingService keeps the
- * last one after a loss). Re-checked every few seconds while started; demo is always online.
+ * last one after a loss). Re-checked every few seconds while started.
  */
 @Composable
 private fun rememberOnline(): Boolean {
-    val ctx = LocalContext.current
-    val demo = remember { DemoMode.isOn(ctx) }
     val connected by TrackingService.vehicleDataConnected.collectAsStateWithLifecycle()
     var fresh by remember { mutableStateOf(isOnline(true, TrackingService.lastDataAtMs, System.currentTimeMillis())) }
     val owner = LocalLifecycleOwner.current
@@ -185,5 +181,5 @@ private fun rememberOnline(): Boolean {
             }
         }
     }
-    return demo || (connected && fresh)
+    return connected && fresh
 }

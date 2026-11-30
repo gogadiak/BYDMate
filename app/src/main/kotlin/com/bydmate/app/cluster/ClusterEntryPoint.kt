@@ -1,19 +1,16 @@
 package com.bydmate.app.cluster
 
 import com.bydmate.app.data.autoservice.AdbRestoreManager
-import com.bydmate.app.data.autoservice.CloudOverWifiManager
-import com.bydmate.app.data.camera.CameraStateMonitor
 import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.hud.HudCheck
 import com.bydmate.app.hud.HudController
-import com.bydmate.app.voice.VoiceController
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Bridges the @Singleton HelperClient/HelperBootstrap/VoiceController/HudController/AdbRestoreManager
+ * Bridges the @Singleton HelperClient/HelperBootstrap/HudController/AdbRestoreManager
  * into SteeringWheelKeyService and SettingsScreen composables (framework-instantiated, not Hilt).
  */
 @EntryPoint
@@ -21,10 +18,7 @@ import dagger.hilt.components.SingletonComponent
 interface ClusterEntryPoint {
     fun helperClient(): HelperClient
     fun helperBootstrap(): HelperBootstrap
-    fun voiceController(): VoiceController
     fun hudController(): HudController
     fun adbRestoreManager(): AdbRestoreManager
-    fun cloudOverWifiManager(): CloudOverWifiManager
-    fun cameraStateMonitor(): CameraStateMonitor
     fun hudCheck(): HudCheck
 }

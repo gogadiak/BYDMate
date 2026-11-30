@@ -6,9 +6,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * «Мой автомобиль» own settings in a small prefs file: the user's car name and the one-shot flag that
- * records the model was autofilled from the head unit once (so a later manual «Не выбрано» sticks).
- * The model itself, battery size and tank live in their existing stores — this holds only what is new.
+ * «Мой автомобиль» own settings in a small prefs file: the user's car name. Battery size and tank
+ * live in their existing stores.
  * fork-local.
  */
 class MyCarSettings(private val prefs: SharedPreferences) {
@@ -21,13 +20,8 @@ class MyCarSettings(private val prefs: SharedPreferences) {
         nameState.value = name
     }
 
-    val modelAutofilled: Boolean get() = prefs.getBoolean(KEY_MODEL_AUTOFILLED, false)
-
-    fun markModelAutofilled() = prefs.edit().putBoolean(KEY_MODEL_AUTOFILLED, true).apply()
-
     companion object {
         const val PREFS_NAME = "bydmate_fork_my_car"
         private const val KEY_NAME = "car_name"
-        private const val KEY_MODEL_AUTOFILLED = "model_autofilled"
     }
 }

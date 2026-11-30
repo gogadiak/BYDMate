@@ -426,7 +426,7 @@
     <ID>SwallowedException:OpenRouterTtsBackendTest.kt$OpenRouterTtsBackendTest$e: IOException</ID>
     <ID>SwallowedException:RuleDraftValidator.kt$RuleDraftValidator$e: Exception</ID>
     <ID>SwallowedException:ScheduleTrigger.kt$ScheduleSpec.Companion$e: Exception</ID>
-    <ID>SwallowedException:SettingsWidgetDisplay.kt$e: Exception</ID>
+    <ID>SwallowedException:SettingsDisplay.kt$e: Exception</ID>
     <ID>SwallowedException:SherpaTtsEngine.kt$SherpaTtsEngine$e: TimeoutException</ID>
     <ID>SwallowedException:SplitOverlayController.kt$SplitOverlayController$e: TimeoutCancellationException</ID>
     <ID>SwallowedException:SplitSessionManagerTest.kt$SplitSessionManagerTest$e: CancellationException</ID>
@@ -502,7 +502,7 @@
     <ID>TooGenericExceptionCaught:SettingsDaemon.kt$legacy: Throwable</ID>
     <ID>TooGenericExceptionCaught:SettingsDaemon.kt$primary: Throwable</ID>
     <ID>TooGenericExceptionCaught:SettingsViewModel.kt$SettingsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SettingsWidgetDisplay.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingsDisplay.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SplitOverlayController.kt$SplitOverlayController$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SplitPillView.kt$SplitPillView$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SteeringWheelKeyService.kt$SteeringWheelKeyService$e: Exception</ID>
@@ -595,7 +595,7 @@
     <ID>TooManyFunctions:NluParser.kt$NluParser</ID>
     <ID>TooManyFunctions:RuleDao.kt$RuleDao</ID>
     <ID>TooManyFunctions:SettingRows.kt$com.bydmate.app.ui.settings.SettingRows.kt</ID>
-    <ID>TooManyFunctions:SettingsAppVoice.kt$com.bydmate.app.ui.settings.SettingsAppVoice.kt</ID>
+    <ID>TooManyFunctions:SettingsApp.kt$com.bydmate.app.ui.settings.SettingsAppVoice.kt</ID>
     <ID>TooManyFunctions:SettingsRepository.kt$SettingsRepository</ID>
     <ID>TooManyFunctions:SettingsService.kt$com.bydmate.app.ui.settings.SettingsService.kt</ID>
     <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel : ViewModel</ID>
@@ -699,12 +699,12 @@
     <ID>WildcardImport:DashboardDialogs.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:DashboardScreen.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:OverlayNotificationManager.kt$import androidx.compose.foundation.layout.*</ID>
-    <ID>WildcardImport:SettingsAppVoice.kt$import com.bydmate.app.ui.theme.*</ID>
-    <ID>WildcardImport:SettingsBatteryIntegrations.kt$import com.bydmate.app.ui.theme.*</ID>
+    <ID>WildcardImport:SettingsApp.kt$import com.bydmate.app.ui.theme.*</ID>
+    <ID>WildcardImport:SettingsBattery.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:SettingsScreen.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:SettingsService.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:SettingsLearnKey.kt$import com.bydmate.app.ui.theme.*</ID>
-    <ID>WildcardImport:SettingsWidgetDisplay.kt$import com.bydmate.app.ui.theme.*</ID>
+    <ID>WildcardImport:SettingsDisplay.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:TripDetailDialog.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:TripRouteMap.kt$import com.bydmate.app.ui.theme.*</ID>
     <ID>WildcardImport:TripScrubUi.kt$import com.bydmate.app.ui.theme.*</ID>

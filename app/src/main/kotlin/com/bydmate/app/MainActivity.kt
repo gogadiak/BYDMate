@@ -11,12 +11,10 @@ import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
@@ -25,11 +23,7 @@ import androidx.core.content.ContextCompat
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.components.ConsumptionThresholds
-import com.bydmate.app.ui.components.LocalConsumptionThresholds
 import com.bydmate.app.ui.navigation.AppNavigation
-import com.bydmate.app.ui.restore.PostRestoreDialog
-import com.bydmate.app.ui.restore.PostRestoreViewModel
 import com.bydmate.app.ui.theme.BYDMateTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
@@ -39,7 +33,6 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var settingsRepository: SettingsRepository
-    private val postRestoreViewModel: PostRestoreViewModel by viewModels()
 
     companion object {
         private const val TAG = "MainActivity"
@@ -66,12 +59,6 @@ class MainActivity : AppCompatActivity() {
         requestPermissionsIfNeeded()
 
         setContent {
-            val thresholds by produceState(initialValue = ConsumptionThresholds.Default) {
-                settingsRepository.observeConsumptionThresholds().collect { (good, bad) ->
-                    value = ConsumptionThresholds(good = good, bad = bad)
-                }
-            }
-
             // Runtime locale switch: listen to LocalePreferences via SharedPreferences,
             // mutate Activity resources in place (deprecated since API 24 but functional
             // on Android 12), then bump `lang` state. The new LocalConfiguration value
@@ -117,12 +104,10 @@ class MainActivity : AppCompatActivity() {
             BYDMateTheme(fontScale = fontScale) {
                 CompositionLocalProvider(
                     LocalConfiguration provides localizedConfig,
-                    LocalConsumptionThresholds provides thresholds,
                 ) {
                     AppNavigation(
                         settingsRepository = settingsRepository,
                     )
-                    PostRestoreDialog(postRestoreViewModel)
                 }
             }
         }
