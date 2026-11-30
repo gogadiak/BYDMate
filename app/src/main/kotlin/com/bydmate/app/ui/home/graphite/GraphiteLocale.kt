@@ -76,7 +76,6 @@ internal data class GrWords(
 )
 
 private const val NNBSP = ' '
-private const val NBSP = ' '
 
 private val WORDS_RU = GrWords(
     decimal = ',', group = NNBSP,

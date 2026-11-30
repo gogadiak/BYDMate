@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // the card and its small cell composables stay together
+
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.Canvas
@@ -34,14 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.bydmate.app.R
-import com.bydmate.app.fork.cells.motors.MotorTemps
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.common.px
 
 /* ---------------------------------------------------------------- «Temperature» (owner, 2026-11-30) */
 
-/** Motor / inverter and coolant °C polled for this card; null = not read (a dash). */
-data class GrPowertrain(val temps: MotorTemps? = null, val coolantC: Int? = null)
 
 /**
  * Header «Temperature»; on top, larger and bolder, Motor F/R · Inverter F/R · Battery (the battery the

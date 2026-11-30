@@ -1,6 +1,7 @@
 package com.bydmate.app.ui.home.graphite
 
 import android.content.Context
+import android.util.Log
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -182,8 +183,22 @@ class GraphiteViewModel @Inject constructor(
     @Suppress("TooGenericExceptionCaught") // a failed read is a dash, never a crash of the home
     val powertrain: StateFlow<GrPowertrain> = flow {
         while (true) {
-            val temps = try { motorTemps.read() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
-            val coolantC = try { coolant.readC() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            val temps = try {
+                motorTemps.read()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG_POWERTRAIN, "motor temps read failed", e)
+                null
+            }
+            val coolantC = try {
+                coolant.readC()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG_POWERTRAIN, "coolant read failed", e)
+                null
+            }
             emit(GrPowertrain(temps, coolantC))
             delay(POWERTRAIN_POLL_MS)
         }
@@ -235,3 +250,5 @@ internal const val LEOPARD5_TANK_L = 83.0
 
 /** Temperatures move slowly: the Temperature card re-reads them this often. */
 internal const val POWERTRAIN_POLL_MS = 3_000L
+
+private const val TAG_POWERTRAIN = "GraphitePowertrain"
