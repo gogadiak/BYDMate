@@ -73,7 +73,6 @@ class BYDMateApp : Application(), Configuration.Provider {
         if (!com.bydmate.app.demo.DemoMode.isOn(this)) com.bydmate.app.fork.ledger.backup.LedgerBackup.provider = { ledgerDatabase } // fork: ledger in backups, never the demo one
         if (!com.bydmate.app.demo.DemoMode.isOn(this)) ledgerLiveWatcher.start() // fork: refuel drafts from the tank level
         com.bydmate.app.fork.cells.collect.CellsStartup.start(this) // fork: battery check — cell collector (idle until a car profile is chosen)
-        com.bydmate.app.fork.update.BackgroundUpdateStartup.start(this) // fork: start the silent update download at process start, not only when the window opens
         Trace.install(traceJournal)
         Trace.event(TraceArea.APP, "start", "version" to BuildConfig.VERSION_CODE, "name" to BuildConfig.VERSION_NAME)
         // Rarely runs on Android (a killed process gets no hooks), but costs nothing when it does.
@@ -129,12 +128,6 @@ class BYDMateApp : Application(), Configuration.Provider {
             }
         }
         scheduleDataThinning()
-        appScope.launch {
-            com.bydmate.app.service.UpdateApkCleanup.run(
-                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
-                BuildConfig.VERSION_NAME,
-            )
-        }
         registerActivityLifecycleCallbacks(AppForegroundCallbacks(splitOverlayController))
         // Start split-screen overlay observers (mirrors WidgetController init pattern).
         splitOverlayController.start(appScope)

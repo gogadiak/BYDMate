@@ -39,7 +39,6 @@ import com.bydmate.app.util.appLocalizedContext
 import java.io.File
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.repository.TripRepository
-import com.bydmate.app.service.UpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -74,7 +73,6 @@ import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.voice.online.TtsRouter
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -247,7 +245,6 @@ class SettingsViewModelTest {
     private var telegramBackupSink: com.bydmate.app.data.backup.TelegramBackupSink = mockk(relaxed = true)
 
     private fun buildViewModel(
-        updateChecker: UpdateChecker? = null,
         ttsModelManager: com.bydmate.app.voice.TtsModelManager? = null,
         ttsEngine: com.bydmate.app.voice.TtsEngine? = null,
         gigaAmModelManager: com.bydmate.app.voice.GigaAmModelManager? = null,
@@ -271,7 +268,6 @@ class SettingsViewModelTest {
         val idleDrainDao = StubIdleDrainDao()
 
         val httpClient = OkHttpClient()
-        val resolvedUpdateChecker = updateChecker ?: UpdateChecker(httpClient, com.bydmate.app.util.AppStrings(ctx))
 
         val energyReader = EnergyDataReader(ctx)
         val historyImporter = HistoryImporter(
@@ -349,7 +345,6 @@ class SettingsViewModelTest {
         return SettingsViewModel(
             appContext = ctx,
             settingsRepository = settingsRepo,
-            updateChecker = resolvedUpdateChecker,
             historyImporter = historyImporter,
             insightsManager = insightsManager,
             localePreferences = localePreferences,
@@ -422,38 +417,6 @@ class SettingsViewModelTest {
 
         assertEquals(ChargeConnector.CHADEMO, vm.uiState.value.chargeConnector)
         assertEquals("chademo", settingsDao.map[SettingsRepository.KEY_CHARGE_CONNECTOR])
-    }
-
-    // Issue #23: pressing "Close" while an update is downloading must cancel the
-    // download coroutine and clear the Downloading state. Without cancellation the
-    // progress callback keeps re-emitting Downloading (re-opening the dialog) and
-    // the download eventually fires the system install prompt unexpectedly.
-    @Test
-    fun `closing update dialog during download cancels job and clears downloading state`() = runTest {
-        val uc = mockk<UpdateChecker>(relaxed = true)
-        val info = UpdateChecker.UpdateInfo(
-            version = "9.9.9",
-            downloadUrl = "http://example.invalid/BYDMate.apk",
-            releaseNotes = ""
-        )
-        coEvery { uc.checkForUpdate(any(), any()) } returns info
-        val onProgressSlot = slot<(String) -> Unit>()
-        coEvery { uc.downloadAndInstall(any(), any(), capture(onProgressSlot)) } coAnswers {
-            onProgressSlot.captured.invoke("10%")
-            delay(10_000)                       // still downloading...
-            onProgressSlot.captured.invoke("100%") // must NOT run after the dialog is closed
-        }
-
-        val vm = buildViewModel(updateChecker = uc)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        vm.downloadUpdate()
-        testDispatcher.scheduler.runCurrent() // start download, emit "10%", suspend on delay
-
-        vm.hideUpdateDialog()
-        testDispatcher.scheduler.advanceUntilIdle() // cancelled job must not resurrect state
-
-        assertEquals(UpdateState.Idle, vm.uiState.value.updateDialogState)
     }
 
     @Test fun `resetSeatChannel sets winner to UNKNOWN`() = runTest {

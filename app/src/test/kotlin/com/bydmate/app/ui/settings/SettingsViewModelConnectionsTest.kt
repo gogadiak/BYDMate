@@ -32,7 +32,6 @@ import com.bydmate.app.data.repository.TripRepository
 import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.SeatChannelStore
-import com.bydmate.app.service.UpdateChecker
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -254,7 +253,6 @@ class SettingsViewModelConnectionsTest {
         return SettingsViewModel(
             appContext = ctx,
             settingsRepository = settingsRepo,
-            updateChecker = UpdateChecker(httpClient, com.bydmate.app.util.AppStrings(ctx)),
             historyImporter = historyImporter,
             insightsManager = insightsManager,
             localePreferences = localePreferences,

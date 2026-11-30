@@ -24,8 +24,6 @@ import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import com.bydmate.app.ui.components.AppAlertDialog
-import com.bydmate.app.ui.skin.Button // fork: skin
-import androidx.compose.material3.ButtonDefaults
 import com.bydmate.app.ui.skin.Card // fork: skin
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -90,13 +88,7 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     val fontScale by viewModel.fontScale.collectAsState()
     FontScaleBlock(current = fontScale, onChange = viewModel::setFontScale)
     // fork: home screen and app colours moved to AppearanceSection («Внешний вид»)
-    DemoModeBlock()
     ScreenshotBlock()
-
-    var showDonate by remember { mutableStateOf(false) }
-    if (showDonate) {
-        DonateDialog(entry = DonateEntry.SETTINGS, onDismiss = { showDonate = false })
-    }
 
     SectionHeader(text = stringResource(R.string.settings_app_units_header))
     Card(
@@ -142,65 +134,6 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
         }
     }
 
-    SectionHeader(text = stringResource(R.string.settings_update_dialog_title))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_update_check_toggle_label),
-                traceId = "update_check",
-                description = stringResource(R.string.settings_update_check_toggle_description),
-                checked = state.autoCheckUpdates,
-                onCheckedChange = { viewModel.setAutoCheckUpdates(it) },
-            )
-            // fork: opt-in to test (nightly/prerelease) builds; off by default.
-            SettingDivider()
-            SettingToggleRow(
-                title = stringResource(R.string.fork_update_nightly_toggle_label),
-                traceId = "update_nightly",
-                description = stringResource(R.string.fork_update_nightly_toggle_description),
-                checked = state.nightlyUpdates,
-                onCheckedChange = { viewModel.setNightlyUpdates(it) },
-            )
-            SettingActionRow(
-                title = stringResource(R.string.settings_update_check_button),
-                description = "BYDMate v${state.appVersion}",
-                buttonLabel = stringResource(R.string.settings_update_check_button),
-                onClick = { viewModel.showUpdateDialog() },
-            )
-            SettingDivider() // fork: background-download status
-            UpdateReadyRow() // fork: shows the update already downloaded in the background + install now
-        }
-    }
-
-    SectionHeader(text = stringResource(R.string.settings_donate_header))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(stringResource(R.string.settings_donate_card_body), color = TextSecondary, fontSize = 14.sp)
-            Button(
-                onClick = { showDonate = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = NavyDark)
-            ) {
-                Text(stringResource(R.string.settings_donate_button), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-    }
-
     SectionHeader(text = stringResource(R.string.settings_about_header))
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -212,6 +145,7 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Text("BYDMate v${state.appVersion}", color = TextPrimary, fontSize = 14.sp)
             Text(stringResource(R.string.settings_copyright), color = TextSecondary, fontSize = 14.sp)
             Text(
                 text = "github.com/AndyShaman/BYDMate",

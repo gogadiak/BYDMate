@@ -1,6 +1,5 @@
 package com.bydmate.app.ui.settings
 
-import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -36,13 +35,11 @@ import com.bydmate.app.data.remote.LlmHttpException
 import com.bydmate.app.data.remote.OpenRouterClient
 import com.bydmate.app.data.remote.OpenRouterModel
 import com.bydmate.app.data.local.dao.TariffPeriodDao
-import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.local.entity.TariffPeriodEntity
 import com.bydmate.app.domain.cost.CostCalculator
 import com.bydmate.app.domain.cost.MeasuredLosses
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.service.UpdateChecker
 import com.bydmate.app.util.applyAppLanguage
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.util.appLocalizedContext
@@ -59,7 +56,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -129,8 +125,6 @@ data class SettingsUiState(
     val currencySymbol: String = "BYN",
     val chargeConnector: ChargeConnector = ChargeConnector.GBT,
     val appVersion: String = "0.0.0",
-    val updateDialogState: UpdateState = UpdateState.Idle,
-    val showUpdateDialog: Boolean = false,
     val logSaveStatus: String? = null,
     val isRecordingLogs: Boolean = false,
     /** File of the last finished log recording; null = none since the app started. */
@@ -173,8 +167,6 @@ data class SettingsUiState(
     val aliceApiKey: String = "",
     val aliceEnabled: Boolean = false,
     val aliceSaveStatus: String? = null,
-    val autoCheckUpdates: Boolean = true,
-    val nightlyUpdates: Boolean = false, // fork: opt-in to test (nightly/prerelease) builds
     val abrpTelemetryEnabled: Boolean = false,
     val abrpApiKey: String = "",
     val abrpUserToken: String = "",
@@ -311,7 +303,6 @@ data class SettingsUiState(
 class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // Hilt-injected dependencies
     @ApplicationContext private val appContext: Context,
     private val settingsRepository: SettingsRepository,
-    private val updateChecker: UpdateChecker,
     private val historyImporter: HistoryImporter,
     private val insightsManager: InsightsManager,
     private val localePreferences: LocalePreferences,
@@ -397,15 +388,8 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         viewModelScope.launch { historyImporter.resetImportWatermark() }
     }
 
-    private val _uiState = MutableStateFlow(SettingsUiState(
-        appVersion = getVersion(),
-        autoCheckUpdates = UpdateChecker.isAutoCheckEnabled(appContext),
-        nightlyUpdates = UpdateChecker.isNightlyEnabled(appContext) // fork: nightly opt-in
-    ))
+    private val _uiState = MutableStateFlow(SettingsUiState(appVersion = getVersion()))
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
-
-    // Tracks the in-flight update download so "Close" can cancel it (issue #23).
-    private var downloadJob: Job? = null
 
     private fun getVersion(): String = try {
         appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName ?: "?"
@@ -1720,62 +1704,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    fun showUpdateDialog() {
-        _uiState.update { it.copy(showUpdateDialog = true, updateDialogState = UpdateState.Idle) }
-    }
-
-    fun hideUpdateDialog() {
-        // Cancel any in-flight download so the progress callback stops re-emitting
-        // Downloading (which reopened the dialog) and the finished download no longer
-        // fires the system install prompt after the user closed it (issue #23).
-        downloadJob?.cancel()
-        downloadJob = null
-        _uiState.update { it.copy(showUpdateDialog = false, updateDialogState = UpdateState.Idle) }
-    }
-
-    fun setAutoCheckUpdates(enabled: Boolean) {
-        UpdateChecker.setAutoCheckEnabled(appContext, enabled)
-        _uiState.update { it.copy(autoCheckUpdates = enabled) }
-    }
-
-    // fork: nightly opt-in — the updater also considers prerelease builds when on.
-    fun setNightlyUpdates(enabled: Boolean) {
-        UpdateChecker.setNightlyEnabled(appContext, enabled)
-        _uiState.update { it.copy(nightlyUpdates = enabled) }
-    }
-
-    /** Check for app updates on GitHub. */
-    fun checkForUpdate() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(updateDialogState = UpdateState.Checking) }
-            try {
-                val update = updateChecker.checkForUpdate(appContext, forceCheck = true)
-                if (update != null) {
-                    _uiState.update {
-                        it.copy(
-                            updateDialogState = UpdateState.Available(
-                                version = update.version,
-                                notes = update.releaseNotes ?: ""
-                            )
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            updateDialogState = UpdateState.UpToDate
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        updateDialogState = UpdateState.Error(e.message ?: "Unknown error")
-                    )
-                }
-            }
-        }
-    }
-
     // -------------------------------------------------------------------------
     // Config backup / restore
     // -------------------------------------------------------------------------
@@ -2203,31 +2131,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         Runtime.getRuntime().exit(0)
     }
 
-    fun downloadUpdate() {
-        downloadJob = viewModelScope.launch {
-            try {
-                val update = updateChecker.checkForUpdate(appContext, forceCheck = true)
-                if (update != null) {
-                    _uiState.update {
-                        it.copy(updateDialogState = UpdateState.Downloading(update.version, appStrings.get(R.string.update_downloading_start)))
-                    }
-                    updateChecker.downloadAndInstall(appContext, update) { progress ->
-                        // Ignore late progress after the job was cancelled (Close pressed)
-                        // so a closed dialog is never resurrected.
-                        if (isActive) {
-                            _uiState.update {
-                                it.copy(updateDialogState = UpdateState.Downloading(update.version, progress))
-                            }
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e // cooperative cancellation from hideUpdateDialog(); not an error
-            } catch (e: Exception) {
-                _uiState.update { it.copy(updateDialogState = UpdateState.Error(e.message ?: "Download failed")) }
-            }
-        }
-    }
 }
 
 /** Human-readable name for [android.content.pm.PackageManager.getApplicationEnabledSetting] values. */

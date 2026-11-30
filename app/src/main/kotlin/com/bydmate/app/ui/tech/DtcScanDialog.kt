@@ -60,8 +60,6 @@ import com.bydmate.app.data.dtc.DtcParser
 import com.bydmate.app.data.dtc.DtcScanPhase
 import com.bydmate.app.data.dtc.DtcScanState
 import com.bydmate.app.data.dtc.DtcTelegramText
-import com.bydmate.app.ui.settings.DonateDialog
-import com.bydmate.app.ui.settings.DonateEntry
 import com.bydmate.app.ui.theme.AccentBlue
 import com.bydmate.app.ui.theme.AccentGreen
 import com.bydmate.app.ui.theme.CardBorder
@@ -110,7 +108,6 @@ internal fun DtcScanDialog(
     val context = LocalContext.current
     val summary = state.dtcSummary
     val scanning = state.dtcScan.phase == DtcScanPhase.SCANNING
-    var showDonate by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<EraseTarget?>(null) }
     val onEraseBlock: ((EraseTarget.Block) -> Unit)? =
         if (state.showErase) ({ confirm = it }) else null
@@ -182,15 +179,12 @@ internal fun DtcScanDialog(
                         }
                         if (!scanning) dtcErrorText(state.dtcScan.error)?.let { NoneText(it) }
                         if (!scanning && state.dtcScan.firmwareHint) NoneText(R.string.tech_dtc_firmware_hint)
-                        DtcSupportLine(onSupport = { showDonate = true })
                     }
                     DialogFooter(state, onScan, onSend, onEraseAll = { confirm = EraseTarget.All })
                 }
             }
         }
     }
-    // Over the DTC dialog; the deliberate entry never touches the app-wide opt-out flag.
-    if (showDonate) DonateDialog(entry = DonateEntry.SETTINGS, onDismiss = { showDonate = false })
     confirm?.let { target ->
         EraseConfirm(
             target = target,

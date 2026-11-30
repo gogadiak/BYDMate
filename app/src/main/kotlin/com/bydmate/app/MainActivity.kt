@@ -25,7 +25,6 @@ import androidx.core.content.ContextCompat
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.service.UpdateChecker
 import com.bydmate.app.ui.components.ConsumptionThresholds
 import com.bydmate.app.ui.components.LocalConsumptionThresholds
 import com.bydmate.app.ui.navigation.AppNavigation
@@ -40,7 +39,6 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var settingsRepository: SettingsRepository
-    @Inject lateinit var updateChecker: UpdateChecker
     private val postRestoreViewModel: PostRestoreViewModel by viewModels()
 
     companion object {
@@ -123,7 +121,6 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     AppNavigation(
                         settingsRepository = settingsRepository,
-                        updateChecker = updateChecker,
                     )
                     PostRestoreDialog(postRestoreViewModel)
                 }

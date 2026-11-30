@@ -107,21 +107,6 @@ fun SettingsScreen(
         )
     }
 
-    // Update dialog
-    if (state.showUpdateDialog) {
-        UpdateDialog(
-            currentVersion = state.appVersion,
-            state = state.updateDialogState,
-            onCheck = {
-                when (state.updateDialogState) {
-                    is UpdateState.Available -> viewModel.downloadUpdate()
-                    else -> viewModel.checkForUpdate()
-                }
-            },
-            onDismiss = { viewModel.hideUpdateDialog() }
-        )
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
