@@ -21,8 +21,8 @@ class RuleShareTest {
         requireNotNull(javaClass.classLoader?.getResource("rule-share/$name")) { name }.readText()
 
     /**
-     * The stored rule from `source_rule.json`: a place trigger, a call, an agent query, and a url
-     * with keys that the voice agent also copied into the display name.
+     * The stored rule from `source_rule.json`: a place trigger, a call, a notification, and a url
+     * with keys that were also copied into the display name.
      */
     private fun sourceEntity(): RuleEntity {
         val json = JSONObject(fixture("source_rule.json"))
@@ -74,10 +74,10 @@ class RuleShareTest {
         assertFalse(export().toString().contains("Мама"))
     }
 
-    @Test fun `export keeps the agent prompt as is`() {
-        val agent = export().getJSONObject("rule").getJSONArray("actions").getJSONObject(1)
-        assertEquals("agent_query", agent.getString("kind"))
-        assertEquals("Какая погода дома?", JSONObject(agent.getString("payload")).getString("prompt"))
+    @Test fun `export keeps the notification title as is`() {
+        val note = export().getJSONObject("rule").getJSONArray("actions").getJSONObject(1)
+        assertEquals("notification", note.getString("kind"))
+        assertEquals("Какая погода дома?", JSONObject(note.getString("payload")).getString("title"))
     }
 
     @Test fun `export strips credentials from a url and keeps the rest`() {
@@ -561,7 +561,7 @@ class RuleShareTest {
         val created = listOf(
             TriggerDef("Speed", "车速", ">", "0", "x").kind,
             "place_enter", "place_exit", "time_of_day", "time_range", "service_start",
-            "network_available", "button_press", "steering_key", "voice", "once_at",
+            "network_available", "button_press", "steering_key", "once_at",
         )
         assertTrue(RuleShare.KNOWN_TRIGGER_KINDS.containsAll(created))
         assertTrue(ActionDef("c", "x").kind in RuleShare.KNOWN_ACTION_KINDS)

@@ -94,7 +94,6 @@ class RuleTextTest {
             PhraseCase("internet", listOf(TriggerDef("NetworkAvailable", "", "==", "true", "", kind = "network_available")), "Доступен интернет"),
             PhraseCase("widget button", listOf(newButtonPressTrigger(1)), "Кнопка 1 на виджете"),
             PhraseCase("steering key not assigned", listOf(newSteeringKeyTrigger(0)), "Клавиша руля не назначена"),
-            PhraseCase("voice", listOf(TriggerDef("Voice", "", "==", "открой багажник", "", kind = "voice")), "Голосом «открой багажник»"),
             PhraseCase(
                 "one-shot with a param closes with a comma", listOf(oneShot("2026-09-30T07:30"), param("ExtTemp", "<", "5")),
                 "30 сентября в 07:30, один раз, и температура снаружи меньше 5 °C: включить климат, температура: 22 °C",

@@ -79,6 +79,6 @@ class WithAppLocaleTest {
             withoutWrapper,
             withWrapper,
         )
-        assertEquals("Поменять стороны", withWrapper)
+        assertEquals("Автоматизация", withWrapper)
     }
 }

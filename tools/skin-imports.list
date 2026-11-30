@@ -36,7 +36,6 @@ app/src/main/kotlin/com/bydmate/app/ui/automation/AutomationShared.kt           
 app/src/main/kotlin/com/bydmate/app/ui/components/AdbVerdictDialog.kt           # Button, OutlinedButton, Text, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/components/AppLaunchPicker.kt            # Checkbox, OutlinedTextField, Text, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/components/CardDetailDialog.kt           # Card, Text, RoundedCornerShape
-app/src/main/kotlin/com/bydmate/app/ui/components/Components.kt                 # Text, RoundedCornerShape
 # dashboard
 # debug
 # places
