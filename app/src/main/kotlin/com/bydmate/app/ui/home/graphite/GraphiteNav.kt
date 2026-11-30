@@ -54,16 +54,10 @@ private const val NAV_POLL_MS = 500L
 /** The guidance hub's snapshot, re-read every [NAV_POLL_MS]; the card shows while it is active. */
 @Composable
 internal fun rememberGuidance(): NavGuidanceHub.Snapshot {
-    // screens branch only: a demo route for the screenshot run.
-    val demo = java.io.File(LocalContext.current.filesDir, "demo_nav").exists()
-    val fake = NavGuidanceHub.Snapshot(
-        active = true, distanceMeters = 350, road = "Ленинградский проспект", etaSeconds = 1_380,
-        totalDistMeters = 18_400, speedLimit = 60, cameraDistanceMeters = 400,
-    )
-    var s by remember { mutableStateOf(if (demo) fake else NavGuidanceHub.snapshot()) }
+    var s by remember { mutableStateOf(NavGuidanceHub.snapshot()) }
     LaunchedEffect(Unit) {
         while (true) {
-            s = if (demo) fake else NavGuidanceHub.snapshot()
+            s = NavGuidanceHub.snapshot()
             delay(NAV_POLL_MS)
         }
     }
