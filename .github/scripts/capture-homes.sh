@@ -51,34 +51,26 @@ tap_text "Далее"; sleep 4; shot w3
 tap_text "Запустить BYDMateLite"; sleep 30
 cancel() { tap_text "Cancel" >/dev/null 2>&1; }
 cancel; shot home
-tap_text "Автоматизация"; sleep 6; cancel; shot auto_list
-adb shell input swipe 1300 1050 1300 350 700; sleep 3; cancel; shot auto_list2
-adb shell input swipe 1300 350 1300 1050 700; sleep 2
-tap_text "Изменить"; sleep 5; cancel; shot auto_edit
-adb shell input swipe 1300 1000 1300 400 700; sleep 3; cancel; shot auto_edit2
-adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_text "Места"; sleep 5; cancel; shot auto_places
-tap_text "Добавить"; sleep 6; cancel; shot auto_place_new
-adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_text "Журнал"; sleep 5; cancel; shot auto_journal
-adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_text "+ Создать"; sleep 5; cancel; shot auto_new
-adb shell input keyevent KEYCODE_BACK; sleep 3
-tap_text "Настройки"; sleep 6
+go() { launch; sleep 14; cancel; tap_text "$1"; sleep 6; cancel; }
+go "Автоматизация"; tap_text "Места"; sleep 5; cancel; shot auto_places
+tap_text "+ Добавить"; sleep 10; cancel; shot auto_place_new
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/place_ui.xml"
+go "Автоматизация"; tap_text "Журнал"; sleep 5; cancel; shot auto_journal
+go "Автоматизация"; tap_text "+ Создать"; sleep 5; cancel; shot auto_new
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/new_ui.xml"
 i=0
 for sec in "Мой автомобиль" "Дисплей" "Сервис и данные" "Внешний вид" "Приложение"; do
   i=$((i+1))
-  cancel
+  go "Настройки"
   if tap_text "$sec"; then
     sleep 4; cancel; shot "set${i}_a"
     adb shell input swipe 1300 1050 1300 350 700; sleep 3; cancel; shot "set${i}_b"
     adb shell input swipe 1300 1050 1300 350 700; sleep 3; cancel; shot "set${i}_c"
   fi
 done
-cancel; tap_text "Дисплей"; sleep 4; cancel
+go "Настройки"; tap_text "Дисплей"; sleep 4; cancel
 tap_text "Проекция на лобовое (HUD)"; sleep 5; cancel; shot hud_a
 adb shell input swipe 1300 1050 1300 350 700; sleep 3; cancel; shot hud_b
-adb shell input swipe 1300 1050 1300 350 700; sleep 3; cancel; shot hud_c
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/last_ui.xml"
 adb logcat -d -t 400 > "$OUT/logcat.txt" 2>&1 || true
 ls -la "$OUT"
