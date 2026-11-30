@@ -824,7 +824,7 @@
     <string name="settings_backup_part_tables">Tables</string>
     <string name="settings_backup_part_tables_desc">Trips, charging, statistics</string>
     <string name="settings_backup_part_settings">Car and app settings</string>
-    <string name="settings_backup_part_settings_desc">Settings, tariffs, automations, places, widget, voice</string>
+    <string name="settings_backup_part_settings_desc">Settings, tariffs, automations, places, voice</string>
     <string name="settings_backup_part_keys">Keys and tokens</string>
     <string name="settings_backup_part_keys_desc">OpenRouter, ABRP, Telegram bot. Uncheck if you give the file to someone else.</string>
     <string name="settings_backup_part_absent">Not in the archive</string>
