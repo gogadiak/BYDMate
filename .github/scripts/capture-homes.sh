@@ -40,14 +40,25 @@ put_pref update_prefs "<string name=\"last_seen_version\">$VER</string>"
 # Seed the demo database once (it is built on the first demo start).
 launch; sleep 40
 
-for style in ${STYLES:-standard kenwood onkyo cdrive graphite}; do
-  put_pref bydmate_home "<string name=\"home_style\">$style</string>"
-  launch
-  sleep 30
-  # Close any dialog that may have popped up on top of the home.
-  adb shell dumpsys window | grep -q "mCurrentFocus.*$PKG" || true
-  adb exec-out screencap -p > "$OUT/$style.png"
-  echo "captured $style: $(stat -c %s "$OUT/$style.png") bytes"
+set_lang() { # ru | en : system locale and the app's own language, both
+  adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+  adb shell setprop persist.sys.locale "$2"
+  adb shell setprop ctl.restart zygote
+  sleep 5; adb wait-for-device
+  until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
+  sleep 10
+  put_pref bydmate_locale "<string name=\"app_language\">$1</string><boolean name=\"setup_completed_mirror\" value=\"true\" />"
+}
+
+for lang in ${LANGS:-ru en}; do
+  case $lang in ru) set_lang ru ru-RU ;; en) set_lang en en-US ;; esac
+  for style in ${STYLES:-standard kenwood onkyo cdrive graphite}; do
+    put_pref bydmate_home "<string name=\"home_style\">$style</string>"
+    launch
+    sleep 30
+    adb exec-out screencap -p > "$OUT/${style}_$lang.png"
+    echo "captured ${style}_$lang: $(stat -c %s "$OUT/${style}_$lang.png") bytes"
+  done
 done
 adb logcat -d -t 400 > "$OUT/logcat.txt" 2>&1 || true
 ls -la "$OUT"
