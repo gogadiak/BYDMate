@@ -997,8 +997,6 @@ internal fun forceStopPackage(packageName: String, userId: Int = 0) {
         .invoke(iAm, packageName, userId)
 }
 
-.getOrElse { -1 }
-
 private fun logPushContext(ctx: Context?) {
     android.util.Log.i("FidPush", "system context for device classes: ${if (ctx != null) "ok" else "MISSING"}")
 }
