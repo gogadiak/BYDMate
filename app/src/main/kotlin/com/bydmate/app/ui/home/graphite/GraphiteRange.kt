@@ -385,24 +385,6 @@ private const val SHIMMER_MS = 2_400
 /** The gauge's side (owner, 2026-12-01: larger, the card had room to spare). */
 private const val DIAL_SIDE = 184f
 
-/** P red, R orange, N blue, D green: the dashboard's own colours. */
-internal fun GrPalette.gearColor(gear: Int?): Color = when (gear) {
-    1 -> heat
-    2 -> fuel
-    3 -> cold
-    4 -> electric
-    else -> textTertiary
-}
-
-/** The gear letter of [gear] (1=P, 2=R, 3=N, 4=D); null when unknown. */
-internal fun gearLetter(gear: Int?): String? = when (gear) {
-    1 -> "P"
-    2 -> "R"
-    3 -> "N"
-    4 -> "D"
-    else -> null
-}
-
 /** Odometer, then the km on the battery and on the engine (all in the odometer's grey), then the gear. */
 @Composable
 private fun RangeOdometer(data: HomeData, modifier: Modifier) {

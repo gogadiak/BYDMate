@@ -123,3 +123,7 @@ internal fun ThermoRing(
         content()
     }
 }
+
+/** Width of the fill of a bar [width] wide: nothing for an unknown value, else the clamped [fraction] of it. */
+internal fun tempFillWidth(width: Float, fraction: Float?): Float =
+    if (fraction == null) 0f else width * fraction.coerceIn(0f, 1f)
