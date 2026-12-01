@@ -122,7 +122,7 @@ object FidResolver {
      * `Setting.` symbol read from dev 1046, compressorW a `Power.` symbol read from dev
      * 1000), and re-deriving their device from the prefix would break a working read.
      */
-    private val PREFIX_DEVICE: Map<String, String> = mapOf(
+    internal val PREFIX_DEVICE: Map<String, String> = mapOf(
         "Ac" to "AC",
         "Adas" to "ADAS",
         "Bodywork" to "BODYWORK",

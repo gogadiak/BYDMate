@@ -80,6 +80,28 @@ enum class GrFont(val id: String, val title: String) {
     }
 }
 
+/** What the small card under «Текущая поездка» shows (owner, 2026-12-01). [id] is stored. */
+enum class GrRightBottom(val id: String) {
+    TIRES("tires"),
+    WEATHER("weather"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): GrRightBottom = entries.firstOrNull { it.id == id } ?: TIRES
+    }
+}
+
+/** What the card under «Двигатель» shows (owner, 2026-12-01). [id] is stored. */
+enum class GrCenterBottom(val id: String) {
+    ENERGY("energy"),
+    GEOGRAPHY("geography"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): GrCenterBottom = entries.firstOrNull { it.id == id } ?: ENERGY
+    }
+}
+
 /** Material, relief and 2.5D edges of the cards; the default is the plain look. */
 data class GrLook(
     val material: GrMaterial = GrMaterial.NONE,
@@ -113,7 +135,9 @@ object GraphiteLookState {
     private const val KEY_RELIEF = "graphite_relief"
     private const val KEY_EDGES = "graphite_edges25d"
     private const val KEY_FONT = "graphite_font"
-    private const val KEY_MEDIA_LEFT = "graphite_media_left"
+    private const val KEY_RIGHT_BOTTOM = "graphite_right_bottom"
+    private const val KEY_CENTER_BOTTOM = "graphite_center_bottom"
+    private const val KEY_GALLERY_MAP = "graphite_gallery_map"
 
     // The app skin's file (SkinState): read once here to move a Graphite skin over.
     private const val SKIN_PREFS = "bydmate_skin"
@@ -131,8 +155,16 @@ object GraphiteLookState {
     var font: GrFont by mutableStateOf(GrFont.INTER)
         private set
 
-    /** The player takes the top-left place and the range card the top-right one. */
-    var mediaLeft: Boolean by mutableStateOf(false)
+    /** The small card under «Текущая поездка»: tyres or the weather. */
+    var rightBottom: GrRightBottom by mutableStateOf(GrRightBottom.TIRES)
+        private set
+
+    /** The card under «Двигатель»: energy use or geography. */
+    var centerBottom: GrCenterBottom by mutableStateOf(GrCenterBottom.ENERGY)
+        private set
+
+    /** The photo card turns into the route guidance (and opens the navigator) while this is on. */
+    var galleryMap: Boolean by mutableStateOf(true)
         private set
 
     val look: GrLook get() = GrLook(material, relief, edges25d)
@@ -154,7 +186,9 @@ object GraphiteLookState {
             relief = GrRelief.fromId(prefs.getString(KEY_RELIEF, null))
             edges25d = prefs.getBoolean(KEY_EDGES, false)
             font = GrFont.fromId(prefs.getString(KEY_FONT, null))
-            mediaLeft = prefs.getBoolean(KEY_MEDIA_LEFT, false)
+            rightBottom = GrRightBottom.fromId(prefs.getString(KEY_RIGHT_BOTTOM, null))
+            centerBottom = GrCenterBottom.fromId(prefs.getString(KEY_CENTER_BOTTOM, null))
+            galleryMap = prefs.getBoolean(KEY_GALLERY_MAP, true)
         }
     }
 
@@ -178,9 +212,19 @@ object GraphiteLookState {
         prefs(context).edit().putBoolean(KEY_EDGES, on).apply()
     }
 
-    fun selectMediaLeft(context: Context, on: Boolean) {
-        mediaLeft = on
-        prefs(context).edit().putBoolean(KEY_MEDIA_LEFT, on).apply()
+    fun selectRightBottom(context: Context, value: GrRightBottom) {
+        rightBottom = value
+        prefs(context).edit().putString(KEY_RIGHT_BOTTOM, value.id).apply()
+    }
+
+    fun selectCenterBottom(context: Context, value: GrCenterBottom) {
+        centerBottom = value
+        prefs(context).edit().putString(KEY_CENTER_BOTTOM, value.id).apply()
+    }
+
+    fun selectGalleryMap(context: Context, on: Boolean) {
+        galleryMap = on
+        prefs(context).edit().putBoolean(KEY_GALLERY_MAP, on).apply()
     }
 
     fun selectFont(context: Context, value: GrFont) {

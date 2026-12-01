@@ -1261,6 +1261,14 @@ private fun SteeringKeyTriggerControls(
                 learning = false
             },
             onDismiss = { learning = false },
+            occupiedReason = { learned ->
+                val prefs = context.getSharedPreferences(com.bydmate.app.cluster.ClusterPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+                if (learned == com.bydmate.app.cluster.AppToggleKey.code(prefs)) {
+                    context.getString(R.string.automation_key_is_app_toggle)
+                } else {
+                    null
+                }
+            },
         )
     }
 }

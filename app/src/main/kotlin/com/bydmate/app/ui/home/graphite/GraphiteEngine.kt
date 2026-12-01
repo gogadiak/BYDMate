@@ -99,7 +99,8 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
             Row(Modifier.padding(top = px(4))) {
                 Text(
                     power.coolantC?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                    style = grStyle(60f, 650, -1f, p.textPrimary).copy(lineHeight = fs(62f)),
+                    // Owner (2026-12-01): the grade's colour; a cold engine only counts while it runs
+                    style = grStyle(60f, 650, -1f, coolantColor(p, power.coolantC, running)).copy(lineHeight = fs(62f)),
                 )
                 if (power.coolantC != null) {
                     Text(
@@ -162,4 +163,10 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
             }
         }
     }
+}
+
+/** Coolant in the colour of its grade; below 70 °C the engine is cold only while it runs (stopped, it just cools). */
+internal fun coolantColor(p: GrPalette, c: Int?, running: Boolean): androidx.compose.ui.graphics.Color {
+    val level = thermalLevel(ThermalKind.COOLANT, c)
+    return if (level == ThermalLevel.COLD && !running) p.textPrimary else p.thermalColor(level)
 }

@@ -96,6 +96,14 @@ class SteeringWheelKeyService : AccessibilityService() {
         val firstDown = isDown && event.repeatCount == 0
         if (firstDown) keyCounters.onPress(event.keyCode)
         learnVerdict(event, isDown)?.let { return it }
+        // The key that hides and brings back the app (Settings › Display): consumed on every edge.
+        if (event.keyCode > 0 && event.keyCode == AppToggleKey.code(prefs)) {
+            if (firstDown) {
+                traceId(event, "app_toggle")
+                AppToggleKey.toggle(this)
+            }
+            return true
+        }
         // Automation rules bound to a steering-wheel key; every other key passes through.
         return steeringAutomationVerdict(event, isDown, firstDown)
     }

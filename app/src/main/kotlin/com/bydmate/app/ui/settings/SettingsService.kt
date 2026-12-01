@@ -357,6 +357,8 @@ internal fun ServiceSection(
                 )
             }
             AutoBackupRows(state, viewModel)
+            SettingDivider()
+            SensorSearchRow()
         }
     }
 }

@@ -51,13 +51,6 @@ internal const val SMALL_CARD_H = 138f
  */
 internal const val BOTTOM_CARD_H = 366f
 
-/** The cards that swap places in the top row of the side columns. */
-internal enum class SideCard { RANGE, MEDIA }
-
-/** (left, right) top cards; with [mediaLeft] the player and the range card swap. */
-internal fun topCards(mediaLeft: Boolean): Pair<SideCard, SideCard> =
-    if (mediaLeft) SideCard.MEDIA to SideCard.RANGE else SideCard.RANGE to SideCard.MEDIA
-
 /**
  * The Graphite home's mockup height: the car's 1208 px content area less the app's 64 dp (128 px)
  * bottom bar, which stays under this home as on every tab (the home's own menu is gone, owner
@@ -92,6 +85,8 @@ fun GraphiteHome(
     val pressureUnit by vm.pressureUnit.collectAsStateWithLifecycle()
     val guidance = rememberGuidance()
     val capacityKwh by vm.batteryCapacityKwh.collectAsStateWithLifecycle()
+    val carName by vm.carName.collectAsStateWithLifecycle()
+    val weather by vm.weather.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(
         LocalGr provides GraphiteLookState.scheme.palette,
@@ -107,38 +102,36 @@ fun GraphiteHome(
                 verticalArrangement = Arrangement.spacedBy(px(20)),
             ) {
                 TopBar(data, online, Modifier.fillMaxWidth().height(px(68)))
-                // The six cards. Tasks 6–9 swap each *Slot call here for its card (same arguments).
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px(20))) {
                     val hasFuelTank = data.fuelPercent != null || tankL != null
-                    val (leftTop, rightTop) = topCards(GraphiteLookState.mediaLeft)
                     val bottomH = px(BOTTOM_CARD_H)
-                    // Both side columns: the top card takes the rest, Temps and Trip share one height
-                    // (the PM2.5 line makes both taller; the top cards give the room).
-                    @Composable
-                    fun TopCard(card: SideCard, modifier: Modifier) = when (card) {
-                        SideCard.RANGE ->
-                            RangeCard(data, soh, tankL, capacityKwh, compact = pmSides != null, modifier)
-                        SideCard.MEDIA -> MediaCard(music, controls, compact = pmSides != null, modifier)
-                    }
+                    // Owner (2026-12-01): left — range over the compact player; centre — photos (or the route),
+                    // Engine, and Energy or Geography; right — Temperature as tall as the photos, then Current
+                    // trip and Tires or Weather sharing the rest equally.
                     Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        TopCard(leftTop, Modifier.fillMaxWidth().weight(1f))
-                        TempsCard(data, pmSides, power, Modifier.fillMaxWidth().height(bottomH))
+                        RangeCard(data, soh, tankL, capacityKwh, compact = false, Modifier.fillMaxWidth().weight(1f))
+                        MediaCompactCard(music, controls, Modifier.fillMaxWidth().height(bottomH))
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        // Owner (2026-11-30): route guidance while Yandex Navigator runs a route, else the
-                        // photos; a small Engine card (fixed, as tall as Tires) and Energy as tall as Temperature.
-                        if (guidance.active) NavCard(guidance, Modifier.fillMaxWidth().weight(1f))
-                        else GalleryCard(Modifier.fillMaxWidth().weight(1f))
+                        if (guidance.active && GraphiteLookState.galleryMap) NavCard(guidance, Modifier.fillMaxWidth().weight(1f))
+                        else GalleryCard(Modifier.fillMaxWidth().weight(1f), carName, opensMaps = GraphiteLookState.galleryMap)
                         EngineCard(data, power, Modifier.fillMaxWidth().height(px(SMALL_CARD_H)))
-                        EnergyCard(energy, period, vm::select, hasFuelTank, Modifier.fillMaxWidth().height(bottomH))
+                        when (GraphiteLookState.centerBottom) {
+                            GrCenterBottom.ENERGY -> EnergyCard(energy, period, vm::select, hasFuelTank, Modifier.fillMaxWidth().height(bottomH))
+                            GrCenterBottom.GEOGRAPHY -> GeographyCard(Modifier.fillMaxWidth().height(bottomH))
+                        }
                     }
                     Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        TopCard(rightTop, Modifier.fillMaxWidth().weight(1f))
-                        // Owner (2026-11-30): Current trip shorter, Tires (as tall as Engine) under it; together
-                        // they span the Temperature row.
-                        Column(Modifier.fillMaxWidth().height(bottomH), verticalArrangement = Arrangement.spacedBy(px(20))) {
+                        TempsCard(data, pmSides, power, Modifier.fillMaxWidth().weight(1f))
+                        Column(
+                            Modifier.fillMaxWidth().height(px(SMALL_CARD_H + 20f + BOTTOM_CARD_H)),
+                            verticalArrangement = Arrangement.spacedBy(px(20)),
+                        ) {
                             TripCard(trip, hasFuelTank, tall = false, Modifier.fillMaxWidth().weight(1f))
-                            TiresCard(data, pressureUnit, Modifier.fillMaxWidth().height(px(SMALL_CARD_H)))
+                            when (GraphiteLookState.rightBottom) {
+                                GrRightBottom.TIRES -> TiresCard(data, pressureUnit, Modifier.fillMaxWidth().weight(1f))
+                                GrRightBottom.WEATHER -> WeatherCard(weather, vm::refreshWeather, Modifier.fillMaxWidth().weight(1f))
+                            }
                         }
                     }
                 }

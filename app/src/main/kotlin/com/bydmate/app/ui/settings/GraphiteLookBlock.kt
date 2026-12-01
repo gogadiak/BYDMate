@@ -18,6 +18,8 @@ import com.bydmate.app.ui.home.graphite.GrMaterial
 import com.bydmate.app.ui.home.graphite.GrFont
 import com.bydmate.app.ui.home.graphite.GrRelief
 import com.bydmate.app.ui.home.graphite.GrScheme
+import com.bydmate.app.ui.home.graphite.GrRightBottom
+import com.bydmate.app.ui.home.graphite.GrCenterBottom
 import com.bydmate.app.ui.home.graphite.rememberGrLang
 import com.bydmate.app.ui.theme.CardSurfaceElevated
 
@@ -79,10 +81,28 @@ private fun GraphiteLookRows() {
         checked = GraphiteLookState.edges25d,
         onCheckedChange = { GraphiteLookState.selectEdges25d(context, it) },
     )
+    // Owner (2026-12-01): the player has its own place now (bottom left), so the swap is gone;
+    // instead two cards can be chosen, and the photo card's route guidance can be switched off.
+    val rightBottom = GrRightBottom.entries
+    SettingChipRow(
+        title = stringResource(R.string.home_gr_set_right_bottom),
+        description = stringResource(R.string.home_gr_set_right_bottom_desc),
+        options = listOf(stringResource(R.string.home_gr_opt_tires), stringResource(R.string.home_gr_opt_weather)),
+        selectedIndex = rightBottom.indexOf(GraphiteLookState.rightBottom),
+        onSelect = { GraphiteLookState.selectRightBottom(context, rightBottom[it]) },
+    )
+    val centerBottom = GrCenterBottom.entries
+    SettingChipRow(
+        title = stringResource(R.string.home_gr_set_center_bottom),
+        description = stringResource(R.string.home_gr_set_center_bottom_desc),
+        options = listOf(stringResource(R.string.home_gr_opt_energy), stringResource(R.string.home_gr_opt_geography)),
+        selectedIndex = centerBottom.indexOf(GraphiteLookState.centerBottom),
+        onSelect = { GraphiteLookState.selectCenterBottom(context, centerBottom[it]) },
+    )
     SettingToggleRow(
-        title = stringResource(R.string.home_gr_set_media_left),
-        description = stringResource(R.string.home_gr_set_media_left_desc),
-        checked = GraphiteLookState.mediaLeft,
-        onCheckedChange = { GraphiteLookState.selectMediaLeft(context, it) },
+        title = stringResource(R.string.home_gr_set_gallery_map),
+        description = stringResource(R.string.home_gr_set_gallery_map_desc),
+        checked = GraphiteLookState.galleryMap,
+        onCheckedChange = { GraphiteLookState.selectGalleryMap(context, it) },
     )
 }

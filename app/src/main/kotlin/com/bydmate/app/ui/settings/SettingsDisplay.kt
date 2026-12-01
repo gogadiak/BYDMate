@@ -3,6 +3,11 @@ package com.bydmate.app.ui.settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.mutableIntStateOf
+import com.bydmate.app.cluster.AppToggleKey
+import com.bydmate.app.cluster.SteeringWheelKeyService
+import com.bydmate.app.service.TrackingService
 import com.bydmate.app.cluster.ClusterEntryPoint
 import com.bydmate.app.cluster.ClusterPrefs
 import dagger.hilt.android.EntryPointAccessors
@@ -145,6 +150,63 @@ internal fun DisplaySection() {
                 },
             )
         }
+    }
+
+    AppToggleKeyCard(prefs)
+}
+
+/**
+ * «Кнопка руля: свернуть / развернуть» (owner, 2026-12-01): learns a steering-wheel key that hides
+ * BYDMateLite when it is in front and brings it back from any other app (AppToggleKey).
+ */
+@Composable
+private fun AppToggleKeyCard(prefs: SharedPreferences) {
+    var code by remember { mutableIntStateOf(AppToggleKey.code(prefs)) }
+    var learning by remember { mutableStateOf(false) }
+    val occupied = stringResource(R.string.settings_app_toggle_occupied)
+    val reset: () -> Unit = {
+        AppToggleKey.clear(prefs)
+        code = 0
+    }
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+            SettingActionRow(
+                title = stringResource(R.string.settings_app_toggle_title),
+                description = if (code > 0) {
+                    stringResource(R.string.settings_app_toggle_assigned, "${steeringButtonLabel(code)} ($code)")
+                } else {
+                    stringResource(R.string.settings_app_toggle_desc)
+                },
+                buttonLabel = stringResource(
+                    if (code > 0) R.string.settings_app_toggle_change else R.string.settings_app_toggle_assign,
+                ),
+                onClick = { learning = true },
+                secondButtonLabel = if (code > 0) stringResource(R.string.settings_app_toggle_reset) else null,
+                onSecondClick = reset.takeIf { code > 0 },
+            )
+            if (code > 0) {
+                SettingHint(text = stringResource(R.string.settings_app_toggle_desc))
+                if (!SteeringWheelKeyService.isConnected) {
+                    SettingHint(text = stringResource(R.string.settings_app_toggle_a11y_off))
+                }
+            }
+        }
+    }
+    if (learning) {
+        LearnButtonDialog(
+            onSave = { learned ->
+                AppToggleKey.save(prefs, learned)
+                code = learned
+                Trace.event(TraceArea.USER, "choice", "id" to "app_toggle_key", "code" to learned)
+                learning = false
+            },
+            onDismiss = { learning = false },
+            occupiedReason = { learned -> if (TrackingService.steeringKeyAssigned(learned)) occupied else null },
+        )
     }
 }
 

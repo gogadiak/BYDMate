@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 @Suppress("LongParameterList") // Hilt constructor injection
@@ -55,8 +56,23 @@ class GraphiteViewModel @Inject constructor(
     private val adb: AdbOnDeviceClient,
     private val motorTemps: MotorTempsReader,
     private val coolant: CoolantReader,
+    private val weatherRepo: com.bydmate.app.data.weather.WeatherRepository,
+    myCar: com.bydmate.app.fork.mycar.MyCarSettings,
     @ApplicationContext ctx: Context,
 ) : ViewModel() {
+    /** The user's car name (Settings › My car) over the photo card; blank shows nothing. */
+    val carName: StateFlow<String> = myCar.carName
+
+    /** The home's forecast (Open-Meteo); null until the first one arrives. */
+    val weather: StateFlow<com.bydmate.app.data.weather.WeatherForecast?> = weatherRepo.forecast
+
+    /** Asks for a new forecast when the last one is stale (the weather card calls this once a minute). */
+    fun refreshWeather() {
+        viewModelScope.launch {
+            weatherRepo.refreshIfStale(com.bydmate.app.service.TrackingService.lastLocation.value)
+        }
+    }
+
     private val prefs = ctx.getSharedPreferences("bydmate_home", Context.MODE_PRIVATE)
 
     private val _period = MutableStateFlow(

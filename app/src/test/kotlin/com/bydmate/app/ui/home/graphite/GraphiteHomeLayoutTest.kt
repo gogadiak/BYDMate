@@ -9,9 +9,9 @@ class GraphiteHomeLayoutTest {
         assertEquals(366f, BOTTOM_CARD_H)
     }
 
-    @Test fun swapPutsMediaLeft() {
-        assertEquals(SideCard.RANGE to SideCard.MEDIA, topCards(mediaLeft = false))
-        assertEquals(SideCard.MEDIA to SideCard.RANGE, topCards(mediaLeft = true))
+    @Test fun tripAndTheCardUnderItShareTheRightColumnEqually() {
+        // Owner 2026-12-01: Trip and Tires/Weather fill the Engine + bottom band in two equal halves.
+        assertEquals(252f, (SMALL_CARD_H + 20f + BOTTOM_CARD_H - 20f) / 2)
     }
 
     @Test fun sideColumnsKeepTheCentreWidth() {

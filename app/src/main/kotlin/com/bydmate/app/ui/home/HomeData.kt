@@ -80,6 +80,11 @@ data class HomeData(
     val voltage12v: Double? = null,
     /** HV pack to body insulation resistance, kΩ. */
     val insulationKohm: Int? = null,
+    /** Lifetime km driven on the battery (owner, 2026-12-01: shown under the odometer). */
+    val evKm: Int? = null,
+    /** Coldest and hottest battery cell, °C. */
+    val batteryTempMin: Int? = null,
+    val batteryTempMax: Int? = null,
 ) {
     companion object {
         // SimpleDateFormat is not thread-safe and HomeData is now built on Default as well as Main: one per call.
@@ -166,6 +171,9 @@ data class HomeData(
                 liveCapacityKwh = live?.batteryCapacityKwh,
                 voltage12v = live?.voltage12v,
                 insulationKohm = live?.insulationKohm,
+                evKm = live?.mileageEvKm,
+                batteryTempMin = live?.minBatTemp,
+                batteryTempMax = live?.maxBatTemp,
             )
         }
     }

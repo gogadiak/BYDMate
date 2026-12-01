@@ -162,7 +162,7 @@ private fun TotalColumn(value: String, unit: String, sub: String?, dot: Color?, 
                 }
             },
             maxLines = 1, softWrap = false,
-            style = grStyle(38f, 300, -1.5f, p.textPrimary).copy(lineHeight = fs(38f * 1.1f)),
+            style = grStyle(34f, 560, -0.5f, p.textPrimary).copy(lineHeight = fs(38f)), // owner 2026-12-01: totals are accents
         )
         if (sub != null) {
             Row(Modifier.padding(top = px(2)), verticalAlignment = Alignment.CenterVertically) {

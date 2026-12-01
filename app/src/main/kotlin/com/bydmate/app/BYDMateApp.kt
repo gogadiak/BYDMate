@@ -183,12 +183,14 @@ class BYDMateApp : Application(), Configuration.Provider {
         override fun onActivityStarted(activity: Activity) = Unit
 
         override fun onActivityResumed(activity: Activity) {
+            com.bydmate.app.cluster.AppToggleKey.onResumed(activity)
             if (!counter.onResumed()) return
             Trace.event(TraceArea.USER, "app-open")
         }
 
         override fun onActivityPaused(activity: Activity) {
             if (!counter.onPaused()) return
+            com.bydmate.app.cluster.AppToggleKey.onBackground()
             Trace.event(TraceArea.USER, "app-background")
             // A backgrounded process is the one the system kills first.
             Trace.flush()

@@ -185,7 +185,7 @@ private fun Modifier.coverGlow(on: Boolean, coverSide: Float, clock: State<Float
 private const val GLOW_FADE_MS = 400
 
 @Composable
-private fun Cover(art: Bitmap?, side: Float, open: Modifier) {
+internal fun Cover(art: Bitmap?, side: Float, open: Modifier) {
     val p = LocalGr.current
     if (art != null) {
         val image = remember(art) { art.asImageBitmap() }
@@ -292,7 +292,7 @@ private fun rememberShownPosition(music: NowPlaying): State<Long?> {
 
 
 @Composable
-private fun Progress(music: NowPlaying) {
+internal fun Progress(music: NowPlaying) {
     val p = LocalGr.current
     val shown = rememberShownPosition(music)
     val dur = music.durationMs

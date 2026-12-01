@@ -74,43 +74,41 @@ fun RangeCard(
     // Compact: the card is 76 shorter (the PM2.5 line below); only the gaps shrink.
     val g = (if (compact) RangeGaps.Compact else RangeGaps.Regular).stretched(LocalMockupExtra.current)
     CardBody(modifier, bottom = g.bottom) {
-        CardHeader(R.drawable.gr_ic_gauge, stringResource(R.string.home_gr_range_title)) {
-            data.odometerKm?.let {
-                Text(
-                    stringResource(R.string.home_gr_odometer, "${grInt(it, lang)} ${w.km}"), maxLines = 1, softWrap = false,
-                    style = grStyle(22f, 400, color = p.textTertiary, tnum = false),
-                )
+        // Owner (2026-12-01): odometer, EV and HEV km and the gear letter stand on the right, beside the number.
+        Box(Modifier.fillMaxWidth()) {
+            Column {
+                CardHeader(R.drawable.gr_ic_gauge, stringResource(R.string.home_gr_range_title))
+                Row(Modifier.padding(top = px(g.number)).height(px(148))) {
+                    Text(
+                        total?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
+                        style = grStyle(148f, 250, -6f, p.textPrimary).copy(lineHeight = fs(148f)),
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    if (total != null) {
+                        Spacer(Modifier.width(px(12)))
+                        Text(
+                            w.km, maxLines = 1, softWrap = false,
+                            style = grStyle(40f, 300, color = p.textSecondary, tnum = false),
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
+                }
             }
-        }
-        Row(Modifier.padding(top = px(g.number)).height(px(148))) {
-            Text(
-                total?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                style = grStyle(148f, 250, -6f, p.textPrimary).copy(lineHeight = fs(148f)),
-                modifier = Modifier.alignByBaseline(),
-            )
-            if (total != null) {
-                Spacer(Modifier.width(px(12)))
-                Text(
-                    w.km, maxLines = 1, softWrap = false,
-                    style = grStyle(40f, 300, color = p.textSecondary, tnum = false),
-                    modifier = Modifier.alignByBaseline(),
-                )
-            }
+            RangeOdometer(data, Modifier.align(Alignment.TopEnd))
         }
         RangeBar(total, data.evRangeKm, Modifier.padding(top = px(g.bar)))
         if (total != null) RangeScaleRow(rangeScale(total).ticks, total, Modifier.padding(top = px(g.scale)))
         Box(Modifier.padding(top = px(g.divider)).fillMaxWidth().height(px(1)).background(p.divider))
         // Owner: no engine rpm in this card (neither the line nor the ring); it moves to another card.
+        // Owner (2026-12-01): no consumption either: the dials hold what is left, kWh and litres.
         val rpmSlot = false
-        FuelWindow.update(data.engineKm, data.fuelTotalL)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(g.gauges))) {
             RangeGauge(
                 Modifier.weight(1f), R.drawable.gr_ic_battery, R.drawable.gr_ic_bolt, stringResource(R.string.home_gr_battery),
                 data.socPercent,
                 p.electric,
                 kmLine(data.evRangeKm, null, lang),
-                amount = kwhFromPercent(data.socPercent, capacityKwh)?.let { grInt(it, lang) to w.kwh },
-                rate = grDec1(instantKwhPer100(data.batteryPowerKw, data.speedKmh), lang) to "${w.kwh}/100 ${w.km}",
+                rate = (kwhFromPercent(data.socPercent, capacityKwh)?.let { grInt(it, lang) } ?: "—") to w.kwh,
                 shimmer = data.chargingStatus == 2,
                 rpmSlot = rpmSlot,
             )
@@ -122,8 +120,8 @@ fun RangeCard(
                 data.fuelPercent,
                 p.fuel,
                 kmLine(data.fuelRangeKm, null, lang),
-                amount = litresFromPercent(data.fuelPercent, tankL)?.let { grInt(it, lang) to w.litre },
-                rate = grDec1(FuelWindow.lPer100(), lang) to "${w.litre}/100 ${w.km}",
+                rate = (litresFromPercent(data.fuelPercent, tankL)?.let { grInt(it, lang) } ?: "—") to
+                    stringResource(R.string.home_gr_litres_long),
                 rpmSlot = rpmSlot,
             )
         }
@@ -218,7 +216,6 @@ private fun RangeGauge(
     percent: Int?,
     accent: Color,
     line: Pair<String, String?>,
-    amount: Pair<String, String>? = null,
     rate: Pair<String, String>? = null,
     shimmer: Boolean = false,
     rpm: Int? = null,
@@ -231,43 +228,26 @@ private fun RangeGauge(
     val engineOn = running != null
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         GaugeDial(percent, accent, centerIcon, shimmer, running, rate)
-        Spacer(Modifier.width(px(18)))
+        Spacer(Modifier.width(px(14)))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GrIcon(labelIcon, 22f, accent)
+                GrIcon(labelIcon, 24f, accent)
                 Spacer(Modifier.width(px(12)))
                 // Line boxes here and in the footer: Chinese lines must not grow the card (see FitText).
-                FitText(label, grStyle(22f, 450, 0.1f, p.textSecondary, tnum = false), 22f, 22f, Modifier, lineBox = true)
+                FitText(label, grStyle(24f, 450, 0.1f, p.textSecondary, tnum = false), 24f, 20f, Modifier, lineBox = true)
             }
-            // Percent, and to its right what is left in the pack / tank: the number over its unit
-            // (kWh / L), so it fits beside a 3-digit percent in the gauge's column.
-            Row(Modifier.padding(top = px(12)), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    percentText(percent, p), maxLines = 1, softWrap = false,
-                    style = grStyle(58f, 300, -2f, p.textPrimary).copy(lineHeight = fs(58f)),
+            // Owner (2026-12-01): the percent larger and centred in the free room, the km under it larger too.
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // FitText: «100%» shrinks rather than run under the divider
+                FitText(
+                    percentText(percent, p), grStyle(84f, 300, -3f, p.textPrimary).copy(lineHeight = fs(86f)), 84f, 56f,
+                    Modifier.padding(top = px(8)),
                 )
-                if (amount != null) {
-                    Spacer(Modifier.width(px(14)))
-                    Column {
-                        Text(
-                            amount.first, maxLines = 1, softWrap = false,
-                            style = grStyle(30f, 400, color = p.textPrimary, tnum = true).copy(lineHeight = fs(32f)),
-                        )
-                        Text(
-                            amount.second, maxLines = 1, softWrap = false,
-                            style = grStyle(17f, 400, color = p.textSecondary, tnum = false).copy(lineHeight = fs(20f)),
-                        )
-                    }
-                }
+                FitText(
+                    line.first, grStyle(36f, 560, color = p.textPrimary), 36f, 26f,
+                    Modifier.padding(top = px(6)), lineBox = true,
+                )
             }
-            FitText(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(500))) { append(line.first) }
-                    line.second?.let { append(" $it") }
-                },
-                grStyle(22f, 400, color = p.textSecondary, tnum = false), 22f, 18f,
-                Modifier.padding(top = px(10)), lineBox = true,
-            )
             // The rpm line has a fixed slot (in both gauges), so the engine starting moves nothing.
             if (rpmSlot || engineOn) {
                 Box(Modifier.padding(top = px(6)).height(px(RPM_LINE_H)).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
@@ -294,7 +274,7 @@ private fun RangeGauge(
 private fun percentText(percent: Int?, p: GrPalette): AnnotatedString = buildAnnotatedString {
     append(percent?.toString() ?: "—")
     if (percent != null) {
-        withStyle(SpanStyle(fontSize = fs(26f), color = p.textSecondary, fontWeight = FontWeight(400), letterSpacing = fs(0f))) {
+        withStyle(SpanStyle(fontSize = fs(36f), color = p.textSecondary, fontWeight = FontWeight(400), letterSpacing = fs(0f))) {
             append("%")
         }
     }
@@ -319,10 +299,10 @@ private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Bo
             0f, 1f, infiniteRepeatable(tween(SHIMMER_MS, easing = LinearEasing)), label = "shimmer",
         )
     } else null
-    Box(Modifier.size(px(164)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(px(DIAL_SIDE)), contentAlignment = Alignment.Center) {
         Box(
             // Its own layer: the shimmer and the rpm ring redraw only this box.
-            Modifier.size(px(164)).graphicsLayer().drawWithCache {
+            Modifier.size(px(DIAL_SIDE)).graphicsLayer().drawWithCache {
                 val k = size.width / 150f
                 val c = Offset(75f * k, 75f * k)
                 val r = 62f * k
@@ -380,8 +360,8 @@ private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Bo
                 }
             },
         )
-        GrIcon(centerIcon, 32f, accent)
-        // Consumption in the open gap at the bottom of the arc: the number over its unit.
+        GrIcon(centerIcon, 36f, accent)
+        // What is left (kWh / litres) in the open gap at the bottom of the arc: the number over its unit.
         if (rate != null) {
             Column(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = px(2)),
@@ -389,11 +369,11 @@ private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Bo
             ) {
                 Text(
                     rate.first, maxLines = 1, softWrap = false,
-                    style = grStyle(26f, 560, color = p.textPrimary, tnum = true).copy(lineHeight = fs(28f)),
+                    style = grStyle(32f, 560, color = p.textPrimary, tnum = true).copy(lineHeight = fs(34f)),
                 )
                 Text(
                     rate.second, maxLines = 1, softWrap = false,
-                    style = grStyle(13f, 450, color = p.textSecondary, tnum = false).copy(lineHeight = fs(15f)),
+                    style = grStyle(16f, 450, color = p.textSecondary, tnum = false).copy(lineHeight = fs(18f)),
                 )
             }
         }
@@ -401,6 +381,56 @@ private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Bo
 }
 
 private const val SHIMMER_MS = 2_400
+
+/** The gauge's side (owner, 2026-12-01: larger, the card had room to spare). */
+private const val DIAL_SIDE = 184f
+
+/** P red, R orange, N blue, D green: the dashboard's own colours. */
+internal fun GrPalette.gearColor(gear: Int?): Color = when (gear) {
+    1 -> heat
+    2 -> fuel
+    3 -> cold
+    4 -> electric
+    else -> textTertiary
+}
+
+/** The gear letter of [gear] (1=P, 2=R, 3=N, 4=D); null when unknown. */
+internal fun gearLetter(gear: Int?): String? = when (gear) {
+    1 -> "P"
+    2 -> "R"
+    3 -> "N"
+    4 -> "D"
+    else -> null
+}
+
+/** Odometer, then the km on the battery and on the engine (all in the odometer's grey), then the gear. */
+@Composable
+private fun RangeOdometer(data: HomeData, modifier: Modifier) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val km = lang.words.km
+    val style = grStyle(22f, 400, color = p.textTertiary, tnum = false)
+    Column(modifier, horizontalAlignment = Alignment.End) {
+        data.odometerKm?.let {
+            Text(stringResource(R.string.home_gr_odometer, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style)
+        }
+        data.evKm?.let {
+            Text(stringResource(R.string.home_gr_mileage_ev, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style,
+                modifier = Modifier.padding(top = px(4)))
+        }
+        data.engineKm?.let {
+            Text(stringResource(R.string.home_gr_mileage_hev, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style,
+                modifier = Modifier.padding(top = px(4)))
+        }
+        gearLetter(data.gear)?.let {
+            Text(
+                it, maxLines = 1, softWrap = false,
+                style = grStyle(60f, 700, color = p.gearColor(data.gear), tnum = false).copy(lineHeight = fs(64f)),
+                modifier = Modifier.padding(top = px(2)),
+            )
+        }
+    }
+}
 private const val RPM_LINE_H = 19f * 1.2f
 
 @Composable

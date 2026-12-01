@@ -114,9 +114,13 @@ internal fun nextPhoto(current: Int, count: Int, rnd: Random): Int {
 /** A new photo every minute (owner, 2026-11-30). */
 internal const val PHOTO_PERIOD_MS = 60_000L
 
-/** The «Leopard 5» photo card: a random photo, a new one every minute, slow zoom. */
+/**
+ * The photo card: a random photo, a new one every minute, slow zoom. Owner (2026-12-01): the title is the
+ * car's name from Settings › My car (nothing when blank), and a tap opens the navigator only while
+ * «Маршрут в блоке фото» is on.
+ */
 @Composable
-fun GalleryCard(modifier: Modifier) {
+fun GalleryCard(modifier: Modifier, carName: String = "", opensMaps: Boolean = true) {
     val p = LocalGr.current
     var index by remember { mutableIntStateOf(Random.nextInt(Photos.size)) }
     LaunchedEffect(Unit) {
@@ -142,7 +146,8 @@ fun GalleryCard(modifier: Modifier) {
     // grCard clips to the card and draws its rim, relief, glass and bevel over the content, so they
     // sit above the photo; a texture under it would never show.
     val context = LocalContext.current
-    Box(modifier.grCard(p, photo = true).clickable { openMaps(context) }) {
+    val tap = if (opensMaps) Modifier.clickable { openMaps(context) } else Modifier
+    Box(modifier.grCard(p, photo = true).then(tap)) {
         Crossfade(
             targetState = index, animationSpec = tween(FADE_MS), label = "photo",
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom },
@@ -173,8 +178,10 @@ fun GalleryCard(modifier: Modifier) {
                 }
             },
         )
-        Column(Modifier.fillMaxSize().padding(horizontal = px(34), vertical = px(30))) {
-            CardHeader(R.drawable.gr_ic_car, "Leopard 5")
+        if (carName.isNotBlank()) {
+            Column(Modifier.fillMaxSize().padding(horizontal = px(34), vertical = px(30))) {
+                CardHeader(R.drawable.gr_ic_car, carName.trim())
+            }
         }
         Row(
             Modifier.align(Alignment.BottomEnd).padding(end = px(30), bottom = px(22)),

@@ -1032,4 +1032,20 @@
     <string name="auto_ui_phrase_bt_connected">Bluetooth: «%1$s» connected</string>
     <string name="auto_ui_phrase_bt_disconnected">Bluetooth: «%1$s» disconnected</string>
     <string name="auto_ui_miss_bt_device">Choose a Bluetooth device in condition %1$d</string>
+    <!-- Steering key that hides / brings back the app (owner, 2026-12-01) -->
+    <string name="settings_app_toggle_title">Steering key: hide / show</string>
+    <string name="settings_app_toggle_desc">Hides BYDMateLite when it is on screen and brings it back from any app</string>
+    <string name="settings_app_toggle_assigned">Assigned: %1$s</string>
+    <string name="settings_app_toggle_assign">Assign</string>
+    <string name="settings_app_toggle_change">Change</string>
+    <string name="settings_app_toggle_reset">Reset</string>
+    <string name="settings_app_toggle_occupied">This key already runs an automation</string>
+    <string name="settings_app_toggle_a11y_off">BYDMate accessibility service is off: the key will not work</string>
+    <string name="automation_key_is_app_toggle">This key hides and shows the app (Settings › Display)</string>
+    <string name="settings_sensor_search_title">Sensor search</string>
+    <string name="settings_sensor_search_desc">Firmware temperature parameters (looking for the transmission temperature) and the head unit sensors: compass, barometer. The report is saved to Downloads</string>
+    <string name="settings_sensor_search_button">Search</string>
+    <string name="settings_sensor_search_running">Searching…</string>
+    <string name="settings_sensor_search_share">Share</string>
+    <string name="settings_sensor_search_close">Close</string>
 </resources>
