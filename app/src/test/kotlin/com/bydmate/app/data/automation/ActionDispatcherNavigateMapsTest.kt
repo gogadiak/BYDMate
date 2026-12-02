@@ -107,6 +107,6 @@ class ActionDispatcherNavigateMapsTest {
         // Robolectric starts activities happily, so the "no package took it" branch is checked
         // through the string it reports rather than through a simulated refusal.
         val text = app.getString(R.string.navigate_maps_shortcut_failed)
-        assertTrue(text.contains("BYDMate"))
+        assertTrue(text.contains("BYD Friend"))
     }
 }
