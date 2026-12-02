@@ -138,6 +138,8 @@ class AutoserviceChargingDetectorTest {
         val initialMap = buildMap {
             put(SettingsRepository.KEY_HOME_TARIFF, homeTariff.toString())
             put(SettingsRepository.KEY_DC_TARIFF, dcTariff.toString())
+            // The arithmetic below was written for a 72.9 kWh pack (the default before 1.0.3 made it 31.8).
+            put(SettingsRepository.KEY_BATTERY_CAPACITY, "72.9")
             if (prevSoc != null) {
                 put(SettingsRepository.KEY_CHARGING_BASELINE_SOC, prevSoc.toString())
             }
