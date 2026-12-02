@@ -25,11 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -269,7 +270,9 @@ private fun Mountains(modifier: Modifier) {
     val p = LocalGr.current
     val line = p.textSecondary
     val snow = p.textPrimary
-    Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+    // No offscreen layer and mask (1.0.4 drew a dark seam on its left edge): every fill and stroke
+    // carries the left fade in its own shader instead.
+    Canvas(modifier) {
         fun path(pts: List<Pair<Float, Float>>, closed: Boolean) = Path().apply {
             pts.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * size.width, y * size.height) else lineTo(x * size.width, y * size.height) }
             if (closed) {
@@ -279,16 +282,28 @@ private fun Mountains(modifier: Modifier) {
             }
         }
         val stroke = Stroke(px(1.6f).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        drawPath(path(FAR_RIDGE, true), Brush.verticalGradient(listOf(line.copy(alpha = 0.16f), line.copy(alpha = 0f))))
-        drawPath(path(FAR_RIDGE, false), line.copy(alpha = 0.35f), style = stroke)
+        drawPath(path(FAR_RIDGE, true), fadedFill(line, 0.16f))
+        drawPath(path(FAR_RIDGE, false), fadedLine(line, 0.35f, size.width), style = stroke)
         SNOW_CAPS.forEach { cap -> drawPath(path(cap, false).apply { close() }, snow.copy(alpha = 0.5f)) }
-        drawPath(path(NEAR_RIDGE, true), Brush.verticalGradient(listOf(line.copy(alpha = 0.28f), line.copy(alpha = 0f))))
-        drawPath(path(NEAR_RIDGE, false), line.copy(alpha = 0.5f), style = stroke)
-        // the left quarter fades into the card
-        drawRect(
-            Brush.horizontalGradient(0f to Color.Transparent, 0.25f to Color.Black),
-            blendMode = BlendMode.DstIn,
+        drawPath(path(NEAR_RIDGE, true), fadedFill(line, 0.28f))
+        drawPath(path(NEAR_RIDGE, false), fadedLine(line, 0.5f, size.width), style = stroke)
+    }
+}
+
+/** [c] at [alpha], clear in the left quarter. */
+private fun fadedLine(c: Color, alpha: Float, width: Float): Brush =
+    Brush.horizontalGradient(0f to c.copy(alpha = 0f), 0.25f to c.copy(alpha = alpha), startX = 0f, endX = width)
+
+/** [c] at [alpha] at the top fading to nothing at the bottom, and clear in the left quarter. */
+private fun fadedFill(c: Color, alpha: Float): Brush = object : ShaderBrush() {
+    override fun createShader(size: Size): Shader {
+        val down = android.graphics.LinearGradient(
+            0f, 0f, 0f, size.height, c.copy(alpha = alpha).toArgb(), c.copy(alpha = 0f).toArgb(), android.graphics.Shader.TileMode.CLAMP,
         )
+        val across = android.graphics.LinearGradient(
+            0f, 0f, size.width * 0.25f, 0f, Color.Transparent.toArgb(), Color.Black.toArgb(), android.graphics.Shader.TileMode.CLAMP,
+        )
+        return android.graphics.ComposeShader(down, across, android.graphics.PorterDuff.Mode.DST_IN)
     }
 }
 
