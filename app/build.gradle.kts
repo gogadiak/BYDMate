@@ -30,8 +30,8 @@ android {
         // on DiLink Android 12 (requestLegacyExternalStorage works).
         // targetSdk 30+ would break listFiles() on /storage/emulated/0/energydata/
         targetSdk = 29
-        versionCode = 5287  // fork: above every BYDMate build so far
-        versionName = "1.0.3"  // BYDMateLite: its own numbering from 1.0.0
+        versionCode = 5288  // fork: above every BYDMate build so far
+        versionName = "1.0.4"  // BYDMateLite: its own numbering from 1.0.0
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

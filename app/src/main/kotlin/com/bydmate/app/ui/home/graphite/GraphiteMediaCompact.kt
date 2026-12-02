@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,23 +37,27 @@ internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicCont
             Cover(music.art, COMPACT_COVER, open)
             Spacer(Modifier.width(px(30)))
             Column(Modifier.weight(1f).fillMaxHeight()) {
+                // Owner (2026-12-02): the card is 300 high; the times stand in the header, so the
+                // title and the artist keep their room above the bar.
                 CardHeader(
                     R.drawable.gr_ic_note, music.sourceLabel ?: stringResource(R.string.home_gr_media_title),
                     modifier = open,
-                )
-                Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(6)).then(open)) {
+                ) {
+                    if (music.hasTrack) ProgressTimes(music)
+                }
+                Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(4)).then(open), verticalArrangement = Arrangement.Center) {
                     if (!music.hasTrack) {
-                        FitText(stringResource(R.string.home_gr_no_music), grStyle(36f, 560, -0.5f, p.textSecondary, tnum = false), 36f, 26f, Modifier, lineBox = true)
+                        FitText(stringResource(R.string.home_gr_no_music), grStyle(34f, 560, -0.5f, p.textSecondary, tnum = false), 34f, 24f, Modifier, lineBox = true)
                     } else {
-                        FitText(music.title.orEmpty(), grStyle(36f, 560, -0.5f, p.textPrimary, tnum = false), 36f, 26f, Modifier, lineBox = true)
+                        FitText(music.title.orEmpty(), grStyle(34f, 560, -0.5f, p.textPrimary, tnum = false), 34f, 24f, Modifier, lineBox = true)
                         if (!music.artist.isNullOrBlank()) {
-                            FitText(music.artist, grStyle(24f, 400, color = p.textSecondary, tnum = false), 24f, 18f,
-                                Modifier.padding(top = px(4)), lineBox = true)
+                            FitText(music.artist, grStyle(23f, 400, color = p.textSecondary, tnum = false), 23f, 18f,
+                                Modifier.padding(top = px(2)), lineBox = true)
                         }
                     }
                 }
-                Progress(music)
-                Spacer(Modifier.height(px(4)))
+                Progress(music, labels = false)
+                Spacer(Modifier.height(px(6)))
                 Controls(music, controls, compact = true)
             }
         }

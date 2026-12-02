@@ -292,7 +292,7 @@ private fun rememberShownPosition(music: NowPlaying): State<Long?> {
 
 
 @Composable
-internal fun Progress(music: NowPlaying) {
+internal fun Progress(music: NowPlaying, labels: Boolean = true) {
     val p = LocalGr.current
     val shown = rememberShownPosition(music)
     val dur = music.durationMs
@@ -318,13 +318,27 @@ internal fun Progress(music: NowPlaying) {
                 drawCircle(Color.White, px(10).toPx(), Offset(cx, size.height / 2))
             },
         )
-        Spacer(Modifier.height(px(12)))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            val st = grStyle(19f, 400, color = p.textTertiary)
-            Text(elapsed, maxLines = 1, softWrap = false, style = st)
-            Text(grTrackTime(music.durationMs), maxLines = 1, softWrap = false, style = st)
+        if (labels) {
+            Spacer(Modifier.height(px(12)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                val st = grStyle(19f, 400, color = p.textTertiary)
+                Text(elapsed, maxLines = 1, softWrap = false, style = st)
+                Text(grTrackTime(music.durationMs), maxLines = 1, softWrap = false, style = st)
+            }
         }
     }
+}
+
+/** «1:05 / 3:41» for a header: the compact player's times (owner, 2026-12-02). */
+@Composable
+internal fun ProgressTimes(music: NowPlaying) {
+    val p = LocalGr.current
+    val shown = rememberShownPosition(music)
+    val elapsed by remember(shown) { derivedStateOf { grTrackTime(shown.value) } }
+    Text(
+        "$elapsed / ${grTrackTime(music.durationMs)}", maxLines = 1, softWrap = false,
+        style = grStyle(19f, 400, color = p.textTertiary),
+    )
 }
 
 /** 0..1 through the track; 0 when position or duration is unknown (the bar stays empty). */

@@ -29,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -57,6 +58,8 @@ class GraphiteScreenshotTest {
     }
 
     private fun shoot(name: String, lang: GrLang) {
+        // The resources follow the language too, as on the car.
+        RuntimeEnvironment.setQualifiers(if (lang == GrLang.RU) "+ru" else "+en")
         placeCar()
         val music = mutableStateOf(NowPlaying(artist = "Artist", title = "Track title", isPlaying = false, positionMs = 0, durationMs = 221_000))
         // Plain Robolectric rather than the Compose test rule: the home's endless animations (photo
