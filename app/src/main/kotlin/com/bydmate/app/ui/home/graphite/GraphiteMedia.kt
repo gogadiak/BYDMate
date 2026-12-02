@@ -271,7 +271,7 @@ private const val EQ_EASE_MS = 300
  * between polls, so there is nothing to smooth.
  */
 @Composable
-private fun rememberShownPosition(music: NowPlaying): State<Long?> {
+internal fun rememberShownPosition(music: NowPlaying): State<Long?> {
     val shown = remember { mutableStateOf(music.livePosition(SystemClock.elapsedRealtime())) }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(music.positionMs, music.positionAtMs, music.isPlaying, music.durationMs, music.playbackSpeed, owner) {
@@ -327,18 +327,6 @@ internal fun Progress(music: NowPlaying, labels: Boolean = true) {
             }
         }
     }
-}
-
-/** «1:05 / 3:41» for a header: the compact player's times (owner, 2026-12-02). */
-@Composable
-internal fun ProgressTimes(music: NowPlaying) {
-    val p = LocalGr.current
-    val shown = rememberShownPosition(music)
-    val elapsed by remember(shown) { derivedStateOf { grTrackTime(shown.value) } }
-    Text(
-        "$elapsed / ${grTrackTime(music.durationMs)}", maxLines = 1, softWrap = false,
-        style = grStyle(19f, 400, color = p.textTertiary),
-    )
 }
 
 /** 0..1 through the track; 0 when position or duration is unknown (the bar stays empty). */

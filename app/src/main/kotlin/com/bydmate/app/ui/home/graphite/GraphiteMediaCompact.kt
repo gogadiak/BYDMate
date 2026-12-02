@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,4 +66,16 @@ internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicCont
             }
         }
     }
+}
+
+/** «1:05 / 3:41» for a header: the compact player's times (owner, 2026-12-02). */
+@Composable
+internal fun ProgressTimes(music: NowPlaying) {
+    val p = LocalGr.current
+    val shown = rememberShownPosition(music)
+    val elapsed by remember(shown) { derivedStateOf { grTrackTime(shown.value) } }
+    Text(
+        "$elapsed / ${grTrackTime(music.durationMs)}", maxLines = 1, softWrap = false,
+        style = grStyle(19f, 400, color = p.textTertiary),
+    )
 }
