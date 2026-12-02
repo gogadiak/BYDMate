@@ -452,7 +452,9 @@ private fun RangeFooter(data: HomeData, sohPercent: Float?, capacityKwh: Double?
         if (eta != null) add(FooterCell(R.drawable.gr_ic_plug, p.electric, toFull, grDuration(eta, lang)))
     }
     if (cells.isEmpty()) return
-    InsetBox(22f, modifier.fillMaxWidth()) {
+    // Owner (2026-12-02): no dark inset here (no other card has one): a divider above, as over the gauges.
+    Column(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(px(1)).background(p.divider))
         // Owner: up to three cells sit centred at a larger size; the fourth (while charging) needs the
         // old full-width row that shrinks to fit.
         val centred = cells.size <= CENTRED_FOOTER_CELLS
