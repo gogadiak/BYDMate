@@ -33,7 +33,7 @@ internal fun RangeGear(gear: Int?, modifier: Modifier) {
     val letter = gearLetter(gear) ?: return
     Text(
         letter, maxLines = 1, softWrap = false,
-        style = grStyle(68f, 700, color = p.gearColor(gear), tnum = false).copy(lineHeight = fs(68f)),
+        style = grStyle(GrType.ACCENT, 700, color = p.gearColor(gear), tnum = false).copy(lineHeight = fs(GrType.ACCENT)),
         modifier = modifier,
     )
 }

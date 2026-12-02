@@ -62,6 +62,7 @@ class GraphiteScreenshotTest {
         GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
         GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
         tripKm = 100.5
+        altitude = 2_350.0
         shoot("home_trip_100_ru", GrLang.RU)
     }
 
@@ -74,6 +75,7 @@ class GraphiteScreenshotTest {
     }
 
     private var tripKm = 12.4
+    private var altitude = 1_015.0
 
     private fun shoot(name: String, lang: GrLang) {
         // The resources follow the language too, as on the car.
@@ -110,7 +112,12 @@ class GraphiteScreenshotTest {
                 voltage12v = 13.9, insulationKohm = 16_800, batteryTempMin = 11, batteryTempMax = 12,
             ),
             period = ChartPeriod.DAY,
-            energy = null,
+            energy = EnergySeries(
+                labels = listOf("06", "09", "12", "15", "18", "21"),
+                kwh = listOf(0.0, 2.4, 1.1, 3.6, 0.8, 0.0), litres = listOf(0.0, 0.0, 0.6, 1.2, 0.0, 0.0), current = 4,
+                totalKwh = 7.9, totalLitres = 1.8, totalKm = 86.4, kwhPer100 = 18.6, litresPer100 = 5.9,
+                electricShare = 72, empty = false, period = ChartPeriod.DAY,
+            ),
             trip = TripCardModel(TripCardMode.CURRENT, tripKm, 25, 3, 1.8, 0.9, 0.1, 0.0),
             soh = 98f,
             pmSides = listOf(Pm25Side(w.outside, 48, "", Tone.FUEL), Pm25Side(w.cabin, 14, "", Tone.ELECTRIC)),
@@ -141,7 +148,7 @@ class GraphiteScreenshotTest {
             flow.value = Location("gps").apply {
                 latitude = 43.2528
                 longitude = 76.954
-                altitude = 798.0
+                altitude = this@GraphiteScreenshotTest.altitude
                 accuracy = 4f
                 bearing = 312f
                 speed = 0f

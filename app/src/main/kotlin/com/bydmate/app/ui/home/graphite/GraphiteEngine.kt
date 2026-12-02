@@ -64,7 +64,7 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
                 Spacer(Modifier.width(px(12)))
                 Text(
                     stringResource(R.string.home_gr_engine_title), maxLines = 1, softWrap = false,
-                    style = grStyle(22f, 450, 0.1f, p.textSecondary, tnum = false),
+                    style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false),
                 )
                 Spacer(Modifier.width(px(14)))
                 EngineState(running)
@@ -72,12 +72,12 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
             Row(Modifier.padding(top = px(4)), verticalAlignment = Alignment.Bottom) {
                 Text(
                     rpm?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                    style = grStyle(56f, 600, -1f, if (running) p.fuel else p.textTertiary).copy(lineHeight = fs(60f)),
+                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, if (running) p.fuel else p.textTertiary).copy(lineHeight = fs(GrType.ACCENT)),
                 )
                 Spacer(Modifier.width(px(10)))
                 Text(
                     "RPM", maxLines = 1, softWrap = false,
-                    style = grStyle(23f, 600, 0.5f, if (running) p.fuel else p.textTertiary, tnum = false),
+                    style = grStyle(GrType.LABEL, 600, 0.5f, if (running) p.fuel else p.textTertiary, tnum = false),
                     modifier = Modifier.padding(bottom = px(8)),
                 )
             }
@@ -93,19 +93,19 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
                 Spacer(Modifier.width(px(9)))
                 Text(
                     stringResource(R.string.home_gr_coolant), maxLines = 1, softWrap = false,
-                    style = grStyle(20f, 450, 0.1f, p.textSecondary, tnum = false),
+                    style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false),
                 )
             }
             Row(Modifier.padding(top = px(4))) {
                 Text(
                     power.coolantC?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
                     // Owner (2026-12-01): the grade's colour; a cold engine only counts while it runs
-                    style = grStyle(60f, 650, -1f, coolantColor(p, power.coolantC, running)).copy(lineHeight = fs(62f)),
+                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, coolantColor(p, power.coolantC, running)).copy(lineHeight = fs(GrType.ACCENT)),
                 )
                 if (power.coolantC != null) {
                     Text(
                         "°C", maxLines = 1, softWrap = false,
-                        style = grStyle(24f, 400, color = p.textSecondary, tnum = false),
+                        style = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary, tnum = false),
                         modifier = Modifier.padding(start = px(3), top = px(8)),
                     )
                 }
@@ -127,7 +127,7 @@ private fun EngineState(running: Boolean) {
         Spacer(Modifier.width(px(8)))
         Text(
             stringResource(if (running) R.string.home_gr_engine_running else R.string.home_gr_engine_off),
-            maxLines = 1, softWrap = false, style = grStyle(17f, 500, color = tint, tnum = false),
+            maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, 500, color = tint, tnum = false),
         )
     }
 }
@@ -151,14 +151,14 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
                 drawRoundRect(brush, size = Size(w, size.height), cornerRadius = CornerRadius(minOf(r.x, w / 2), minOf(r.y, w / 2)))
             }
         }
-        // English: every 1 000 in full; Russian: «2 тыс.» every 2 000 (seven «N тыс.» do not fit) (owner).
+        // Every 2 000 in both languages: at the caption size seven ticks no longer fit (owner, 2026-12-02).
         val k = stringResource(R.string.home_gr_rpm_k)
-        val ticks = if (lang == GrLang.RU) ENGINE_TICKS.filter { it % 2_000 == 0 } else ENGINE_TICKS
+        val ticks = ENGINE_TICKS.filter { it % 2_000 == 0 }
         Row(Modifier.fillMaxWidth().padding(top = px(8)), horizontalArrangement = Arrangement.SpaceBetween) {
             ticks.forEach {
                 Text(
                     if (lang == GrLang.RU && it > 0) "${it / 1_000} $k" else grInt(it, lang),
-                    maxLines = 1, softWrap = false, style = grStyle(16f, 400, color = p.textTertiary),
+                    maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption),
                 )
             }
         }

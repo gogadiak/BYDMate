@@ -41,31 +41,40 @@ import com.bydmate.app.ui.home.common.px
 /* ---------------------------------------------------------------- «Temperature» (owner, 2026-12-02) */
 
 /**
- * Motors and Inverters: front over rear, each a large value in its grade's colour over a bar whose
- * raised-to-critical part is tinted ahead. The battery as a battery, filled to its temperature, the
- * value inside, coldest and hottest cell under it. Outside, cabin and PM2.5 live in the top bar.
+ * A table (owner, 2026-12-02): the rows «Передние» / «Задние» named once on the left, the columns
+ * Motors and Inverters; each value large in its grade's colour over a bar whose raised-to-critical
+ * part is tinted ahead. The battery drawn as a battery, filled to its temperature, the value inside,
+ * coldest and hottest cell under it. Outside, cabin and PM2.5 live in the top bar.
  */
 @Composable
 internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier) {
     val p = LocalGr.current
+    val t = power.temps
     CardBody(modifier, bottom = 24) {
         CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title))
-        Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(14))) {
-            PartColumn(
-                Modifier.weight(1f), R.drawable.gr_ic_motor, GrTint.MOTOR, stringResource(R.string.home_gr_motors), ThermalKind.MOTOR,
-                power.temps?.motorFront, power.temps?.motorRear,
-            )
-            ColumnDivider(p.divider)
-            PartColumn(
-                Modifier.weight(1f), R.drawable.gr_ic_chip, GrTint.INVERTER, stringResource(R.string.home_gr_inverters), ThermalKind.INVERTER,
-                power.temps?.inverterFront, power.temps?.inverterRear,
-            )
+        Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(12))) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Row(Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.width(px(ROW_LABEL_W)))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                        ColumnTitle(R.drawable.gr_ic_motor, stringResource(R.string.home_gr_motors), GrTint.MOTOR)
+                    }
+                    Spacer(Modifier.width(px(CELL_GAP)))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                        ColumnTitle(R.drawable.gr_ic_chip, stringResource(R.string.home_gr_inverters), GrTint.INVERTER)
+                    }
+                }
+                TableRow(stringResource(R.string.home_gr_front), t?.motorFront, t?.inverterFront, Modifier.weight(1f))
+                TableRow(stringResource(R.string.home_gr_rear), t?.motorRear, t?.inverterRear, Modifier.weight(1f))
+            }
             ColumnDivider(p.divider)
             BatteryColumn(data, Modifier.width(px(BATTERY_COLUMN)))
         }
     }
 }
 
+private const val ROW_LABEL_W = 132f
+private const val CELL_GAP = 24f
 private const val BATTERY_COLUMN = 196f
 private const val BATTERY_W = 112f
 private const val BATTERY_H = 186f
@@ -77,7 +86,7 @@ private fun ColumnDivider(color: Color) {
     Spacer(Modifier.width(px(26)))
 }
 
-/** Column title: the icon in its colour and a grey name. */
+/** Column title: the icon in its colour and the name (a label). */
 @Composable
 private fun ColumnTitle(icon: Int, title: String, tint: Color) {
     val p = LocalGr.current
@@ -86,40 +95,38 @@ private fun ColumnTitle(icon: Int, title: String, tint: Color) {
         Spacer(Modifier.width(px(10)))
         Text(
             title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            style = grStyle(23f, 450, 0.1f, p.textSecondary, tnum = false),
+            style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false),
         )
     }
 }
 
-/** Motors or inverters: the front part over the rear one. */
+/** «Передние»: the motor's and the inverter's value. */
 @Composable
-private fun PartColumn(modifier: Modifier, icon: Int, tint: Color, title: String, kind: ThermalKind, front: Int?, rear: Int?) {
-    Column(modifier.fillMaxHeight()) {
-        ColumnTitle(icon, title, tint)
-        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.SpaceEvenly) {
-            PartRow(kind, front, stringResource(R.string.home_gr_front))
-            PartRow(kind, rear, stringResource(R.string.home_gr_rear))
-        }
+private fun TableRow(label: String, motor: Int?, inverter: Int?, modifier: Modifier) {
+    val p = LocalGr.current
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false),
+            modifier = Modifier.width(px(ROW_LABEL_W)),
+        )
+        PartCell(ThermalKind.MOTOR, motor, Modifier.weight(1f))
+        Spacer(Modifier.width(px(CELL_GAP)))
+        PartCell(ThermalKind.INVERTER, inverter, Modifier.weight(1f))
     }
 }
 
-/** «front» and the value (bold, its grade's colour) on one line, the zone bar under them. */
+/** The value (an accent, its grade's colour) right-aligned over the zone bar. */
 @Composable
-private fun PartRow(kind: ThermalKind, t: Int?, caption: String) {
+private fun PartCell(kind: ThermalKind, t: Int?, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val color = p.thermalColor(thermalLevel(kind, t))
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text(
-                caption, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                style = grStyle(20f, 400, color = p.textTertiary, tnum = false), modifier = Modifier.weight(1f).padding(bottom = px(6)),
-            )
-            Text(
-                degreeText(t, lang, color, p.textSecondary, 24f), maxLines = 1, softWrap = false,
-                style = grStyle(50f, 560, -1f, color).copy(lineHeight = fs(52f)),
-            )
-        }
+    Column(modifier, horizontalAlignment = Alignment.End) {
+        Text(
+            degreeText(t, lang, color, p.textSecondary, GrType.ACCENT / 2), maxLines = 1, softWrap = false,
+            style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color).copy(lineHeight = fs(GrType.ACCENT)),
+        )
         ZoneBar(kind, t, color, Modifier.padding(top = px(6)).fillMaxWidth().height(px(8)))
     }
 }
@@ -160,7 +167,9 @@ private fun BatteryColumn(data: HomeData, modifier: Modifier) {
     val frac by animatedValue(thermalFraction(ThermalKind.BATTERY, t), "battery")
     val known = t != null
     Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth()) { ColumnTitle(R.drawable.gr_ic_battery, stringResource(R.string.home_gr_battery), p.electric) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            ColumnTitle(R.drawable.gr_ic_battery, stringResource(R.string.home_gr_battery), p.electric)
+        }
         Column(
             Modifier.fillMaxWidth().weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -196,8 +205,8 @@ private fun BatteryColumn(data: HomeData, modifier: Modifier) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    degreeText(t, lang, color, p.textSecondary, 26f), maxLines = 1, softWrap = false,
-                    style = grStyle(54f, 560, -1f, color).copy(lineHeight = fs(56f)),
+                    degreeText(t, lang, color, p.textSecondary, GrType.ACCENT / 2), maxLines = 1, softWrap = false,
+                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color).copy(lineHeight = fs(GrType.ACCENT)),
                     modifier = Modifier.padding(top = px(8)),
                 )
             }
@@ -207,7 +216,7 @@ private fun BatteryColumn(data: HomeData, modifier: Modifier) {
                 Text(
                     stringResource(R.string.home_gr_bat_minmax, grDeg(min, lang), grDeg(max, lang)),
                     maxLines = 1, softWrap = false,
-                    style = grStyle(19f, 400, color = p.textTertiary, tnum = false),
+                    style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
                     modifier = Modifier.padding(top = px(8)),
                 )
             }

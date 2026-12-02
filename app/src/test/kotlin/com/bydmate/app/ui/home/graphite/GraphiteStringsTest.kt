@@ -54,7 +54,7 @@ class GraphiteStringsTest {
         assertEquals("Расход энергии", ctx.getString(R.string.home_gr_energy_title))
         assertEquals("Нет поездок за период", ctx.getString(R.string.home_gr_energy_empty))
         assertEquals("68% на электротяге", ctx.getString(R.string.home_gr_energy_ev_share, "68"))
-        assertEquals("Одометр 12 345 км", ctx.getString(R.string.home_gr_odometer, "12 345 км"))
+        assertEquals("Одометр", ctx.getString(R.string.home_gr_odo_label))
         assertEquals("До 100%", ctx.getString(R.string.home_gr_footer_to_full))
         assertEquals("Текущая поездка", ctx.getString(R.string.home_gr_trip_current))
         assertEquals("Последняя поездка", ctx.getString(R.string.home_gr_trip_last))

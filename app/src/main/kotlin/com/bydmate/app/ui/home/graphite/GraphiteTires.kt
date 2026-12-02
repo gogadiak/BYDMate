@@ -50,7 +50,7 @@ internal fun TiresCard(data: HomeData, unitSetting: String, modifier: Modifier) 
         CardHeader(R.drawable.gr_ic_wheel, stringResource(R.string.home_gr_tires_title)) {
             Text(
                 stringResource(if (unit == TyrePressureUnit.Unit.PSI) R.string.home_gr_tires_unit_psi else R.string.home_gr_tires_unit_bar),
-                maxLines = 1, softWrap = false, style = grStyle(19f, 400, color = p.textTertiary, tnum = false),
+                maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
             )
         }
         Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(10)), verticalAlignment = Alignment.CenterVertically) {
@@ -62,12 +62,12 @@ internal fun TiresCard(data: HomeData, unitSetting: String, modifier: Modifier) 
                     Modifier.weight(1f).fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(labels[i], maxLines = 1, softWrap = false, style = grStyle(18f, 450, 0.4f, p.textSecondary, tnum = false))
+                    Text(labels[i], maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.4f, p.textSecondary, tnum = false))
                     Text(
                         tyrePressureText(kpa, unit, lang), maxLines = 1, softWrap = false,
-                        style = grStyle(42f, 560, color = if (low) TYRE_LOW else p.textPrimary).copy(lineHeight = fs(46f)),
+                        style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low) TYRE_LOW else p.textPrimary).copy(lineHeight = fs(48f)),
                     )
-                    Text(grDeg(data.tyreC.getOrNull(i), lang), maxLines = 1, softWrap = false, style = grStyle(18f, 400, color = p.textTertiary))
+                    Text(grDeg(data.tyreC.getOrNull(i), lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
                 }
             }
         }

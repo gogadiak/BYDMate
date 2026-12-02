@@ -51,7 +51,7 @@ fun EnergyCard(
             if (series?.empty == true) {
                 Text(
                     stringResource(R.string.home_gr_energy_empty), maxLines = 1, softWrap = false,
-                    style = grStyle(22f, 400, color = p.textTertiary, tnum = false),
+                    style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
@@ -99,7 +99,7 @@ private fun PeriodTabs(period: ChartPeriod, onPeriod: (ChartPeriod) -> Unit) {
                     val on = value == period
                     Text(
                         stringResource(labelRes), maxLines = 1, softWrap = false,
-                        style = grStyle(22f, 400, color = if (on) p.textPrimary else p.textSecondary, tnum = false),
+                        style = grStyle(GrType.LABEL, GrType.W_LABEL, color = if (on) p.textPrimary else p.textSecondary, tnum = false),
                         modifier = Modifier
                             .onSizeChanged { widths[i] = it.width }
                             .then(if (on) Modifier.grPill(p.tabActive, p.tabActiveEdge, p.edgeStyle, 17f) else Modifier)
@@ -162,7 +162,7 @@ private fun TotalColumn(value: String, unit: String, sub: String?, dot: Color?, 
                 }
             },
             maxLines = 1, softWrap = false,
-            style = grStyle(34f, 560, -0.5f, p.textPrimary).copy(lineHeight = fs(38f)), // owner 2026-12-01: totals are accents
+            style = grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textPrimary).copy(lineHeight = fs(38f)), // owner 2026-12-01: totals are accents
         )
         if (sub != null) {
             Row(Modifier.padding(top = px(2)), verticalAlignment = Alignment.CenterVertically) {
@@ -170,7 +170,7 @@ private fun TotalColumn(value: String, unit: String, sub: String?, dot: Color?, 
                     Box(Modifier.size(px(10)).clip(RoundedCornerShape(px(3))).drawBehind { drawRect(dot) })
                     Spacer(Modifier.width(px(8)))
                 }
-                FitText(sub, grStyle(17f, 400, color = p.textTertiary, tnum = false), 17f, 14f, Modifier)
+                FitText(sub, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 14f, Modifier)
             }
         }
     }

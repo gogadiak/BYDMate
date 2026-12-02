@@ -124,7 +124,7 @@ fun CardHeader(
         Spacer(Modifier.width(px(12)))
         Text(
             title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            style = titleStyle ?: grStyle(24f, 450, 0.1f, titleColor ?: p.textSecondary, tnum = false),
+            style = titleStyle ?: grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, titleColor ?: p.textSecondary, tnum = false),
             modifier = Modifier.weight(1f),
         )
         trailing()
@@ -157,7 +157,7 @@ fun Chip(
             lead()
             Spacer(Modifier.width(px(12)))
         }
-        Text(chipText(text, note, p), maxLines = 1, softWrap = false, style = grStyle(22f, 500, color = tint ?: p.textPrimary))
+        Text(chipText(text, note, p), maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, 500, color = tint ?: p.textPrimary))
     }
 }
 

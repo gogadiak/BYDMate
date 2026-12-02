@@ -109,11 +109,11 @@ fun TripCard(model: TripCardModel, hasFuelTank: Boolean, tall: Boolean, modifier
             Row(Modifier.width(px(TRIP_KM_W)), verticalAlignment = Alignment.Bottom) {
                 FitText(
                     model.km?.let { grDec(it, lang = lang) } ?: "—",
-                    grStyle(104f, 250, -4f, p.textPrimary), 104f, 56f, Modifier.weight(1f, fill = false),
+                    grStyle(GrType.HERO, GrType.W_HERO, -4f, p.textPrimary), GrType.HERO, 56f, Modifier.weight(1f, fill = false),
                 )
                 Text(
                     lang.words.km, maxLines = 1, softWrap = false,
-                    style = grStyle(36f, 400, color = p.textSecondary, tnum = false),
+                    style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
                     modifier = Modifier.padding(start = px(8), bottom = px(14)),
                 )
             }
@@ -123,10 +123,10 @@ fun TripCard(model: TripCardModel, hasFuelTank: Boolean, tall: Boolean, modifier
                     Modifier.fillMaxWidth().weight(1f),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(totals.time, maxLines = 1, softWrap = false, style = grStyle(42f, 560, color = p.textPrimary))
+                    Text(totals.time, maxLines = 1, softWrap = false, style = grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary))
                     Text(
                         lang.words.onTheRoad, maxLines = 1, softWrap = false,
-                        style = grStyle(20f, 400, color = p.textTertiary, tnum = false), modifier = Modifier.padding(start = px(14)),
+                        style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), modifier = Modifier.padding(start = px(14)),
                     )
                 }
                 Box(Modifier.fillMaxWidth().padding(start = px(20)).height(px(1)).background(p.divider))
@@ -167,8 +167,8 @@ internal fun tripTotals(m: TripCardModel, hasFuelTank: Boolean, lang: GrLang = G
 private fun TotalCell(value: String, caption: String, color: Color, modifier: Modifier) {
     val p = LocalGr.current
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, maxLines = 1, softWrap = false, style = grStyle(40f, 560, color = color).copy(lineHeight = fs(44f)))
-        Text(caption, maxLines = 1, softWrap = false, style = grStyle(20f, 400, color = p.textTertiary, tnum = false),
+        Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.VALUE, GrType.W_VALUE, color = color).copy(lineHeight = fs(48f)))
+        Text(caption, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
             modifier = Modifier.padding(top = px(2)))
     }
 }

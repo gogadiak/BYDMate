@@ -4,7 +4,6 @@
 <resources>
     <string name="home_gr_offline">No connection</string>
     <string name="home_gr_range_title">Total range</string>
-    <string name="home_gr_odometer">Odometer %1$s</string>
     <string name="home_gr_battery">Battery</string>
     <string name="home_gr_fuel">Fuel</string>
     <string name="home_gr_ice">Engine</string>
@@ -58,13 +57,11 @@
     <string name="home_gr_tire_rl">RL</string>
     <string name="home_gr_tire_rr">RR</string>
     <string name="home_gr_rpm_k">k</string>
-    <string name="home_gr_mileage_ev">EV %1$s</string>
-    <string name="home_gr_mileage_hev">HEV %1$s</string>
     <string name="home_gr_litres_long">liters</string>
     <string name="home_gr_motors">Motors</string>
     <string name="home_gr_inverters">Inverters</string>
-    <string name="home_gr_front">front</string>
-    <string name="home_gr_rear">rear</string>
+    <string name="home_gr_front">Front</string>
+    <string name="home_gr_rear">Rear</string>
     <string name="home_gr_bat_minmax">min %1$s · max %2$s</string>
     <string name="home_gr_trip_fuel">liters</string>
     <string name="home_gr_weather_title">Weather</string>
@@ -79,7 +76,7 @@
     <string name="home_gr_wx_snow">Snow</string>
     <string name="home_gr_wx_showers">Showers</string>
     <string name="home_gr_wx_thunder">Thunderstorm</string>
-    <string name="home_gr_geo_title">Geography</string>
+    <string name="home_gr_geo_title">Location</string>
     <string name="home_gr_geo_altitude">Altitude</string>
     <string name="home_gr_geo_coords">Coordinates</string>
     <string name="home_gr_geo_climb">in 5 min</string>
@@ -114,4 +111,8 @@
     <string name="home_gr_set_gallery_map_desc">While Yandex Navigator runs a route the photo card shows its guidance and a tap opens the navigator. Off: photos only</string>
     <!-- Top bar climate (owner, 2026-12-02) -->
     <string name="home_gr_bar_temp">Temp.</string>
+    <!-- Odometer table (owner, 2026-12-02) -->
+    <string name="home_gr_odo_label">Odometer</string>
+    <string name="home_gr_ev_label">EV</string>
+    <string name="home_gr_hev_label">HEV</string>
 </resources>

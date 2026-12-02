@@ -116,18 +116,18 @@ internal fun GeographyCard(modifier: Modifier) {
             Spacer(Modifier.width(px(10)))
             val m = stringResource(R.string.home_gr_geo_m)
             val gps = loc?.takeIf { fresh && it.hasAccuracy() }?.let { "GPS · ±${grInt(it.accuracy.roundToInt(), lang)} $m" } ?: "GPS"
-            Text(gps, maxLines = 1, softWrap = false, style = grStyle(19f, 400, color = p.textTertiary, tnum = false))
+            Text(gps, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false))
         }
         Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(10)), verticalAlignment = Alignment.CenterVertically) {
             CompassColumn(Modifier.width(px(250)).fillMaxHeight())
             Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 // Owner (2026-12-02): no dot on the ridge; larger altitude, coordinates centred under it.
-                Mountains(Modifier.align(Alignment.TopEnd).padding(top = px(8)).size(px(240), px(110)))
+                Mountains(Modifier.align(Alignment.TopEnd).padding(top = px(4)).size(px(200), px(92)))
                 Column(Modifier.fillMaxSize().padding(start = px(32)), verticalArrangement = Arrangement.SpaceBetween) {
                     if (loc == null) {
                         Spacer(Modifier.weight(1f))
-                        Text(stringResource(R.string.home_gr_geo_no_fix), maxLines = 1, style = grStyle(24f, 400, color = p.textTertiary, tnum = false))
+                        Text(stringResource(R.string.home_gr_geo_no_fix), maxLines = 1, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
                         Spacer(Modifier.weight(1f))
                     } else {
                         Column { AltitudeBlock(loc) }
@@ -145,7 +145,7 @@ private fun LabelRow(icon: Int, tint: Color, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         GrIcon(icon, 24f, tint)
         Spacer(Modifier.width(px(10)))
-        Text(text, maxLines = 1, softWrap = false, style = grStyle(24f, 450, 0.1f, p.textSecondary, tnum = false))
+        Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false))
     }
 }
 
@@ -157,10 +157,11 @@ private fun AltitudeBlock(loc: Location) {
     LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, stringResource(R.string.home_gr_geo_altitude))
     Row(verticalAlignment = Alignment.Bottom) {
         Text(
-            if (loc.hasAltitude()) grInt(loc.altitude.roundToInt(), lang) else "—", maxLines = 1, softWrap = false,
-            style = grStyle(112f, 250, -4f, p.textPrimary).copy(lineHeight = fs(114f)),
+            // Owner (2026-12-02): no thousands separator, «1015» reads better next to the ridge than «1,015».
+            if (loc.hasAltitude()) loc.altitude.roundToInt().toString() else "—", maxLines = 1, softWrap = false,
+            style = grStyle(GrType.HERO, GrType.W_HERO, -4f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)),
         )
-        Text(m, maxLines = 1, softWrap = false, style = grStyle(40f, 300, color = p.textSecondary, tnum = false),
+        Text(m, maxLines = 1, softWrap = false, style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
             modifier = Modifier.padding(start = px(10), bottom = px(16)))
     }
     GeoTrail.climb()?.let { c ->
@@ -172,7 +173,7 @@ private fun AltitudeBlock(loc: Location) {
             }
             append(" " + stringResource(R.string.home_gr_geo_climb))
         }
-        Text(text, maxLines = 1, softWrap = false, style = grStyle(24f, 400, color = p.textTertiary, tnum = false))
+        Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
     }
 }
 
@@ -184,7 +185,7 @@ private fun CoordinatesBlock(loc: Location, modifier: Modifier) {
     val lon = stringResource(if (loc.longitude >= 0) R.string.home_gr_lon_e else R.string.home_gr_lon_w, grDec(abs(loc.longitude), 4, lang))
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         LabelRow(R.drawable.gr_ic_pin, GrTint.PIN, stringResource(R.string.home_gr_geo_coords))
-        FitText("$lat · $lon", grStyle(32f, 450, color = p.textPrimary), 32f, 22f, Modifier.padding(top = px(4)))
+        FitText("$lat · $lon", grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(top = px(4)))
     }
 }
 
@@ -202,7 +203,7 @@ private fun CompassColumn(modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(px(176)), contentAlignment = Alignment.Center) {
             CompassRose(bearing, if (moving) p.electric else p.textTertiary, Modifier.fillMaxSize())
-            val letterStyle = grStyle(19f, 600, color = p.textSecondary, tnum = false)
+            val letterStyle = grStyle(GrType.CAPTION, 600, color = p.textSecondary, tnum = false)
             Text(letters[0], style = letterStyle.copy(color = p.heat), modifier = Modifier.align(Alignment.TopCenter).padding(top = px(30)))
             Text(letters[1], style = letterStyle, modifier = Modifier.align(Alignment.CenterEnd).padding(end = px(32)))
             Text(letters[2], style = letterStyle, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = px(30)))
@@ -218,7 +219,7 @@ private fun CompassColumn(modifier: Modifier) {
                 append(" · ${bearing.roundToInt() % 360}°")
             }
         }
-        Text(text, maxLines = 1, softWrap = false, style = grStyle(22f, 400, color = p.textTertiary, tnum = false),
+        Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false),
             modifier = Modifier.padding(top = px(8)))
     }
 }

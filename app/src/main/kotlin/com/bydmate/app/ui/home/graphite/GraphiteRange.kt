@@ -41,6 +41,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -81,14 +84,14 @@ fun RangeCard(
                 Row(Modifier.padding(top = px(g.number)).height(px(148))) {
                     Text(
                         total?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                        style = grStyle(148f, 250, -6f, p.textPrimary).copy(lineHeight = fs(148f)),
+                        style = grStyle(GrType.HERO_XL, GrType.W_HERO, -6f, p.textPrimary).copy(lineHeight = fs(GrType.HERO_XL)),
                         modifier = Modifier.alignByBaseline(),
                     )
                     if (total != null) {
                         Spacer(Modifier.width(px(12)))
                         Text(
                             w.km, maxLines = 1, softWrap = false,
-                            style = grStyle(40f, 300, color = p.textSecondary, tnum = false),
+                            style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
                             modifier = Modifier.alignByBaseline(),
                         )
                     }
@@ -190,7 +193,7 @@ private fun RangeBar(total: Int?, ev: Int?, modifier: Modifier) {
 private fun RangeScaleRow(ticks: List<Int>, total: Int, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val style = grStyle(19f, 400, color = p.textTertiary)
+    val style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption)
     Layout(
         content = { ticks.forEach { Text(grInt(it, lang), maxLines = 1, softWrap = false, style = style) } },
         modifier = modifier.fillMaxWidth(),
@@ -239,17 +242,17 @@ private fun RangeGauge(
                 GrIcon(labelIcon, 24f, accent)
                 Spacer(Modifier.width(px(12)))
                 // Line boxes here and in the footer: Chinese lines must not grow the card (see FitText).
-                FitText(label, grStyle(24f, 450, 0.1f, p.textSecondary, tnum = false), 24f, 20f, Modifier, lineBox = true)
+                FitText(label, grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false), GrType.LABEL, 20f, Modifier, lineBox = true)
             }
             // Owner (2026-12-01): the percent larger and centred in the free room, the km under it larger too.
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 // FitText: «100%» shrinks rather than run under the divider
                 FitText(
-                    percentText(percent, p), grStyle(84f, 300, -3f, p.textPrimary).copy(lineHeight = fs(86f)), 84f, 56f,
+                    percentText(percent, p), grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)), GrType.HERO, 56f,
                     Modifier.padding(top = px(8)),
                 )
                 FitText(
-                    line.first, grStyle(36f, 560, color = p.textPrimary), 36f, 26f,
+                    line.first, grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary), GrType.VALUE, 26f,
                     Modifier.padding(top = px(6)), lineBox = true,
                 )
             }
@@ -262,7 +265,7 @@ private fun RangeGauge(
                                 append("$ice ")
                                 withStyle(SpanStyle(fontWeight = FontWeight(500))) { append("${grInt(running, lang)} ${lang.words.rpm}") }
                             },
-                            grStyle(19f, 400, color = p.fuel, tnum = true), 19f, 15f, Modifier,
+                            grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.fuel, tnum = true), GrType.CAPTION, 15f, Modifier,
                             // The size is fitted once, to the widest rpm, so it does not jump as the rpm changes.
                             fitTo = buildAnnotatedString {
                                 append("$ice ")
@@ -374,11 +377,11 @@ private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Bo
             ) {
                 Text(
                     rate.first, maxLines = 1, softWrap = false,
-                    style = grStyle(32f, 560, color = p.textPrimary, tnum = true).copy(lineHeight = fs(34f)),
+                    style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary, tnum = true).copy(lineHeight = fs(34f)),
                 )
                 Text(
                     rate.second, maxLines = 1, softWrap = false,
-                    style = grStyle(16f, 450, color = p.textSecondary, tnum = false).copy(lineHeight = fs(18f)),
+                    style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false).copy(lineHeight = fs(22f)),
                 )
             }
         }
@@ -388,35 +391,46 @@ private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Bo
 private const val SHIMMER_MS = 2_400
 
 /** The gauge's side (owner, 2026-12-01: larger, the card had room to spare). */
-private const val DIAL_SIDE = 172f
+private const val DIAL_SIDE = 196f
 
-/** The gear letter's top: the odometer lines end at 108, the bar starts at 198. */
-private const val GEAR_TOP = 118f
+/** The gear letter's top: the odometer lines end at ~124, the bar starts at 198 or lower. */
+private const val GEAR_TOP = 128f
 
-/** Odometer, then the km on the battery and on the engine (all in the odometer's grey), then the gear. */
+/**
+ * Odometer, EV and HEV km as a small table (owner, 2026-12-02): the words right-aligned on one line,
+ * the figures right-aligned on another.
+ */
 @Composable
 private fun RangeOdometer(data: HomeData, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val km = lang.words.km
-    // Owner (2026-12-02): larger, with more air between the three lines.
-    val style = grStyle(27f, 400, color = p.textTertiary, tnum = false).copy(lineHeight = fs(32f))
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        data.odometerKm?.let {
-            Text(stringResource(R.string.home_gr_odometer, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style)
-        }
-        data.evKm?.let {
-            Text(stringResource(R.string.home_gr_mileage_ev, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style,
-                modifier = Modifier.padding(top = px(6)))
-        }
-        data.engineKm?.let {
-            Text(stringResource(R.string.home_gr_mileage_hev, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style,
-                modifier = Modifier.padding(top = px(6)))
+    val rows = buildList {
+        data.odometerKm?.let { add(stringResource(R.string.home_gr_odo_label) to "${grInt(it, lang)} $km") }
+        data.evKm?.let { add(stringResource(R.string.home_gr_ev_label) to "${grInt(it, lang)} $km") }
+        data.engineKm?.let { add(stringResource(R.string.home_gr_hev_label) to "${grInt(it, lang)} $km") }
+    }
+    if (rows.isEmpty()) return
+    val labelStyle = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false)
+    val valueStyle = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelW = with(density) { rows.maxOf { measurer.measure(it.first, labelStyle).size.width }.toDp() }
+    val valueW = with(density) { rows.maxOf { measurer.measure(it.second, valueStyle).size.width }.toDp() }
+    Column(modifier) {
+        rows.forEachIndexed { i, (label, value) ->
+            Row(Modifier.padding(top = px(if (i == 0) 0 else 4))) {
+                Text(label, maxLines = 1, softWrap = false, style = labelStyle, textAlign = TextAlign.End,
+                    modifier = Modifier.width(labelW).alignByBaseline())
+                Spacer(Modifier.width(px(14)))
+                Text(value, maxLines = 1, softWrap = false, style = valueStyle, textAlign = TextAlign.End,
+                    modifier = Modifier.width(valueW).alignByBaseline())
+            }
         }
     }
 }
 
-private const val RPM_LINE_H = 19f * 1.2f
+private const val RPM_LINE_H = GrType.CAPTION * 1.2f
 
 /** One footer cell: icon in its own colour, label, value. */
 private data class FooterCell(val icon: Int, val tint: Color, val label: String, val value: String)
@@ -460,13 +474,13 @@ private fun RangeFooter(data: HomeData, sohPercent: Float?, capacityKwh: Double?
                     Spacer(Modifier.width(px(10)))
                     val text = buildAnnotatedString {
                         append(label)
-                        withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(500))) { append(value) }
+                        withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(GrType.W_SMALL))) { append(value) }
                     }
                     if (centred) {
-                        Text(text, maxLines = 1, softWrap = false, style = grStyle(23f, 400, color = p.textTertiary, tnum = false))
+                        Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
                     } else {
                         FitText(
-                            text, grStyle(19f, 400, color = p.textTertiary, tnum = false), 19f, 15f, Modifier.weight(1f),
+                            text, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 15f, Modifier.weight(1f),
                             lineBox = true,
                         )
                     }

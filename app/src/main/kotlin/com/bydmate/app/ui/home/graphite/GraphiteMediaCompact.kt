@@ -51,11 +51,11 @@ internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicCont
                 }
                 Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(4)).then(open), verticalArrangement = Arrangement.Center) {
                     if (!music.hasTrack) {
-                        FitText(stringResource(R.string.home_gr_no_music), grStyle(34f, 560, -0.5f, p.textSecondary, tnum = false), 34f, 24f, Modifier, lineBox = true)
+                        FitText(stringResource(R.string.home_gr_no_music), grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textSecondary, tnum = false), GrType.SMALL, 24f, Modifier, lineBox = true)
                     } else {
-                        FitText(music.title.orEmpty(), grStyle(34f, 560, -0.5f, p.textPrimary, tnum = false), 34f, 24f, Modifier, lineBox = true)
+                        FitText(music.title.orEmpty(), grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textPrimary, tnum = false), GrType.SMALL, 24f, Modifier, lineBox = true)
                         if (!music.artist.isNullOrBlank()) {
-                            FitText(music.artist, grStyle(23f, 400, color = p.textSecondary, tnum = false), 23f, 18f,
+                            FitText(music.artist, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 18f,
                                 Modifier.padding(top = px(2)), lineBox = true)
                         }
                     }
@@ -76,6 +76,6 @@ internal fun ProgressTimes(music: NowPlaying) {
     val elapsed by remember(shown) { derivedStateOf { grTrackTime(shown.value) } }
     Text(
         "$elapsed / ${grTrackTime(music.durationMs)}", maxLines = 1, softWrap = false,
-        style = grStyle(19f, 400, color = p.textTertiary),
+        style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption),
     )
 }

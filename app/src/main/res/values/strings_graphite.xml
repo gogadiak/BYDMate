@@ -4,7 +4,6 @@
 <resources>
     <string name="home_gr_offline">Нет связи</string>
     <string name="home_gr_range_title">Общий запас хода</string>
-    <string name="home_gr_odometer">Одометр %1$s</string>
     <string name="home_gr_battery">Батарея</string>
     <string name="home_gr_fuel">Бензин</string>
     <string name="home_gr_ice">ДВС</string>
@@ -58,13 +57,11 @@
     <string name="home_gr_tire_rl">ЗЛ</string>
     <string name="home_gr_tire_rr">ЗП</string>
     <string name="home_gr_rpm_k">тыс.</string>
-    <string name="home_gr_mileage_ev">Электро %1$s</string>
-    <string name="home_gr_mileage_hev">Гибрид %1$s</string>
     <string name="home_gr_litres_long">литров</string>
     <string name="home_gr_motors">Моторы</string>
     <string name="home_gr_inverters">Инверторы</string>
-    <string name="home_gr_front">передний</string>
-    <string name="home_gr_rear">задний</string>
+    <string name="home_gr_front">Передние</string>
+    <string name="home_gr_rear">Задние</string>
     <string name="home_gr_bat_minmax">мин %1$s · макс %2$s</string>
     <string name="home_gr_trip_fuel">литры</string>
     <string name="home_gr_weather_title">Погода</string>
@@ -79,7 +76,7 @@
     <string name="home_gr_wx_snow">Снег</string>
     <string name="home_gr_wx_showers">Ливень</string>
     <string name="home_gr_wx_thunder">Гроза</string>
-    <string name="home_gr_geo_title">География</string>
+    <string name="home_gr_geo_title">Местоположение</string>
     <string name="home_gr_geo_altitude">Высота</string>
     <string name="home_gr_geo_coords">Координаты</string>
     <string name="home_gr_geo_climb">за 5 мин</string>
@@ -114,4 +111,8 @@
     <string name="home_gr_set_gallery_map_desc">Во время маршрута в Яндекс Навигаторе блок фото показывает подсказки, нажатие открывает навигатор. Выключено — только фото</string>
     <!-- Top bar climate (owner, 2026-12-02) -->
     <string name="home_gr_bar_temp">Темп.</string>
+    <!-- Odometer table (owner, 2026-12-02) -->
+    <string name="home_gr_odo_label">Одометр</string>
+    <string name="home_gr_ev_label">Электро</string>
+    <string name="home_gr_hev_label">Гибрид</string>
 </resources>
