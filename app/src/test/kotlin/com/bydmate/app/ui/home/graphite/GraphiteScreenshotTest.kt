@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.data.weather.WeatherForecast
@@ -24,10 +22,14 @@ import com.bydmate.app.ui.home.NowPlaying
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Rule
+import android.graphics.Canvas
+import android.os.Looper
+import java.time.Duration
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -40,8 +42,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], qualifiers = "w1280dp-h540dp-xhdpi", application = Application::class)
 class GraphiteScreenshotTest {
-    @get:Rule val rule = createComposeRule()
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
     @Test fun weatherAndGeographyEn() {
@@ -59,14 +59,18 @@ class GraphiteScreenshotTest {
     private fun shoot(name: String, lang: GrLang) {
         placeCar()
         val music = mutableStateOf(NowPlaying(artist = "Artist", title = "Track title", isPlaying = false, positionMs = 0, durationMs = 221_000))
-        rule.mainClock.autoAdvance = false
-        rule.setContent {
+        // Plain Robolectric rather than the Compose test rule: the home's endless animations (photo
+        // drift, pulses) never let that rule call the UI idle.
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent {
             Box(Modifier.size(1280.dp, 540.dp)) {
                 GraphiteScreen(lang, state(lang), online = true, music, NoControls, onPeriod = {}, onWeatherTick = {})
             }
         }
-        rule.mainClock.advanceTimeBy(5_000)
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4))
+        val view = activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
