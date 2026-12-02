@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,11 +57,12 @@ internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier) 
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Row(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.width(px(ROW_LABEL_W)))
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    // A title may be a little wider than its column («Инверторы»): it grows to the left.
+                    Box(Modifier.weight(1f).wrapContentWidth(Alignment.End, unbounded = true)) {
                         ColumnTitle(R.drawable.gr_ic_motor, stringResource(R.string.home_gr_motors), GrTint.MOTOR)
                     }
                     Spacer(Modifier.width(px(CELL_GAP)))
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    Box(Modifier.weight(1f).wrapContentWidth(Alignment.End, unbounded = true)) {
                         ColumnTitle(R.drawable.gr_ic_chip, stringResource(R.string.home_gr_inverters), GrTint.INVERTER)
                     }
                 }
@@ -74,8 +76,8 @@ internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier) 
 }
 
 private const val ROW_LABEL_W = 132f
-private const val CELL_GAP = 24f
-private const val BATTERY_COLUMN = 196f
+private const val CELL_GAP = 16f
+private const val BATTERY_COLUMN = 172f
 private const val BATTERY_W = 112f
 private const val BATTERY_H = 186f
 
@@ -93,10 +95,7 @@ private fun ColumnTitle(icon: Int, title: String, tint: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         GrIcon(icon, 24f, tint)
         Spacer(Modifier.width(px(10)))
-        Text(
-            title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false),
-        )
+        Text(title, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false))
     }
 }
 
