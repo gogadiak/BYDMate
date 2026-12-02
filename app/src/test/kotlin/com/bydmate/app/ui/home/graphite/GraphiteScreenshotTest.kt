@@ -57,6 +57,24 @@ class GraphiteScreenshotTest {
         shoot("home_tires_energy_ru", GrLang.RU)
     }
 
+    /** A long trip: 100,5 km must still fit the km cell (owner, 2026-12-02). */
+    @Test fun longTripRu() {
+        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
+        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
+        tripKm = 100.5
+        shoot("home_trip_100_ru", GrLang.RU)
+    }
+
+    /** And a four-digit one. */
+    @Test fun veryLongTripEn() {
+        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
+        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
+        tripKm = 1_250.5
+        shoot("home_trip_1250_en", GrLang.EN)
+    }
+
+    private var tripKm = 12.4
+
     private fun shoot(name: String, lang: GrLang) {
         // The resources follow the language too, as on the car.
         RuntimeEnvironment.setQualifiers(if (lang == GrLang.RU) "+ru" else "+en")
@@ -93,7 +111,7 @@ class GraphiteScreenshotTest {
             ),
             period = ChartPeriod.DAY,
             energy = null,
-            trip = TripCardModel(TripCardMode.CURRENT, 12.4, 25, 3, 1.8, 0.9, 0.1, 0.0),
+            trip = TripCardModel(TripCardMode.CURRENT, tripKm, 25, 3, 1.8, 0.9, 0.1, 0.0),
             soh = 98f,
             pmSides = listOf(Pm25Side(w.outside, 48, "", Tone.FUEL), Pm25Side(w.cabin, 14, "", Tone.ELECTRIC)),
             tankL = 83.0,
