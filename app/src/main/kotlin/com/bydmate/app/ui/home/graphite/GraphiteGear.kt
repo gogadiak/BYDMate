@@ -1,6 +1,10 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.bydmate.app.ui.home.common.fs
 
 /* ---------------------------------------------------------------- the gear letter (owner, 2026-12-01) */
 
@@ -20,4 +24,16 @@ internal fun gearLetter(gear: Int?): String? = when (gear) {
     3 -> "N"
     4 -> "D"
     else -> null
+}
+
+/** The gear letter, larger, half-way between the HEV line and the bar (owner, 2026-12-02). */
+@Composable
+internal fun RangeGear(gear: Int?, modifier: Modifier) {
+    val p = LocalGr.current
+    val letter = gearLetter(gear) ?: return
+    Text(
+        letter, maxLines = 1, softWrap = false,
+        style = grStyle(68f, 700, color = p.gearColor(gear), tnum = false).copy(lineHeight = fs(68f)),
+        modifier = modifier,
+    )
 }

@@ -412,18 +412,6 @@ private fun RangeOdometer(data: HomeData, modifier: Modifier) {
     }
 }
 
-/** The gear letter, larger, half-way between the HEV line and the bar (owner, 2026-12-02). */
-@Composable
-private fun RangeGear(gear: Int?, modifier: Modifier) {
-    val p = LocalGr.current
-    val letter = gearLetter(gear) ?: return
-    Text(
-        letter, maxLines = 1, softWrap = false,
-        style = grStyle(68f, 700, color = p.gearColor(gear), tnum = false).copy(lineHeight = fs(68f)),
-        modifier = modifier,
-    )
-}
-
 private const val RPM_LINE_H = 19f * 1.2f
 
 /** One footer cell: icon in its own colour, label, value. */
@@ -454,7 +442,9 @@ private fun RangeFooter(data: HomeData, sohPercent: Float?, capacityKwh: Double?
             Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = px(20), vertical = px(padV)),
             horizontalArrangement = if (centred) Arrangement.Center else Arrangement.Start,
         ) {
-            cells.forEachIndexed { i, (icon, tint, label, value) ->
+            cells.forEachIndexed { i, fc ->
+                val (icon, tint, label) = fc
+                val value = fc.value
                 val cell = if (centred) Modifier.fillMaxHeight() else Modifier.weight((label.length + value.length + 5).toFloat()).fillMaxHeight()
                 Row(cell, verticalAlignment = Alignment.CenterVertically) {
                     if (i > 0) {
