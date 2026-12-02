@@ -1,8 +1,10 @@
 name: Home screenshots
 
 # Renders the Graphite home (GraphiteScreenshotTest) and uploads the PNGs: the visual check before an APK.
+# Push lite's head to the «shots» branch to run it (workflow_dispatch needs the file on main).
 on:
-  workflow_dispatch:
+  push:
+    branches: [shots]
 
 jobs:
   shoot:
