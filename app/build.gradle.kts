@@ -225,6 +225,10 @@ dependencies {
     // Sun/moon position calculation for time_of_day trigger
     implementation("org.shredzone.commons:commons-suncalc:3.7")
 
+    // YaMusikDiak as the home's default player: a Media3 controller binds its MusicService (owner, 2026-12-02).
+    // 1.4.1 is the last line built against compileSdk 34; it talks to newer sessions.
+    implementation("androidx.media3:media3-session:1.4.1")
+
     // AppCompat (required for AppCompatDelegate.setApplicationLocales per-app language support)
     implementation("androidx.appcompat:appcompat:1.6.1")
 
@@ -243,6 +247,10 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation("org.robolectric:robolectric:4.13")
+    // Screenshots of the Graphite home under Robolectric's native graphics (GraphiteScreenshotTest).
+    testImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("androidx.room:room-testing:2.6.1")

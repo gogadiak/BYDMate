@@ -34,6 +34,7 @@ import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.MusicControls
 import com.bydmate.app.ui.home.NowPlaying
 import com.bydmate.app.ui.home.common.MockupFrame
+import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import com.bydmate.app.ui.home.common.px
 import kotlinx.coroutines.delay
 
@@ -50,6 +51,9 @@ internal const val SMALL_CARD_H = 138f
  * (bottom height minus the small card) was too short for its two rows of figures.
  */
 internal const val BOTTOM_CARD_H = 366f
+
+/** The player under the range card (owner, 2026-12-02: lower, so the range card has room for its footer). */
+internal const val MUSIC_CARD_H = 300f
 
 /** The Temperature card on the right (owner, 2026-12-02: 8% under the photo card's 404). */
 internal const val TEMPS_CARD_H = 372f
@@ -91,6 +95,24 @@ fun GraphiteHome(
     val carName by vm.carName.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
 
+    GraphiteScreen(
+        lang,
+        GraphiteCardsState(data, period, energy, trip, soh, pmSides, tankL, power, pressureUnit, guidance, capacityKwh, carName, weather),
+        online, music, controls, vm::select, vm::refreshWeather,
+    )
+}
+
+/** The whole home from its state: top bar and the cards on the scheme's background (also drawn by the screenshot test). */
+@Composable
+internal fun GraphiteScreen(
+    lang: GrLang,
+    s: GraphiteCardsState,
+    online: Boolean,
+    music: State<NowPlaying>,
+    controls: MusicControls,
+    onPeriod: (ChartPeriod) -> Unit,
+    onWeatherTick: () -> Unit,
+) {
     CompositionLocalProvider(
         LocalGr provides GraphiteLookState.scheme.palette,
         LocalGrLook provides GraphiteLookState.look,
@@ -104,41 +126,8 @@ fun GraphiteHome(
                 Modifier.fillMaxSize().grBackground(p).padding(start = px(32), top = px(22), end = px(32), bottom = px(22)),
                 verticalArrangement = Arrangement.spacedBy(px(20)),
             ) {
-                TopBar(data, pmSides, online, Modifier.fillMaxWidth().height(px(68)))
-                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px(20))) {
-                    val hasFuelTank = data.fuelPercent != null || tankL != null
-                    val bottomH = px(BOTTOM_CARD_H)
-                    // Owner (2026-12-01): left — range over the compact player; centre — photos (or the route),
-                    // Engine, and Energy or Geography; right — Temperature as tall as the photos, then Current
-                    // trip and Tires or Weather sharing the rest equally.
-                    Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        RangeCard(data, soh, tankL, capacityKwh, Modifier.fillMaxWidth().weight(1f))
-                        MediaCompactCard(music, controls, Modifier.fillMaxWidth().height(bottomH))
-                    }
-                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        if (guidance.active && GraphiteLookState.galleryMap) NavCard(guidance, Modifier.fillMaxWidth().weight(1f))
-                        else GalleryCard(Modifier.fillMaxWidth().weight(1f), carName, opensMaps = GraphiteLookState.galleryMap)
-                        EngineCard(data, power, Modifier.fillMaxWidth().height(px(SMALL_CARD_H)))
-                        when (GraphiteLookState.centerBottom) {
-                            GrCenterBottom.ENERGY -> EnergyCard(energy, period, vm::select, hasFuelTank, Modifier.fillMaxWidth().height(bottomH))
-                            GrCenterBottom.GEOGRAPHY -> GeographyCard(Modifier.fillMaxWidth().height(bottomH))
-                        }
-                    }
-                    Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        // Owner (2026-12-02): Temperature 8% lower (372 of 404), Trip and the card under it taller.
-                        TempsCard(data, power, Modifier.fillMaxWidth().height(px(TEMPS_CARD_H)))
-                        Column(
-                            Modifier.fillMaxWidth().weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(px(20)),
-                        ) {
-                            TripCard(trip, hasFuelTank, tall = false, Modifier.fillMaxWidth().weight(1f))
-                            when (GraphiteLookState.rightBottom) {
-                                GrRightBottom.TIRES -> TiresCard(data, pressureUnit, Modifier.fillMaxWidth().weight(1f))
-                                GrRightBottom.WEATHER -> WeatherCard(weather, vm::refreshWeather, Modifier.fillMaxWidth().weight(1f))
-                            }
-                        }
-                    }
-                }
+                TopBar(s.data, s.pmSides, online, Modifier.fillMaxWidth().height(px(68)))
+                GraphiteCards(s, music, controls, onPeriod, onWeatherTick, Modifier.fillMaxWidth().weight(1f))
             }
         }
     }

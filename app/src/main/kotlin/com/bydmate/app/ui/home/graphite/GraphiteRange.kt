@@ -70,9 +70,9 @@ fun RangeCard(
     val lang = LocalGrLang.current
     val w = lang.words
     val total = data.totalRangeKm?.takeIf { it > 0 }
-    // Compact: the card is 76 shorter (the PM2.5 line below); only the gaps shrink.
-    // Owner (2026-12-02): with the larger dials only the compact gaps leave room for SOH · 12V · insulation.
-    val g = RangeGaps.Compact.stretched(LocalMockupExtra.current)
+    // Owner (2026-12-02): the compact gaps are the minimum; whatever height the card has beyond them is
+    // shared by the four flexible spacers below, so SOH · 12V · insulation always stands at the bottom.
+    val g = RangeGaps.Compact
     CardBody(modifier, bottom = g.bottom) {
         // Owner (2026-12-01): odometer, EV and HEV km and the gear letter stand on the right, beside the number.
         Box(Modifier.fillMaxWidth()) {
@@ -97,12 +97,15 @@ fun RangeCard(
             RangeOdometer(data, Modifier.align(Alignment.TopEnd))
             RangeGear(data.gear, Modifier.align(Alignment.TopEnd).padding(top = px(GEAR_TOP)))
         }
+        Spacer(Modifier.weight(1f))
         RangeBar(total, data.evRangeKm, Modifier.padding(top = px(g.bar)))
         if (total != null) RangeScaleRow(rangeScale(total).ticks, total, Modifier.padding(top = px(g.scale)))
+        Spacer(Modifier.weight(1f))
         Box(Modifier.padding(top = px(g.divider)).fillMaxWidth().height(px(1)).background(p.divider))
         // Owner: no engine rpm in this card (neither the line nor the ring); it moves to another card.
         // Owner (2026-12-01): no consumption either: the dials hold what is left, kWh and litres.
         val rpmSlot = false
+        Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = px(g.gauges))) {
             RangeGauge(
                 Modifier.weight(1f), R.drawable.gr_ic_battery, R.drawable.gr_ic_bolt, stringResource(R.string.home_gr_battery),
@@ -126,6 +129,7 @@ fun RangeCard(
                 rpmSlot = rpmSlot,
             )
         }
+        Spacer(Modifier.weight(1f))
         RangeFooter(data, sohPercent, capacityKwh, g.footerPad, Modifier.padding(top = px(g.footer)))
     }
 }

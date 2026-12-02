@@ -30,6 +30,15 @@ jobs:
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/lite'
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
+      - name: Upload home screenshots
+        if: always() && github.ref == 'refs/heads/lite'
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: app/build/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Android Lint
         run: ./gradlew :app:lintDebug --stacktrace
 

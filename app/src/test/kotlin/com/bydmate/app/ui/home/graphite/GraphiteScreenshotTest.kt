@@ -1,0 +1,137 @@
+package com.bydmate.app.ui.home.graphite
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.location.Location
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.bydmate.app.data.weather.WeatherForecast
+import com.bydmate.app.data.weather.WeatherSlot
+import com.bydmate.app.fork.cells.motors.MotorTemps
+import com.bydmate.app.navdata.NavGuidanceHub
+import com.bydmate.app.service.TrackingService
+import com.bydmate.app.ui.home.HomeData
+import com.bydmate.app.ui.home.MusicControls
+import com.bydmate.app.ui.home.NowPlaying
+import com.bydmate.app.ui.home.cdrive.ChartPeriod
+import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Draws the whole Graphite home at the car's size (1280 × 540 dp at 2×: 2560 × 1080 px) with
+ * realistic values and saves PNGs to build/screenshots; CI uploads them, so every layout change is
+ * looked at before an APK goes out (owner, 2026-12-02: «всё проверяй»).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w1280dp-h540dp-xhdpi", application = Application::class)
+class GraphiteScreenshotTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val app: Application get() = ApplicationProvider.getApplicationContext()
+
+    @Test fun weatherAndGeographyEn() {
+        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
+        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
+        shoot("home_weather_geo_en", GrLang.EN)
+    }
+
+    @Test fun tiresAndEnergyRu() {
+        GraphiteLookState.selectRightBottom(app, GrRightBottom.TIRES)
+        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.ENERGY)
+        shoot("home_tires_energy_ru", GrLang.RU)
+    }
+
+    private fun shoot(name: String, lang: GrLang) {
+        placeCar()
+        val music = mutableStateOf(NowPlaying(artist = "Artist", title = "Track title", isPlaying = false, positionMs = 0, durationMs = 221_000))
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            Box(Modifier.size(1280.dp, 540.dp)) {
+                GraphiteScreen(lang, state(lang), online = true, music, NoControls, onPeriod = {}, onWeatherTick = {})
+            }
+        }
+        rule.mainClock.advanceTimeBy(5_000)
+        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun state(lang: GrLang): GraphiteCardsState {
+        val w = lang.words
+        val now = System.currentTimeMillis() / 1000
+        return GraphiteCardsState(
+            data = HomeData(
+                socPercent = 57, fuelPercent = 64, evRangeKm = 55, fuelRangeKm = 752, totalRangeKm = 807,
+                insideTemp = 13, outsideTemp = 10, batteryTemp = 12, speedKmh = 0, powerKw = 0.0, odometerKm = 13_815,
+                driveMode = "HEV", driveProfile = "NORMAL", driveProfiles = emptyList(), frontShare = null,
+                periodCost = "", periodKm = "", weekPer100 = emptyList(), events = emptyList(), currency = "₸",
+                engineRpm = 0, gear = 1, powerState = 2, engineKm = 5_012, evKm = 8_802,
+                tyreKpa = listOf(250, 250, 248, 249), tyreC = listOf(12, 12, 13, 13),
+                voltage12v = 13.9, insulationKohm = 16_800, batteryTempMin = 11, batteryTempMax = 12,
+            ),
+            period = ChartPeriod.DAY,
+            energy = null,
+            trip = TripCardModel(TripCardMode.CURRENT, 12.4, 25, 3, 1.8, 0.9, 0.1, 0.0),
+            soh = 98f,
+            pmSides = listOf(Pm25Side(w.outside, 48, "", Tone.FUEL), Pm25Side(w.cabin, 14, "", Tone.ELECTRIC)),
+            tankL = 83.0,
+            power = GrPowertrain(MotorTemps(inverterFront = 19, motorFront = 21, inverterRear = 9, motorRear = 12), coolantC = 17),
+            pressureUnit = "bar",
+            guidance = NavGuidanceHub.Snapshot(),
+            capacityKwh = 31.8,
+            carName = "George Diakonashvili",
+            weather = WeatherForecast(
+                fetchedAtMs = System.currentTimeMillis(), lat = 43.25, lon = 76.95, utcOffsetSec = 18_000,
+                temp = 9.0, feelsLike = 7.0, code = 53,
+                hours = listOf(WeatherSlot(now + 7_200, 7.0, 61), WeatherSlot(now + 14_400, 4.0, 3), WeatherSlot(now + 21_600, 3.0, 2)),
+                days = listOf(
+                    WeatherSlot(now + 86_400, 1.0, 71, -4.0), WeatherSlot(now + 172_800, -14.0, 3, -18.0),
+                    WeatherSlot(now + 259_200, -6.0, 0, -9.0),
+                ),
+            ),
+        )
+    }
+
+    /** A fix over Almaty, set straight into TrackingService's flow (its only writer is the GPS listener). */
+    @Suppress("UNCHECKED_CAST")
+    private fun placeCar() {
+        runCatching {
+            val f = TrackingService::class.java.getDeclaredField("_lastLocation").apply { isAccessible = true }
+            val flow = f.get(null) as MutableStateFlow<Location?>
+            flow.value = Location("gps").apply {
+                latitude = 43.2528
+                longitude = 76.954
+                altitude = 798.0
+                accuracy = 4f
+                bearing = 312f
+                speed = 0f
+                time = System.currentTimeMillis()
+            }
+        }
+    }
+
+    private object NoControls : MusicControls {
+        override fun playPause() = Unit
+        override fun play() = Unit
+        override fun pause() = Unit
+        override fun stop() = Unit
+        override fun next() = Unit
+        override fun previous() = Unit
+        override fun openSource() = Unit
+    }
+}

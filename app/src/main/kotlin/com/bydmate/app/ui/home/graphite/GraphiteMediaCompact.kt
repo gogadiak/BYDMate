@@ -19,7 +19,8 @@ import com.bydmate.app.ui.home.NowPlaying
 import com.bydmate.app.ui.home.common.px
 
 /** Cover side of the compact player: the card's inner height less a little air. */
-private const val COMPACT_COVER = 270f
+// Owner (2026-12-02): the card is 300 high, so the cover is 226.
+private const val COMPACT_COVER = 226f
 
 /**
  * The player at the bottom left (owner, 2026-12-01): smaller, no volume bar. The cover on the left;
@@ -30,7 +31,7 @@ internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicCont
     val music = musicState.value
     val p = LocalGr.current
     val open = Modifier.openSource(music.hasTrack) { controls.openSource() }
-    CardBody(modifier) {
+    CardBody(modifier, bottom = 24) {
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Cover(music.art, COMPACT_COVER, open)
             Spacer(Modifier.width(px(30)))

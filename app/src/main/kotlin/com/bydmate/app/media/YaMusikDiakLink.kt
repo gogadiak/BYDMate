@@ -2,42 +2,50 @@ package com.bydmate.app.media
 
 import android.content.ComponentName
 import android.content.Context
-import android.media.browse.MediaBrowser
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.core.content.ContextCompat
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
 
 /**
- * YaMusikDiak as the home's default player (owner, 2026-12-02). On start BYDMateLite binds to its
- * media service the way Android Auto does: no window opens, its session appears, and the music card
- * shows it with «Play» resuming the last queue. Nothing happens when the app is not installed.
+ * YaMusikDiak as the home's default player (owner, 2026-12-02). On start BYDMateLite connects a Media3
+ * controller to YaMusikDiak's MusicService: no window opens, the service starts and its session turns
+ * active, so the music card finds it among the system's sessions and «Play» resumes the last queue.
+ *
+ * Not a legacy MediaBrowser: YaMusikDiak gives untrusted apps transport controls only, with no library
+ * root, and a browser without a root never connects (1.0.3 tried that). A Media3 controller only
+ * needs the session, which it gets.
  */
 object YaMusikDiakLink {
     const val PACKAGE = "io.github.gogadiak.yamusikdiak"
     private const val SERVICE = "com.korenskoy.yandexmusic.data.player.MusicService"
     private const val TAG = "YaMusikDiakLink"
 
-    private var browser: MediaBrowser? = null
+    private var pending: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
 
-    /** Binds once per process; safe to call on every start of the home. */
+    /** Connects once per process and keeps the connection, so the session stays; safe to call on every start. */
     fun connect(context: Context) {
         val app = context.applicationContext
         Handler(Looper.getMainLooper()).post {
-            if (browser != null) return@post
+            if (pending != null || controller?.isConnected == true) return@post
             if (runCatching { app.packageManager.getPackageInfo(PACKAGE, 0) }.isFailure) return@post
-            val b = MediaBrowser(app, ComponentName(PACKAGE, SERVICE), object : MediaBrowser.ConnectionCallback() {
-                override fun onConnected() { Log.d(TAG, "connected") }
-                override fun onConnectionFailed() {
-                    Log.w(TAG, "connection failed")
-                    browser = null
-                }
-                override fun onConnectionSuspended() { browser = null }
-            }, null)
-            browser = b
-            runCatching { b.connect() }.onFailure {
-                Log.w(TAG, "connect failed", it)
-                browser = null
-            }
+            val future = runCatching {
+                MediaController.Builder(app, SessionToken(app, ComponentName(PACKAGE, SERVICE))).buildAsync()
+            }.onFailure { Log.w(TAG, "build failed", it) }.getOrNull() ?: return@post
+            pending = future
+            future.addListener({
+                pending = null
+                runCatching { future.get() }
+                    .onSuccess {
+                        controller = it
+                        Log.i(TAG, "connected")
+                    }
+                    .onFailure { Log.w(TAG, "connection failed", it) }
+            }, ContextCompat.getMainExecutor(app))
         }
     }
 }
