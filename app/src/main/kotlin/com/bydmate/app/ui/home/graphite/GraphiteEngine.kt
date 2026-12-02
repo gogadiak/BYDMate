@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.layout.Layout
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -58,7 +60,10 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
         modifier.grCard(p).padding(start = px(34), top = px(16), end = px(34), bottom = px(16)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        // Owner (2026-12-02): the scale's width no longer depends on the title line («Двигатель ·
+        // Заглушён» is longer than «Engine · Off»): the title spans the left part, the rpm has a fixed
+        // slot and the scale takes the rest of the row beside it.
+        Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GrIcon(R.drawable.gr_ic_engine, 26f, p.fuel)
                 Spacer(Modifier.width(px(12)))
@@ -70,20 +75,21 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
                 EngineState(running)
             }
             Row(Modifier.padding(top = px(4)), verticalAlignment = Alignment.Bottom) {
-                Text(
-                    rpm?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, if (running) p.fuel else p.textTertiary).copy(lineHeight = fs(GrType.ACCENT)),
-                )
-                Spacer(Modifier.width(px(10)))
-                Text(
-                    "RPM", maxLines = 1, softWrap = false,
-                    style = grStyle(GrType.LABEL, 600, 0.5f, if (running) p.fuel else p.textTertiary, tnum = false),
-                    modifier = Modifier.padding(bottom = px(8)),
-                )
+                Row(Modifier.width(px(RPM_SLOT)), verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        rpm?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
+                        style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, if (running) p.fuel else p.textTertiary).copy(lineHeight = fs(GrType.ACCENT)),
+                    )
+                    Spacer(Modifier.width(px(10)))
+                    Text(
+                        "RPM", maxLines = 1, softWrap = false,
+                        style = grStyle(GrType.LABEL, 600, 0.5f, if (running) p.fuel else p.textTertiary, tnum = false),
+                        modifier = Modifier.padding(bottom = px(8)),
+                    )
+                }
+                RpmScale(rpm, Modifier.weight(1f).padding(bottom = px(6)))
             }
         }
-        Spacer(Modifier.width(px(36)))
-        RpmScale(rpm, Modifier.weight(1f).padding(top = px(26)))
         Spacer(Modifier.width(px(30)))
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Spacer(Modifier.width(px(30)))
@@ -154,16 +160,34 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
         // Every 2 000 in both languages: at the caption size seven ticks no longer fit (owner, 2026-12-02).
         val k = stringResource(R.string.home_gr_rpm_k)
         val ticks = ENGINE_TICKS.filter { it % 2_000 == 0 }
-        Row(Modifier.fillMaxWidth().padding(top = px(8)), horizontalArrangement = Arrangement.SpaceBetween) {
-            ticks.forEach {
-                Text(
-                    if (lang == GrLang.RU && it > 0) "${it / 1_000} $k" else grInt(it, lang),
-                    maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption),
-                )
+        // Each label centred under its own mark (the first and last kept inside the scale), so the
+        // labels sit where their rpm is, whatever their widths.
+        Layout(
+            content = {
+                ticks.forEach {
+                    Text(
+                        if (lang == GrLang.RU && it > 0) "${it / 1_000} $k" else grInt(it, lang),
+                        maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption),
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = px(8)),
+        ) { measurables, constraints ->
+            val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
+            val width = constraints.maxWidth
+            layout(width, placeables.maxOf { it.height }) {
+                placeables.forEachIndexed { i, pl ->
+                    val centre = width * ticks[i].toFloat() / ENGINE_SCALE_RPM
+                    val x = (centre - pl.width / 2f).roundToInt().coerceIn(0, (width - pl.width).coerceAtLeast(0))
+                    pl.place(x, 0)
+                }
             }
         }
     }
 }
+
+/** The rpm's slot beside the scale: wide enough for «8 888 RPM», so the scale never moves. */
+private const val RPM_SLOT = 250f
 
 /** Coolant in the colour of its grade; below 70 °C the engine is cold only while it runs (stopped, it just cools). */
 internal fun coolantColor(p: GrPalette, c: Int?, running: Boolean): androidx.compose.ui.graphics.Color {
