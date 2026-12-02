@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BYDMateLite</string>
+    <string name="app_name">BYD Friend</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_font_scale_title">Text size</string>
     <string name="settings_font_scale_desc">Applies to the app screens. The cluster stays unchanged.</string>
@@ -43,7 +43,7 @@
     <string name="settings_adb_restore_title">Restore ADB after a reboot</string>
     <string name="settings_adb_restore_desc">Only for firmwares where ADB turns off after every head unit reboot (builds 2606 and newer). If car control works after a reboot, leave it off. The app will tell you when it is needed.</string>
     <string name="settings_adb_restore_help_title">How ADB restore works</string>
-    <string name="settings_adb_restore_help_body">On newer DiLink firmwares (since summer 2026) the ADB port closes at every reboot, and BYDMateLite loses access to the car control features.\n\nThe app can bring ADB back up through the wireless debugging built into Android. For that:\n\n1. Wi-Fi in the car must be on and connected to a network: your home one, a phone hotspot or any other. Without Wi-Fi, Android does not allow wireless debugging to be enabled, that is a system limitation.\n\n2. After a long stop Android shows the “Allow wireless debugging on this network?” window again. Tick “Always allow on this network” and press ALLOW: car control comes back in 10–30 seconds. Android 12 cannot remember this answer across reboots, there is nothing to change in the settings.\n\n3. Once, while ADB still works, the app grants itself the system permission it needs. If the status line shows “Activation needed”, connect ADB the usual way and restart the app.\n\nIf ADB on your firmware works after a reboot anyway, there is no need to turn this on: the status line will show “Not needed”.</string>
+    <string name="settings_adb_restore_help_body">On newer DiLink firmwares (since summer 2026) the ADB port closes at every reboot, and BYD Friend loses access to the car control features.\n\nThe app can bring ADB back up through the wireless debugging built into Android. For that:\n\n1. Wi-Fi in the car must be on and connected to a network: your home one, a phone hotspot or any other. Without Wi-Fi, Android does not allow wireless debugging to be enabled, that is a system limitation.\n\n2. After a long stop Android shows the “Allow wireless debugging on this network?” window again. Tick “Always allow on this network” and press ALLOW: car control comes back in 10–30 seconds. Android 12 cannot remember this answer across reboots, there is nothing to change in the settings.\n\n3. Once, while ADB still works, the app grants itself the system permission it needs. If the status line shows “Activation needed”, connect ADB the usual way and restart the app.\n\nIf ADB on your firmware works after a reboot anyway, there is no need to turn this on: the status line will show “Not needed”.</string>
     <string name="settings_adb_restore_status_not_needed">Not needed: ADB already works</string>
     <string name="settings_adb_restore_status_needs_activation">Activation needed: connect ADB once and restart the app</string>
     <string name="settings_adb_restore_status_waiting_wifi">Waiting for Wi-Fi</string>
@@ -63,13 +63,13 @@
     <string name="adb_dialog_not_enabled_title">ADB is off</string>
     <string name="adb_dialog_not_enabled_body">Without ADB, live data, car control, split screen, the instrument cluster and the steering wheel button do not work. Trip history is available.</string>
     <string name="adb_enable_step_1">1. Turn on ADB following the guide: BYDMate on GitHub, section “Enable ADB”</string>
-    <string name="adb_enable_step_2">2. Return to BYDMateLite and tap “Check”</string>
+    <string name="adb_enable_step_2">2. Return to BYD Friend and tap “Check”</string>
     <string name="adb_dialog_off_after_reboot_title">ADB turned off after reboot</string>
-    <string name="adb_dialog_off_after_reboot_body">On this firmware ADB turns off at every reboot. BYDMateLite can turn it back on by itself, Wi-Fi is required.</string>
+    <string name="adb_dialog_off_after_reboot_body">On this firmware ADB turns off at every reboot. BYD Friend can turn it back on by itself, Wi-Fi is required.</string>
     <string name="adb_dialog_off_after_reboot_body_unsupported">On this firmware ADB turns off at every reboot. Turn it on again following the guide on GitHub, section “Enable ADB”.</string>
     <string name="adb_dialog_no_access_title">No ADB access</string>
     <string name="adb_dialog_no_access_body">Confirm the prompt on the screen or reconnect ADB, then tap “Check”.</string>
-    <string name="adb_dialog_helper_down_title">BYDMateLite helper did not start</string>
+    <string name="adb_dialog_helper_down_title">BYD Friend helper did not start</string>
     <string name="adb_dialog_helper_down_body">ADB works, but the helper does not respond. Turn on log recording (Settings, “Service &amp; Data”, “Record logs”), wait a minute, stop it and send the file to the developer.</string>
     <string name="adb_dialog_close">Close</string>
     <string name="adb_dialog_check">Check</string>
@@ -158,7 +158,7 @@
     <string name="automation_trigger_night">Night</string>
     <string name="automation_trigger_dawn">Dawn</string>
     <string name="automation_trigger_dusk">Dusk</string>
-    <string name="automation_trigger_service_start">BYDMateLite startup</string>
+    <string name="automation_trigger_service_start">BYD Friend startup</string>
     <string name="automation_trigger_internet">Internet available</string>
     <string name="automation_add_condition_button">+ Add condition</string>
     <string name="automation_trigger_type_param">Parameter</string>
@@ -166,7 +166,7 @@
     <string name="automation_trigger_type_place_empty_hint">Add a place first with the Places button at the top</string>
     <string name="automation_trigger_type_time_of_day">Time of day</string>
     <string name="automation_trigger_type_schedule">Time / schedule</string>
-    <string name="automation_trigger_type_service_start">BYDMateLite startup</string>
+    <string name="automation_trigger_type_service_start">BYD Friend startup</string>
     <string name="automation_trigger_type_internet">Internet available</string>
     <string name="automation_trigger_type_button_press">Button press</string>
     <string name="automation_trigger_type_steering_key">Steering-wheel key</string>
@@ -235,7 +235,7 @@
     <string name="automation_action_screen_on">Center screen: on</string>
     <string name="automation_action_go_back">Back</string>
     <string name="automation_overlay_permission_title">Permission required</string>
-    <string name="automation_overlay_permission_text">Sound notifications are shown as a popup over other apps. Open system settings and enable \"Display over other apps\" for BYDMateLite.</string>
+    <string name="automation_overlay_permission_text">Sound notifications are shown as a popup over other apps. Open system settings and enable \"Display over other apps\" for BYD Friend.</string>
     <string name="automation_overlay_open_settings">Open settings</string>
     <string name="automation_overlay_later">Later</string>
     <string name="automation_tap_to_configure">Tap to configure...</string>
@@ -280,9 +280,9 @@
     <string name="welcome_language_title">App language</string>
     <string name="welcome_next_button">Next</string>
     <string name="welcome_autostart_step_title">Autostart on DiLink</string>
-    <string name="welcome_autostart_step_description">To make BYDMateLite start automatically when the head unit turns on:</string>
+    <string name="welcome_autostart_step_description">To make BYD Friend start automatically when the head unit turns on:</string>
     <string name="welcome_autostart_instruction_1">1. Tap the button on the right</string>
-    <string name="welcome_autostart_instruction_2">2. Find BYDMateLite in the list</string>
+    <string name="welcome_autostart_instruction_2">2. Find BYD Friend in the list</string>
     <string name="welcome_autostart_instruction_3">3. The switch must be OFF</string>
     <string name="welcome_autostart_off_note">OFF = autostart ALLOWED. This is a blacklist: apps disabled in it CAN start by themselves.</string>
     <string name="welcome_autostart_apk_update_warning">Check this setting after updating the APK!</string>
@@ -296,7 +296,7 @@
     <string name="welcome_autostart_open_settings_error">Could not open DiLink autostart settings. App settings were opened.</string>
     <string name="welcome_loading_default">Loading...</string>
     <string name="welcome_back_button">Back</string>
-    <string name="welcome_done_button">Launch BYDMateLite</string>
+    <string name="welcome_done_button">Launch BYD Friend</string>
     <string name="welcome_saving_settings_status">Saving settings...</string>
     <string name="welcome_updating_data_status">Updating data...</string>
     <string name="welcome_importing_trips_status">Importing trips...</string>
@@ -312,8 +312,8 @@
     <string name="nav_tab_dashboard">Dashboard</string>
     <string name="nav_tab_automation">Automation</string>
     <string name="nav_tab_settings">Settings</string>
-    <string name="nav_autostart_dialog_title">BYDMateLite updated to v%1$s</string>
-    <string name="nav_autostart_dialog_body">Check that background work is not blocked:\n\nDiLink Settings - General - Disable background Apps - BYDMateLite - OFF\n\nIf the switch is ON, DiLink may kill the BYDMateLite service - then trips and GPS will not be recorded.</string>
+    <string name="nav_autostart_dialog_title">BYD Friend updated to v%1$s</string>
+    <string name="nav_autostart_dialog_body">Check that background work is not blocked:\n\nDiLink Settings - General - Disable background Apps - BYD Friend - OFF\n\nIf the switch is ON, DiLink may kill the BYD Friend service - then trips and GPS will not be recorded.</string>
     <string name="nav_autostart_dialog_button">Got it</string>
     <string name="nav_autostart_open_settings_error">Could not open DiLink autostart settings. App settings were opened.</string>
     <string name="applauncher_title">Choose app</string>
@@ -671,7 +671,7 @@
     <string name="auto_msg_media_volume_missing">Action #%1$d: volume level not set</string>
     <!-- automation special triggers/actions -->
     <string name="auto_trig_place_enter">Enter «%1$s»</string>
-    <string name="auto_trig_service_start">BYDMateLite startup</string>
+    <string name="auto_trig_service_start">BYD Friend startup</string>
     <string name="auto_trig_network_available">Internet available</string>
     <string name="auto_act_media_volume">Media volume: 2</string>
     <string name="auto_trig_time_of_day_night">Night</string>
@@ -734,10 +734,10 @@
     <!-- Wave J: AI connections -->
     <string name="settings_section_service_title">Service &amp; Data</string>
     <string name="settings_quiet_notification_title">Quiet tracking notification</string>
-    <string name="settings_quiet_notification_desc">The BYDMateLite notification moves to the collapsed silent list with no status bar icon. It cannot be removed entirely: Android requires a notification for background work</string>
+    <string name="settings_quiet_notification_desc">The BYD Friend notification moves to the collapsed silent list with no status bar icon. It cannot be removed entirely: Android requires a notification for background work</string>
     <string name="settings_config_restore_desc">Current data will be replaced with the archive contents.</string>
     <string name="settings_autostart_header">Autostart</string>
-    <string name="settings_autostart_desc">BYDMateLite starts together with the car. If a firmware update broke autostart, re-enable it in the system setting</string>
+    <string name="settings_autostart_desc">BYD Friend starts together with the car. If a firmware update broke autostart, re-enable it in the system setting</string>
     <string name="settings_places_inline_hint">A point is added from the map or from the car\'s current position</string>
 
     <!-- Donation dialog + support card -->
@@ -772,7 +772,7 @@
     <string name="settings_secret_show">Show key</string>
     <string name="settings_secret_hide">Hide key</string>
 
-    <string name="navigate_maps_shortcut_failed">Maps did not accept the route: add a «Home» or «Work» Place in BYDMateLite</string>
+    <string name="navigate_maps_shortcut_failed">Maps did not accept the route: add a «Home» or «Work» Place in BYD Friend</string>
     <!-- Widget button icons -->
     <string name="widget_button_icon_home">Home</string>
     <string name="widget_button_icon_youtube">YouTube</string>
@@ -782,9 +782,9 @@
     <string name="tech_hint_remain_kwh" formatted="false">How much energy is left, as estimated by the battery itself. It accounts for wear, so the figure is lower than the charge percentage multiplied by the factory capacity. It is most accurate right after charging to 100%. The display may still show 100% while the battery has already delivered the first kilowatt-hours, so at the very top of the scale the remaining energy and the percentage diverge more.</string>
 
     <!-- Post-restore check dialog -->
-    <string name="notif_channel_tracking_name">BYDMateLite Tracking</string>
+    <string name="notif_channel_tracking_name">BYD Friend Tracking</string>
     <string name="notif_channel_tracking_desc">Trip and charge tracking</string>
-    <string name="notif_channel_tracking_quiet_name">BYDMateLite Tracking (quiet)</string>
+    <string name="notif_channel_tracking_quiet_name">BYD Friend Tracking (quiet)</string>
     <string name="notif_channel_tracking_quiet_desc">Trip and charge tracking, collapsed in the shade</string>
     <string name="notif_channel_auto_silent_name">Automation Silent</string>
     <string name="notif_channel_auto_silent_desc">Silent automation notifications</string>
@@ -862,7 +862,7 @@
     <string name="dispatch_volume_invalid">Invalid volume level: %1$s</string>
     <string name="dispatch_package_missing">packageName not set</string>
     <string name="dispatch_app_not_installed">App not installed: %1$s</string>
-    <string name="dispatch_app_close_self">BYDMateLite does not close itself</string>
+    <string name="dispatch_app_close_self">BYD Friend does not close itself</string>
     <string name="dispatch_app_close_failed">Could not close the app: %1$s</string>
     <string name="dispatch_media_no_session">No player is running</string>
     <string name="dispatch_media_key_invalid">Unknown player command</string>
@@ -1034,7 +1034,7 @@
     <string name="auto_ui_miss_bt_device">Choose a Bluetooth device in condition %1$d</string>
     <!-- Steering key that hides / brings back the app (owner, 2026-12-01) -->
     <string name="settings_app_toggle_title">Steering key: hide / show</string>
-    <string name="settings_app_toggle_desc">Hides BYDMateLite when it is on screen and brings it back from any app</string>
+    <string name="settings_app_toggle_desc">Hides BYD Friend when it is on screen and brings it back from any app</string>
     <string name="settings_app_toggle_assigned">Assigned: %1$s</string>
     <string name="settings_app_toggle_assign">Assign</string>
     <string name="settings_app_toggle_change">Change</string>

@@ -32,7 +32,7 @@ internal fun starterTemplates(lang: String): List<RuleEntity> {
             triggers = TriggerDef.listToJson(listOf(
                 TriggerDef("ExtTemp", "车外温度", "<", "0",
                     tName("车外温度 < 0°C", "Outside Temp < 0°C", "Темп. снаружи < 0°C")),
-                serviceStartTrigger(tName("BYDMateLite 启动", "BYDMateLite startup", "Запуск BYDMateLite"))
+                serviceStartTrigger(tName("BYD Friend 启动", "BYD Friend startup", "Запуск BYD Friend"))
             )),
             actions = ActionDef.listToJson(listOf(
                 ActionDef("主驾座椅加热2档",
@@ -61,7 +61,7 @@ internal fun starterTemplates(lang: String): List<RuleEntity> {
             triggers = TriggerDef.listToJson(listOf(
                 TriggerDef("InsideTemp", "车内温度", ">", "30",
                     tName("车内温度 > 30°C", "Cabin Temp > 30°C", "Темп. салона > 30°C")),
-                serviceStartTrigger(tName("BYDMateLite 启动", "BYDMateLite startup", "Запуск BYDMateLite"))
+                serviceStartTrigger(tName("BYD Friend 启动", "BYD Friend startup", "Запуск BYD Friend"))
             )),
             actions = ActionDef.listToJson(listOf(
                 ActionDef("主驾座椅通风1档",

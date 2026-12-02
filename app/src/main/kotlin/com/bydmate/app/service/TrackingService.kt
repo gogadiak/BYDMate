@@ -1837,7 +1837,7 @@ class TrackingService : Service(), LocationListener {
             PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, activeChannelId())
-            .setContentTitle("BYDMateLite")
+            .setContentTitle("BYD Friend")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setContentIntent(pendingIntent)

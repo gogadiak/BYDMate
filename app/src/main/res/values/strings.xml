@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BYDMateLite</string>
+    <string name="app_name">BYD Friend</string>
     <string name="cluster_a11y_description">Перехват кнопок руля для проекции навигации на приборную панель. Включается вручную, работает только при включённой функции.</string>
     <string name="settings_language_title">Язык</string>
     <string name="settings_font_scale_title">Размер текста</string>
@@ -47,7 +47,7 @@
     <string name="settings_adb_restore_title">Восстанавливать ADB после перезагрузки</string>
     <string name="settings_adb_restore_desc">Только для прошивок, где ADB выключается после каждой перезагрузки магнитолы (сборки 2606 и новее). Если управление машиной после перезагрузки работает, не включайте. Приложение само подскажет, когда это нужно.</string>
     <string name="settings_adb_restore_help_title">Как работает восстановление ADB</string>
-    <string name="settings_adb_restore_help_body">На новых прошивках DiLink (с лета 2026) порт ADB закрывается при каждой перезагрузке, и BYDMateLite теряет доступ к функциям управления машиной.\n\nПриложение умеет поднимать ADB заново через встроенную в Android беспроводную отладку. Для этого:\n\n1. Wi-Fi в машине должен быть включён и подключён к сети: домашней, к раздаче с телефона или любой другой. Без Wi-Fi Android не даёт включить беспроводную отладку, это ограничение системы.\n\n2. После долгой стоянки Android заново показывает окно «Allow wireless debugging on this network?». Отметьте «Always allow on this network» и нажмите ALLOW: через 10–30 секунд управление машиной вернётся. Запоминать этот ответ между перезагрузками Android 12 не умеет, в настройках менять ничего не нужно.\n\n3. Один раз, пока ADB ещё работает, приложение выдаёт себе нужное системное разрешение. Если строка состояния показывает «Нужна активация», подключите ADB обычным способом и перезапустите приложение.\n\nЕсли ADB на вашей прошивке и так работает после перезагрузки, включать не нужно: строка состояния покажет «Не требуется».</string>
+    <string name="settings_adb_restore_help_body">На новых прошивках DiLink (с лета 2026) порт ADB закрывается при каждой перезагрузке, и BYD Friend теряет доступ к функциям управления машиной.\n\nПриложение умеет поднимать ADB заново через встроенную в Android беспроводную отладку. Для этого:\n\n1. Wi-Fi в машине должен быть включён и подключён к сети: домашней, к раздаче с телефона или любой другой. Без Wi-Fi Android не даёт включить беспроводную отладку, это ограничение системы.\n\n2. После долгой стоянки Android заново показывает окно «Allow wireless debugging on this network?». Отметьте «Always allow on this network» и нажмите ALLOW: через 10–30 секунд управление машиной вернётся. Запоминать этот ответ между перезагрузками Android 12 не умеет, в настройках менять ничего не нужно.\n\n3. Один раз, пока ADB ещё работает, приложение выдаёт себе нужное системное разрешение. Если строка состояния показывает «Нужна активация», подключите ADB обычным способом и перезапустите приложение.\n\nЕсли ADB на вашей прошивке и так работает после перезагрузки, включать не нужно: строка состояния покажет «Не требуется».</string>
     <string name="settings_adb_restore_status_not_needed">Не требуется: ADB уже работает</string>
     <string name="settings_adb_restore_status_needs_activation">Нужна активация: подключите ADB один раз и перезапустите приложение</string>
     <string name="settings_adb_restore_status_waiting_wifi">Ожидание Wi-Fi</string>
@@ -67,13 +67,13 @@
     <string name="adb_dialog_not_enabled_title">ADB не включён</string>
     <string name="adb_dialog_not_enabled_body">Без ADB не работают живые данные, управление машиной, разделение экрана, приборка и кнопка руля. История поездок доступна.</string>
     <string name="adb_enable_step_1">1. Включите ADB по инструкции: GitHub BYDMate, раздел «Активация ADB»</string>
-    <string name="adb_enable_step_2">2. Вернитесь в BYDMateLite и нажмите «Проверить»</string>
+    <string name="adb_enable_step_2">2. Вернитесь в BYD Friend и нажмите «Проверить»</string>
     <string name="adb_dialog_off_after_reboot_title">ADB отключился после перезагрузки</string>
-    <string name="adb_dialog_off_after_reboot_body">На этой прошивке ADB выключается при каждой перезагрузке. BYDMateLite умеет включать его сам, нужен Wi-Fi.</string>
+    <string name="adb_dialog_off_after_reboot_body">На этой прошивке ADB выключается при каждой перезагрузке. BYD Friend умеет включать его сам, нужен Wi-Fi.</string>
     <string name="adb_dialog_off_after_reboot_body_unsupported">На этой прошивке ADB выключается при каждой перезагрузке. Включите его снова по инструкции на GitHub, раздел «Активация ADB».</string>
     <string name="adb_dialog_no_access_title">Нет доступа к ADB</string>
     <string name="adb_dialog_no_access_body">Подтвердите запрос на экране или подключите ADB заново, затем нажмите «Проверить».</string>
-    <string name="adb_dialog_helper_down_title">Помощник BYDMateLite не запустился</string>
+    <string name="adb_dialog_helper_down_title">Помощник BYD Friend не запустился</string>
     <string name="adb_dialog_helper_down_body">ADB работает, но помощник не отвечает. Включите запись логов (Настройки, «Сервис и данные», «Запись логов»), подождите минуту, остановите и отправьте файл разработчику.</string>
     <string name="adb_dialog_close">Закрыть</string>
     <string name="adb_dialog_check">Проверить</string>
@@ -207,7 +207,7 @@
     <string name="automation_trigger_night">Ночь</string>
     <string name="automation_trigger_dawn">Рассвет</string>
     <string name="automation_trigger_dusk">Закат</string>
-    <string name="automation_trigger_service_start">Запуск BYDMateLite</string>
+    <string name="automation_trigger_service_start">Запуск BYD Friend</string>
     <string name="automation_trigger_internet">Доступен интернет</string>
 
     <!-- Add trigger button -->
@@ -217,7 +217,7 @@
     <string name="automation_trigger_type_place_empty_hint">Сначала добавьте место кнопкой «Места» вверху экрана</string>
     <string name="automation_trigger_type_time_of_day">Время суток</string>
     <string name="automation_trigger_type_schedule">Время / расписание</string>
-    <string name="automation_trigger_type_service_start">Запуск BYDMateLite</string>
+    <string name="automation_trigger_type_service_start">Запуск BYD Friend</string>
     <string name="automation_trigger_type_internet">Доступен интернет</string>
     <string name="automation_trigger_type_button_press">Нажатие кнопки</string>
     <string name="automation_trigger_type_steering_key">Клавиша руля</string>
@@ -292,7 +292,7 @@
 
     <!-- Overlay permission dialog -->
     <string name="automation_overlay_permission_title">Нужно разрешение</string>
-    <string name="automation_overlay_permission_text">Звуковые уведомления показываются как всплывающее окно поверх других приложений. Откройте системные настройки и включите \"Поверх других окон\" для BYDMateLite.</string>
+    <string name="automation_overlay_permission_text">Звуковые уведомления показываются как всплывающее окно поверх других приложений. Откройте системные настройки и включите \"Поверх других окон\" для BYD Friend.</string>
     <string name="automation_overlay_open_settings">Открыть настройки</string>
     <string name="automation_overlay_later">Позже</string>
 
@@ -359,9 +359,9 @@
     <string name="welcome_language_title">Язык приложения</string>
     <string name="welcome_next_button">Далее</string>
     <string name="welcome_autostart_step_title">Автозапуск на DiLink</string>
-    <string name="welcome_autostart_step_description">Чтобы BYDMateLite запускался автоматически при включении магнитолы:</string>
+    <string name="welcome_autostart_step_description">Чтобы BYD Friend запускался автоматически при включении магнитолы:</string>
     <string name="welcome_autostart_instruction_1">1. Нажмите кнопку справа</string>
-    <string name="welcome_autostart_instruction_2">2. Найдите BYDMateLite в списке</string>
+    <string name="welcome_autostart_instruction_2">2. Найдите BYD Friend в списке</string>
     <string name="welcome_autostart_instruction_3">3. Переключатель должен быть ВЫКЛЮЧЕН (OFF)</string>
     <string name="welcome_autostart_off_note">OFF = автозапуск РАЗРЕШЁН. Это чёрный список: отключённые в нём приложения МОГУТ запускаться сами.</string>
     <string name="welcome_autostart_apk_update_warning">После обновления APK проверьте эту настройку!</string>
@@ -375,7 +375,7 @@
     <string name="welcome_autostart_open_settings_error">Не удалось открыть настройки автозапуска DiLink. Открыты настройки приложения.</string>
     <string name="welcome_loading_default">Загрузка...</string>
     <string name="welcome_back_button">Назад</string>
-    <string name="welcome_done_button">Запустить BYDMateLite</string>
+    <string name="welcome_done_button">Запустить BYD Friend</string>
     <string name="welcome_saving_settings_status">Сохранение настроек...</string>
     <string name="welcome_updating_data_status">Обновление данных...</string>
     <string name="welcome_importing_trips_status">Импорт поездок...</string>
@@ -429,8 +429,8 @@
     <string name="nav_tab_settings">Настройки</string>
 
     <!-- Post-install autostart hint dialog -->
-    <string name="nav_autostart_dialog_title">BYDMateLite обновлён до v%1$s</string>
-    <string name="nav_autostart_dialog_body">Проверьте, что фоновая работа не заблокирована:\n\nНастройки DiLink - General - Disable background Apps - BYDMateLite - OFF\n\nЕсли переключатель включён (ON), DiLink может прибить сервис BYDMateLite - тогда поездки и GPS не будут писаться.</string>
+    <string name="nav_autostart_dialog_title">BYD Friend обновлён до v%1$s</string>
+    <string name="nav_autostart_dialog_body">Проверьте, что фоновая работа не заблокирована:\n\nНастройки DiLink - General - Disable background Apps - BYD Friend - OFF\n\nЕсли переключатель включён (ON), DiLink может прибить сервис BYD Friend - тогда поездки и GPS не будут писаться.</string>
     <string name="nav_autostart_dialog_button">Понятно</string>
     <string name="nav_autostart_open_settings_error">Не удалось открыть настройки автозапуска DiLink. Открыты настройки приложения.</string>
 
@@ -816,7 +816,7 @@
     <string name="auto_msg_media_volume_missing">Действие #%1$d: уровень громкости не задан</string>
     <!-- automation special triggers/actions -->
     <string name="auto_trig_place_enter">Въезд в «%1$s»</string>
-    <string name="auto_trig_service_start">Запуск BYDMateLite</string>
+    <string name="auto_trig_service_start">Запуск BYD Friend</string>
     <string name="auto_trig_network_available">Доступен интернет</string>
     <string name="auto_act_media_volume">Громкость медиа: 2</string>
     <string name="auto_trig_time_of_day_night">Ночь</string>
@@ -880,10 +880,10 @@
     <!-- Wave O T11: custom model list + human-readable network errors -->
     <string name="settings_section_service_title">Сервис и данные</string>
     <string name="settings_quiet_notification_title">Тихое уведомление в шторке</string>
-    <string name="settings_quiet_notification_desc">Уведомление BYDMateLite уходит в свёрнутый список без значка в строке состояния. Совсем убрать его нельзя: Android требует уведомление для работы в фоне</string>
+    <string name="settings_quiet_notification_desc">Уведомление BYD Friend уходит в свёрнутый список без значка в строке состояния. Совсем убрать его нельзя: Android требует уведомление для работы в фоне</string>
     <string name="settings_config_restore_desc">Текущие данные будут заменены содержимым архива.</string>
     <string name="settings_autostart_header">Автозапуск</string>
-    <string name="settings_autostart_desc">BYDMateLite стартует вместе с машиной. Если после обновления прошивки автозапуск слетел, включите его в системной настройке</string>
+    <string name="settings_autostart_desc">BYD Friend стартует вместе с машиной. Если после обновления прошивки автозапуск слетел, включите его в системной настройке</string>
     <string name="settings_places_inline_hint">Точка добавляется по карте или по текущему положению машины</string>
 
     <!-- Donation dialog + support card -->
@@ -918,7 +918,7 @@
     <string name="settings_secret_show">Показать ключ</string>
     <string name="settings_secret_hide">Скрыть ключ</string>
 
-    <string name="navigate_maps_shortcut_failed">Карты не приняли маршрут: добавьте Место «Дом» или «Работа» в BYDMateLite</string>
+    <string name="navigate_maps_shortcut_failed">Карты не приняли маршрут: добавьте Место «Дом» или «Работа» в BYD Friend</string>
     <!-- Widget button icons -->
     <string name="widget_button_icon_home">Домой</string>
     <string name="widget_button_icon_youtube">YouTube</string>
@@ -938,9 +938,9 @@
     <string name="tech_hint_remain_kwh" formatted="false">Сколько энергии осталось по оценке самой батареи. Она учитывает износ, поэтому цифра меньше, чем процент заряда, умноженный на заводскую ёмкость. Точнее всего сразу после зарядки до 100 %. Экран может держать 100 %, пока батарея уже отдала первые киловатт-часы, поэтому в самом верху шкалы остаток и процент расходятся сильнее.</string>
 
     <!-- Post-restore check dialog -->
-    <string name="notif_channel_tracking_name">BYDMateLite: учёт поездок</string>
+    <string name="notif_channel_tracking_name">BYD Friend: учёт поездок</string>
     <string name="notif_channel_tracking_desc">Учёт поездок и зарядок</string>
-    <string name="notif_channel_tracking_quiet_name">BYDMateLite: учёт поездок (тихо)</string>
+    <string name="notif_channel_tracking_quiet_name">BYD Friend: учёт поездок (тихо)</string>
     <string name="notif_channel_tracking_quiet_desc">Учёт поездок и зарядок, свёрнуто в шторке</string>
     <string name="notif_channel_auto_silent_name">Автоматизации без звука</string>
     <string name="notif_channel_auto_silent_desc">Уведомления автоматизаций без звука</string>
@@ -1018,7 +1018,7 @@
     <string name="dispatch_volume_invalid">Некорректный уровень громкости: %1$s</string>
     <string name="dispatch_package_missing">packageName не задан</string>
     <string name="dispatch_app_not_installed">Приложение не установлено: %1$s</string>
-    <string name="dispatch_app_close_self">BYDMateLite не закрывает сам себя</string>
+    <string name="dispatch_app_close_self">BYD Friend не закрывает сам себя</string>
     <string name="dispatch_app_close_failed">Не удалось закрыть приложение: %1$s</string>
     <string name="dispatch_media_no_session">Нет запущенного плеера</string>
     <string name="dispatch_media_key_invalid">Неизвестная команда плеера</string>
@@ -1190,7 +1190,7 @@
     <string name="auto_ui_miss_bt_device">Выберите устройство Bluetooth в условии %1$d</string>
     <!-- Steering key that hides / brings back the app (owner, 2026-12-01) -->
     <string name="settings_app_toggle_title">Кнопка руля: свернуть / развернуть</string>
-    <string name="settings_app_toggle_desc">Сворачивает BYDMateLite, если оно на экране, и разворачивает из любого приложения</string>
+    <string name="settings_app_toggle_desc">Сворачивает BYD Friend, если оно на экране, и разворачивает из любого приложения</string>
     <string name="settings_app_toggle_assigned">Назначена: %1$s</string>
     <string name="settings_app_toggle_assign">Назначить</string>
     <string name="settings_app_toggle_change">Изменить</string>

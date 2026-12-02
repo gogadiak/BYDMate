@@ -76,7 +76,7 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("BYDMateLite ${state.appVersion}", color = TextPrimary, fontSize = 14.sp)
+            Text("BYD Friend ${state.appVersion}", color = TextPrimary, fontSize = 14.sp)
             Text(stringResource(R.string.settings_about_tagline), color = TextSecondary, fontSize = 13.sp)
             Text(
                 text = "github.com/gogadiak/BYDMate",
