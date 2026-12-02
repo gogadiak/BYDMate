@@ -66,8 +66,7 @@
     <string name="home_gr_front">front</string>
     <string name="home_gr_rear">rear</string>
     <string name="home_gr_bat_minmax">min %1$s · max %2$s</string>
-    <string name="home_gr_trip_elec">electricity</string>
-    <string name="home_gr_trip_fuel">fuel</string>
+    <string name="home_gr_trip_fuel">liters</string>
     <string name="home_gr_weather_title">Weather</string>
     <string name="home_gr_weather_feels">feels like %1$s</string>
     <string name="home_gr_weather_wait">Waiting for GPS and internet</string>
@@ -113,4 +112,6 @@
     <string name="home_gr_opt_geography">Geography</string>
     <string name="home_gr_set_gallery_map">Route in the photo card</string>
     <string name="home_gr_set_gallery_map_desc">While Yandex Navigator runs a route the photo card shows its guidance and a tap opens the navigator. Off: photos only</string>
+    <!-- Top bar climate (owner, 2026-12-02) -->
+    <string name="home_gr_bar_temp">Temp.</string>
 </resources>

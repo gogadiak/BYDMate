@@ -107,7 +107,7 @@ fun CardBody(modifier: Modifier, bottom: Int = 30, content: @Composable ColumnSc
     )
 }
 
-/** Card header: icon 26 TextTertiary, gap 12, title 24/450/0.1 TextSecondary; [trailing] on the right. */
+/** Card header: icon 26 in its own colour (GrTint), gap 12, title 24/450/0.1 TextSecondary; [trailing] on the right. */
 @Composable
 fun CardHeader(
     icon: Int,
@@ -120,7 +120,7 @@ fun CardHeader(
 ) {
     val p = LocalGr.current
     Row(modifier.fillMaxWidth().height(px(34)), verticalAlignment = Alignment.CenterVertically) {
-        GrIcon(icon, 26f, iconTint ?: p.textTertiary)
+        GrIcon(icon, 26f, iconTint ?: GrTint.header(icon) ?: p.textTertiary)
         Spacer(Modifier.width(px(12)))
         Text(
             title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,

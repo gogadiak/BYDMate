@@ -1,0 +1,78 @@
+package com.bydmate.app.ui.home.graphite
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.bydmate.app.R
+import com.bydmate.app.ui.home.HomeData
+import com.bydmate.app.ui.home.common.px
+
+/* ---------------------------------------------------------------- top bar: climate (owner, 2026-12-02) */
+
+/**
+ * In the middle of the top bar: «Темп.» outside · cabin, then «PM2.5» outside · cabin. A tree marks
+ * outside, a car the cabin. Outside at +3° and below is blue (ice); PM2.5 takes its grade's colour.
+ */
+@Composable
+internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifier) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val outside = data.outsideTemp
+    val inside = data.insideTemp
+    if (outside == null && inside == null && pm25.isNullOrEmpty()) return
+    val pmOut = pm25?.firstOrNull { it.label == lang.words.outside }
+    val pmIn = pm25?.firstOrNull { it.label == lang.words.cabin }
+    Row(
+        modifier.height(px(56)).grPill(p.chip, p.chipEdge, p.edgeStyle, 28f).padding(horizontal = px(24)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (outside != null || inside != null) {
+            ClimateLabel(stringResource(R.string.home_gr_bar_temp))
+            ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grDeg(outside, lang), if (outside != null && outside <= ICE_RISK_C) p.cold else p.textPrimary)
+            Spacer(Modifier.width(px(18)))
+            ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grDeg(inside, lang), p.textPrimary)
+        }
+        if (pmOut != null || pmIn != null) {
+            if (outside != null || inside != null) {
+                Spacer(Modifier.width(px(22)))
+                Box(Modifier.width(px(1)).height(px(28)).background(p.divider))
+                Spacer(Modifier.width(px(22)))
+            }
+            ClimateLabel("PM2.5")
+            pmOut?.let { ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grInt(it.value, lang), p.pmTone(it.tone)) }
+            if (pmOut != null && pmIn != null) Spacer(Modifier.width(px(18)))
+            pmIn?.let { ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grInt(it.value, lang), p.pmTone(it.tone)) }
+        }
+    }
+}
+
+@Composable
+private fun ClimateLabel(text: String) {
+    val p = LocalGr.current
+    Text(text, maxLines = 1, softWrap = false, style = grStyle(20f, 450, color = p.textTertiary, tnum = false))
+    Spacer(Modifier.width(px(12)))
+}
+
+@Composable
+private fun ClimateValue(icon: Int, tint: Color, value: String, color: Color) {
+    GrIcon(icon, 26f, tint)
+    Spacer(Modifier.width(px(8)))
+    Text(value, maxLines = 1, softWrap = false, style = grStyle(24f, 560, color = color))
+}
+
+/** A PM2.5 grade's colour. */
+internal fun GrPalette.pmTone(t: Tone): Color = when (t) {
+    Tone.ELECTRIC -> electric
+    Tone.FUEL -> fuel
+    Tone.HEAT -> heat
+}

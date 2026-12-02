@@ -25,7 +25,8 @@ enum class GrScheme(val id: String, val title: String, val palette: GrPalette) {
     ;
 
     companion object {
-        fun fromId(id: String?): GrScheme = entries.firstOrNull { it.id == id } ?: DARK
+        // Owner (2026-12-02): a fresh install starts on Soft, fine sand, 2.5D edges on.
+        fun fromId(id: String?): GrScheme = entries.firstOrNull { it.id == id } ?: SOFT
     }
 }
 
@@ -47,7 +48,7 @@ enum class GrMaterial(val id: String) {
     companion object {
         /** The removed coarse sand reads as fine sand. */
         fun fromId(id: String?): GrMaterial =
-            if (id == "sand_coarse") SAND_FINE else entries.firstOrNull { it.id == id } ?: NONE
+            if (id == "sand_coarse") SAND_FINE else entries.firstOrNull { it.id == id } ?: SAND_FINE
     }
 }
 
@@ -144,13 +145,13 @@ object GraphiteLookState {
     private const val SKIN_KEY = "skin_id"
     private const val CLASSIC_SKIN = "classic"
 
-    var scheme: GrScheme by mutableStateOf(GrScheme.DARK)
+    var scheme: GrScheme by mutableStateOf(GrScheme.SOFT)
         private set
-    var material: GrMaterial by mutableStateOf(GrMaterial.NONE)
+    var material: GrMaterial by mutableStateOf(GrMaterial.SAND_FINE)
         private set
     var relief: GrRelief by mutableStateOf(GrRelief.FLAT)
         private set
-    var edges25d: Boolean by mutableStateOf(false)
+    var edges25d: Boolean by mutableStateOf(true)
         private set
     var font: GrFont by mutableStateOf(GrFont.INTER)
         private set
@@ -184,7 +185,7 @@ object GraphiteLookState {
             scheme = GrScheme.fromId(prefs.getString(KEY_SCHEME, null))
             material = GrMaterial.fromId(prefs.getString(KEY_MATERIAL, null))
             relief = GrRelief.fromId(prefs.getString(KEY_RELIEF, null))
-            edges25d = prefs.getBoolean(KEY_EDGES, false)
+            edges25d = prefs.getBoolean(KEY_EDGES, true)
             font = GrFont.fromId(prefs.getString(KEY_FONT, null))
             rightBottom = GrRightBottom.fromId(prefs.getString(KEY_RIGHT_BOTTOM, null))
             centerBottom = GrCenterBottom.fromId(prefs.getString(KEY_CENTER_BOTTOM, null))

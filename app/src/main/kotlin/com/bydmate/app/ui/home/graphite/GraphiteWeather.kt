@@ -64,9 +64,9 @@ internal fun WeatherCard(forecast: WeatherForecast?, onTick: () -> Unit, modifie
             return@CardBody
         }
         Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(8)), verticalAlignment = Alignment.CenterVertically) {
-            WeatherNow(forecast, Modifier.width(px(236)))
+            WeatherNow(forecast, Modifier.width(px(240)))
             Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
-            Column(Modifier.weight(1f).fillMaxHeight().padding(start = px(10))) {
+            Column(Modifier.weight(1f).fillMaxHeight().padding(start = px(14))) {
                 SlotRow(forecast.hours, Modifier.weight(1f)) { hourLabel(it.epochSec, forecast.utcOffsetSec) }
                 Box(Modifier.fillMaxWidth().height(px(1)).background(p.divider))
                 SlotRow(forecast.days, Modifier.weight(1f)) { dayLabel(it.epochSec, forecast.utcOffsetSec, lang) }
@@ -82,25 +82,25 @@ private fun WeatherNow(f: WeatherForecast, modifier: Modifier) {
     val kind = weatherKind(f.code)
     Column(modifier, verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GrIcon(kind.icon(), 52f, p.weatherTint(kind))
+            GrIcon(kind.icon(), 56f, p.weatherTint(kind))
             Spacer(Modifier.width(px(12)))
             Text(
                 tempText(f.temp, lang), maxLines = 1, softWrap = false,
-                style = grStyle(80f, 250, -3f, p.textPrimary).copy(lineHeight = fs(82f)),
+                style = grStyle(88f, 250, -3f, p.textPrimary).copy(lineHeight = fs(90f)),
             )
         }
         Text(
             stringResource(kind.title()), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            style = grStyle(21f, 400, color = p.textSecondary, tnum = false), modifier = Modifier.padding(top = px(4)),
+            style = grStyle(23f, 400, color = p.textSecondary, tnum = false), modifier = Modifier.padding(top = px(4)),
         )
         Text(
             stringResource(R.string.home_gr_weather_feels, tempText(f.feelsLike, lang)), maxLines = 1, softWrap = false,
-            style = grStyle(18f, 400, color = p.textTertiary, tnum = false),
+            style = grStyle(20f, 400, color = p.textTertiary, tnum = false),
         )
     }
 }
 
-/** One line of four slots, each centred in its share: label, then icon and temperature (the day adds its low). */
+/** One line of three slots (owner, 2026-12-02: larger), each centred in its share: label, then icon and temperature (the day adds its low). */
 @Composable
 private fun SlotRow(slots: List<WeatherSlot>, modifier: Modifier, label: (WeatherSlot) -> String) {
     val p = LocalGr.current
@@ -109,15 +109,17 @@ private fun SlotRow(slots: List<WeatherSlot>, modifier: Modifier, label: (Weathe
         for (s in slots) {
             val kind = weatherKind(s.code)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label(s), maxLines = 1, softWrap = false, style = grStyle(17f, 400, color = p.textTertiary, tnum = false))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = px(2))) {
-                    GrIcon(kind.icon(), 22f, p.weatherTint(kind))
-                    Spacer(Modifier.width(px(4)))
-                    Text(tempText(s.temp, lang), maxLines = 1, softWrap = false, style = grStyle(22f, 560, color = p.textPrimary))
+                Text(label(s), maxLines = 1, softWrap = false, style = grStyle(20f, 400, color = p.textTertiary, tnum = false))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = px(4))) {
+                    // A day carries its low too: a little smaller, so «−13° −18°» still fits a third of the row.
+                    val day = s.tempMin != null
+                    GrIcon(kind.icon(), if (day) 30f else 34f, p.weatherTint(kind))
+                    Spacer(Modifier.width(px(if (day) 6 else 8)))
+                    Text(tempText(s.temp, lang), maxLines = 1, softWrap = false, style = grStyle(if (day) 30f else 32f, 560, color = p.textPrimary))
                     s.tempMin?.let {
                         Text(
                             " " + tempText(it, lang), maxLines = 1, softWrap = false,
-                            style = grStyle(16f, 400, color = p.textSecondary),
+                            style = grStyle(20f, 400, color = p.textSecondary),
                         )
                     }
                 }

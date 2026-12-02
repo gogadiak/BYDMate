@@ -10,8 +10,8 @@ class GraphiteHomeLayoutTest {
     }
 
     @Test fun tripAndTheCardUnderItShareTheRightColumnEqually() {
-        // Owner 2026-12-01: Trip and Tires/Weather fill the Engine + bottom band in two equal halves.
-        assertEquals(252f, (SMALL_CARD_H + 20f + BOTTOM_CARD_H - 20f) / 2)
+        // Owner 2026-12-02: under the 372 Temperature card, Trip and Tires/Weather get 268 each.
+        assertEquals(268f, (948f - TEMPS_CARD_H - 20f - 20f) / 2)
     }
 
     @Test fun sideColumnsKeepTheCentreWidth() {

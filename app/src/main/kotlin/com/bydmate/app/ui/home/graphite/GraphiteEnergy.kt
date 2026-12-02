@@ -44,7 +44,7 @@ fun EnergyCard(
     val p = LocalGr.current
     // Owner (2026-11-30): the card is as tall as Temperature; the totals are compact, the chart fills the rest.
     CardBody(modifier, bottom = 20) {
-        CardHeader(R.drawable.gr_ic_leaf, stringResource(R.string.home_gr_energy_title)) { PeriodTabs(period, onPeriod) }
+        CardHeader(R.drawable.gr_ic_leaf, stringResource(R.string.home_gr_energy_title), iconTint = LocalGr.current.electric) { PeriodTabs(period, onPeriod) }
         if (series != null) EnergyTotals(series, hasFuelTank)
         Box(Modifier.fillMaxWidth().weight(1f).padding(top = if (series == null) px(16) else 0.dp)) {
             EnergyChart(series, hasFuelTank, fill = true)

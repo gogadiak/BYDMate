@@ -77,7 +77,7 @@ class WeatherRepository @Inject constructor(
                 "&current=temperature_2m,apparent_temperature,weather_code" +
                 "&hourly=temperature_2m,weather_code" +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
-                "&timezone=auto&forecast_days=6&timeformat=unixtime",
+                "&timezone=auto&forecast_days=5&timeformat=unixtime",
             lat, lon,
         )
         client.newCall(Request.Builder().url(url).build()).execute().use { r ->
@@ -97,8 +97,9 @@ class WeatherRepository @Inject constructor(
         const val REFRESH_MS = 30 * 60_000L
         const val MOVE_M = 20_000.0
         private const val RETRY_MS = 2 * 60_000L
-        private const val HOURS = 4
-        private const val DAYS = 4
+        private const val HOURS = 3
+        private const val HOUR_STEP = 2
+        private const val DAYS = 3
 
         internal fun isStale(old: WeatherForecast?, lat: Double, lon: Double, nowMs: Long): Boolean {
             if (old == null) return true
@@ -121,8 +122,10 @@ class WeatherRepository @Inject constructor(
             val hTime = hourly.getJSONArray("time")
             val hTemp = hourly.getJSONArray("temperature_2m")
             val hCode = hourly.getJSONArray("weather_code")
+            // Owner (2026-12-02): every second hour from now: 07:14 → 09:00, 11:00, 13:00.
             val hours = (0 until hTime.length())
                 .filter { hTime.getLong(it) > nowSec }
+                .filterIndexed { i, _ -> i % HOUR_STEP == HOUR_STEP - 1 }
                 .take(HOURS)
                 .map { WeatherSlot(hTime.getLong(it), hTemp.getDouble(it), hCode.getInt(it)) }
             val dTime = daily.getJSONArray("time")

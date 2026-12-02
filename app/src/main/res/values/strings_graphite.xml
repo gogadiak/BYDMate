@@ -66,8 +66,7 @@
     <string name="home_gr_front">передний</string>
     <string name="home_gr_rear">задний</string>
     <string name="home_gr_bat_minmax">мин %1$s · макс %2$s</string>
-    <string name="home_gr_trip_elec">электричество</string>
-    <string name="home_gr_trip_fuel">бензин</string>
+    <string name="home_gr_trip_fuel">литры</string>
     <string name="home_gr_weather_title">Погода</string>
     <string name="home_gr_weather_feels">ощущается %1$s</string>
     <string name="home_gr_weather_wait">Ждём GPS и интернет</string>
@@ -113,4 +112,6 @@
     <string name="home_gr_opt_geography">География</string>
     <string name="home_gr_set_gallery_map">Маршрут в блоке фото</string>
     <string name="home_gr_set_gallery_map_desc">Во время маршрута в Яндекс Навигаторе блок фото показывает подсказки, нажатие открывает навигатор. Выключено — только фото</string>
+    <!-- Top bar climate (owner, 2026-12-02) -->
+    <string name="home_gr_bar_temp">Темп.</string>
 </resources>

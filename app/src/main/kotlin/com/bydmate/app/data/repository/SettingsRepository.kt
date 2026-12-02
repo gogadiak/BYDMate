@@ -112,7 +112,9 @@ open class SettingsRepository @Inject constructor(
 
         const val KEY_MINIMAX_TTS_KEY = "minimax_tts_key"
 
-        const val DEFAULT_BATTERY_CAPACITY = "72.9"
+        // Owner (2026-12-02): Leopard 5 defaults — 31.8 kWh battery, 83 l tank.
+        const val DEFAULT_BATTERY_CAPACITY = "31.8"
+        const val DEFAULT_TANK_CAPACITY_L = "83"
         const val DEFAULT_BATTERY_RESERVE_PCT = "18" // fork: realistic-range
         const val DEFAULT_HOME_TARIFF = "0.20"
         const val DEFAULT_DC_TARIFF = "0.73"
@@ -174,7 +176,7 @@ open class SettingsRepository @Inject constructor(
 
     /** Fuel tank volume set in «Мой автомобиль», litres; null when not set (owner, 2026-11-30). */
     suspend fun tankCapacityL(): Double? =
-        getString(KEY_TANK_CAPACITY_L, "").replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
+        getString(KEY_TANK_CAPACITY_L, DEFAULT_TANK_CAPACITY_L).replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
 
     suspend fun setTankCapacityL(liters: Double?) =
         setString(KEY_TANK_CAPACITY_L, liters?.takeIf { it > 0.0 }?.toString() ?: "")
@@ -192,7 +194,7 @@ open class SettingsRepository @Inject constructor(
         settingsDao.setAll(values.map { (k, v) -> SettingEntity(k, v) })
 
     suspend fun getBatteryCapacity(): Double =
-        getString(KEY_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY).parseNumericSetting() ?: 72.9
+        getString(KEY_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY).parseNumericSetting() ?: DEFAULT_BATTERY_CAPACITY.toDouble()
 
     suspend fun getHomeTariff(): Double =
         getString(KEY_HOME_TARIFF, DEFAULT_HOME_TARIFF).parseNumericSetting() ?: 0.20

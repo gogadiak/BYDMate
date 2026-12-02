@@ -64,7 +64,6 @@ fun RangeCard(
     sohPercent: Float?,
     tankL: Double?,
     capacityKwh: Double?,
-    compact: Boolean,
     modifier: Modifier,
 ) {
     val p = LocalGr.current
@@ -72,7 +71,8 @@ fun RangeCard(
     val w = lang.words
     val total = data.totalRangeKm?.takeIf { it > 0 }
     // Compact: the card is 76 shorter (the PM2.5 line below); only the gaps shrink.
-    val g = (if (compact) RangeGaps.Compact else RangeGaps.Regular).stretched(LocalMockupExtra.current)
+    // Owner (2026-12-02): with the larger dials only the compact gaps leave room for SOH · 12V · insulation.
+    val g = RangeGaps.Compact.stretched(LocalMockupExtra.current)
     CardBody(modifier, bottom = g.bottom) {
         // Owner (2026-12-01): odometer, EV and HEV km and the gear letter stand on the right, beside the number.
         Box(Modifier.fillMaxWidth()) {
@@ -95,6 +95,7 @@ fun RangeCard(
                 }
             }
             RangeOdometer(data, Modifier.align(Alignment.TopEnd))
+            RangeGear(data.gear, Modifier.align(Alignment.TopEnd).padding(top = px(GEAR_TOP)))
         }
         RangeBar(total, data.evRangeKm, Modifier.padding(top = px(g.bar)))
         if (total != null) RangeScaleRow(rangeScale(total).ticks, total, Modifier.padding(top = px(g.scale)))
@@ -383,7 +384,10 @@ private fun GaugeDial(percent: Int?, accent: Color, centerIcon: Int, shimmer: Bo
 private const val SHIMMER_MS = 2_400
 
 /** The gauge's side (owner, 2026-12-01: larger, the card had room to spare). */
-private const val DIAL_SIDE = 184f
+private const val DIAL_SIDE = 172f
+
+/** The gear letter's top: the odometer lines end at 108, the bar starts at 198. */
+private const val GEAR_TOP = 118f
 
 /** Odometer, then the km on the battery and on the engine (all in the odometer's grey), then the gear. */
 @Composable
@@ -391,29 +395,39 @@ private fun RangeOdometer(data: HomeData, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val km = lang.words.km
-    val style = grStyle(22f, 400, color = p.textTertiary, tnum = false)
+    // Owner (2026-12-02): larger, with more air between the three lines.
+    val style = grStyle(27f, 400, color = p.textTertiary, tnum = false).copy(lineHeight = fs(32f))
     Column(modifier, horizontalAlignment = Alignment.End) {
         data.odometerKm?.let {
             Text(stringResource(R.string.home_gr_odometer, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style)
         }
         data.evKm?.let {
             Text(stringResource(R.string.home_gr_mileage_ev, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style,
-                modifier = Modifier.padding(top = px(4)))
+                modifier = Modifier.padding(top = px(6)))
         }
         data.engineKm?.let {
             Text(stringResource(R.string.home_gr_mileage_hev, "${grInt(it, lang)} $km"), maxLines = 1, softWrap = false, style = style,
-                modifier = Modifier.padding(top = px(4)))
-        }
-        gearLetter(data.gear)?.let {
-            Text(
-                it, maxLines = 1, softWrap = false,
-                style = grStyle(60f, 700, color = p.gearColor(data.gear), tnum = false).copy(lineHeight = fs(64f)),
-                modifier = Modifier.padding(top = px(2)),
-            )
+                modifier = Modifier.padding(top = px(6)))
         }
     }
 }
+
+/** The gear letter, larger, half-way between the HEV line and the bar (owner, 2026-12-02). */
+@Composable
+private fun RangeGear(gear: Int?, modifier: Modifier) {
+    val p = LocalGr.current
+    val letter = gearLetter(gear) ?: return
+    Text(
+        letter, maxLines = 1, softWrap = false,
+        style = grStyle(68f, 700, color = p.gearColor(gear), tnum = false).copy(lineHeight = fs(68f)),
+        modifier = modifier,
+    )
+}
+
 private const val RPM_LINE_H = 19f * 1.2f
+
+/** One footer cell: icon in its own colour, label, value. */
+private data class FooterCell(val icon: Int, val tint: Color, val label: String, val value: String)
 
 @Composable
 private fun RangeFooter(data: HomeData, sohPercent: Float?, capacityKwh: Double?, padV: Int, modifier: Modifier) {
@@ -425,11 +439,11 @@ private fun RangeFooter(data: HomeData, sohPercent: Float?, capacityKwh: Double?
     val volts = stringResource(R.string.home_gr_footer_12v) + " "
     val insulation = stringResource(R.string.home_gr_footer_insulation) + " "
     val toFull = stringResource(R.string.home_gr_footer_to_full) + " "
-    val cells = buildList<Triple<Int, String, String>> {
-        sohPercent?.takeIf { it.isFinite() }?.let { add(Triple(R.drawable.gr_ic_battery, "SOH ", sohText(it))) }
-        data.voltage12v?.takeIf { it.isFinite() }?.let { add(Triple(R.drawable.gr_ic_bolt, volts, voltageText(it, lang))) }
-        data.insulationKohm?.let { add(Triple(R.drawable.gr_ic_power, insulation, insulationText(it, lang))) }
-        if (eta != null) add(Triple(R.drawable.gr_ic_plug, toFull, grDuration(eta, lang)))
+    val cells = buildList<FooterCell> {
+        sohPercent?.takeIf { it.isFinite() }?.let { add(FooterCell(R.drawable.gr_ic_battery, p.electric, "SOH ", sohText(it))) }
+        data.voltage12v?.takeIf { it.isFinite() }?.let { add(FooterCell(R.drawable.gr_ic_bolt, GrTint.VOLT, volts, voltageText(it, lang))) }
+        data.insulationKohm?.let { add(FooterCell(R.drawable.gr_ic_shield, GrTint.INSULATION, insulation, insulationText(it, lang))) }
+        if (eta != null) add(FooterCell(R.drawable.gr_ic_plug, p.electric, toFull, grDuration(eta, lang)))
     }
     if (cells.isEmpty()) return
     InsetBox(22f, modifier.fillMaxWidth()) {
@@ -440,7 +454,7 @@ private fun RangeFooter(data: HomeData, sohPercent: Float?, capacityKwh: Double?
             Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = px(20), vertical = px(padV)),
             horizontalArrangement = if (centred) Arrangement.Center else Arrangement.Start,
         ) {
-            cells.forEachIndexed { i, (icon, label, value) ->
+            cells.forEachIndexed { i, (icon, tint, label, value) ->
                 val cell = if (centred) Modifier.fillMaxHeight() else Modifier.weight((label.length + value.length + 5).toFloat()).fillMaxHeight()
                 Row(cell, verticalAlignment = Alignment.CenterVertically) {
                     if (i > 0) {
@@ -448,7 +462,7 @@ private fun RangeFooter(data: HomeData, sohPercent: Float?, capacityKwh: Double?
                         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
                         Spacer(Modifier.width(px(if (centred) 28 else 18)))
                     }
-                    GrIcon(icon, if (centred) 26f else 22f, p.textTertiary)
+                    GrIcon(icon, if (centred) 26f else 22f, tint)
                     Spacer(Modifier.width(px(10)))
                     val text = buildAnnotatedString {
                         append(label)

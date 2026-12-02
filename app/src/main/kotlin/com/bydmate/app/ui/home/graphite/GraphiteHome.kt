@@ -51,6 +51,9 @@ internal const val SMALL_CARD_H = 138f
  */
 internal const val BOTTOM_CARD_H = 366f
 
+/** The Temperature card on the right (owner, 2026-12-02: 8% under the photo card's 404). */
+internal const val TEMPS_CARD_H = 372f
+
 /**
  * The Graphite home's mockup height: the car's 1208 px content area less the app's 64 dp (128 px)
  * bottom bar, which stays under this home as on every tab (the home's own menu is gone, owner
@@ -101,7 +104,7 @@ fun GraphiteHome(
                 Modifier.fillMaxSize().grBackground(p).padding(start = px(32), top = px(22), end = px(32), bottom = px(22)),
                 verticalArrangement = Arrangement.spacedBy(px(20)),
             ) {
-                TopBar(data, online, Modifier.fillMaxWidth().height(px(68)))
+                TopBar(data, pmSides, online, Modifier.fillMaxWidth().height(px(68)))
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px(20))) {
                     val hasFuelTank = data.fuelPercent != null || tankL != null
                     val bottomH = px(BOTTOM_CARD_H)
@@ -109,7 +112,7 @@ fun GraphiteHome(
                     // Engine, and Energy or Geography; right — Temperature as tall as the photos, then Current
                     // trip and Tires or Weather sharing the rest equally.
                     Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        RangeCard(data, soh, tankL, capacityKwh, compact = false, Modifier.fillMaxWidth().weight(1f))
+                        RangeCard(data, soh, tankL, capacityKwh, Modifier.fillMaxWidth().weight(1f))
                         MediaCompactCard(music, controls, Modifier.fillMaxWidth().height(bottomH))
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
@@ -122,9 +125,10 @@ fun GraphiteHome(
                         }
                     }
                     Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                        TempsCard(data, pmSides, power, Modifier.fillMaxWidth().weight(1f))
+                        // Owner (2026-12-02): Temperature 8% lower (372 of 404), Trip and the card under it taller.
+                        TempsCard(data, power, Modifier.fillMaxWidth().height(px(TEMPS_CARD_H)))
                         Column(
-                            Modifier.fillMaxWidth().height(px(SMALL_CARD_H + 20f + BOTTOM_CARD_H)),
+                            Modifier.fillMaxWidth().weight(1f),
                             verticalArrangement = Arrangement.spacedBy(px(20)),
                         ) {
                             TripCard(trip, hasFuelTank, tall = false, Modifier.fillMaxWidth().weight(1f))

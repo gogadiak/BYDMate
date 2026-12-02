@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -48,7 +49,16 @@ private const val DATE_TICK_MS = 60_000L
 private const val LAMP_TICK_MS = 250L
 
 @Composable
-internal fun TopBar(data: HomeData, online: Boolean, modifier: Modifier) {
+internal fun TopBar(data: HomeData, pm25: List<Pm25Side>?, online: Boolean, modifier: Modifier) {
+    // Owner (2026-12-02): outside, cabin and PM2.5 moved here from the Temperature card, centred.
+    Box(modifier) {
+        TopBarRow(data, online, Modifier.fillMaxSize())
+        ClimateChip(data, pm25, Modifier.align(Alignment.Center))
+    }
+}
+
+@Composable
+private fun TopBarRow(data: HomeData, online: Boolean, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val today = rememberToday()

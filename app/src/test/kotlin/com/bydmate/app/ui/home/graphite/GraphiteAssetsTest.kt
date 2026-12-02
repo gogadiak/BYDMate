@@ -24,7 +24,7 @@ class GraphiteAssetsTest {
         "bolt", "leaf", "tree", "seat", "therm", "snow", "fan", "note",
         "play", "pause", "prev", "next", "shuffle", "heart",
         "volume", "wheel",
-        "chip", "globe", "pin",
+        "chip", "globe", "pin", "outside", "shield", "motor",
         "wx_sun", "wx_partly", "wx_cloud", "wx_rain", "wx_snow", "wx_fog", "wx_thunder",
     )
     private val photos = listOf("canyon", "lake", "forest", "pass", "coast", "river", "snow", "dunes", "green", "sunset")
@@ -51,7 +51,7 @@ class GraphiteAssetsTest {
 
     @Test
     fun iconsInflate() {
-        assertEquals(35, icons.size)
+        assertEquals(38, icons.size)
         val density = ctx.resources.displayMetrics.density
         for (n in icons) {
             val id = ctx.resources.getIdentifier("gr_ic_$n", "drawable", ctx.packageName)

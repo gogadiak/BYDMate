@@ -27,9 +27,9 @@ class GraphiteLookTest {
         GrScheme.entries.forEach { assertEquals(it.id, 0.70f, it.palette.dimOpacity, 0f) }
     }
 
-    @Test fun unknownSchemeIsDark() {
-        assertSame(GrScheme.DARK, GrScheme.fromId(null))
-        assertSame(GrScheme.DARK, GrScheme.fromId("graphite_soft"))
+    @Test fun unknownSchemeIsSoft() {
+        assertSame(GrScheme.SOFT, GrScheme.fromId(null))
+        assertSame(GrScheme.SOFT, GrScheme.fromId("graphite_soft"))
     }
 
     @Test fun materialIdsRoundTrip() {
@@ -42,8 +42,8 @@ class GraphiteLookTest {
             GrMaterial.entries.map { it.title },
         )
         for (m in GrMaterial.entries) assertSame(m, GrMaterial.fromId(m.id))
-        assertSame(GrMaterial.NONE, GrMaterial.fromId(null))
-        assertSame(GrMaterial.NONE, GrMaterial.fromId("wood"))
+        assertSame(GrMaterial.SAND_FINE, GrMaterial.fromId(null))
+        assertSame(GrMaterial.SAND_FINE, GrMaterial.fromId("wood"))
         assertSame(GrMaterial.SAND_FINE, GrMaterial.fromId("sand_coarse"))
     }
 

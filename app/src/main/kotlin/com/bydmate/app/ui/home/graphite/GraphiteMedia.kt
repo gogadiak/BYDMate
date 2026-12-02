@@ -197,7 +197,7 @@ internal fun Cover(art: Bitmap?, side: Float, open: Modifier) {
     } else {
         InsetBox(24f, Modifier.size(px(side)).then(open)) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                GrIcon(R.drawable.gr_ic_note, 72f, p.textTertiary)
+                GrIcon(R.drawable.gr_ic_note, 72f, GrTint.MUSIC.copy(alpha = 0.6f))
             }
         }
     }

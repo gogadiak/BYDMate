@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
+import com.bydmate.app.ui.home.common.fs
 import com.bydmate.app.ui.home.common.px
 
 enum class TripCardMode { CURRENT, LAST, EMPTY }
@@ -103,54 +104,72 @@ fun TripCard(model: TripCardModel, hasFuelTank: Boolean, tall: Boolean, modifier
     val totals = tripTotals(model, hasFuelTank, lang)
     CardBody(modifier, bottom = 24) {
         CardHeader(R.drawable.gr_ic_route, stringResource(if (model.mode == TripCardMode.LAST) R.string.home_gr_trip_last else R.string.home_gr_trip_current))
+        // Owner (2026-12-02): km on the left; on the right two floors, the time on top, kWh and litres below.
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.width(px(TRIP_KM_W)), verticalAlignment = Alignment.Bottom) {
                 FitText(
                     model.km?.let { grDec(it, lang = lang) } ?: "—",
-                    grStyle(96f, 250, -4f, p.textPrimary), 96f, 56f, Modifier.weight(1f, fill = false),
+                    grStyle(104f, 250, -4f, p.textPrimary), 104f, 56f, Modifier.weight(1f, fill = false),
                 )
                 Text(
                     lang.words.km, maxLines = 1, softWrap = false,
-                    style = grStyle(34f, 400, color = p.textSecondary, tnum = false),
-                    modifier = Modifier.padding(start = px(6), bottom = px(12)),
+                    style = grStyle(36f, 400, color = p.textSecondary, tnum = false),
+                    modifier = Modifier.padding(start = px(8), bottom = px(14)),
                 )
             }
-            TotalCell(totals.time, lang.words.onTheRoad, p.textPrimary)
-            TotalCell(totals.kwh, stringResource(R.string.home_gr_trip_elec), p.electric)
-            if (hasFuelTank) TotalCell(totals.litres, stringResource(R.string.home_gr_trip_fuel), p.fuel)
+            Box(Modifier.width(px(1)).fillMaxHeight().padding(vertical = px(6)).background(p.divider))
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Row(
+                    Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(totals.time, maxLines = 1, softWrap = false, style = grStyle(42f, 560, color = p.textPrimary))
+                    Text(
+                        lang.words.onTheRoad, maxLines = 1, softWrap = false,
+                        style = grStyle(20f, 400, color = p.textTertiary, tnum = false), modifier = Modifier.padding(start = px(14)),
+                    )
+                }
+                Box(Modifier.fillMaxWidth().padding(start = px(20)).height(px(1)).background(p.divider))
+                Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    TotalCell(totals.kwh, lang.words.kwh, p.electric, Modifier.weight(1f))
+                    if (hasFuelTank) {
+                        Box(Modifier.width(px(1)).height(px(64)).background(p.divider))
+                        TotalCell(totals.litres, stringResource(R.string.home_gr_trip_fuel), p.fuel, Modifier.weight(1f))
+                    }
+                }
+            }
         }
     }
 }
+
+private const val TRIP_KM_W = 300f
 
 /** Time on the road, kWh and litres of the whole trip (on the road and parked together). */
 internal data class TripTotals(val time: String, val kwh: String, val litres: String)
 
 /** The figures of [m]; no data reads «0», a value a real trip lacks «—». */
 internal fun tripTotals(m: TripCardModel, hasFuelTank: Boolean, lang: GrLang = GrLang.RU): TripTotals {
-    val w = lang.words
     val empty = m.mode == TripCardMode.EMPTY
     val none = if (empty) "0" else "—"
     fun sum(a: Double?, b: Double?): Double? = if (a == null && b == null) null else (a ?: 0.0) + (b ?: 0.0)
-    fun num(v: Double?, unit: String) = v?.let { "${grDec(it.coerceAtLeast(0.0), lang = lang)} $unit" } ?: none
+    // The units stand under the values (owner, 2026-12-02).
+    fun num(v: Double?) = v?.let { grDec(it.coerceAtLeast(0.0), lang = lang) } ?: none
     val time = if (m.driveMinutes != null || empty) grDuration(m.driveMinutes ?: 0, lang) else "—"
     return TripTotals(
         time = time,
-        kwh = num(sum(m.driveKwh, m.parkKwh), w.kwh),
-        litres = if (hasFuelTank) num(sum(m.driveL, m.parkL), w.litre) else none,
+        kwh = num(sum(m.driveKwh, m.parkKwh)),
+        litres = if (hasFuelTank) num(sum(m.driveL, m.parkL)) else none,
     )
 }
 
-/** One figure: bold value in its colour over a small grey caption, a divider on the left. */
+/** One figure: bold value in its colour over its unit, small and grey. */
 @Composable
-private fun TotalCell(value: String, caption: String, color: Color) {
+private fun TotalCell(value: String, caption: String, color: Color, modifier: Modifier) {
     val p = LocalGr.current
-    Spacer(Modifier.width(px(20)))
-    Box(Modifier.width(px(1)).height(px(96)).background(p.divider))
-    Spacer(Modifier.width(px(20)))
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, maxLines = 1, softWrap = false, style = grStyle(32f, 560, color = color))
-        Text(caption, maxLines = 1, softWrap = false, style = grStyle(18f, 400, color = p.textTertiary, tnum = false),
-            modifier = Modifier.padding(top = px(4)))
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, maxLines = 1, softWrap = false, style = grStyle(40f, 560, color = color).copy(lineHeight = fs(44f)))
+        Text(caption, maxLines = 1, softWrap = false, style = grStyle(20f, 400, color = p.textTertiary, tnum = false),
+            modifier = Modifier.padding(top = px(2)))
     }
 }
 

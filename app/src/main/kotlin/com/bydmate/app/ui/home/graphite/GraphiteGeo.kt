@@ -25,8 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -119,13 +122,16 @@ internal fun GeographyCard(modifier: Modifier) {
             CompassColumn(Modifier.width(px(250)).fillMaxHeight())
             Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                MountainLine(fresh, Modifier.align(Alignment.TopEnd).padding(top = px(6)).size(px(200), px(120)))
-                Column(Modifier.fillMaxSize().padding(start = px(28)), verticalArrangement = Arrangement.Center) {
+                // Owner (2026-12-02): no dot on the ridge; larger altitude, coordinates centred under it.
+                Mountains(Modifier.align(Alignment.TopEnd).padding(top = px(8)).size(px(240), px(110)))
+                Column(Modifier.fillMaxSize().padding(start = px(32)), verticalArrangement = Arrangement.SpaceBetween) {
                     if (loc == null) {
+                        Spacer(Modifier.weight(1f))
                         Text(stringResource(R.string.home_gr_geo_no_fix), maxLines = 1, style = grStyle(24f, 400, color = p.textTertiary, tnum = false))
+                        Spacer(Modifier.weight(1f))
                     } else {
-                        AltitudeBlock(loc)
-                        CoordinatesBlock(loc, Modifier.padding(top = px(16)))
+                        Column { AltitudeBlock(loc) }
+                        CoordinatesBlock(loc, Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -134,12 +140,12 @@ internal fun GeographyCard(modifier: Modifier) {
 }
 
 @Composable
-private fun LabelRow(icon: Int, text: String) {
+private fun LabelRow(icon: Int, tint: Color, text: String) {
     val p = LocalGr.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        GrIcon(icon, 22f, p.textTertiary)
+        GrIcon(icon, 24f, tint)
         Spacer(Modifier.width(px(10)))
-        Text(text, maxLines = 1, softWrap = false, style = grStyle(22f, 450, 0.1f, p.textSecondary, tnum = false))
+        Text(text, maxLines = 1, softWrap = false, style = grStyle(24f, 450, 0.1f, p.textSecondary, tnum = false))
     }
 }
 
@@ -148,14 +154,14 @@ private fun AltitudeBlock(loc: Location) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val m = stringResource(R.string.home_gr_geo_m)
-    LabelRow(R.drawable.gr_ic_mountain, stringResource(R.string.home_gr_geo_altitude))
+    LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, stringResource(R.string.home_gr_geo_altitude))
     Row(verticalAlignment = Alignment.Bottom) {
         Text(
             if (loc.hasAltitude()) grInt(loc.altitude.roundToInt(), lang) else "—", maxLines = 1, softWrap = false,
-            style = grStyle(88f, 250, -3f, p.textPrimary).copy(lineHeight = fs(92f)),
+            style = grStyle(112f, 250, -4f, p.textPrimary).copy(lineHeight = fs(114f)),
         )
-        Text(m, maxLines = 1, softWrap = false, style = grStyle(32f, 300, color = p.textSecondary, tnum = false),
-            modifier = Modifier.padding(start = px(8), bottom = px(12)))
+        Text(m, maxLines = 1, softWrap = false, style = grStyle(40f, 300, color = p.textSecondary, tnum = false),
+            modifier = Modifier.padding(start = px(10), bottom = px(16)))
     }
     GeoTrail.climb()?.let { c ->
         val up = c >= 0
@@ -166,7 +172,7 @@ private fun AltitudeBlock(loc: Location) {
             }
             append(" " + stringResource(R.string.home_gr_geo_climb))
         }
-        Text(text, maxLines = 1, softWrap = false, style = grStyle(19f, 400, color = p.textTertiary, tnum = false))
+        Text(text, maxLines = 1, softWrap = false, style = grStyle(24f, 400, color = p.textTertiary, tnum = false))
     }
 }
 
@@ -176,10 +182,9 @@ private fun CoordinatesBlock(loc: Location, modifier: Modifier) {
     val lang = LocalGrLang.current
     val lat = stringResource(if (loc.latitude >= 0) R.string.home_gr_lat_n else R.string.home_gr_lat_s, grDec(abs(loc.latitude), 4, lang))
     val lon = stringResource(if (loc.longitude >= 0) R.string.home_gr_lon_e else R.string.home_gr_lon_w, grDec(abs(loc.longitude), 4, lang))
-    Column(modifier) {
-        LabelRow(R.drawable.gr_ic_pin, stringResource(R.string.home_gr_geo_coords))
-        Text("$lat · $lon", maxLines = 1, softWrap = false, style = grStyle(26f, 450, color = p.textPrimary),
-            modifier = Modifier.padding(top = px(6)))
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        LabelRow(R.drawable.gr_ic_pin, GrTint.PIN, stringResource(R.string.home_gr_geo_coords))
+        FitText("$lat · $lon", grStyle(32f, 450, color = p.textPrimary), 32f, 22f, Modifier.padding(top = px(4)))
     }
 }
 
@@ -257,36 +262,40 @@ private fun CompassRose(bearing: Float?, needle: Color, modifier: Modifier) {
     }
 }
 
-/** A faint ridge with a dot on its top: the free corner of the card, in the card's own lines. */
+/** Two faint ridges, the far one with snow on its peaks, fading out to the left (owner, 2026-12-02). */
 @Composable
-private fun MountainLine(fresh: Boolean, modifier: Modifier) {
+private fun Mountains(modifier: Modifier) {
     val p = LocalGr.current
-    val ridge = listOf(0f to 0.80f, 0.12f to 0.70f, 0.21f to 0.75f, 0.32f to 0.50f, 0.40f to 0.58f, 0.50f to 0.25f,
-        0.56f to 0.36f, 0.64f to 0.10f, 0.70f to 0.27f, 0.78f to 0.18f, 0.88f to 0.45f, 1f to 0.38f)
-    val back = listOf(0.18f to 0.95f, 0.29f to 0.84f, 0.36f to 0.88f, 0.45f to 0.66f, 0.53f to 0.72f, 0.62f to 0.52f,
-        0.71f to 0.64f, 0.80f to 0.55f, 0.91f to 0.70f, 1f to 0.64f)
     val line = p.textSecondary
-    Canvas(modifier) {
-        fun path(pts: List<Pair<Float, Float>>) = Path().apply {
+    val snow = p.textPrimary
+    Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        fun path(pts: List<Pair<Float, Float>>, closed: Boolean) = Path().apply {
             pts.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * size.width, y * size.height) else lineTo(x * size.width, y * size.height) }
+            if (closed) {
+                lineTo(size.width, size.height)
+                lineTo(pts.first().first * size.width, size.height)
+                close()
+            }
         }
-        val top = path(ridge)
-        val fill = Path().apply {
-            addPath(top)
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
-        drawPath(fill, Brush.verticalGradient(listOf(line.copy(alpha = 0.10f), line.copy(alpha = 0f))))
-        drawPath(path(back), line.copy(alpha = 0.12f), style = Stroke(px(1.5f).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(
-            top,
-            Brush.horizontalGradient(listOf(line.copy(alpha = 0f), line.copy(alpha = 0.35f), line.copy(alpha = 0.22f))),
-            style = Stroke(px(2).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        val stroke = Stroke(px(1.6f).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawPath(path(FAR_RIDGE, true), Brush.verticalGradient(listOf(line.copy(alpha = 0.16f), line.copy(alpha = 0f))))
+        drawPath(path(FAR_RIDGE, false), line.copy(alpha = 0.35f), style = stroke)
+        SNOW_CAPS.forEach { cap -> drawPath(path(cap, false).apply { close() }, snow.copy(alpha = 0.5f)) }
+        drawPath(path(NEAR_RIDGE, true), Brush.verticalGradient(listOf(line.copy(alpha = 0.28f), line.copy(alpha = 0f))))
+        drawPath(path(NEAR_RIDGE, false), line.copy(alpha = 0.5f), style = stroke)
+        // the left quarter fades into the card
+        drawRect(
+            Brush.horizontalGradient(0f to Color.Transparent, 0.25f to Color.Black),
+            blendMode = BlendMode.DstIn,
         )
-        val peak = Offset(0.50f * size.width, 0.25f * size.height)
-        val dot = if (fresh) p.electric else p.textTertiary
-        drawCircle(dot.copy(alpha = 0.2f), px(12).toPx(), peak)
-        drawCircle(dot, px(6).toPx(), peak)
     }
 }
+
+// The ridges in a 330 × 150 box, as fractions.
+private fun ridge(vararg pts: Int): List<Pair<Float, Float>> = pts.toList().chunked(2).map { (x, y) -> x / 330f to y / 150f }
+private val FAR_RIDGE = ridge(0, 120, 50, 92, 80, 104, 120, 62, 150, 80, 185, 38, 215, 66, 245, 50, 285, 84, 330, 70)
+private val NEAR_RIDGE = ridge(40, 150, 95, 112, 125, 124, 165, 90, 195, 106, 235, 80, 265, 98, 300, 86, 330, 100)
+private val SNOW_CAPS = listOf(
+    ridge(175, 50, 185, 38, 196, 52, 190, 49, 185, 54, 180, 49),
+    ridge(238, 58, 245, 50, 253, 60, 248, 58, 245, 61),
+)

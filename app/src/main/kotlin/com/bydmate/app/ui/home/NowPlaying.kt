@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import com.bydmate.app.media.MediaSessionListenerService
+import com.bydmate.app.media.YaMusikDiakLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -123,6 +124,7 @@ object NowPlayingSource : MusicControls {
         override fun onSessionDestroyed() { refreshes.pushBack(DESTROY_MS) }
     }
     private var windingUntil = 0L
+    private var lastPlayingPkg: String? = null
 
     // Album art: only the current one is kept, scaled once per track.
     private var artKey: String? = null
@@ -136,6 +138,7 @@ object NowPlayingSource : MusicControls {
     fun start(context: Context, scope: CoroutineScope) {
         appContext = context.applicationContext
         this.scope = scope
+        YaMusikDiakLink.connect(context)
         if (job?.isActive == true) return
         job = scope.launch {
             while (isActive) {
@@ -186,7 +189,12 @@ object NowPlayingSource : MusicControls {
         }
         // playbackState is a binder call: read once per controller
         val states = controllers.map { it to it.playbackState }
-        val (picked, pb) = states.firstOrNull { it.second?.state == PlaybackState.STATE_PLAYING }
+        // Owner (2026-12-02): nothing playing → the player that played last; none yet → YaMusikDiak.
+        val playingNow = states.firstOrNull { it.second?.state == PlaybackState.STATE_PLAYING }
+        playingNow?.let { lastPlayingPkg = it.first.packageName }
+        val (picked, pb) = playingNow
+            ?: states.firstOrNull { it.first.packageName == lastPlayingPkg }
+            ?: states.firstOrNull { it.first.packageName == YaMusikDiakLink.PACKAGE }
             ?: states.firstOrNull()
             ?: run { controller = null; dropCallback(); _state.value = NowPlaying(); return }
         val c = sticky(picked)
