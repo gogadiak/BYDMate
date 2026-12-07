@@ -50,6 +50,8 @@ app/src/main/kotlin/com/bydmate/app/ui/welcome/WelcomeScreen.kt                 
 
 app/src/main/kotlin/com/bydmate/app/ui/tech/TyreIdsDialog.kt               # Card, Checkbox, OutlinedButton, Text, RoundedCornerShape (Датчики колёс, 1.0.7)
 
+app/src/main/kotlin/com/bydmate/app/ui/tech/TechTyres.kt                    # RoundedCornerShape, Text (the car view of «Датчики колёс»)
+
 [background]
 # .background(Brush.verticalGradient(listOf(NavyDark, NavyDeep))) -> .skinBackground() // fork: skin background
 app/src/main/kotlin/com/bydmate/app/ui/automation/AutomationScreen.kt

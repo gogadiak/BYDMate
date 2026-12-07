@@ -77,8 +77,8 @@ internal val ThermalKind.thermo: ThermoScale
 
 /** −1 at the cold end (deep blue), 0 inside the comfortable band (green), +1 at the hot end (red). */
 internal fun thermoTone(scale: ThermoScale, c: Int): Float = when {
-    c <= scale.comfLow -> -((scale.comfLow - c).toFloat() / (scale.comfLow - scale.coldEnd)).coerceIn(0f, 1f)
-    c >= scale.comfHigh -> ((c - scale.comfHigh).toFloat() / (scale.hotEnd - scale.comfHigh)).coerceIn(0f, 1f)
+    c < scale.comfLow -> -((scale.comfLow - c).toFloat() / (scale.comfLow - scale.coldEnd)).coerceIn(0f, 1f)
+    c > scale.comfHigh -> ((c - scale.comfHigh).toFloat() / (scale.hotEnd - scale.comfHigh)).coerceIn(0f, 1f)
     else -> 0f
 }
 
