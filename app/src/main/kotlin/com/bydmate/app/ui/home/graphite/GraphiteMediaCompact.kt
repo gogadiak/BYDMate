@@ -60,7 +60,7 @@ internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicCont
                         }
                     }
                 }
-                Progress(music, labels = false)
+                Progress(music, labels = false, onSeek = controls::seekTo)
                 Spacer(Modifier.height(px(6)))
                 Controls(music, controls, compact = true)
             }

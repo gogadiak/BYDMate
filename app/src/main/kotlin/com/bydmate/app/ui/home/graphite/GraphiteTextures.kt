@@ -20,6 +20,9 @@ internal object GrTextures {
     const val SAND_FINE_MAX = 40
     const val METAL_MAX = 12 // ≈ 5 %
     const val CONCRETE_MAX = 20 // pores ≈ 8 %
+    const val FROSTED_MAX = 48 // ≈ 19 %
+    const val HONEYCOMB_MAX = 44 // cells ≈ 17 %
+    const val WOOD_MAX = 80 // grain and pores ≈ 31 %
 
     private const val WHITE = 0xFFFFFF
 
@@ -83,6 +86,99 @@ internal object GrTextures {
         return specks.tile()
     }
 
+    /** Frosted glass: a denser, slightly coarser grain than fine sand, 128 × 128. */
+    fun frosted(): GrTile {
+        val n = 128
+        val rnd = Random(41)
+        val px = IntArray(n * n) {
+            val g = rnd.nextGaussian().toFloat()
+            speck((abs(g) * 19f).toInt().coerceIn(0, FROSTED_MAX), g >= 0f)
+        }
+        return GrTile(n, n, px)
+    }
+
+    /**
+     * Honeycomb: pointy-top hexagonal cells, darkened inside, with a faint light wall between
+     * them, like a radiator grille. A Voronoi of the cell centres, so the walls meet exactly and
+     * the 24 × 42 tile is seamless.
+     */
+    fun honeycomb(): GrTile {
+        val w = 24
+        val h = 42
+        val centres = buildList {
+            for (j in -1..2) for (i in -1..2) {
+                add(i * w.toFloat() to j * h.toFloat())
+                add(i * w + w / 2f to j * h + h / 2f)
+            }
+        }
+        val specks = Specks(w, h)
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            val line = (1.6f - wallDistance(x + 0.5f, y + 0.5f, centres)).coerceIn(0f, 1f)
+            if (line > 0f) {
+                specks.alpha[i] = (HONEYCOMB_WALL * line).toInt()
+                specks.light[i] = true
+            } else {
+                specks.alpha[i] = HONEYCOMB_MAX
+                specks.light[i] = false
+            }
+        }
+        return specks.tile()
+    }
+
+    /** The distance from ([x], [y]) to the wall between its two nearest [centres]: their bisector. */
+    private fun wallDistance(x: Float, y: Float, centres: List<Pair<Float, Float>>): Float {
+        val byDistance = centres.map { it to (x - it.first).pow(2) + (y - it.second).pow(2) }.sortedBy { it.second }
+        val (c1, d1) = byDistance[0]
+        val (c2, d2) = byDistance[1]
+        val gap = sqrt((c2.first - c1.first).pow(2) + (c2.second - c1.second).pow(2))
+        return (d2 - d1) / (2f * gap)
+    }
+
+    /**
+     * Dark wood: long gently waving grain lines across the tile, mostly dark, a few light, and
+     * short dark pores, 512 × 128, seamless (whole waves along x, wrapped along y). Only light
+     * and dark like the others: GraphiteCard lays the warm wood tone under it.
+     */
+    fun wood(): GrTile {
+        val w = 512
+        val h = 128
+        val rnd = Random(53)
+        val specks = Specks(w, h)
+        val twoPi = 2f * PI.toFloat()
+        repeat(WOOD_LINES) {
+            val y0 = rnd.nextFloat() * h
+            val a1 = 2f + rnd.nextFloat() * 5f
+            val k1 = 1 + rnd.nextInt(2)
+            val p1 = rnd.nextFloat() * twoPi
+            val a2 = rnd.nextFloat() * 2.5f
+            val k2 = 3 + rnd.nextInt(4)
+            val p2 = rnd.nextFloat() * twoPi
+            val half = 0.3f + rnd.nextFloat() * 1.1f
+            val light = rnd.nextFloat() < 0.25f
+            val a = if (light) 10f + rnd.nextFloat() * 14f else 28f + rnd.nextFloat() * 44f
+            for (x in 0 until w) {
+                val yc = y0 + a1 * sin(twoPi * k1 * x / w + p1) + a2 * sin(twoPi * k2 * x / w + p2)
+                specks.grain(x, yc, half, a, light)
+            }
+        }
+        repeat(WOOD_PORES) {
+            val x0 = rnd.nextInt(w)
+            val y = rnd.nextInt(h)
+            val len = 2 + rnd.nextInt(5)
+            for (dx in 0 until len) {
+                val i = y * w + Math.floorMod(x0 + dx, w)
+                specks.alpha[i] = WOOD_MAX
+                specks.light[i] = false
+            }
+        }
+        return specks.tile()
+    }
+
+    private const val HONEYCOMB_WALL = 20 // ≈ 8 %
+    private const val WOOD_LINES = 60
+    private const val WOOD_PORES = 420
+
     /** A tile being painted: alpha and light-or-dark per pixel. */
     private class Specks(val w: Int, val h: Int) {
         val alpha = IntArray(w * h)
@@ -106,24 +202,45 @@ internal object GrTextures {
             }
         }
 
+        /**
+         * One column of a grain line: centred at [yc] in column [x], [half] px each side with a soft
+         * 1 px edge, wrapped around the tile; it keeps whatever stronger speck is already there.
+         */
+        fun grain(x: Int, yc: Float, half: Float, a: Float, isLight: Boolean) {
+            val reach = (half + 2f).toInt()
+            for (dy in -reach..reach) {
+                val y = floor(yc).toInt() + dy
+                val cover = (half + 0.5f - abs(y + 0.5f - yc)).coerceIn(0f, 1f)
+                val v = (a * cover).toInt()
+                val i = Math.floorMod(y, h) * w + x
+                if (v > alpha[i]) {
+                    alpha[i] = v
+                    light[i] = isLight
+                }
+            }
+        }
+
         fun tile() = GrTile(w, h, IntArray(w * h) { speck(alpha[it], light[it]) })
     }
 
-    private fun lattice(cells: Int, rnd: Random) = FloatArray(cells * cells) { rnd.nextFloat() * 2f - 1f }
-
-    /** Smooth value noise over a [cells]² lattice that wraps, sampled at pixel ([x], [y]) of an [n]² tile. */
-    private fun noise(lat: FloatArray, cells: Int, x: Int, y: Int, n: Int): Float {
-        val fx = (x + 0.5f) * cells / n
-        val fy = (y + 0.5f) * cells / n
-        val x0 = floor(fx).toInt()
-        val y0 = floor(fy).toInt()
-        val tx = smooth(fx - x0)
-        val ty = smooth(fy - y0)
-        fun at(i: Int, j: Int) = lat[Math.floorMod(j, cells) * cells + Math.floorMod(i, cells)]
-        val top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx
-        val bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx
-        return top + (bottom - top) * ty
-    }
-
-    private fun smooth(t: Float) = t * t * (3f - 2f * t)
 }
+
+// Value-noise helpers, kept at file level (outside GrTextures) so the object stays small (detekt TooManyFunctions).
+
+private fun lattice(cells: Int, rnd: Random) = FloatArray(cells * cells) { rnd.nextFloat() * 2f - 1f }
+
+/** Smooth value noise over a [cells]² lattice that wraps, sampled at pixel ([x], [y]) of an [n]² tile. */
+private fun noise(lat: FloatArray, cells: Int, x: Int, y: Int, n: Int): Float {
+    val fx = (x + 0.5f) * cells / n
+    val fy = (y + 0.5f) * cells / n
+    val x0 = floor(fx).toInt()
+    val y0 = floor(fy).toInt()
+    val tx = smooth(fx - x0)
+    val ty = smooth(fy - y0)
+    fun at(i: Int, j: Int) = lat[Math.floorMod(j, cells) * cells + Math.floorMod(i, cells)]
+    val top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx
+    val bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx
+    return top + (bottom - top) * ty
+}
+
+private fun smooth(t: Float) = t * t * (3f - 2f * t)

@@ -89,6 +89,8 @@ interface MusicControls {
     fun dislike() {}
     /** Opens the app that is playing. */
     fun openSource() {}
+    /** Moves the playing track to [positionMs]. */
+    fun seekTo(positionMs: Long) {}
 }
 
 /**
@@ -336,6 +338,7 @@ object NowPlayingSource : MusicControls {
     private const val TAG = "NowPlaying"
     private const val COALESCE_MS = 100L
     private const val DESTROY_MS = 500L
+    private const val SEEK_CONFIRM_MS = 400L
 
     private fun labelFor(ctx: Context, pkg: String): String? {
         if (labelCache.containsKey(pkg)) return labelCache[pkg]
@@ -419,6 +422,14 @@ object NowPlayingSource : MusicControls {
     override fun next() {
         controller?.transportControls?.skipToNext()
         wind()
+    }
+
+    override fun seekTo(positionMs: Long) {
+        val c = controller ?: return
+        c.transportControls?.seekTo(positionMs)
+        // The bar jumps at once; the player's own state confirms it on the next refresh.
+        _state.value = _state.value.copy(positionMs = positionMs, positionAtMs = SystemClock.elapsedRealtime())
+        refreshes.schedule(SEEK_CONFIRM_MS)
     }
 
     override fun previous() {

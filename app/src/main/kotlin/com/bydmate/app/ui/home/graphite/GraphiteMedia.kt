@@ -131,7 +131,7 @@ fun MediaCard(musicState: State<NowPlaying>, controls: MusicControls, compact: B
             }
         }
         Spacer(Modifier.height(px(if (compact) 18 else 24)))
-        Progress(music)
+        Progress(music, onSeek = controls::seekTo)
         Spacer(Modifier.height(px(6)))
         Controls(music, controls, compact)
         Spacer(Modifier.weight(1f).heightIn(min = px(14)))
@@ -292,16 +292,25 @@ internal fun rememberShownPosition(music: NowPlaying): State<Long?> {
 
 
 @Composable
-internal fun Progress(music: NowPlaying, labels: Boolean = true) {
+internal fun Progress(music: NowPlaying, labels: Boolean = true, onSeek: ((Long) -> Unit)? = null) {
     val p = LocalGr.current
     val shown = rememberShownPosition(music)
     val dur = music.durationMs
+    // While a finger drags the knob, the bar and the label follow the finger, not the player.
+    val drag = remember { mutableStateOf<Float?>(null) }
     // The label changes once a second; the bar reads the position only while drawing.
-    val elapsed by remember(shown) { derivedStateOf { grTrackTime(shown.value) } }
+    val elapsed by remember(shown) {
+        derivedStateOf { grTrackTime(drag.value?.let { f -> dur?.let { (f * it).toLong() } } ?: shown.value) }
+    }
+    val seek = if (onSeek != null && music.hasTrack) {
+        Modifier.seekGestures(dur, drag, px(16), onSeek)
+    } else {
+        Modifier
+    }
     Column(Modifier.fillMaxWidth()) {
         Box(
-            Modifier.fillMaxWidth().height(px(20)).graphicsLayer().drawBehind {
-                val fraction = mediaFraction(shown.value, dur)
+            Modifier.fillMaxWidth().height(px(20)).then(seek).graphicsLayer().drawBehind {
+                val fraction = drag.value ?: mediaFraction(shown.value, dur)
                 val h = px(6).toPx()
                 val top = (size.height - h) / 2
                 val r = CornerRadius(h / 2)

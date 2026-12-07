@@ -608,7 +608,17 @@ object HelperBinderProtocol {
 
     const val MAX_COVER_PNG_BYTES = 256 * 1024
 
-    // 74 is upstream's TX_TPMS_PROBE_START (not in Lite). Kept free so the numbers stay upstream's.
+    /**
+     * Tyre-sensor access probe (#461, #465, #474, #481): `22 F1 94`, `10 03`, `27 01`, `27 02`,
+     * `10 01` to 0x720, never a `2E`, on any block (no identity gate). Gates, the security count
+     * and its wait as for [TX_TPMS_WRITE_START]. Result through [TX_DIAG_JOB_STATUS] (mode 5):
+     * DONE with an empty reason = the key was taken.
+     *
+     * Request: [int gearDev, int gearFid, int speedDev, int speedFid]
+     * Reply:   [int status: 0 = started, 1 = busy, -1 = refused (the security wait runs)]
+     * An old daemon without this handler makes transact return false → the client returns -2.
+     */
+    val TX_TPMS_PROBE_START: Int = IBinder.FIRST_CALL_TRANSACTION + 73  // 74
 
     /**
      * Arms or disarms the power-off wiper raise in the daemon (see helper/offreport/OffWiper):

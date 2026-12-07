@@ -361,6 +361,8 @@ internal fun ServiceSection(
             SensorSearchRow()
             SettingDivider()
             TripLogExportRow()
+            SettingDivider()
+            TyreSensorsRow()
         }
     }
 }

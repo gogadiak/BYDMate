@@ -120,7 +120,7 @@ private fun TableRow(label: String, motor: Int?, inverter: Int?, modifier: Modif
 private fun PartCell(kind: ThermalKind, t: Int?, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val color = p.thermalColor(thermalLevel(kind, t))
+    val color = p.thermoColor(kind.thermo, t)
     Column(modifier, horizontalAlignment = Alignment.End) {
         Text(
             degreeText(t, lang, color, p.textSecondary, GrType.ACCENT / 2), maxLines = 1, softWrap = false,
@@ -162,7 +162,7 @@ private fun BatteryColumn(data: HomeData, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val t = data.batteryTemp
-    val color = p.thermalColor(thermalLevel(ThermalKind.BATTERY, t))
+    val color = p.thermoColor(ThermoScale.BATTERY, t)
     val frac by animatedValue(thermalFraction(ThermalKind.BATTERY, t), "battery")
     val known = t != null
     Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -89,6 +89,18 @@ class GraphiteScreenshotTest {
         shoot("home_full_100_en", GrLang.EN)
     }
 
+    /** The five materials of 1.0.7 (bolatbekb 000e93a4b), each on the whole dashboard. */
+    @Test fun newMaterialsRu() {
+        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
+        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
+        val new = listOf(GrMaterial.FROSTED_GLASS, GrMaterial.PIANO_BLACK, GrMaterial.TITANIUM, GrMaterial.HONEYCOMB, GrMaterial.DARK_WOOD)
+        for (m in new) {
+            GraphiteLookState.selectMaterial(app, m)
+            shoot("material_${m.id}", GrLang.RU)
+        }
+        GraphiteLookState.selectMaterial(app, GrMaterial.SAND_FINE)
+    }
+
     private var tripKm = 12.4
     private var altitude = 1_015.0
     private var full = false

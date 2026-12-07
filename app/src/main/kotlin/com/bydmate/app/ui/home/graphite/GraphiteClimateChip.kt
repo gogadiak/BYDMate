@@ -49,9 +49,9 @@ internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifi
     ) {
         if (outside != null || inside != null) {
             ClimateLabel(stringResource(R.string.home_gr_bar_temp))
-            ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grDeg(outside, lang), if (outside != null && outside <= ICE_RISK_C) p.cold else p.textPrimary)
+            ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grDeg(outside, lang), outsideColor(p, outside))
             Spacer(Modifier.width(px(18)))
-            ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grDeg(inside, lang), p.textPrimary)
+            ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grDeg(inside, lang), p.thermoColor(ThermoScale.CABIN, inside))
         }
         if (pmOut != null || pmIn != null) {
             if (outside != null || inside != null) {
@@ -87,3 +87,7 @@ internal fun GrPalette.pmTone(t: Tone): Color = when (t) {
     Tone.FUEL -> fuel
     Tone.HEAT -> heat
 }
+
+/** Outside on its thermometer; at +3 °C and below (the road may ice) never greener than plain blue. */
+internal fun outsideColor(p: GrPalette, c: Int?): Color =
+    if (c != null && c <= ICE_RISK_C && thermoTone(ThermoScale.OUTSIDE, c) > -0.5f) p.cold else p.thermoColor(ThermoScale.OUTSIDE, c)

@@ -689,6 +689,23 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideTpmsRepository(
+        @ApplicationContext context: Context,
+        helper: com.bydmate.app.data.vehicle.HelperClient,
+        settings: SettingsRepository,
+    ): com.bydmate.app.data.tpms.TpmsRepository = com.bydmate.app.data.tpms.TpmsRepository(
+        helper = helper,
+        prefs = context.getSharedPreferences(com.bydmate.app.data.tpms.TpmsRepository.PREFS_NAME, Context.MODE_PRIVATE),
+        settings = settings,
+        scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default),
+        liveSample = { com.bydmate.app.service.TrackingService.lastSample },
+        serviceRunning = { com.bydmate.app.service.TrackingService.isRunning.value },
+        elapsedNow = { android.os.SystemClock.elapsedRealtime() },
+        wallNow = { System.currentTimeMillis() },
+    )
+
+    @Provides
+    @Singleton
     fun provideAdbRestoreSystem(
         impl: com.bydmate.app.data.autoservice.AndroidAdbRestoreSystem,
     ): com.bydmate.app.data.autoservice.AdbRestoreSystem = impl

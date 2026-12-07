@@ -66,6 +66,8 @@ open class SettingsRepository @Inject constructor(
         const val KEY_ALICE_API_KEY = "alice_api_key"
         /** Fuel tank volume, litres (was kept by the removed fuel ledger). */
         const val KEY_TANK_CAPACITY_L = "tank_capacity_l"
+        /** The owner's winter and summer tyre-sensor sets, TyreSetsCodec JSON; in the backup with the settings. */
+        const val KEY_TYRE_SETS = "tyre_sets"
         // Automatic backup (#237). Period = AutoBackupPeriod.key; last_ts = 0 until the first export.
         const val KEY_AUTO_BACKUP_PERIOD = "auto_backup_period"
         const val KEY_AUTO_BACKUP_LAST_TS = "auto_backup_last_ts"
@@ -185,6 +187,12 @@ open class SettingsRepository @Inject constructor(
         settingsDao.get(key) ?: default
 
     fun observeString(key: String): Flow<String?> = settingsDao.observe(key)
+
+    suspend fun getTyreSets(): String =
+        getString(KEY_TYRE_SETS, "")
+
+    suspend fun setTyreSets(json: String) =
+        setString(KEY_TYRE_SETS, json)
 
     suspend fun setString(key: String, value: String) =
         settingsDao.set(SettingEntity(key, value))

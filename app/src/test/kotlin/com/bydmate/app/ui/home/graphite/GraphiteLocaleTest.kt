@@ -98,7 +98,7 @@ class GraphiteLocaleTest {
     }
 
     @Test fun lookTitles() {
-        assertEquals(listOf("None", "Glass", "Metal", "Fine sand", "Concrete"), GrMaterial.entries.map { it.title(GrLang.EN) })
+        assertEquals(listOf("None", "Glass", "Frosted glass", "Piano black", "Metal", "Titanium", "Fine sand", "Concrete", "Honeycomb", "Dark wood"), GrMaterial.entries.map { it.title(GrLang.EN) })
         assertEquals(listOf("Flat", "Convex", "Concave"), GrRelief.entries.map { it.title(GrLang.EN) })
         for (lang in GrLang.entries) {
             for (m in GrMaterial.entries) assertEquals(lang.name, false, m.title(lang).isBlank())

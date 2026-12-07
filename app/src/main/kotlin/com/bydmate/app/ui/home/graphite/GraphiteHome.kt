@@ -95,11 +95,15 @@ fun GraphiteHome(
     val carName by vm.carName.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
 
-    GraphiteScreen(
-        lang,
-        GraphiteCardsState(data, period, energy, trip, soh, pmSides, tankL, power, pressureUnit, guidance, capacityKwh, carName, weather),
-        online, music, controls, vm::select, vm::refreshWeather,
-    )
+    val tyres: com.bydmate.app.ui.tech.TyreIdsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    androidx.compose.runtime.CompositionLocalProvider(LocalOpenTyres provides tyres::open) {
+        GraphiteScreen(
+            lang,
+            GraphiteCardsState(data, period, energy, trip, soh, pmSides, tankL, power, pressureUnit, guidance, capacityKwh, carName, weather),
+            online, music, controls, vm::select, vm::refreshWeather,
+        )
+    }
+    com.bydmate.app.ui.tech.TyreWindow(tyres)
 }
 
 /** The whole home from its state: top bar and the cards on the scheme's background (also drawn by the screenshot test). */

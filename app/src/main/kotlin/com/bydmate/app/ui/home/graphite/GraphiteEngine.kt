@@ -189,8 +189,8 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
 /** The rpm's slot beside the scale: wide enough for «8 888 RPM», so the scale never moves. */
 private const val RPM_SLOT = 250f
 
-/** Coolant in the colour of its grade; below 70 °C the engine is cold only while it runs (stopped, it just cools). */
+/** Coolant on its thermometer; below 70 °C the engine is cold only while it runs (stopped, it just cools). */
 internal fun coolantColor(p: GrPalette, c: Int?, running: Boolean): androidx.compose.ui.graphics.Color {
     val level = thermalLevel(ThermalKind.COOLANT, c)
-    return if (level == ThermalLevel.COLD && !running) p.textPrimary else p.thermalColor(level)
+    return if (level == ThermalLevel.COLD && !running) p.textPrimary else p.thermoColor(ThermoScale.COOLANT, c)
 }

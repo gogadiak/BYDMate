@@ -1,0 +1,20 @@
+package com.bydmate.app.ui.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.bydmate.app.R
+import com.bydmate.app.ui.tech.TyreIdsViewModel
+import com.bydmate.app.ui.tech.TyreWindow
+
+/** «Датчики колёс»: opens upstream's tyre-sensor window (IDs, winter and summer sets, writing them). */
+@Composable
+internal fun TyreSensorsRow(viewModel: TyreIdsViewModel = hiltViewModel()) {
+    SettingActionRow(
+        title = stringResource(R.string.settings_tyre_sensors_title),
+        description = stringResource(R.string.settings_tyre_sensors_desc),
+        buttonLabel = stringResource(R.string.settings_tyre_sensors_open),
+        onClick = viewModel::open,
+    )
+    TyreWindow(viewModel)
+}

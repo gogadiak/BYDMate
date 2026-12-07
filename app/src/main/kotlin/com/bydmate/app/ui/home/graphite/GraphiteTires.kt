@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,7 +47,9 @@ internal fun TiresCard(data: HomeData, unitSetting: String, modifier: Modifier) 
         stringResource(R.string.home_gr_tire_fl), stringResource(R.string.home_gr_tire_fr),
         stringResource(R.string.home_gr_tire_rl), stringResource(R.string.home_gr_tire_rr),
     )
-    CardBody(modifier, bottom = 24) {
+    // A tap opens «Датчики колёс» (owner, 2026-12-07) where the home provides it.
+    val openTyres = LocalOpenTyres.current
+    CardBody(if (openTyres != null) modifier.openSource(true, openTyres) else modifier, bottom = 24) {
         CardHeader(R.drawable.gr_ic_wheel, stringResource(R.string.home_gr_tires_title)) {
             Text(
                 stringResource(if (unit == TyrePressureUnit.Unit.PSI) R.string.home_gr_tires_unit_psi else R.string.home_gr_tires_unit_bar),
@@ -75,3 +78,6 @@ internal fun TiresCard(data: HomeData, unitSetting: String, modifier: Modifier) 
 }
 
 private val TYRE_LOW = Color(0xFFF5B83D)
+
+/** What a tap on the «Шины» card does; null (the screenshot test, previews): nothing. */
+internal val LocalOpenTyres = staticCompositionLocalOf<(() -> Unit)?> { null }
