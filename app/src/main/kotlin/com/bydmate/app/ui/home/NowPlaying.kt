@@ -75,6 +75,7 @@ data class NowPlaying(
 }
 
 /** Transport commands the deck buttons send. */
+@Suppress("TooManyFunctions") // one per deck control, seek included
 interface MusicControls {
     fun playPause()
     fun play()
