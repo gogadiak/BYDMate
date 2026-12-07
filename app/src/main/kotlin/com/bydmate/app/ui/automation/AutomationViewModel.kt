@@ -471,6 +471,8 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
         TriggerValidationError.OneShotWithOr -> ctx.getString(R.string.auto_ui_err_one_shot_or)
         TriggerValidationError.OneShotWithEvent -> ctx.getString(R.string.auto_ui_err_one_shot_event)
         TriggerValidationError.OneShotTwice -> ctx.getString(R.string.auto_ui_err_one_shot_twice)
+        TriggerValidationError.PowerOffWithOr -> ctx.getString(R.string.auto_ui_err_power_off_or)
+        TriggerValidationError.PowerOffWithEvent -> ctx.getString(R.string.auto_ui_err_power_off_event)
     }
 
     fun saveRule() {
@@ -484,6 +486,13 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
         val actionError = validateActions(e.actions)
         if (actionError != null) {
             _uiState.value = _uiState.value.copy(editorError = actionError)
+            return
+        }
+        if (RuleDraftValidator.powerOffActionsInvalid(e.triggers, e.actions)) {
+            Log.i("AutomationViewModel", "rule not saved: power_off rule has disallowed actions")
+            _uiState.value = _uiState.value.copy(
+                editorError = context.appLocalizedContext().getString(R.string.auto_ui_err_power_off_action)
+            )
             return
         }
         // Every save path, «Сохранить изменения?» included: a list condition keeps no hidden operator.
@@ -990,6 +999,8 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
     private fun importCheckError(rule: SharedRule): String? {
         val problem = importProblem(rule)
             ?: return validateTriggers(rule.triggers, rule.triggerLogic, keyPickedLater = true)
+                ?: context.appLocalizedContext().getString(R.string.auto_ui_err_power_off_action)
+                    .takeIf { RuleDraftValidator.powerOffActionsInvalid(rule.triggers, rule.actions) }
         Log.i("AutomationViewModel", "import refused: $problem")
         return problem.text(context.appLocalizedContext())
     }
@@ -1002,7 +1013,13 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             if (RuleInserts.insertAllWithinLimit(ruleDao, starterTemplates(currentLang(context)), MAX_RULES) == null) {
                 Log.i("AutomationViewModel", "starter templates refused: limit of $MAX_RULES rules reached")
             }
-            prefs.edit().putBoolean("templates_inserted", true).apply()
+            prefs.edit().putBoolean("templates_inserted", true).putBoolean(WIPER_OFF_TEMPLATE_KEY, true).apply()
+        }
+        // Installs from before 1.0.6 get the power-off wiper template once if it fits under the limit.
+        if (!prefs.getBoolean(WIPER_OFF_TEMPLATE_KEY, false)) {
+            val ids = RuleInserts.insertAllWithinLimit(ruleDao, listOf(powerOffWiperTemplate(currentLang(context))), MAX_RULES)
+            Log.i("AutomationViewModel", "power-off wiper template: added=${ids != null} (limit $MAX_RULES rules)")
+            prefs.edit().putBoolean(WIPER_OFF_TEMPLATE_KEY, true).apply()
         }
         upgradeWinterStart(ruleDao, currentLang(context))
     }
@@ -1050,3 +1067,6 @@ internal fun isSpeedGatedAction(action: ActionDef): Boolean = when (action.kind)
 internal fun isSampleFresh(sample: TimedSnapshot, serviceRunning: Boolean, nowElapsedMs: Long): Boolean =
     serviceRunning && sample.measuredAtElapsedMs > 0 &&
         nowElapsedMs - sample.measuredAtElapsedMs in 0 until TEST_RUN_MAX_SNAPSHOT_AGE_MS
+
+/** Set once the power-off wiper template was offered (1.0.6), on fresh and older installs alike. */
+private const val WIPER_OFF_TEMPLATE_KEY = "templates_wiper_off_inserted"

@@ -5,6 +5,7 @@ package com.bydmate.app.ui.automation
 import android.content.Context
 import com.bydmate.app.R
 import com.bydmate.app.data.automation.ActionDispatcher
+import com.bydmate.app.data.automation.PowerOffWiperRule
 import com.bydmate.app.data.automation.ActionValidationError
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.OneShotTrigger
@@ -139,6 +140,7 @@ internal fun conditionText(t: TriggerDef, lc: Context, now: Long, zone: ZoneId):
             else -> lc.getString(R.string.auto_ui_phrase_steering, steeringKeyLabel(lc, code))
         }
     }
+    PowerOffWiperRule.KIND -> lc.getString(R.string.automation_trigger_type_power_off)
     OneShotTrigger.KIND -> OneShotTrigger.momentMs(t.value, zone)
         ?.let { lc.getString(R.string.auto_ui_phrase_once, whenText(it, lc, now, zone)) } ?: t.displayName
     else -> t.displayName

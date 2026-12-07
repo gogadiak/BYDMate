@@ -74,8 +74,24 @@ class GraphiteScreenshotTest {
         shoot("home_trip_1250_en", GrLang.EN)
     }
 
+    /** A full charge and a full tank: 100 % must fit both dials (owner, 2026-12-07). */
+    @Test fun fullTankAndChargeRu() {
+        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
+        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
+        full = true
+        shoot("home_full_100_ru", GrLang.RU)
+    }
+
+    @Test fun fullTankAndChargeEn() {
+        GraphiteLookState.selectRightBottom(app, GrRightBottom.TIRES)
+        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.ENERGY)
+        full = true
+        shoot("home_full_100_en", GrLang.EN)
+    }
+
     private var tripKm = 12.4
     private var altitude = 1_015.0
+    private var full = false
 
     private fun shoot(name: String, lang: GrLang) {
         // The resources follow the language too, as on the car.
@@ -103,7 +119,9 @@ class GraphiteScreenshotTest {
         val now = System.currentTimeMillis() / 1000
         return GraphiteCardsState(
             data = HomeData(
-                socPercent = 57, fuelPercent = 64, evRangeKm = 55, fuelRangeKm = 752, totalRangeKm = 807,
+                socPercent = if (full) 100 else 57, fuelPercent = if (full) 100 else 64,
+                evRangeKm = if (full) 125 else 55, fuelRangeKm = if (full) 1_010 else 752,
+                totalRangeKm = if (full) 1_135 else 807,
                 insideTemp = 13, outsideTemp = 10, batteryTemp = 12, speedKmh = 0, powerKw = 0.0, odometerKm = 13_815,
                 driveMode = "HEV", driveProfile = "NORMAL", driveProfiles = emptyList(), frontShare = null,
                 periodCost = "", periodKm = "", weekPer100 = emptyList(), events = emptyList(), currency = "₸",

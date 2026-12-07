@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.OneShotTrigger
+import com.bydmate.app.data.automation.PowerOffWiperRule
 import com.bydmate.app.data.automation.pairedBluetoothDevices
 import com.bydmate.app.util.appLocalizedContext
 import kotlinx.coroutines.launch
@@ -56,6 +57,7 @@ import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Gamepad
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -741,6 +743,7 @@ private fun triggerIcon(kind: String): ImageVector = when (kind) {
     "button_press" -> Icons.Outlined.TouchApp
     AutomationEngine.TRIGGER_KIND_STEERING_KEY -> Icons.Outlined.Gamepad
     OneShotTrigger.KIND -> Icons.Outlined.CalendarMonth
+    PowerOffWiperRule.KIND -> Icons.Outlined.PowerSettingsNew
     else -> Icons.Outlined.Tune
 }
 
@@ -757,6 +760,7 @@ private fun triggerTitle(kind: String): String = stringResource(
         "button_press" -> R.string.auto_ui_event_button
         AutomationEngine.TRIGGER_KIND_STEERING_KEY -> R.string.auto_ui_event_key
         OneShotTrigger.KIND -> R.string.auto_ui_trigger_once
+        PowerOffWiperRule.KIND -> R.string.automation_trigger_type_power_off
         else -> R.string.automation_trigger_type_param
     }
 )
@@ -820,7 +824,7 @@ private fun TriggerRow(
                     BluetoothTriggerControls(trigger, highlight = Missing.BluetoothDevice(n) in missing, onUpdate = onUpdate)
                 "time_of_day" -> TimeOfDayTriggerControls(trigger, onUpdate)
                 "time_range" -> ScheduleTriggerControls(trigger, onUpdate)
-                "service_start", "network_available" -> Unit
+                "service_start", "network_available", PowerOffWiperRule.KIND -> Unit
                 // Widget buttons are gone (owner, 2026-11-30): an old rule keeps the row, nothing to edit.
                 "button_press" -> Unit
                 AutomationEngine.TRIGGER_KIND_STEERING_KEY ->

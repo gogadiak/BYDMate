@@ -105,6 +105,7 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var hudController: com.bydmate.app.hud.HudController
     @Inject lateinit var fidPushChannel: com.bydmate.app.data.push.FidPushChannel
     @Inject lateinit var clusterMusicBridge: com.bydmate.app.media.ClusterMusicBridge
+    @Inject lateinit var powerOffWiperArmer: com.bydmate.app.data.automation.PowerOffWiperArmer
     @Inject lateinit var autoBackupScheduler: com.bydmate.app.data.backup.AutoBackupScheduler
     @Inject lateinit var appStrings: com.bydmate.app.util.AppStrings
     @Inject lateinit var vehicleKindMonitor: com.bydmate.app.data.nativestack.VehicleKindMonitor
@@ -629,6 +630,8 @@ class TrackingService : Service(), LocationListener {
         serviceScope.launch { fidPushChannel.events.collect { applyPushEvent(it) } }
         // Cluster music card: mirrors Yandex music the stock controller leaves blank.
         clusterMusicBridge.start(serviceScope) { reason -> notificationListenerGrant.ensure(reason) }
+        // «Дворники при выключении»: keeps the daemon's power-off wiper raise armed to the engine's verdict.
+        serviceScope.launch { powerOffWiperArmer.run() }
         // #325: an approved listener the framework never bound after a car start. Healthy starts
         // bind within ~10 s, so this one check does nothing on them.
         serviceScope.launch {

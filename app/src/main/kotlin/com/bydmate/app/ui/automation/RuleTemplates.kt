@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.automation
 
+import com.bydmate.app.data.automation.PowerOffWiperRule
 import com.bydmate.app.data.automation.serviceStartTrigger
 import com.bydmate.app.data.local.dao.RuleDao
 import com.bydmate.app.data.local.entity.ActionDef
@@ -88,9 +89,9 @@ internal fun starterTemplates(lang: String): List<RuleEntity> {
             )),
             cooldownSeconds = 600
         ),
+        powerOffWiperTemplate(lang),
     )
 }
-
 
 private fun tName(lang: String, zh: String, en: String, ru: String): String = when (lang) { "zh" -> zh; "ru", "be" -> ru; else -> en }
 
@@ -142,3 +143,31 @@ internal suspend fun upgradeWinterStart(ruleDao: RuleDao, lang: String) {
         ruleDao.update(rule.copy(triggers = fresh.triggers, actions = fresh.actions))
     }
 }
+
+/** Disabled power-off wiper rule (upstream 4.8): also added once to installs made before it. */
+internal fun powerOffWiperTemplate(lang: String): RuleEntity = RuleEntity(
+    name = tName(lang, "熄火抬起雨刮", "Wipers up at power-off", "Дворники при выключении"),
+    enabled = false,
+    triggerLogic = "AND",
+    triggers = TriggerDef.listToJson(listOf(
+        TriggerDef(
+            param = "PowerOff",
+            chineseName = "熄火",
+            operator = "==",
+            value = "true",
+            displayName = tName(lang, "车辆熄火", "Car switches off", "Машина выключается"),
+            kind = PowerOffWiperRule.KIND,
+        ),
+        TriggerDef(
+            "ExtTemp", "车外温度", "<", "0",
+            tName(lang, "车外温度 < 0°C", "Outside Temp < 0°C", "Темп. снаружи < 0°C"),
+        ),
+    )),
+    actions = ActionDef.listToJson(listOf(
+        ActionDef(
+            PowerOffWiperRule.ACTION,
+            tName(lang, "雨刮：维修位置", "Wipers: service position", "Дворники: сервисное положение"),
+        )
+    )),
+    cooldownSeconds = 60,
+)

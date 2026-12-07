@@ -565,6 +565,13 @@ interface HelperClient {
 
     /** Clears the cluster music card cover back to "default" and removes staged PNGs (#425). */
     suspend fun clearClusterCover(): ClusterCoverReply? = null
+
+    /**
+     * Arms or disarms the power-off wiper raise in the daemon (TX_OFF_WIPER_ARM), passing the
+     * resolved gear and speed read addresses. False when the daemon is unreachable or too old to
+     * know the verb.
+     */
+    suspend fun offWiperArm(armed: Boolean): Boolean = false
 }
 
 @Singleton
@@ -1240,6 +1247,21 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
 
     override suspend fun clearClusterCover(): ClusterCoverReply? =
         transactClusterCover(HelperBinderProtocol.COVER_OP_CLEAR, null)
+
+    override suspend fun offWiperArm(armed: Boolean): Boolean {
+        val gear = com.bydmate.app.data.nativestack.FidAddresses.of("gear")
+        val speed = com.bydmate.app.data.nativestack.FidAddresses.of("speed")
+        return transactParsed(
+            HelperBinderProtocol.TX_OFF_WIPER_ARM,
+            { p ->
+                p.writeInt(if (armed) 1 else 0)
+                p.writeInt(gear.device)
+                p.writeInt(gear.fid)
+                p.writeInt(speed.device)
+                p.writeInt(speed.fid)
+            },
+        ) { reply -> reply.dataAvail() >= 4 && reply.readInt() == 0 } ?: false
+    }
 
     private suspend fun transactClusterCover(op: Int, png: ByteArray?): ClusterCoverReply? =
         transactParsed(HelperBinderProtocol.TX_SET_CLUSTER_COVER, { p ->

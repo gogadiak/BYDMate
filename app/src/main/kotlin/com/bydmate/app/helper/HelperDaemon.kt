@@ -191,6 +191,19 @@ fun main(args: Array<String>) {
             exitProcess(3)
         }
     val autoIface: String = svc.interfaceDescriptor ?: ""
+    // «Дворники при выключении»: the power-off listener seeds itself with a direct getInt of the
+    // power fid; the wiper raise reads its gates and writes its one fid on the same binder.
+    com.bydmate.app.helper.offreport.OffPower.reader = { dev, fid ->
+        autoserviceTransact(svc, autoIface, 5, dev, fid, 0, writeValue = false)
+            .takeIf { (status, _) -> status == 0 }?.second
+    }
+    com.bydmate.app.helper.offreport.OffWiper.reader = { tx, dev, fid ->
+        autoserviceTransactOrNull(svc, autoIface, tx, dev, fid, 0, writeValue = false)
+            .takeIf { it.first == 0 }?.second
+    }
+    com.bydmate.app.helper.offreport.OffWiper.writer = { dev, fid, v ->
+        autoserviceTransact(svc, autoIface, 6, dev, fid, v, writeValue = true).first
+    }
     // Keeps created VirtualDisplays alive (their backing Surface comes from the app overlay).
     // Keyed by displayId so TX_RELEASE_VIRTUAL_DISPLAY can release the right one.
     val virtualDisplays = ConcurrentHashMap<Int, VirtualDisplay>()
@@ -299,6 +312,8 @@ fun main(args: Array<String>) {
                 HelperBinderProtocol.TX_SET_TASK_WINDOWING_MODE -> handleWindowingModeTransact(data, reply)
 
                 HelperBinderProtocol.TX_SET_CLUSTER_COVER -> handleClusterCoverTransact(data, reply)
+                HelperBinderProtocol.TX_OFF_WIPER_ARM ->
+                    com.bydmate.app.helper.offreport.handleOffWiperTransact(data, reply)
 
                 HelperBinderProtocol.TX_CREATE_VIRTUAL_DISPLAY -> {
                     var logFlags = 0; var logWidth = 0; var logHeight = 0

@@ -5,6 +5,7 @@ import com.bydmate.app.R
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.OneShotTrigger
+import com.bydmate.app.data.automation.PowerOffWiperRule
 import com.bydmate.app.data.automation.RouteNavigatorUris
 import com.bydmate.app.data.automation.ScheduleSpec
 import com.bydmate.app.data.automation.SharedRule
@@ -68,6 +69,7 @@ internal object RuleImportSummary {
         "network_available" to R.string.automation_trigger_type_internet,
         "button_press" to R.string.automation_trigger_type_button_press,
         "steering_key" to R.string.automation_trigger_type_steering_key,
+        PowerOffWiperRule.KIND to R.string.automation_trigger_type_power_off,
         AutomationEngine.TRIGGER_KIND_BT_CONNECTED to R.string.automation_trigger_type_bt_connected,
         AutomationEngine.TRIGGER_KIND_BT_DISCONNECTED to R.string.automation_trigger_type_bt_disconnected,
     )
