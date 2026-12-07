@@ -133,15 +133,17 @@ private val LEGACY_WINTER_COMMANDS = listOf("主驾座椅加热2档", "后视镜
 internal suspend fun upgradeWinterStart(ruleDao: RuleDao, lang: String) {
     val fresh = winterStart(lang)
     for (rule in ruleDao.getAllList()) {
-        val actions = ActionDef.listFromJson(rule.actions)
-        if (actions.map { it.command } != LEGACY_WINTER_COMMANDS || actions.any { it.kind != "param" }) continue
-        val triggers = TriggerDef.listFromJson(rule.triggers)
-        val legacyTriggers = triggers.size == 2 &&
-            triggers.any { it.param == "ExtTemp" && it.operator == "<" && it.value == "0" } &&
-            triggers.any { it.param == "ServiceStart" }
-        if (!legacyTriggers) continue
-        ruleDao.update(rule.copy(triggers = fresh.triggers, actions = fresh.actions))
+        if (isLegacyWinterStart(rule)) ruleDao.update(rule.copy(triggers = fresh.triggers, actions = fresh.actions))
     }
+}
+
+private fun isLegacyWinterStart(rule: RuleEntity): Boolean {
+    val actions = ActionDef.listFromJson(rule.actions)
+    if (actions.map { it.command } != LEGACY_WINTER_COMMANDS || actions.any { it.kind != "param" }) return false
+    val triggers = TriggerDef.listFromJson(rule.triggers)
+    return triggers.size == 2 &&
+        triggers.any { it.param == "ExtTemp" && it.operator == "<" && it.value == "0" } &&
+        triggers.any { it.param == "ServiceStart" }
 }
 
 /** Disabled power-off wiper rule (upstream 4.8): also added once to installs made before it. */
