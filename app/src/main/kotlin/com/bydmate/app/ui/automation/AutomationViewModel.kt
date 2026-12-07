@@ -1004,6 +1004,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             }
             prefs.edit().putBoolean("templates_inserted", true).apply()
         }
+        upgradeWinterStart(ruleDao, currentLang(context))
     }
 }
 

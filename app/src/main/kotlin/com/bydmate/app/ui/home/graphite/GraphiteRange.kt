@@ -49,6 +49,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
 import com.bydmate.app.R
 import com.bydmate.app.fork.range.kwhFromPercent
 import com.bydmate.app.ui.home.HomeData
@@ -248,7 +249,7 @@ private fun RangeGauge(
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 // FitText: «100%» shrinks rather than run under the divider
                 FitText(
-                    percentText(percent, p), grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)), GrType.HERO, 56f,
+                    percentText(percent, p), grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)), GrType.HERO, 40f,
                     Modifier.padding(top = px(8)),
                 )
                 FitText(
@@ -282,7 +283,8 @@ private fun RangeGauge(
 private fun percentText(percent: Int?, p: GrPalette): AnnotatedString = buildAnnotatedString {
     append(percent?.toString() ?: "—")
     if (percent != null) {
-        withStyle(SpanStyle(fontSize = fs(36f), color = p.textSecondary, fontWeight = FontWeight(400), letterSpacing = fs(0f))) {
+        // In em, so the sign shrinks with the figure: «100%» must fit the column (owner, 2026-12-07).
+        withStyle(SpanStyle(fontSize = PERCENT_SIGN_EM.em, color = p.textSecondary, fontWeight = FontWeight(400), letterSpacing = 0.em)) {
             append("%")
         }
     }
@@ -392,6 +394,9 @@ private const val SHIMMER_MS = 2_400
 
 /** The gauge's side (owner, 2026-12-01: larger, the card had room to spare). */
 private const val DIAL_SIDE = 196f
+
+/** The «%» beside a percentage, as a share of the figure's size (36 at 96). */
+private const val PERCENT_SIGN_EM = 0.375f
 
 /** The gear letter's top: the odometer lines end at ~124, the bar starts at 198 or lower. */
 private const val GEAR_TOP = 128f

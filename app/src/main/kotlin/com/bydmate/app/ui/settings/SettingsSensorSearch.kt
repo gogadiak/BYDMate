@@ -25,6 +25,7 @@ import com.bydmate.app.R
 import com.bydmate.app.cluster.ClusterEntryPoint
 import com.bydmate.app.diagnostics.SensorSearch
 import com.bydmate.app.ui.components.AppAlertDialog
+import com.bydmate.app.ui.home.graphite.TripLog
 import com.bydmate.app.ui.skin.Text // fork: skin
 import com.bydmate.app.ui.skin.TextButton // fork: skin
 import com.bydmate.app.ui.theme.CardSurfaceElevated
@@ -63,7 +64,7 @@ internal fun SensorSearchRow() {
             running = true
             scope.launch {
                 val text = SensorSearch.report(context.applicationContext, helper)
-                saved = withContext(Dispatchers.IO) { saveReport(text) }
+                saved = withContext(Dispatchers.IO) { saveReport(text, "sensors") }
                 report = text
                 running = false
             }
@@ -94,12 +95,46 @@ internal fun SensorSearchRow() {
     }
 }
 
-/** Download/BYDMate-sensors-<time>.txt, or null when Download cannot be written. */
-private fun saveReport(text: String): File? = runCatching {
+/** Download/BYDFriend-<kind>-<time>.txt, or null when Download cannot be written. */
+private fun saveReport(text: String, kind: String): File? = runCatching {
     val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(Date())
     val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-    File(dir, "BYDMate-sensors-$stamp.txt").apply { writeText(text) }
+    File(dir, "BYDFriend-$kind-$stamp.txt").apply { writeText(text) }
 }.onFailure { Log.w("SensorSearch", "report not saved", it) }.getOrNull()
+
+/**
+ * «Журнал поездок» (owner, 2026-12-07): the trip log of the last days (every reading of gear, speed,
+ * rpm and the car's kWh / fuel counters, what the trip card made of them) saved to Download, to check
+ * the trip card's figures against a real drive. No position, no names.
+ */
+@Composable
+internal fun TripLogExportRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf<File?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    SettingActionRow(
+        title = stringResource(R.string.settings_trip_log_title),
+        description = saved?.let { stringResource(R.string.settings_trip_log_saved, it.name) }
+            ?: stringResource(if (failed) R.string.settings_trip_log_failed else R.string.settings_trip_log_desc),
+        buttonLabel = stringResource(R.string.settings_trip_log_button),
+        onClick = {
+            running = true
+            scope.launch {
+                val file = withContext(Dispatchers.IO) {
+                    saveReport(TripLog.readLines().joinToString("\n"), "trips")
+                }
+                saved = file
+                failed = file == null
+                running = false
+            }
+        },
+        enabled = !running,
+        secondButtonLabel = saved?.let { stringResource(R.string.settings_sensor_search_share) },
+        onSecondClick = saved?.let { f -> { share(context, f) } },
+    )
+}
 
 private fun share(context: Context, file: File) {
     runCatching {

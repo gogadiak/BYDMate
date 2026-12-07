@@ -1204,4 +1204,9 @@
     <string name="settings_sensor_search_running">Ищу…</string>
     <string name="settings_sensor_search_share">Поделиться</string>
     <string name="settings_sensor_search_close">Закрыть</string>
+    <string name="settings_trip_log_title">Журнал поездок</string>
+    <string name="settings_trip_log_desc">Показания машины за последние дни: передача, скорость, обороты, счётчики кВт·ч и топлива. Сохраняется в «Загрузки», чтобы проверить цифры «Текущей поездки»</string>
+    <string name="settings_trip_log_button">Сохранить</string>
+    <string name="settings_trip_log_saved">Сохранено в «Загрузки»: %1$s</string>
+    <string name="settings_trip_log_failed">Не удалось записать в «Загрузки»</string>
 </resources>

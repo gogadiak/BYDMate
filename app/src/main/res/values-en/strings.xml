@@ -1048,4 +1048,9 @@
     <string name="settings_sensor_search_running">Searching…</string>
     <string name="settings_sensor_search_share">Share</string>
     <string name="settings_sensor_search_close">Close</string>
+    <string name="settings_trip_log_title">Trip log</string>
+    <string name="settings_trip_log_desc">The car\'s readings of the last days: gear, speed, rpm, the kWh and fuel counters. Saved to Downloads to check the Current trip figures</string>
+    <string name="settings_trip_log_button">Save</string>
+    <string name="settings_trip_log_saved">Saved to Downloads: %1$s</string>
+    <string name="settings_trip_log_failed">Could not write to Downloads</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.bydmate.app.ui.automation
 
 import com.bydmate.app.data.automation.serviceStartTrigger
+import com.bydmate.app.data.local.dao.RuleDao
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.local.entity.TriggerDef
@@ -25,23 +26,7 @@ internal fun starterTemplates(lang: String): List<RuleEntity> {
             )),
             cooldownSeconds = 60
         ),
-        RuleEntity(
-            name = tName("冬季启动", "Winter start", "Зимний старт"),
-            enabled = false,
-            triggerLogic = "AND",
-            triggers = TriggerDef.listToJson(listOf(
-                TriggerDef("ExtTemp", "车外温度", "<", "0",
-                    tName("车外温度 < 0°C", "Outside Temp < 0°C", "Темп. снаружи < 0°C")),
-                serviceStartTrigger(tName("BYD Friend 启动", "BYD Friend startup", "Запуск BYD Friend"))
-            )),
-            actions = ActionDef.listToJson(listOf(
-                ActionDef("主驾座椅加热2档",
-                    tName("主驾座椅加热2档", "Driver Heat 2", "Подогрев водителя 2")),
-                ActionDef("后视镜加热",
-                    tName("后视镜加热开", "Mirror Heat On", "Подогрев зеркал вкл"))
-            )),
-            cooldownSeconds = 600
-        ),
+        winterStart(lang),
         RuleEntity(
             name = tName("低电量ECO", "ECO at low SOC", "Эко при низком заряде"),
             enabled = false,
@@ -106,3 +91,54 @@ internal fun starterTemplates(lang: String): List<RuleEntity> {
     )
 }
 
+
+private fun tName(lang: String, zh: String, en: String, ru: String): String = when (lang) { "zh" -> zh; "ru", "be" -> ru; else -> en }
+
+/**
+ * «Зимний старт» (owner, 2026-12-07): below +5 °C outside at the car's start — all four seats heat
+ * on level 1, the mirrors heat and the steering wheel heats. The threshold is the trigger's value, set
+ * in the editor.
+ */
+internal fun winterStart(lang: String): RuleEntity = RuleEntity(
+    name = tName(lang, "冬季启动", "Winter start", "Зимний старт"),
+    enabled = false,
+    triggerLogic = "AND",
+    triggers = TriggerDef.listToJson(listOf(
+        TriggerDef("ExtTemp", "车外温度", "<", "5",
+            tName(lang, "车外温度 < 5°C", "Outside Temp < 5°C", "Темп. снаружи < 5°C")),
+        serviceStartTrigger(tName(lang, "BYD Friend 启动", "BYD Friend startup", "Запуск BYD Friend")),
+    )),
+    actions = ActionDef.listToJson(winterActions(lang)),
+    cooldownSeconds = 600,
+)
+
+private fun winterActions(lang: String): List<ActionDef> = listOf(
+    ActionDef("主驾座椅加热1档", tName(lang, "主驾座椅加热1档", "Driver Heat 1", "Подогрев водителя 1")),
+    ActionDef("副驾座椅加热1档", tName(lang, "副驾座椅加热1档", "Passenger Heat 1", "Подогрев пассажира 1")),
+    ActionDef("后左座椅加热1档", tName(lang, "后左座椅加热1档", "Rear Left Heat 1", "Подогрев заднего левого 1")),
+    ActionDef("后右座椅加热1档", tName(lang, "后右座椅加热1档", "Rear Right Heat 1", "Подогрев заднего правого 1")),
+    ActionDef("后视镜加热", tName(lang, "后视镜加热开", "Mirror Heat On", "Подогрев зеркал вкл")),
+    ActionDef("方向盘加热", tName(lang, "方向盘加热开", "Steering Wheel Heat On", "Подогрев руля вкл")),
+)
+
+/** The commands of the «Зимний старт» shipped before 1.0.6: driver seat heat 2, mirror heat. */
+private val LEGACY_WINTER_COMMANDS = listOf("主驾座椅加热2档", "后视镜加热")
+
+/**
+ * A «Зимний старт» still as it was shipped (its two old actions, below 0 °C at the start) becomes the
+ * new one; its name, on/off state and id stay. A rule the owner edited is left alone. Idempotent: run
+ * on every start, so a config restored with the old rule is upgraded too.
+ */
+internal suspend fun upgradeWinterStart(ruleDao: RuleDao, lang: String) {
+    val fresh = winterStart(lang)
+    for (rule in ruleDao.getAllList()) {
+        val actions = ActionDef.listFromJson(rule.actions)
+        if (actions.map { it.command } != LEGACY_WINTER_COMMANDS || actions.any { it.kind != "param" }) continue
+        val triggers = TriggerDef.listFromJson(rule.triggers)
+        val legacyTriggers = triggers.size == 2 &&
+            triggers.any { it.param == "ExtTemp" && it.operator == "<" && it.value == "0" } &&
+            triggers.any { it.param == "ServiceStart" }
+        if (!legacyTriggers) continue
+        ruleDao.update(rule.copy(triggers = fresh.triggers, actions = fresh.actions))
+    }
+}
