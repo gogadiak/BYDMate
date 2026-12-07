@@ -59,7 +59,7 @@ class AutomationTabViewModelTest {
         Dispatchers.setMain(testDispatcher)
         LocalePreferences(ctx).setLanguage("ru")
         ctx.getSharedPreferences("automation", Context.MODE_PRIVATE).edit()
-            .putBoolean("templates_inserted", true).putBoolean("templates_tg_report_inserted", true).commit()
+            .putBoolean("templates_inserted", true).putBoolean("templates_tg_report_inserted", true).putBoolean("templates_wiper_off_inserted", true).commit()
         every { ruleDao.getAll() } returns stored
         every { ruleLogDao.getRecent(any()) } returns flowOf(emptyList())
         every { ruleLogDao.getLastPerRule() } returns flowOf(emptyList())
