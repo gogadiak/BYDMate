@@ -52,13 +52,25 @@ class ClusterCoverSync(
                 resetLocal()
             }
             Outcome.REASSERTED, Outcome.SOURCE_REASSERTED, Outcome.SESSIONS_REASSERTED -> {
-                if (dirty && displayedHash != null) applyReply(port.reassert())
+                if (dirty && displayedHash != null) {
+                    applyReply(port.reassert())
+                    clearIfLatched()
+                }
             }
             Outcome.CLEARED -> {
                 if (dirty) tryClear()
             }
             else -> handleSteady(outcome, shownTrack, png)
         }
+    }
+
+    /**
+     * A UI7 watch or non-UI7 reassert step: it carries no picture, so it only reasserts, clears
+     * or hands off; a track change waits for the poll, which knows whether the track has a cover.
+     */
+    suspend fun onWatch(outcome: Outcome, shownTrack: String?) {
+        if (shownTrack != null && outcome !in WATCH_OUTCOMES) return
+        onStep(outcome, shownTrack, null)
     }
 
     private suspend fun handleSteady(outcome: Outcome, shownTrack: String?, png: ByteArray?) {
@@ -76,9 +88,10 @@ class ClusterCoverSync(
             trySet(shownTrack, png, hash)
             return
         }
-        if (dirty && (outcome == Outcome.SHOWN || clearPending)) {
-            tryClear()
-        }
+        // A track other than the one whose cover is shown: the watch or the reassert may have
+        // shown it first, so the poll sees NONE / TICKED and must still drop the old cover.
+        val newTrack = outcome == Outcome.SHOWN || shownTrack != displayedKey
+        if (dirty && (newTrack || clearPending)) tryClear()
     }
 
     private suspend fun trySet(shownTrack: String, png: ByteArray, hash: String) {
@@ -93,6 +106,14 @@ class ClusterCoverSync(
             return
         }
         applyReply(reply)
+        clearIfLatched()
+    }
+
+    /** A latch stops every later call, so a cover still shown goes back to the stock note once. */
+    private suspend fun clearIfLatched() {
+        if (!unsupported || !dirty) return
+        port.clear()
+        resetLocal()
     }
 
     private suspend fun tryClear() {
@@ -149,5 +170,9 @@ class ClusterCoverSync(
 
     companion object {
         const val MAX_REFUSALS = 3
+        private val WATCH_OUTCOMES = setOf(
+            Outcome.REASSERTED, Outcome.SOURCE_REASSERTED, Outcome.SESSIONS_REASSERTED,
+            Outcome.CLEARED, Outcome.HANDED_OFF,
+        )
     }
 }

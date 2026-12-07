@@ -12,10 +12,14 @@ import android.net.Uri
 import android.util.Log
 import com.bydmate.app.helper.HelperBinderProtocol
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 private const val COVER_TAG = "ClusterMusicArtwork"
 private const val TARGET_COVER_PX = 172
@@ -93,6 +97,25 @@ private fun computeInSampleSize(width: Int, height: Int, target: Int): Int {
         sample *= 2
     }
     return sample
+}
+
+/**
+ * Decodes a stream that can be opened again in two passes: bounds first (that pass returns no
+ * bitmap, it only fills the sizes), then a decode sampled down toward [target].
+ */
+internal fun decodeSampled(
+    open: () -> InputStream?,
+    target: Int,
+    decode: (InputStream, BitmapFactory.Options) -> Bitmap? = { s, o -> BitmapFactory.decodeStream(s, null, o) },
+): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    val first = open() ?: return null
+    first.use { decode(it, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val opts = BitmapFactory.Options().apply {
+        inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, target)
+    }
+    return open()?.use { decode(it, opts) }
 }
 
 private fun encodeSquarePng(source: Bitmap): ByteArray? {
@@ -216,18 +239,7 @@ internal class ClusterMusicArtwork(private val context: Context) {
         val authority = uri.authority ?: return null
         if (!isProviderAllowed(authority, sessionPackage)) return null
 
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, bounds)
-        } ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-        val decodeOpts = BitmapFactory.Options().apply {
-            inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, TARGET_COVER_PX)
-        }
-        return context.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, decodeOpts)
-        }
+        return decodeSampled(open = { context.contentResolver.openInputStream(uri) }, target = TARGET_COVER_PX)
     }
 
     @Suppress("DEPRECATION")
@@ -241,5 +253,38 @@ internal class ClusterMusicArtwork(private val context: Context) {
         val isSystem = provider.applicationInfo != null &&
             (provider.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
         return isSystem && provider.authority == "media"
+    }
+}
+
+/**
+ * Runs one cover read at a time beside the text card's poll (#425). A blocking content provider
+ * read cannot be cancelled, so the poll hands the read here and never waits for it; a new track
+ * cancels the read still running for the previous one.
+ */
+internal class CoverEncodeSlot(
+    private val scope: CoroutineScope,
+    private val onError: (Throwable) -> Unit = {},
+) {
+    private var job: Job? = null
+    private var key: String? = null
+
+    @Synchronized
+    fun submit(trackKey: String, block: suspend () -> Unit) {
+        if (job?.isActive == true && key == trackKey) return
+        job?.cancel()
+        key = trackKey
+        job = scope.launch {
+            runCatching { block() }.onFailure {
+                if (it is CancellationException) throw it
+                onError(it)
+            }
+        }
+    }
+
+    @Synchronized
+    fun cancel() {
+        job?.cancel()
+        job = null
+        key = null
     }
 }
