@@ -125,10 +125,13 @@ private fun EnergyTotals(s: EnergySeries, hasFuelTank: Boolean) {
     val lang = LocalGrLang.current
     val w = lang.words
     val evShare = s.electricShare?.let { stringResource(R.string.home_gr_energy_ev_share, "$it") }
+    // The mockup's flex 1.1 / 1 / 1 shares the room left after the 26 px paddings (CSS flex-basis 0),
+    // so the first column is a little narrower than 1.1 of the others.
+    val fuel = s.totalLitres != null || hasFuelTank
     Row(Modifier.fillMaxWidth().padding(top = px(12))) {
         TotalColumn(
             if (s.empty) "0" else grDec(s.totalKwh, lang = lang), w.kwh, s.kwhPer100?.let { per100(it, w.kwh, lang) }, p.electric,
-            Modifier.weight(1.1f), first = true,
+            Modifier.weight(if (fuel) 0.99f else 1.026f), first = true,
         )
         // A car with a tank always shows its litres, «0» for a window without fuel.
         if (s.totalLitres != null || hasFuelTank) {
@@ -169,7 +172,8 @@ private fun TotalColumn(value: String, unit: String, sub: String?, dot: Color?, 
                 }
             },
             maxLines = 1, softWrap = false,
-            style = grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textPrimary).copy(lineHeight = fs(38f)), // owner 2026-12-01: totals are accents
+            style = grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textPrimary), // owner 2026-12-01: totals are accents
+            modifier = Modifier.cssLine(38f),
         )
         if (sub != null) {
             Row(Modifier.padding(top = px(14)), verticalAlignment = Alignment.CenterVertically) {
@@ -177,7 +181,7 @@ private fun TotalColumn(value: String, unit: String, sub: String?, dot: Color?, 
                     Box(Modifier.size(px(10)).clip(RoundedCornerShape(px(3))).drawBehind { drawRect(dot) })
                     Spacer(Modifier.width(px(8)))
                 }
-                FitText(sub, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false).copy(lineHeight = fs(29f)), GrType.CAPTION, 16f, Modifier)
+                FitText(sub, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 16f, Modifier.cssLine(29f))
             }
         }
     }
