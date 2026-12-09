@@ -1,7 +1,6 @@
 package com.bydmate.app.ui.tech
 
 import android.content.Context
-import android.text.format.DateUtils
 import androidx.compose.ui.graphics.Color
 import com.bydmate.app.R
 import com.bydmate.app.data.dtc.DtcBlock
@@ -10,9 +9,6 @@ import com.bydmate.app.data.dtc.DtcKind
 import com.bydmate.app.data.dtc.DtcScanError
 import com.bydmate.app.ui.theme.SocYellow
 import com.bydmate.app.ui.theme.TextMuted
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /** Short block name for the card rows. */
 internal fun dtcBlockShort(context: Context, name: DtcBlockName): String = when (name.block) {
@@ -50,14 +46,6 @@ internal fun dtcKindText(kind: DtcKind): Int = when (kind) {
 
 /** Only a code present now is yellow; old and pending ones stay grey. Never red. */
 internal fun dtcKindColor(kind: DtcKind): Color = if (kind == DtcKind.NOW) SocYellow else TextMuted
-
-/** «сегодня 16:34» or «27.10 16:34». */
-internal fun dtcWhen(context: Context, at: Long): String =
-    if (DateUtils.isToday(at)) {
-        context.getString(R.string.tech_dtc_today, SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at)))
-    } else {
-        SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(Date(at))
-    }
 
 /** «ответили 14 блоков»: the addresses that never answer on a model are not counted, so no total. */
 internal fun answeredText(context: Context, answered: Int): String =

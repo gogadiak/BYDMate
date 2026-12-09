@@ -487,4 +487,4 @@ private fun EraseConfirmDialog(all: Boolean, blockName: String?, enabled: Boolea
     )
 }
 
-private fun addrsText(addrs: List<Int>): String = addrs.joinToString(", ") { "0x%X".format(it) }
+internal fun addrsText(addrs: List<Int>): String = addrs.joinToString(", ") { "0x%X".format(it) }
