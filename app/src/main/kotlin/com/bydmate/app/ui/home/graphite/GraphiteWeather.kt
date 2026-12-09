@@ -65,7 +65,7 @@ internal fun WeatherPane(forecast: WeatherForecast?, onTick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 FitText(
                     tempText(forecast.temp, lang), grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)),
-                    GrType.HERO, 56f, Modifier,
+                    GrType.HERO, 56f, Modifier.cssLine(GrType.HERO),
                 )
                 FitText(
                     stringResource(kind.title()), grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 24f,

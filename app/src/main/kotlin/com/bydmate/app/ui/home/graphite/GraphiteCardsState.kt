@@ -119,7 +119,7 @@ private fun LocationEnergyCard(s: GraphiteCardsState, onPeriod: (ChartPeriod) ->
     TabbedCard(
         modifier,
         GrTab(R.drawable.gr_ic_globe, stringResource(R.string.home_gr_geo_title)),
-        GrTab(R.drawable.gr_ic_leaf, stringResource(R.string.home_gr_energy_title), LocalGr.current.electric),
+        GrTab(R.drawable.gr_ic_leaf, stringResource(R.string.home_gr_energy_tab), LocalGr.current.electric),
         selected = if (energy) 1 else 0,
         onSelect = { GraphiteLookState.selectCenterBottom(ctx, if (it == 1) GrCenterBottom.ENERGY else GrCenterBottom.GEOGRAPHY) },
     ) { tab ->
@@ -150,7 +150,7 @@ private fun WeatherTyresCard(s: GraphiteCardsState, onWeatherTick: () -> Unit, m
     TabbedCard(
         modifier,
         GrTab(R.drawable.gr_ic_wx_cloud, stringResource(R.string.home_gr_weather_title)),
-        GrTab(R.drawable.gr_ic_wheel, stringResource(R.string.home_gr_tires_title)),
+        GrTab(R.drawable.gr_ic_circle_dot, stringResource(R.string.home_gr_tyres_tab), androidx.compose.ui.graphics.Color(0xFF9A8CFF)),
         selected = if (tyres) 1 else 0,
         onSelect = { GraphiteLookState.selectRightBottom(ctx, if (it == 1) GrRightBottom.TIRES else GrRightBottom.WEATHER) },
     ) { tab ->

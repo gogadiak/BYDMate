@@ -199,7 +199,7 @@ private fun ArcTile(scale: ThermoScale, t: Int?, w: Float, h: Float) {
         ) {
             FitText(
                 degreeText(t, lang, color, p.textSecondary, 0.45f),
-                grStyle(fsz, GrType.W_ACCENT, -1f, color).copy(lineHeight = fs(fsz)), fsz, 40f, Modifier, lineBox = true,
+                grStyle(fsz, GrType.W_ACCENT, -1f, color).copy(lineHeight = fs(fsz)), fsz, 40f, Modifier.cssLine(fsz), lineBox = true,
             )
         }
     }
@@ -276,7 +276,7 @@ private fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
                 FitText(
                     degreeText(t, lang, p.textPrimary, p.textSecondary, 0.5f),
                     grStyle(fsz, GrType.W_ACCENT, -1f, p.textPrimary).copy(lineHeight = fs(fsz + 4)), fsz, 30f,
-                    Modifier.clip(RoundedCornerShape(px(14))).background(p.inset.copy(alpha = 0.82f)).padding(horizontal = px(8)),
+                    Modifier.clip(RoundedCornerShape(px(14))).background(p.inset.copy(alpha = 0.82f)).padding(horizontal = px(8)).cssLine(fsz + 4),
                     lineBox = true,
                 )
             }

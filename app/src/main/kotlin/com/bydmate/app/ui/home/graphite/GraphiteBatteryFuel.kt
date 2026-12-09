@@ -141,7 +141,7 @@ private fun EnergyHalf(
                 GrIcon(centerIcon, 26f, color)
                 FitText(
                     percentText(percent, p),
-                    grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(90f)), GrType.HERO, 48f, Modifier,
+                    grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(90f)), GrType.HERO, 48f, Modifier.cssLine(90f),
                 )
                 FitText(
                     buildAnnotatedString {
@@ -151,14 +151,14 @@ private fun EnergyHalf(
                             append(mid.second)
                         }
                     },
-                    grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary).copy(lineHeight = fs(34f)), GrType.SMALL, 20f, Modifier,
+                    grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary).copy(lineHeight = fs(34f)), GrType.SMALL, 20f, Modifier.cssLine(34f),
                 )
             }
         }
         FitText(
             km?.let { "${grInt(it, lang)} ${lang.words.km}" } ?: "—",
             grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary).copy(lineHeight = fs(48f)), GrType.VALUE, 30f,
-            Modifier.padding(top = px(8)),
+            Modifier.padding(top = px(8)).cssLine(48f),
         )
         if (sub != null) {
             FitText(sub, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = color, tnum = false).copy(lineHeight = fs(29f)), GrType.CAPTION, 18f, Modifier)

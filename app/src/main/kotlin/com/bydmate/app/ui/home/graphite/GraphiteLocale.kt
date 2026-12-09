@@ -110,7 +110,7 @@ private val WORDS_EN = GrWords(
     ),
     date = { w, d, m, y -> "$w, $d $m $y" },
     hour = "h", minute = "min", unitGap = " ",
-    km = "km", kwh = "kWh", litre = "l", kmh = "km/h", rpm = "rpm", kohm = "kΩ", mohm = "MΩ",
+    km = "km", kwh = "kWh", litre = "L", kmh = "km/h", rpm = "rpm", kohm = "kΩ", mohm = "MΩ",
     powerOn = "On", powerOff = "Off", engineRunning = "Engine running",
     acAuto = "Auto", climate = "Climate", ice = "Ice risk",
     pm25 = listOf("excellent", "good", "moderate", "poor"),

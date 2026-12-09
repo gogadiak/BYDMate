@@ -138,7 +138,7 @@ internal fun TripPane(model: TripCardModel, avg: TripAverages, hasFuelTank: Bool
                 FitText(
                     km?.let { grDec(it, lang = lang) } ?: "0",
                     grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)), GrType.HERO, 56f,
-                    Modifier.weight(1f, fill = false),
+                    Modifier.weight(1f, fill = false).cssLine(GrType.HERO),
                 )
                 Text(
                     w.km, maxLines = 1, softWrap = false,
@@ -149,7 +149,7 @@ internal fun TripPane(model: TripCardModel, avg: TripAverages, hasFuelTank: Bool
             Row(Modifier.fillMaxWidth().padding(top = px(8)), verticalAlignment = Alignment.CenterVertically) {
                 GrIcon(R.drawable.gr_ic_clock, 34f, p.textSecondary)
                 Spacer(Modifier.width(px(12)))
-                FitText(totals.time, grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary).copy(lineHeight = fs(48f)), GrType.VALUE, 32f, Modifier)
+                FitText(totals.time, grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary).copy(lineHeight = fs(48f)), GrType.VALUE, 32f, Modifier.cssLine(48f))
             }
         }
         EnergyTile(
@@ -205,7 +205,7 @@ private fun EnergyTile(color: Color, icon: Int, name: String, unit: String, tota
             Text(unit, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false))
         }
         Row(Modifier.padding(top = px(4)).fillMaxWidth().height(px(66)), verticalAlignment = Alignment.CenterVertically) {
-            FitText(total, grStyle(GrType.VALUE, GrType.W_VALUE, color = color).copy(lineHeight = fs(48f)), GrType.VALUE, 32f, Modifier)
+            FitText(total, grStyle(GrType.VALUE, GrType.W_VALUE, color = color).copy(lineHeight = fs(48f)), GrType.VALUE, 32f, Modifier.cssLine(48f))
             Spacer(Modifier.width(px(14)))
             Box(Modifier.padding(vertical = px(4)).width(px(1)).fillMaxHeight().background(p.textSecondary.copy(alpha = 0.16f)))
             Spacer(Modifier.width(px(14)))

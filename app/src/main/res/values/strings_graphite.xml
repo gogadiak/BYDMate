@@ -135,4 +135,6 @@
     <string name="home_gr_tyres_tab">Шины</string>
     <string name="home_gr_cl_wiper_p_only">Только на P</string>
     <string name="home_gr_kw">кВт</string>
+    <string name="home_gr_energy_tab">Расход</string>
+    <string name="home_gr_bar">бар</string>
 </resources>

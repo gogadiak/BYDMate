@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -79,8 +80,8 @@ internal fun TotalRangeCard(data: HomeData, modifier: Modifier) {
                 Row(Modifier.height(px(148))) {
                     Text(
                         total?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.HERO_XL, GrType.W_HERO, -6f, p.textPrimary).copy(lineHeight = fs(GrType.HERO_XL)),
-                        modifier = Modifier.alignByBaseline(),
+                        style = grStyle(GrType.HERO_XL, GrType.W_HERO, -6f, p.textPrimary),
+                        modifier = Modifier.cssLine(GrType.HERO_XL).alignByBaseline(),
                     )
                     if (total != null) {
                         Spacer(Modifier.width(px(12)))
@@ -92,8 +93,9 @@ internal fun TotalRangeCard(data: HomeData, modifier: Modifier) {
                     }
                 }
             }
-            RangeOdometer(data, Modifier.align(Alignment.TopEnd).padding(top = px(ODOMETER_TOP)))
-            RangeGear(data.gear, Modifier.align(Alignment.TopEnd).padding(top = px(GEAR_TOP)))
+            // Laid over the title and the number: neither changes the block's height (as in the mockup).
+            RangeOdometer(data, Modifier.align(Alignment.TopEnd).offset(y = px(ODOMETER_TOP)))
+            RangeGear(data.gear, Modifier.align(Alignment.TopEnd).offset(y = px(GEAR_TOP)).cssLine(GrType.ACCENT))
         }
         Spacer(Modifier.weight(1f))
         RangeBar(total, data.evRangeKm, Modifier)

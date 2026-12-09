@@ -291,9 +291,9 @@ internal fun ClimateButtons(
             ClimateButton(s.wiperService == true, Modifier.weight(1f), onWiper) { tint ->
                 ClimateIcon(ClimateIcons.WIPER, tint)
                 Spacer(Modifier.width(px(14)))
-                Text(
-                    stringResource(R.string.home_gr_cl_wiper), maxLines = 1, softWrap = false,
-                    style = grStyle(GrType.LABEL, GrType.W_LABEL, color = tint, tnum = false),
+                FitText(
+                    stringResource(R.string.home_gr_cl_wiper), grStyle(GrType.LABEL, GrType.W_LABEL, color = tint, tnum = false),
+                    GrType.LABEL, 22f, Modifier.weight(1f, fill = false), lineBox = true,
                 )
             }
         }

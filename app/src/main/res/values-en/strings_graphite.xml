@@ -135,4 +135,6 @@
     <string name="home_gr_tyres_tab">Tyres</string>
     <string name="home_gr_cl_wiper_p_only">Only in P</string>
     <string name="home_gr_kw">kW</string>
+    <string name="home_gr_energy_tab">Energy</string>
+    <string name="home_gr_bar">bar</string>
 </resources>

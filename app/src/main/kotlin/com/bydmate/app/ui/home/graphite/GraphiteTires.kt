@@ -92,7 +92,7 @@ internal fun TyresPane(data: HomeData) {
             }
         }
         Text(
-            stringResource(R.string.home_gr_tires_unit_bar), maxLines = 1, softWrap = false,
+            stringResource(R.string.home_gr_bar), maxLines = 1, softWrap = false,
             style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = px(8)),
         )

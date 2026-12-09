@@ -78,7 +78,8 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
                 Row(Modifier.width(px(RPM_SLOT)), verticalAlignment = Alignment.Bottom) {
                     Text(
                         rpm?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, if (running) p.fuel else p.textTertiary).copy(lineHeight = fs(GrType.ACCENT)),
+                        style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, if (running) p.fuel else p.textTertiary),
+                        modifier = Modifier.cssLine(GrType.ACCENT),
                     )
                     Spacer(Modifier.width(px(10)))
                     Text(
@@ -93,7 +94,7 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
         Spacer(Modifier.width(px(30)))
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Spacer(Modifier.width(px(30)))
-        Column {
+        Column(horizontalAlignment = Alignment.End) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GrIcon(R.drawable.gr_ic_droplet, 26f, p.electric)
                 Spacer(Modifier.width(px(9)))
@@ -106,7 +107,8 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
                 Text(
                     power.coolantC?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
                     // Owner (2026-12-01): the grade's colour; a cold engine only counts while it runs
-                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, coolantColor(p, power.coolantC, running)).copy(lineHeight = fs(GrType.ACCENT)),
+                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, coolantColor(p, power.coolantC, running)),
+                    modifier = Modifier.cssLine(GrType.ACCENT),
                 )
                 if (power.coolantC != null) {
                     Text(
@@ -168,6 +170,7 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
                     Text(
                         if (lang == GrLang.RU && it > 0) "${it / 1_000} $k" else grInt(it, lang),
                         maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption),
+                        modifier = Modifier.cssLine(22f),
                     )
                 }
             },
@@ -176,10 +179,13 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
             val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
             val width = constraints.maxWidth
             layout(width, placeables.maxOf { it.height }) {
-                placeables.forEachIndexed { i, pl ->
-                    val centre = width * ticks[i].toFloat() / ENGINE_SCALE_RPM
-                    val x = (centre - pl.width / 2f).roundToInt().coerceIn(0, (width - pl.width).coerceAtLeast(0))
+                // Owner (2026-12-09, the mockup): spread from edge to edge, as CSS space-between.
+                val free = (width - placeables.sumOf { it.width }).coerceAtLeast(0)
+                val gap = if (placeables.size > 1) free / (placeables.size - 1) else 0
+                var x = 0
+                placeables.forEach { pl ->
                     pl.place(x, 0)
+                    x += pl.width + gap
                 }
             }
         }
