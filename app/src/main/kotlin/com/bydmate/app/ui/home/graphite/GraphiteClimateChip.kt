@@ -70,7 +70,7 @@ internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifi
 @Composable
 private fun ClimateLabel(text: String) {
     val p = LocalGr.current
-    Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_LABEL, color = p.caption, tnum = false))
+    Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, GrType.W_CHIP, color = p.caption, tnum = false))
     Spacer(Modifier.width(px(12)))
 }
 
@@ -78,7 +78,7 @@ private fun ClimateLabel(text: String) {
 private fun ClimateValue(icon: Int, tint: Color, value: String, color: Color) {
     GrIcon(icon, 26f, tint)
     Spacer(Modifier.width(px(8)))
-    Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_SMALL, color = color))
+    Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, 500, color = color))
 }
 
 /** A PM2.5 grade's colour. */

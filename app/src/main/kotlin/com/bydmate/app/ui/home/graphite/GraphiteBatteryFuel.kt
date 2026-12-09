@@ -1,0 +1,235 @@
+package com.bydmate.app.ui.home.graphite
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
+import com.bydmate.app.R
+import com.bydmate.app.fork.range.kwhFromPercent
+import com.bydmate.app.ui.home.HomeData
+import com.bydmate.app.ui.home.common.fs
+import com.bydmate.app.ui.home.common.px
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/* ---------------------------------------------------------------- «Battery & Fuel» (owner, 2026-12-09) */
+
+/** The dial's side bounds, mockup px: it grows with the card (the left column's stretching card). */
+private const val DIAL_MIN = 150f
+private const val DIAL_MAX = 260f
+
+/** What the card's height spends besides the dial: title row 39 + 8, km 8 + 48, footer 12 + 1 + 10 + 39, slack 2. */
+private const val DIAL_ROOM = 167f
+
+/** The charging line under the km (100% in …), mockup px. */
+private const val CHARGING_LINE = 29f
+
+/** The «%» beside a percentage, as a share of the figure's size (36 at 96). */
+private const val PERCENT_SIGN_EM = 0.375f
+
+/**
+ * «Battery & Fuel», no title: two dials side by side — the battery (kWh left, or the charging
+ * power and «100% in …» while it charges) and the tank (litres) — with the km each gives under it,
+ * SOH · 12 V · insulation at the bottom. The dials grow with the card (the column's stretching one).
+ */
+@Composable
+internal fun BatteryFuelCard(data: HomeData, sohPercent: Float?, tankL: Double?, capacityKwh: Double?, modifier: Modifier) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val w = lang.words
+    val charging = data.chargingStatus == 2
+    val soh = sohPercent?.toDouble()
+    CardBody(modifier, bottom = 24) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val inner = maxHeight.value / px(1).value
+            val dial = (inner - DIAL_ROOM - if (charging) CHARGING_LINE else 0f).coerceIn(DIAL_MIN, DIAL_MAX)
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
+                        val power = (data.batteryPowerKw ?: data.powerKw)?.let { abs(it) }
+                        val eta = ChargeEta.minutesToFull(charging, data.socPercent, data.liveCapacityKwh ?: capacityKwh, power, soh)
+                        EnergyHalf(
+                            Modifier.weight(1f), p.electric, R.drawable.gr_ic_battery,
+                            if (charging) R.drawable.gr_ic_plug else R.drawable.gr_ic_bolt,
+                            stringResource(R.string.home_gr_battery), data.socPercent, data.evRangeKm, dial,
+                            mid = if (charging) {
+                                (power?.let { "+" + grDec(it, 1, lang) } ?: "—") to stringResource(R.string.home_gr_kw)
+                            } else {
+                                (kwhFromPercent(data.socPercent, capacityKwh, soh)?.let { grInt(it, lang) } ?: "—") to w.kwh
+                            },
+                            midTinted = charging,
+                            sub = if (charging) eta?.let { stringResource(R.string.home_gr_full_in, grDuration(it, lang)) } ?: "" else null,
+                        )
+                        Box(Modifier.padding(horizontal = px(26)).width(px(1)).fillMaxHeight().background(p.divider))
+                        EnergyHalf(
+                            Modifier.weight(1f), p.fuel, R.drawable.gr_ic_fuel, R.drawable.gr_ic_fuel,
+                            stringResource(R.string.home_gr_fuel), data.fuelPercent, data.fuelRangeKm, dial,
+                            mid = (litresFromPercent(data.fuelPercent, tankL)?.let { grInt(it, lang) } ?: "—") to
+                                stringResource(R.string.home_gr_litres_long),
+                            midTinted = false,
+                            sub = null,
+                        )
+                    }
+                }
+                Box(Modifier.padding(top = px(if (charging) 10 else 12)).fillMaxWidth().height(px(1)).background(p.divider))
+                HealthRow(data, sohPercent, Modifier.fillMaxWidth().padding(top = px(10)).height(px(39)))
+            }
+        }
+    }
+}
+
+/** One side: its name, the dial with the percent and what is left, the km under it, and the charging line. */
+@Composable
+private fun EnergyHalf(
+    modifier: Modifier,
+    color: Color,
+    labelIcon: Int,
+    centerIcon: Int,
+    label: String,
+    percent: Int?,
+    km: Int?,
+    dial: Float,
+    mid: Pair<String, String>,
+    midTinted: Boolean,
+    sub: String?,
+) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.height(px(39)), verticalAlignment = Alignment.CenterVertically) {
+            GrIcon(labelIcon, 28f, color)
+            Spacer(Modifier.width(px(12)))
+            FitText(label, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 24f, Modifier, lineBox = true)
+        }
+        Box(Modifier.padding(top = px(8)).size(px(dial)), contentAlignment = Alignment.Center) {
+            EnergyDial(percent, color, dial)
+            Column(
+                Modifier.fillMaxSize().padding(px(dial * 0.16f)),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                GrIcon(centerIcon, 26f, color)
+                FitText(
+                    percentText(percent, p),
+                    grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(90f)), GrType.HERO, 48f, Modifier,
+                )
+                FitText(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = if (midTinted) color else p.textPrimary)) { append(mid.first) }
+                        append(" ")
+                        withStyle(SpanStyle(color = p.caption, fontSize = fs(GrType.CAPTION), fontWeight = FontWeight(GrType.W_CAPTION))) {
+                            append(mid.second)
+                        }
+                    },
+                    grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary).copy(lineHeight = fs(34f)), GrType.SMALL, 20f, Modifier,
+                )
+            }
+        }
+        FitText(
+            km?.let { "${grInt(it, lang)} ${lang.words.km}" } ?: "—",
+            grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary).copy(lineHeight = fs(48f)), GrType.VALUE, 30f,
+            Modifier.padding(top = px(8)),
+        )
+        if (sub != null) {
+            FitText(sub, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = color, tnum = false).copy(lineHeight = fs(29f)), GrType.CAPTION, 18f, Modifier)
+        }
+    }
+}
+
+/** The dial: a 270° track and its fill from the bottom left, a soft glow under the fill; stroke 7 % of the side. */
+@Composable
+private fun EnergyDial(percent: Int?, color: Color, side: Float) {
+    val p = LocalGr.current
+    val frac by animatedValue(percent?.let { (it / 100f).coerceIn(0f, 1f) }, "energyDial")
+    Box(
+        Modifier.size(px(side)).drawWithCache {
+            val sw = (side * 0.07f).roundToInt() * px(1).toPx()
+            val r = size.width / 2 - sw / 2 - 2 * px(1).toPx()
+            val c = Offset(size.width / 2, size.height / 2)
+            val tl = Offset(c.x - r, c.y - r)
+            val arc = Size(2 * r, 2 * r)
+            val stroke = Stroke(sw, cap = StrokeCap.Round)
+            val glow = blurPaint(color.copy(alpha = 0.33f), 8f * px(1).toPx()).apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = sw
+                strokeCap = android.graphics.Paint.Cap.ROUND
+            }
+            val oval = android.graphics.RectF(tl.x, tl.y, tl.x + 2 * r, tl.y + 2 * r)
+            onDrawBehind {
+                drawArc(p.track, 135f, 270f, false, tl, arc, style = stroke)
+                val f = frac
+                if (f > 0f) {
+                    drawIntoCanvas { it.nativeCanvas.drawArc(oval, 135f, 270f * f, false, glow) }
+                    drawArc(color, 135f, 270f * f, false, tl, arc, style = stroke)
+                }
+            }
+        },
+    )
+}
+
+/** «57%» with the sign smaller and grey, or a dash. */
+private fun percentText(percent: Int?, p: GrPalette): AnnotatedString = buildAnnotatedString {
+    append(percent?.toString() ?: "—")
+    if (percent != null) {
+        withStyle(SpanStyle(fontSize = PERCENT_SIGN_EM.em, color = p.textSecondary, fontWeight = FontWeight(300), letterSpacing = 0.em)) {
+            append("%")
+        }
+    }
+}
+
+/** SOH · 12 V · insulation: names grey, values white, centred 40 apart; what the car does not report is left out. */
+@Composable
+private fun HealthRow(data: HomeData, sohPercent: Float?, modifier: Modifier) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val cells = buildList {
+        sohPercent?.takeIf { it.isFinite() }?.let { add("SOH" to sohText(it)) }
+        data.voltage12v?.takeIf { it.isFinite() }?.let { add(stringResource(R.string.home_gr_footer_12v) to voltageText(it, lang)) }
+        data.insulationKohm?.let { add(stringResource(R.string.home_gr_footer_insulation) to insulationText(it, lang)) }
+    }
+    if (cells.isEmpty()) return
+    val text = buildAnnotatedString {
+        cells.forEachIndexed { i, (name, value) ->
+            if (i > 0) withStyle(SpanStyle(letterSpacing = fs(HEALTH_GAP - SPACE_W))) { append(" ") }
+            append("$name ")
+            withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(GrType.W_SMALL))) { append(value) }
+        }
+    }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        FitText(text, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 24f, Modifier, lineBox = true)
+    }
+}
+
+/** Between two health cells, mockup px; a space at 32 px is about [SPACE_W] wide, its tracking makes up the rest. */
+private const val HEALTH_GAP = 40f
+private const val SPACE_W = 8f

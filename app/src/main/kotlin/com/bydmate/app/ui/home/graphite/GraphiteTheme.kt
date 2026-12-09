@@ -107,7 +107,7 @@ fun CardBody(modifier: Modifier, bottom: Int = 30, content: @Composable ColumnSc
     )
 }
 
-/** Card header: icon 26 in its own colour (GrTint), gap 12, title 24/450/0.1 TextSecondary; [trailing] on the right. */
+/** Card header 40 high: icon 26 in its own colour (GrTint), gap 12, title [GrType.LABEL] TextSecondary; [trailing] on the right. */
 @Composable
 fun CardHeader(
     icon: Int,
@@ -119,7 +119,7 @@ fun CardHeader(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val p = LocalGr.current
-    Row(modifier.fillMaxWidth().height(px(34)), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().height(px(CARD_HEADER_H)), verticalAlignment = Alignment.CenterVertically) {
         GrIcon(icon, 26f, iconTint ?: GrTint.header(icon) ?: p.textTertiary)
         Spacer(Modifier.width(px(12)))
         Text(
@@ -130,6 +130,9 @@ fun CardHeader(
         trailing()
     }
 }
+
+/** Height of a card header (and of a tab's label row), mockup px. */
+internal const val CARD_HEADER_H = 40f
 
 /** A gr_ic_* vector, [size] mockup px, coloured by [tint]. */
 @Composable
@@ -157,14 +160,14 @@ fun Chip(
             lead()
             Spacer(Modifier.width(px(12)))
         }
-        Text(chipText(text, note, p), maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, 500, color = tint ?: p.textPrimary))
+        Text(chipText(text, note, p), maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, 500, color = tint ?: p.textPrimary))
     }
 }
 
 private fun chipText(text: String, note: String?, p: GrPalette): AnnotatedString = buildAnnotatedString {
     append(text)
     if (note != null) {
-        withStyle(SpanStyle(color = p.textTertiary, fontWeight = FontWeight(400), fontSize = fs(19f))) { append(" $note") }
+        withStyle(SpanStyle(color = p.caption, fontWeight = FontWeight(GrType.W_CAPTION), fontSize = fs(GrType.CAPTION))) { append(" $note") }
     }
 }
 

@@ -115,4 +115,24 @@
     <string name="home_gr_odo_label">Одометр</string>
     <string name="home_gr_ev_label">Электро</string>
     <string name="home_gr_hev_label">Гибрид</string>
+    <!-- BYD Friend 2.0.0 -->
+    <string name="home_gr_trip_tab">Поездка</string>
+    <string name="home_gr_climate_tab">Климат</string>
+    <string name="home_gr_full_in">100% через %1$s</string>
+    <string name="home_gr_trip_avg_speed">Ср. скорость</string>
+    <string name="home_gr_trip_electricity">Электричество</string>
+    <string name="home_gr_trip_fuel_tile">Топливо</string>
+    <string name="home_gr_cl_wheel">Руль</string>
+    <string name="home_gr_cl_glass">Стекло</string>
+    <string name="home_gr_cl_seats">Сиденья</string>
+    <string name="home_gr_cl_fan">Вентилятор</string>
+    <string name="home_gr_cl_wiper">Сервис дворников</string>
+    <string name="home_gr_geo_moving">Едем</string>
+    <string name="home_gr_geo_parked">Стоим</string>
+    <string name="home_gr_bat_minmax_cap">мин / макс</string>
+    <string name="home_gr_kmh">км/ч</string>
+    <string name="home_gr_per100">/100</string>
+    <string name="home_gr_tyres_tab">Шины</string>
+    <string name="home_gr_cl_wiper_p_only">Только на P</string>
+    <string name="home_gr_kw">кВт</string>
 </resources>

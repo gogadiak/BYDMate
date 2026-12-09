@@ -1,29 +1,35 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -32,20 +38,40 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
 import com.bydmate.app.R
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.common.fs
 import com.bydmate.app.ui.home.common.px
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
-/* ---------------------------------------------------------------- «Temperature» (owner, 2026-12-02) */
+/* ---------------------------------------------------------------- «Temperature» (owner, 2026-12-09) */
+
+/** The row names' column (axle icon over Front / Rear). */
+private const val NAME_COL = 120f
+private const val CELL_GAP = 16f
+
+/** The column titles' row (Motors, Inverters). */
+private const val TITLE_ROW = 39f
+
+/** The battery's column, the dashed divider's margins. */
+private const val BATTERY_COL = 172f
+private const val DIVIDER_MARGIN = 26f
+
+/** Number of cells drawn in the battery. */
+private const val BATTERY_CELLS = 5
 
 /**
- * A table (owner, 2026-12-02): the rows «Передние» / «Задние» named once on the left, the columns
- * Motors and Inverters; each value large in its grade's colour over a bar whose raised-to-critical
- * part is tinted ahead. The battery drawn as a battery, filled to its temperature, the value inside,
- * coldest and hottest cell under it. Outside, cabin and PM2.5 live in the top bar.
+ * «Temperature» (the right column's stretching card): motors and inverters as four tiles with a
+ * half-ring gauge each, the battery drawn as a pack of cells beside them, its coldest and hottest
+ * cell under it. The tiles and the pack grow with the card. Colours: the thermometer of each part.
  */
 @Composable
 internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier) {
@@ -53,182 +79,227 @@ internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier) 
     val t = power.temps
     CardBody(modifier, bottom = 24) {
         CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title))
-        Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(12))) {
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                Row(Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.width(px(ROW_LABEL_W)))
-                    // A title may be a little wider than its column («Инверторы»): it grows to the left.
-                    Box(Modifier.weight(1f).wrapContentWidth(Alignment.End, unbounded = true)) {
-                        ColumnTitle(R.drawable.gr_ic_motor, stringResource(R.string.home_gr_motors), GrTint.MOTOR)
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(top = px(12))) {
+            val inner = maxHeight.value / px(1).value
+            val width = maxWidth.value / px(1).value
+            val tileH = floor((inner - TITLE_ROW - 2 * CELL_GAP) / 2)
+            val tileW = floor((width - NAME_COL - 2 * CELL_GAP - 2 * DIVIDER_MARGIN - 2 - BATTERY_COL) / 2)
+            Row(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(CELL_GAP))) {
+                    Row(Modifier.height(px(TITLE_ROW)), verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(px(NAME_COL + CELL_GAP)))
+                        ColumnTitle(stringResource(R.string.home_gr_motors), tileW)
+                        Spacer(Modifier.width(px(CELL_GAP)))
+                        ColumnTitle(stringResource(R.string.home_gr_inverters), tileW)
                     }
-                    Spacer(Modifier.width(px(CELL_GAP)))
-                    Box(Modifier.weight(1f).wrapContentWidth(Alignment.End, unbounded = true)) {
-                        ColumnTitle(R.drawable.gr_ic_chip, stringResource(R.string.home_gr_inverters), GrTint.INVERTER)
-                    }
+                    PartRow(stringResource(R.string.home_gr_front), rear = false, t?.motorFront, t?.inverterFront, tileW, tileH)
+                    PartRow(stringResource(R.string.home_gr_rear), rear = true, t?.motorRear, t?.inverterRear, tileW, tileH)
                 }
-                TableRow(stringResource(R.string.home_gr_front), t?.motorFront, t?.inverterFront, Modifier.weight(1f))
-                TableRow(stringResource(R.string.home_gr_rear), t?.motorRear, t?.inverterRear, Modifier.weight(1f))
+                Spacer(Modifier.width(px(DIVIDER_MARGIN)))
+                DashedDivider(Modifier.fillMaxHeight().width(px(2)))
+                Spacer(Modifier.width(px(DIVIDER_MARGIN)))
+                BatteryColumn(data, inner, Modifier.width(px(BATTERY_COL)).fillMaxHeight())
             }
-            ColumnDivider(p.divider)
-            BatteryColumn(data, Modifier.width(px(BATTERY_COLUMN)))
         }
     }
 }
 
-private const val ROW_LABEL_W = 132f
-private const val CELL_GAP = 16f
-private const val BATTERY_COLUMN = 172f
-private const val BATTERY_W = 112f
-private const val BATTERY_H = 186f
-
 @Composable
-private fun ColumnDivider(color: Color) {
-    Spacer(Modifier.width(px(26)))
-    Box(Modifier.width(px(1)).fillMaxHeight().background(color))
-    Spacer(Modifier.width(px(26)))
-}
-
-/** Column title: the icon in its colour and the name (a label). */
-@Composable
-private fun ColumnTitle(icon: Int, title: String, tint: Color) {
+private fun ColumnTitle(title: String, width: Float) {
     val p = LocalGr.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        GrIcon(icon, 24f, tint)
-        Spacer(Modifier.width(px(10)))
-        Text(title, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false))
+    Box(Modifier.width(px(width)), contentAlignment = Alignment.Center) {
+        FitText(title, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 22f, Modifier, lineBox = true)
     }
 }
 
-/** «Передние»: the motor's and the inverter's value. */
+/** «Front»: the axle icon over the name, then the motor's and the inverter's tile. */
 @Composable
-private fun TableRow(label: String, motor: Int?, inverter: Int?, modifier: Modifier) {
+private fun PartRow(label: String, rear: Boolean, motor: Int?, inverter: Int?, tileW: Float, tileH: Float) {
     val p = LocalGr.current
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false),
-            modifier = Modifier.width(px(ROW_LABEL_W)),
-        )
-        PartCell(ThermalKind.MOTOR, motor, Modifier.weight(1f))
+    Row(Modifier.height(px(tileH)), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(px(NAME_COL)), verticalArrangement = Arrangement.spacedBy(px(6))) {
+            AxleIcon(rear, p.textSecondary)
+            FitText(label, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 22f, Modifier, lineBox = true)
+        }
         Spacer(Modifier.width(px(CELL_GAP)))
-        PartCell(ThermalKind.INVERTER, inverter, Modifier.weight(1f))
+        ArcTile(ThermoScale.MOTOR, motor, tileW, tileH)
+        Spacer(Modifier.width(px(CELL_GAP)))
+        ArcTile(ThermoScale.INVERTER, inverter, tileW, tileH)
     }
 }
 
-/** The value (an accent, its grade's colour) right-aligned over the zone bar. */
+/** Two wheels on an axle (34 × 28); the front one has the steering bar. */
 @Composable
-private fun PartCell(kind: ThermalKind, t: Int?, modifier: Modifier) {
+private fun AxleIcon(rear: Boolean, color: Color) {
+    Canvas(Modifier.size(px(34), px(28))) {
+        val u = px(1).toPx()
+        val stroke = Stroke(2 * u)
+        drawRoundRect(color, Offset(2 * u, 2 * u), Size(7 * u, 24 * u), CornerRadius(2 * u), style = stroke)
+        drawRoundRect(color, Offset(25 * u, 2 * u), Size(7 * u, 24 * u), CornerRadius(2 * u), style = stroke)
+        drawLine(color, Offset(9 * u, 14 * u), Offset(25 * u, 14 * u), 2.4f * u)
+        if (!rear) drawLine(color, Offset(17 * u, 8 * u), Offset(17 * u, 20 * u), 2 * u)
+    }
+}
+
+/** Fill of [t] on [scale]'s thermometer, from its cold end (0) to its hot end (1). */
+internal fun arcFraction(scale: ThermoScale, t: Int?): Float? =
+    t?.let { ((it - scale.coldEnd).toFloat() / (scale.hotEnd - scale.coldEnd)).coerceIn(0f, 1f) }
+
+/**
+ * A tile with a half ring over its value: the track, the fill from the left in the thermometer's
+ * colour with a soft glow, a white knob at its end; the value in that colour inside the bowl.
+ */
+@Composable
+private fun ArcTile(scale: ThermoScale, t: Int?, w: Float, h: Float) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val color = p.thermoColor(kind.thermo, t)
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        Text(
-            degreeText(t, lang, color, p.textSecondary, GrType.ACCENT / 2), maxLines = 1, softWrap = false,
-            style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color).copy(lineHeight = fs(GrType.ACCENT)),
-        )
-        ZoneBar(kind, t, color, Modifier.padding(top = px(6)).fillMaxWidth().height(px(8)))
+    val color = p.thermoColor(scale, t)
+    val frac by animatedValue(arcFraction(scale, t), "arcTile")
+    val sw = (min(w, h) * 0.085f).roundToInt().toFloat()
+    val r = floor(min((w - 24 - sw) / 2, h - 18 - sw / 2 - min(h * 0.28f, 40f)))
+    val cy = 12 + sw / 2 + r
+    val fsz = min(88f, r * 1.05f).roundToInt().toFloat()
+    val innerW = 2 * (r - sw) - 8
+    Box(
+        Modifier.size(px(w), px(h)).clip(RoundedCornerShape(px(20)))
+            .background(p.inset)
+            .drawWithCache {
+                val u = px(1).toPx()
+                val c = Offset(size.width / 2, cy * u)
+                val rr = r * u
+                val tl = Offset(c.x - rr, c.y - rr)
+                val arc = Size(2 * rr, 2 * rr)
+                val stroke = Stroke(sw * u, cap = StrokeCap.Round)
+                val glow = blurPaint(color.copy(alpha = 0.47f), 8f * u).apply {
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = sw * u
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                }
+                val oval = android.graphics.RectF(tl.x, tl.y, tl.x + 2 * rr, tl.y + 2 * rr)
+                val rim = p.textPrimary.copy(alpha = 0.05f)
+                onDrawBehind {
+                    drawRoundRect(rim, topLeft = Offset(u / 2, u / 2), size = Size(size.width - u, size.height - u),
+                        cornerRadius = CornerRadius(20 * u - u / 2), style = Stroke(u))
+                    drawArc(p.track, 180f, 180f, false, tl, arc, style = stroke)
+                    val f = frac
+                    if (t != null) {
+                        if (f > 0f) {
+                            drawIntoCanvas { it.nativeCanvas.drawArc(oval, 180f, 180f * f, false, glow) }
+                            drawArc(color, 180f, 180f * f, false, tl, arc, style = stroke)
+                        }
+                        val a = PI * (1 + f)
+                        drawCircle(p.textPrimary, sw * 0.55f * u, Offset(c.x + rr * cos(a).toFloat(), c.y + rr * sin(a).toFloat()))
+                    }
+                }
+            },
+    ) {
+        Box(
+            Modifier.offset(x = px((w - innerW) / 2), y = px(cy - fsz * 0.78f)).width(px(innerW)),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            FitText(
+                degreeText(t, lang, color, p.textSecondary, 0.45f),
+                grStyle(fsz, GrType.W_ACCENT, -1f, color).copy(lineHeight = fs(fsz)), fsz, 40f, Modifier, lineBox = true,
+            )
+        }
     }
 }
 
-/** Track, the raised-to-critical part tinted ahead (orange to red), the fill to the value. */
+/** The 2 px dashed line between the parts and the battery. */
 @Composable
-private fun ZoneBar(kind: ThermalKind, t: Int?, color: Color, modifier: Modifier) {
+private fun DashedDivider(modifier: Modifier) {
     val p = LocalGr.current
-    val frac by animatedValue(thermalFraction(kind, t), "zone")
-    val known = t != null
-    val warnFrom = kind.warn.toFloat() / kind.crit
-    Box(
-        modifier.drawWithCache {
-            val r = CornerRadius(size.height / 2, size.height / 2)
-            val zone = Brush.horizontalGradient(
-                listOf(p.fuel.copy(alpha = 0.25f), p.heat.copy(alpha = 0.40f)),
-                startX = size.width * warnFrom, endX = size.width,
-            )
-            onDrawBehind {
-                drawRoundRect(p.track, cornerRadius = r)
-                drawRoundRect(zone, Offset(size.width * warnFrom, 0f), Size(size.width * (1 - warnFrom), size.height), r)
-                if (known) {
-                    val w = (size.width * frac).coerceAtLeast(size.height)
-                    drawRoundRect(color, size = Size(w, size.height), cornerRadius = r)
-                }
-            }
-        },
-    )
+    Canvas(modifier) {
+        val u = px(1).toPx()
+        drawLine(
+            p.divider.copy(alpha = max(p.divider.alpha, 0.16f)), Offset(size.width / 2, 0f), Offset(size.width / 2, size.height),
+            strokeWidth = 2 * u, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6 * u, 6 * u)),
+        )
+    }
 }
 
-/** The battery drawn as a battery, filled from the bottom to its temperature; min · max under it. */
+/**
+ * The battery drawn as a pack: a cap, a rounded body and five cells lit from the bottom as far as
+ * the temperature goes on its thermometer, the value on a dark pill in the middle; the coldest …
+ * hottest cell under it. The pack grows with the card.
+ */
 @Composable
-private fun BatteryColumn(data: HomeData, modifier: Modifier) {
+private fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val t = data.batteryTemp
     val color = p.thermoColor(ThermoScale.BATTERY, t)
-    val frac by animatedValue(thermalFraction(ThermalKind.BATTERY, t), "battery")
-    val known = t != null
-    Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            ColumnTitle(R.drawable.gr_ic_battery, stringResource(R.string.home_gr_battery), p.electric)
+    val frac = arcFraction(ThermoScale.BATTERY, t)
+    val lit = frac?.let { (it * BATTERY_CELLS).roundToInt().coerceIn(1, BATTERY_CELLS) } ?: 0
+    val bh = (inner - TITLE_ROW - 10 - 39 - 29 - 10).coerceIn(130f, 240f)
+    val bw = (bh * 0.62f).roundToInt().toFloat()
+    val cap = (bh * 0.075f).roundToInt().toFloat()
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(px(TITLE_ROW)), contentAlignment = Alignment.Center) {
+            FitText(stringResource(R.string.home_gr_battery), grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 22f, Modifier, lineBox = true)
         }
-        Column(
-            Modifier.fillMaxWidth().weight(1f),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-        ) {
-            Box(
-                Modifier.size(px(BATTERY_W), px(BATTERY_H)).drawWithCache {
-                    val u = px(1).toPx()
-                    val capW = 24 * u
-                    val capH = 8 * u
-                    val body = Size(size.width, size.height - capH)
-                    val edge = p.textSecondary.copy(alpha = 0.30f)
-                    val pad = 7 * u
-                    val innerH = body.height - 2 * pad
-                    val glow = blurPaint(color.copy(alpha = 0.35f), 9 * u)
-                    onDrawBehind {
-                        drawRoundRect(edge, Offset((size.width - capW) / 2, 0f), Size(capW, capH + 2 * u), CornerRadius(3 * u, 3 * u))
-                        drawRoundRect(
-                            edge, Offset(0f, capH), body, CornerRadius(20 * u, 20 * u), style = Stroke(3 * u),
-                        )
-                        if (known) {
-                            val h = (innerH * frac).coerceAtLeast(14 * u)
-                            val top = capH + pad + innerH - h
-                            drawIntoCanvas {
-                                it.nativeCanvas.drawRoundRect(pad, top, size.width - pad, top + h, 12 * u, 12 * u, glow)
-                            }
-                            drawRoundRect(
-                                Brush.verticalGradient(listOf(color.copy(alpha = 0.50f), color.copy(alpha = 0.90f)), startY = top, endY = top + h),
-                                Offset(pad, top), Size(size.width - 2 * pad, h), CornerRadius(12 * u, 12 * u),
-                            )
-                        }
+        Box(
+            Modifier.padding(top = px(10)).size(px(bw), px(bh)).drawWithCache {
+                val u = px(1).toPx()
+                val glow = blurPaint(color.copy(alpha = 0.25f), 16f * u)
+                val edge = p.textSecondary.copy(alpha = 0.30f)
+                val capFill = p.textSecondary.copy(alpha = 0.22f)
+                val top = cap + 6
+                val inH = bh - top - 14
+                val g = 6f
+                val ch = (inH - (BATTERY_CELLS - 1) * g) / BATTERY_CELLS
+                val cellR = min(6f, ch / 3) * u
+                onDrawBehind {
+                    if (t != null) drawIntoCanvas {
+                        it.nativeCanvas.drawRoundRect(2 * u, cap * u, size.width - 2 * u, size.height - 2 * u, bw * 0.18f * u, bw * 0.18f * u, glow)
                     }
-                },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    degreeText(t, lang, color, p.textSecondary, GrType.ACCENT / 2), maxLines = 1, softWrap = false,
-                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color).copy(lineHeight = fs(GrType.ACCENT)),
-                    modifier = Modifier.padding(top = px(8)),
-                )
-            }
-            val min = data.batteryTempMin
-            val max = data.batteryTempMax
-            if (min != null && max != null) {
-                Text(
-                    stringResource(R.string.home_gr_bat_minmax, grDeg(min, lang), grDeg(max, lang)),
-                    maxLines = 1, softWrap = false,
-                    style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
-                    modifier = Modifier.padding(top = px(8)),
+                    drawRoundRect(capFill, Offset(bw * 0.32f * u, u), Size(bw * 0.36f * u, (cap + 2) * u), CornerRadius(4 * u))
+                    drawRoundRect(p.inset, Offset(2 * u, cap * u), Size((bw - 4) * u, (bh - cap - 2) * u), CornerRadius(bw * 0.18f * u))
+                    drawRoundRect(edge, Offset(2 * u, cap * u), Size((bw - 4) * u, (bh - cap - 2) * u), CornerRadius(bw * 0.18f * u), style = Stroke(3 * u))
+                    for (i in 0 until BATTERY_CELLS) {
+                        val on = i >= BATTERY_CELLS - lit
+                        val y = (top + 8 + i * (ch + g)) * u
+                        val box = Size((bw - 24) * u, (ch - 2) * u)
+                        val fill = if (on) color.copy(alpha = 0.22f + i * 0.12f) else p.track
+                        drawRoundRect(fill, Offset(12 * u, y), box, CornerRadius(cellR))
+                        drawRoundRect(
+                            if (on) color.copy(alpha = 0.7f) else p.textSecondary.copy(alpha = 0.18f), Offset(12 * u, y), box,
+                            CornerRadius(cellR), style = Stroke(1.2f * u),
+                        )
+                    }
+                }
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            val fsz = min(72f, bw * 0.55f).roundToInt().toFloat()
+            Box(Modifier.fillMaxWidth().padding(start = px(8), top = px(cap), end = px(8)), contentAlignment = Alignment.Center) {
+                FitText(
+                    degreeText(t, lang, p.textPrimary, p.textSecondary, 0.5f),
+                    grStyle(fsz, GrType.W_ACCENT, -1f, p.textPrimary).copy(lineHeight = fs(fsz + 4)), fsz, 30f,
+                    Modifier.clip(RoundedCornerShape(px(14))).background(p.inset.copy(alpha = 0.82f)).padding(horizontal = px(8)),
+                    lineBox = true,
                 )
             }
         }
+        val min = data.batteryTempMin
+        val max = data.batteryTempMax
+        FitText(
+            if (min != null && max != null) "${grInt(min, lang)}…${grDeg(max, lang)}" else "—",
+            grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 24f, Modifier.padding(top = px(10)), lineBox = true,
+        )
+        Text(
+            stringResource(R.string.home_gr_bat_minmax_cap), maxLines = 1, softWrap = false,
+            style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
+        )
     }
 }
 
-/** "42°" with a smaller grey degree sign, or a dash. */
-private fun degreeText(t: Int?, lang: GrLang, color: Color, unit: Color, unitSize: Float): AnnotatedString = buildAnnotatedString {
+/** "42°" with the degree sign [unitEm] of the figure and grey, or a dash. */
+private fun degreeText(t: Int?, lang: GrLang, color: Color, unit: Color, unitEm: Float): AnnotatedString = buildAnnotatedString {
     if (t == null) {
         append("—")
         return@buildAnnotatedString
     }
     withStyle(SpanStyle(color = color)) { append(grInt(t, lang)) }
-    withStyle(SpanStyle(color = unit, fontSize = fs(unitSize), fontWeight = FontWeight(400))) { append("°") }
+    withStyle(SpanStyle(color = unit, fontSize = unitEm.em, fontWeight = FontWeight(400))) { append("°") }
 }

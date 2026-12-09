@@ -30,6 +30,7 @@ import com.bydmate.app.ui.home.common.LocalMockupExtra
 import com.bydmate.app.ui.home.common.px
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- «Расход энергии» chart */
 
@@ -99,8 +100,11 @@ internal fun barPair(slotLeft: Float, slot: Float, n: Int, hasFuel: Boolean): Ba
 }
 
 private const val VALUE_FADE_MS = 150f
-private const val AXIS_L = 64f
+private const val AXIS_L = 70f
 private const val AXIS_R = 56f
+
+/** Every text of the chart (axis numbers, bucket labels, units, values), mockup px (owner, 2026-12-09: 24). */
+private const val AXIS_TEXT = 24f
 
 /**
  * The chart's frame in mockup px for a canvas [width] × [height] (canvas px, [u] to a mockup px):
@@ -116,9 +120,10 @@ private class EnergyFrame(s: EnergySeries, hasFuelTank: Boolean, val u: Float, w
     val litres = s.litres ?: if (hasFuel) List(n) { 0.0 } else null
     val padL = AXIS_L
     val padR = if (hasFuel) AXIS_R else 8f
-    val top = 28f
-    val base = h - 34f
-    val plotH = base - top - 4f
+    // Owner (2026-12-09): the axis units moved to the bottom row; the top keeps a little air.
+    val top = (AXIS_TEXT * 0.8f).roundToInt().toFloat()
+    val base = h - (AXIS_TEXT * 1.6f).roundToInt()
+    val plotH = base - top
     val maxK = (s.kwh.maxOrNull() ?: 0.0).let { if (it > 0) it * 1.12 else 1.0 }
     val maxL = (litres?.maxOrNull() ?: 0.0).let { if (it > 0) it * 1.12 else 1.0 }
     private val cw = w - padL - padR
@@ -165,6 +170,9 @@ private class EnergyChartContent(
 
     private fun text(text: String, style: TextStyle, x: Float, y: Float, align: Int) = add(tm.measure(text, style), x, y, align)
 
+    /** The bottom row's baseline: bucket labels and the axis units. */
+    private fun labelBaseline(): Float = frame.h - (AXIS_TEXT * 0.3f).roundToInt()
+
     private fun axisNumber(v: Double): String = grDec(v, if (v < 10) 1 else 0, lang)
 
     /** The axis numbers and units, and the grid rows. */
@@ -175,12 +183,12 @@ private class EnergyChartContent(
         listOf(0f, 0.5f, 1f).forEach { k ->
             val y = f.base - f.plotH * k
             if (k > 0f) gridYs.add(y)
-            text(if (k == 0f) "0" else axisNumber(f.maxK * k), style(19f, 400, p.textTertiary), lx, y + 6, 1)
-            if (f.hasFuel) text(if (k == 0f) "0" else axisNumber(f.maxL * k), style(19f, 400, p.textTertiary), rx, y + 6, 2)
+            text(if (k == 0f) "0" else axisNumber(f.maxK * k), style(AXIS_TEXT, 400, p.textTertiary), lx, y + 6, 1)
+            if (f.hasFuel) text(if (k == 0f) "0" else axisNumber(f.maxL * k), style(AXIS_TEXT, 400, p.textTertiary), rx, y + 6, 2)
         }
-        // Left-aligned at the chart edge: a wide unit (千瓦时) must not cross into the card padding.
-        text(lang.words.kwh, style(19f, 400, p.textTertiary), 0f, f.top - 12, 2)
-        if (f.hasFuel) text(lang.words.litre, style(19f, 400, p.textTertiary), rx, f.top - 12, 2)
+        // The units in the bottom row, under their axes (owner, 2026-12-09).
+        text(lang.words.kwh, style(AXIS_TEXT, 400, p.textTertiary), lx, labelBaseline(), 1)
+        if (f.hasFuel) text(lang.words.litre, style(AXIS_TEXT, 400, p.textTertiary), rx, labelBaseline(), 2)
     }
 
     /** Bucket [i]: its bars, the values over them when it is the current one, and its label. */
@@ -196,8 +204,8 @@ private class EnergyChartContent(
         if (f.hasFuel && hl > 0f) bar(i, pair.fuelX, pair.fuelW, hl, p.fuel)
         if (i == s.current) {
             values(
-                if (k > 0) tm.measure(grDec(k, lang = lang), style(19f, 600, p.electric)) else null,
-                if (f.hasFuel && l > 0) tm.measure(grDec(l, lang = lang), style(19f, 600, p.fuel)) else null,
+                if (k > 0) tm.measure(grDec(k, lang = lang), style(AXIS_TEXT, 600, p.electric)) else null,
+                if (f.hasFuel && l > 0) tm.measure(grDec(l, lang = lang), style(AXIS_TEXT, 600, p.fuel)) else null,
                 pair, f.base - 2 - hk - 14, f.base - 2 - hl - 14,
             )
         }
@@ -221,7 +229,7 @@ private class EnergyChartContent(
         val n = frame.n
         if (n > 12 && i % 3 != 0 && i != n - 1) return
         val cur = i == s.current
-        text(s.labels.getOrElse(i) { "" }, style(19f, if (cur) 600 else 400, if (cur) p.textPrimary else p.textTertiary), cx, frame.h - 6, 0)
+        text(s.labels.getOrElse(i) { "" }, style(AXIS_TEXT, if (cur) 600 else 400, if (cur) p.textPrimary else p.textTertiary), cx, labelBaseline(), 0)
     }
 
     /**

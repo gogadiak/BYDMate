@@ -2,6 +2,9 @@ package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,16 +40,19 @@ import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- «Расход энергии» */
 
+/**
+ * «Energy» tab (owner, 2026-12-09): day / week / month on the right, the totals (kWh, litres, km),
+ * then the chart filling the rest, its axis units in the bottom row.
+ */
 @Composable
-fun EnergyCard(
-    series: EnergySeries?, period: ChartPeriod, onPeriod: (ChartPeriod) -> Unit, hasFuelTank: Boolean, modifier: Modifier,
-) {
+internal fun EnergyPane(series: EnergySeries?, period: ChartPeriod, onPeriod: (ChartPeriod) -> Unit, hasFuelTank: Boolean) {
     val p = LocalGr.current
-    // Owner (2026-11-30): the card is as tall as Temperature; the totals are compact, the chart fills the rest.
-    CardBody(modifier, bottom = 20) {
-        CardHeader(R.drawable.gr_ic_leaf, stringResource(R.string.home_gr_energy_title), iconTint = LocalGr.current.electric) { PeriodTabs(period, onPeriod) }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().height(px(44)), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            PeriodTabs(period, onPeriod)
+        }
         if (series != null) EnergyTotals(series, hasFuelTank)
-        Box(Modifier.fillMaxWidth().weight(1f).padding(top = if (series == null) px(16) else 0.dp)) {
+        Box(Modifier.fillMaxWidth().weight(1f).padding(top = px(20))) {
             EnergyChart(series, hasFuelTank, fill = true)
             if (series?.empty == true) {
                 Text(
@@ -65,7 +71,7 @@ private val TAB_LABELS = listOf(
     ChartPeriod.MONTH to R.string.home_gr_period_month,
 )
 
-private const val TABS_PAD = 5f
+private const val TABS_PAD = 4f
 private const val TABS_TOUCH_MARGIN = 20f // the 54 px block takes touches over 94 px, up to the card top
 
 /** Index of the tab under [x]: tabs of [widths] side by side from [start]; the paddings go to the end tabs. */
@@ -99,12 +105,13 @@ private fun PeriodTabs(period: ChartPeriod, onPeriod: (ChartPeriod) -> Unit) {
                     val on = value == period
                     Text(
                         stringResource(labelRes), maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.LABEL, GrType.W_LABEL, color = if (on) p.textPrimary else p.textSecondary, tnum = false),
+                        style = grStyle(22f, GrType.W_CHIP, color = if (on) p.textPrimary else p.textSecondary, tnum = false)
+                            .copy(lineHeight = fs(36f)),
                         modifier = Modifier
                             .onSizeChanged { widths[i] = it.width }
-                            .then(if (on) Modifier.grPill(p.tabActive, p.tabActiveEdge, p.edgeStyle, 17f) else Modifier)
-                            .clip(RoundedCornerShape(px(17)))
-                            .padding(horizontal = px(24), vertical = px(10)),
+                            .then(if (on) Modifier.grPill(p.tabActive, p.tabActiveEdge, p.edgeStyle, 18f) else Modifier)
+                            .clip(RoundedCornerShape(px(18)))
+                            .padding(horizontal = px(22)),
                     )
                 }
             }
@@ -118,7 +125,7 @@ private fun EnergyTotals(s: EnergySeries, hasFuelTank: Boolean) {
     val lang = LocalGrLang.current
     val w = lang.words
     val evShare = s.electricShare?.let { stringResource(R.string.home_gr_energy_ev_share, "$it") }
-    Row(Modifier.fillMaxWidth().padding(top = px(14), bottom = px(12))) {
+    Row(Modifier.fillMaxWidth().padding(top = px(12))) {
         TotalColumn(
             if (s.empty) "0" else grDec(s.totalKwh, lang = lang), w.kwh, s.kwhPer100?.let { per100(it, w.kwh, lang) }, p.electric,
             Modifier.weight(1.1f), first = true,
@@ -165,12 +172,12 @@ private fun TotalColumn(value: String, unit: String, sub: String?, dot: Color?, 
             style = grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textPrimary).copy(lineHeight = fs(38f)), // owner 2026-12-01: totals are accents
         )
         if (sub != null) {
-            Row(Modifier.padding(top = px(2)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = px(14)), verticalAlignment = Alignment.CenterVertically) {
                 if (dot != null) {
                     Box(Modifier.size(px(10)).clip(RoundedCornerShape(px(3))).drawBehind { drawRect(dot) })
                     Spacer(Modifier.width(px(8)))
                 }
-                FitText(sub, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 14f, Modifier)
+                FitText(sub, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false).copy(lineHeight = fs(29f)), GrType.CAPTION, 16f, Modifier)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,12 +38,13 @@ import kotlinx.coroutines.delay
 private const val WEATHER_TICK_MS = 60_000L
 
 /**
- * The card under «Текущая поездка» when Settings › Appearance picks the weather: now on the left (the
- * temperature as the card's hero), the next hours over the next days on the right. [onTick] asks the
- * repository once a minute; it only goes to the network when the forecast is stale.
+ * «Weather» tab (owner, 2026-12-09): now on top — the temperature as the hero, the weather's name and
+ * «feels like» under it, its picture on the right; under a divider two columns of five, the next
+ * hours on the left and the next days on the right. [onTick] asks the repository once a minute; it
+ * only goes to the network when the forecast is stale.
  */
 @Composable
-internal fun WeatherCard(forecast: WeatherForecast?, onTick: () -> Unit, modifier: Modifier) {
+internal fun WeatherPane(forecast: WeatherForecast?, onTick: () -> Unit) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     LaunchedEffect(Unit) {
@@ -51,87 +53,64 @@ internal fun WeatherCard(forecast: WeatherForecast?, onTick: () -> Unit, modifie
             delay(WEATHER_TICK_MS)
         }
     }
-    CardBody(modifier, bottom = 24) {
-        CardHeader(R.drawable.gr_ic_wx_cloud, stringResource(R.string.home_gr_weather_title)) {
-            forecast?.let {
-                Text(clockText(it.fetchedAtMs), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
-            }
+    if (forecast == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            FitText(stringResource(R.string.home_gr_weather_wait), grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 18f, Modifier)
         }
-        if (forecast == null) {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.home_gr_weather_wait), maxLines = 1, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
+        return
+    }
+    val kind = weatherKind(forecast.code)
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                FitText(
+                    tempText(forecast.temp, lang), grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)),
+                    GrType.HERO, 56f, Modifier,
+                )
+                FitText(
+                    stringResource(kind.title()), grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 24f,
+                    Modifier.padding(top = px(4)), lineBox = true,
+                )
+                FitText(
+                    stringResource(R.string.home_gr_weather_feels, tempText(forecast.feelsLike, lang)),
+                    grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 20f, Modifier, lineBox = true,
+                )
             }
-            return@CardBody
+            Spacer(Modifier.width(px(12)))
+            GrIcon(kind.icon(), 104f, p.weatherTint(kind))
         }
-        Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(8)), verticalAlignment = Alignment.CenterVertically) {
-            WeatherNow(forecast, Modifier.width(px(240)))
+        Box(Modifier.padding(vertical = px(20)).fillMaxWidth().height(px(1)).background(p.divider))
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+            SlotColumn(forecast.hours, Modifier.weight(1f)) { hourLabel(it.epochSec, forecast.utcOffsetSec) }
+            Spacer(Modifier.width(px(16)))
             Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
-            Column(Modifier.weight(1f).fillMaxHeight().padding(start = px(14))) {
-                SlotRow(forecast.hours, Modifier.weight(1f)) { hourLabel(it.epochSec, forecast.utcOffsetSec) }
-                Box(Modifier.fillMaxWidth().height(px(1)).background(p.divider))
-                SlotRow(forecast.days, Modifier.weight(1f)) { dayLabel(it.epochSec, forecast.utcOffsetSec, lang) }
-            }
+            Spacer(Modifier.width(px(16)))
+            SlotColumn(forecast.days, Modifier.weight(1f)) { dayLabel(it.epochSec, forecast.utcOffsetSec, lang) }
         }
     }
 }
 
+/** Up to five rows spread over the column: the time or day, its icon, the temperature on the right. */
 @Composable
-private fun WeatherNow(f: WeatherForecast, modifier: Modifier) {
+private fun SlotColumn(slots: List<WeatherSlot>, modifier: Modifier, label: (WeatherSlot) -> String) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val kind = weatherKind(f.code)
-    Column(modifier, verticalArrangement = Arrangement.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GrIcon(kind.icon(), 52f, p.weatherTint(kind))
-            Spacer(Modifier.width(px(10)))
-            // «−14°» at the hero size is wider than the column: it shrinks rather than clip.
-            FitText(
-                tempText(f.temp, lang), grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)),
-                GrType.HERO, 56f, Modifier.weight(1f, fill = false),
-            )
-        }
-        Text(
-            stringResource(kind.title()), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), modifier = Modifier.padding(top = px(4)),
-        )
-        Text(
-            stringResource(R.string.home_gr_weather_feels, tempText(f.feelsLike, lang)), maxLines = 1, softWrap = false,
-            style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
-        )
-    }
-}
-
-/**
- * One line of three slots (owner, 2026-12-02), each centred in its share: the time or day with its
- * icon, then the temperature (a day adds its low, smaller and grey).
- */
-@Composable
-private fun SlotRow(slots: List<WeatherSlot>, modifier: Modifier, label: (WeatherSlot) -> String) {
-    val p = LocalGr.current
-    val lang = LocalGrLang.current
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        for (s in slots) {
+    Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+        for (s in slots.take(FORECAST_ROWS)) {
             val kind = weatherKind(s.code)
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(label(s), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false))
-                    Spacer(Modifier.width(px(8)))
-                    GrIcon(kind.icon(), 28f, p.weatherTint(kind))
-                }
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = px(2))) {
-                    Text(tempText(s.temp, lang), maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary))
-                    s.tempMin?.let {
-                        Text(
-                            " " + tempText(it, lang), maxLines = 1, softWrap = false,
-                            style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption),
-                            modifier = Modifier.padding(bottom = px(3)),
-                        )
-                    }
-                }
+            Row(Modifier.fillMaxWidth().height(px(40)), verticalAlignment = Alignment.CenterVertically) {
+                Text(label(s), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = true))
+                Spacer(Modifier.weight(1f))
+                GrIcon(kind.icon(), 24f, p.weatherTint(kind))
+                Spacer(Modifier.weight(1f))
+                Text(tempText(s.temp, lang), maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary))
             }
         }
     }
 }
+
+/** Rows in each forecast column. */
+private const val FORECAST_ROWS = 5
 
 /** "−3°", "+2°", "0°": whole degrees with the sign, as forecasts write them. */
 internal fun tempText(t: Double, lang: GrLang): String {
@@ -144,12 +123,13 @@ internal fun tempText(t: Double, lang: GrLang): String {
 
 private fun hourLabel(epochSec: Long, offsetSec: Int): String {
     val t = Instant.ofEpochSecond(epochSec).atOffset(ZoneOffset.ofTotalSeconds(offsetSec))
-    return String.format(java.util.Locale.ROOT, "%02d:00", t.hour)
+    // Owner (2026-12-09): the hour alone, «18», as the forecast column is narrow.
+    return String.format(java.util.Locale.ROOT, "%02d", t.hour)
 }
 
 private fun dayLabel(epochSec: Long, offsetSec: Int, lang: GrLang): String {
     val t = Instant.ofEpochSecond(epochSec).atOffset(ZoneOffset.ofTotalSeconds(offsetSec))
-    return lang.words.weekdays[t.dayOfWeek.value - 1]
+    return lang.words.weekdays[t.dayOfWeek.value - 1].take(2)
 }
 
 private fun clockText(ms: Long): String {

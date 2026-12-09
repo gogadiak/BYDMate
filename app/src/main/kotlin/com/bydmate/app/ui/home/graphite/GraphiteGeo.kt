@@ -3,6 +3,11 @@ package com.bydmate.app.ui.home.graphite
 import android.location.Location
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,173 +98,214 @@ internal object GeoTrail {
 /** Which of the eight directions [bearing] (0 = north, clockwise) points to: 0 = N … 7 = NW. */
 internal fun compassPoint(bearing: Float): Int = (((bearing % 360f + 360f) % 360f + 22.5f) / 45f).toInt() % 8
 
-private val DIRECTIONS = intArrayOf(
-    R.string.home_gr_dir_n, R.string.home_gr_dir_ne, R.string.home_gr_dir_e, R.string.home_gr_dir_se,
-    R.string.home_gr_dir_s, R.string.home_gr_dir_sw, R.string.home_gr_dir_w, R.string.home_gr_dir_nw,
-)
+/** The compass's side and the column it stands in, mockup px. */
+private const val COMPASS = 240f
+private const val COMPASS_COL = 280f
 
 /**
- * The card under «Двигатель» when Settings › Appearance picks geography: a compass with the heading,
- * the altitude (the card's hero) with its climb over 5 minutes, the coordinates live, and a faint
- * mountain line in the free corner.
+ * «Location» tab (owner, 2026-12-09): a compass rose with the heading's needle (red to it, blue
+ * behind) and «Moving» / «Standing» under it; beside it the altitude (the hero) over a faint ridge,
+ * the coordinates and the GPS state.
  */
 @Composable
-internal fun GeographyCard(modifier: Modifier) {
+internal fun LocationPane() {
     val p = LocalGr.current
-    val lang = LocalGrLang.current
     val location by TrackingService.lastLocation.collectAsStateWithLifecycle()
     LaunchedEffect(location) { location?.let { GeoTrail.add(it) } }
     val loc = location
     val fresh = loc != null && System.currentTimeMillis() - loc.time < FIX_STALE_MS
-    CardBody(modifier, bottom = 26) {
-        CardHeader(R.drawable.gr_ic_globe, stringResource(R.string.home_gr_geo_title)) {
-            Box(Modifier.size(px(10)).clip(CircleShape).background(if (fresh) p.electric else p.textTertiary))
-            Spacer(Modifier.width(px(10)))
-            val m = stringResource(R.string.home_gr_geo_m)
-            val gps = loc?.takeIf { fresh && it.hasAccuracy() }?.let { "GPS · ±${grInt(it.accuracy.roundToInt(), lang)} $m" } ?: "GPS"
-            Text(gps, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false))
+    val moving = loc?.let { it.hasBearing() && it.hasSpeed() && it.speed >= MOVING_MPS } == true
+    val bearing = if (moving) loc?.bearing else GeoTrail.lastBearing
+    Row(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.width(px(COMPASS_COL)).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            CompassRose(bearing, Modifier.size(px(COMPASS)))
+            Spacer(Modifier.height(px(16)))
+            MotionPill(moving)
         }
-        Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(10)), verticalAlignment = Alignment.CenterVertically) {
-            CompassColumn(Modifier.width(px(250)).fillMaxHeight())
-            Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                // Owner (2026-12-02): no dot on the ridge; larger altitude, coordinates centred under it.
-                Mountains(Modifier.align(Alignment.TopEnd).padding(top = px(4)).size(px(200), px(92)))
-                Column(Modifier.fillMaxSize().padding(start = px(32)), verticalArrangement = Arrangement.SpaceBetween) {
-                    if (loc == null) {
-                        Spacer(Modifier.weight(1f))
-                        Text(stringResource(R.string.home_gr_geo_no_fix), maxLines = 1, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
-                        Spacer(Modifier.weight(1f))
-                    } else {
-                        Column { AltitudeBlock(loc) }
-                        CoordinatesBlock(loc, Modifier.fillMaxWidth())
-                    }
-                }
+        Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
+        Box(Modifier.weight(1f).fillMaxHeight().padding(start = px(32))) {
+            Ridges(Modifier.align(Alignment.TopEnd).size(px(200), px(150)))
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(px(36), Alignment.CenterVertically)) {
+                AltitudeBlock(loc)
+                CoordinatesBlock(loc, fresh)
             }
         }
     }
 }
 
+/** «Moving» (green arrow) or «Standing» (P), on a sunken pill. */
 @Composable
-private fun LabelRow(icon: Int, tint: Color, text: String) {
+private fun MotionPill(moving: Boolean) {
     val p = LocalGr.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        GrIcon(icon, 24f, tint)
+    Row(
+        Modifier.clip(RoundedCornerShape(px(24))).background(p.inset)
+            .border(px(1), p.textPrimary.copy(alpha = 0.06f), RoundedCornerShape(px(24)))
+            .padding(horizontal = px(18), vertical = px(4)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GrIcon(if (moving) R.drawable.gr_ic_navigation else R.drawable.gr_ic_parking, 24f, if (moving) p.electric else p.textSecondary)
         Spacer(Modifier.width(px(10)))
-        Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false))
+        Text(
+            stringResource(if (moving) R.string.home_gr_geo_moving else R.string.home_gr_geo_parked), maxLines = 1, softWrap = false,
+            style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false),
+        )
     }
 }
 
 @Composable
-private fun AltitudeBlock(loc: Location) {
+private fun LabelRow(icon: Int, tint: Color, text: String, modifier: Modifier = Modifier) {
     val p = LocalGr.current
-    val lang = LocalGrLang.current
-    val m = stringResource(R.string.home_gr_geo_m)
-    LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, stringResource(R.string.home_gr_geo_altitude))
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(
-            // Owner (2026-12-02): no thousands separator, «1015» reads better next to the ridge than «1,015».
-            if (loc.hasAltitude()) loc.altitude.roundToInt().toString() else "—", maxLines = 1, softWrap = false,
-            style = grStyle(GrType.HERO, GrType.W_HERO, -4f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)),
-        )
-        Text(m, maxLines = 1, softWrap = false, style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
-            modifier = Modifier.padding(start = px(10), bottom = px(16)))
-    }
-    GeoTrail.climb()?.let { c ->
-        val up = c >= 0
-        val text = buildAnnotatedString {
-            withStyle(SpanStyle(color = if (up) p.electric else p.cold, fontWeight = FontWeight(560))) {
-                append(if (up) "↑ " else "↓ ")
-                append("${grInt(abs(c).roundToInt(), lang)} $m")
-            }
-            append(" " + stringResource(R.string.home_gr_geo_climb))
-        }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        GrIcon(icon, 30f, tint)
+        Spacer(Modifier.width(px(10)))
         Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
     }
 }
 
 @Composable
-private fun CoordinatesBlock(loc: Location, modifier: Modifier) {
+private fun AltitudeBlock(loc: Location?) {
     val p = LocalGr.current
-    val lang = LocalGrLang.current
-    val lat = stringResource(if (loc.latitude >= 0) R.string.home_gr_lat_n else R.string.home_gr_lat_s, grDec(abs(loc.latitude), 4, lang))
-    val lon = stringResource(if (loc.longitude >= 0) R.string.home_gr_lon_e else R.string.home_gr_lon_w, grDec(abs(loc.longitude), 4, lang))
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        LabelRow(R.drawable.gr_ic_pin, GrTint.PIN, stringResource(R.string.home_gr_geo_coords))
-        FitText("$lat · $lon", grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(top = px(4)))
+    Column {
+        LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, stringResource(R.string.home_gr_geo_altitude))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                // Owner (2026-12-02): no thousands separator, «1015» reads better next to the ridge than «1,015».
+                loc?.takeIf { it.hasAltitude() }?.altitude?.roundToInt()?.toString() ?: "—", maxLines = 1, softWrap = false,
+                style = grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)),
+            )
+            Text(
+                stringResource(R.string.home_gr_geo_m), maxLines = 1, softWrap = false,
+                style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
+                modifier = Modifier.padding(start = px(10), bottom = px(16)),
+            )
+        }
     }
 }
 
-/** Compass rose with N in red and a green needle on the heading; standing, the last heading greys out. */
 @Composable
-private fun CompassColumn(modifier: Modifier) {
+private fun CoordinatesBlock(loc: Location?, fresh: Boolean) {
     val p = LocalGr.current
-    val loc by TrackingService.lastLocation.collectAsStateWithLifecycle()
-    val moving = loc?.let { it.hasBearing() && it.hasSpeed() && it.speed >= MOVING_MPS } == true
-    val bearing = if (moving) loc?.bearing else GeoTrail.lastBearing
+    val lang = LocalGrLang.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LabelRow(R.drawable.gr_ic_pin, GrTint.PIN, stringResource(R.string.home_gr_geo_coords), Modifier.weight(1f))
+            GrIcon(R.drawable.gr_ic_satellite, 24f, p.textSecondary)
+            Spacer(Modifier.width(px(8)))
+            Text(
+                buildAnnotatedString {
+                    append("GPS · ")
+                    withStyle(SpanStyle(color = if (fresh) p.electric else p.textTertiary)) { append(if (fresh) "OK" else "—") }
+                },
+                maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
+            )
+        }
+        val text = if (loc == null) stringResource(R.string.home_gr_geo_no_fix) else {
+            val lat = stringResource(if (loc.latitude >= 0) R.string.home_gr_lat_n else R.string.home_gr_lat_s, grDec(abs(loc.latitude), 4, lang))
+            val lon = stringResource(if (loc.longitude >= 0) R.string.home_gr_lon_e else R.string.home_gr_lon_w, grDec(abs(loc.longitude), 4, lang))
+            "$lat · $lon"
+        }
+        FitText(text, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(top = px(4)))
+    }
+}
+
+/**
+ * The rose (240 × 240): a dark dial, 5° ticks (every 30° longer, N red), an eight-point star, the
+ * letters, and the needle — red to [bearing], blue behind — with a hub; no bearing, no needle.
+ */
+@Composable
+private fun CompassRose(bearing: Float?, modifier: Modifier) {
+    val p = LocalGr.current
+    val measurer = rememberTextMeasurer()
     val letters = listOf(
         stringResource(R.string.home_gr_cmp_n), stringResource(R.string.home_gr_cmp_e),
         stringResource(R.string.home_gr_cmp_s), stringResource(R.string.home_gr_cmp_w),
     )
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(px(176)), contentAlignment = Alignment.Center) {
-            CompassRose(bearing, if (moving) p.electric else p.textTertiary, Modifier.fillMaxSize())
-            val letterStyle = grStyle(GrType.CAPTION, 600, color = p.textSecondary, tnum = false)
-            Text(letters[0], style = letterStyle.copy(color = p.heat), modifier = Modifier.align(Alignment.TopCenter).padding(top = px(30)))
-            Text(letters[1], style = letterStyle, modifier = Modifier.align(Alignment.CenterEnd).padding(end = px(32)))
-            Text(letters[2], style = letterStyle, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = px(30)))
-            Text(letters[3], style = letterStyle, modifier = Modifier.align(Alignment.CenterStart).padding(start = px(32)))
-        }
-        val text = buildAnnotatedString {
-            if (bearing == null) {
-                append(stringResource(R.string.home_gr_geo_standing))
-            } else {
-                withStyle(SpanStyle(color = if (moving) p.textPrimary else p.textSecondary, fontWeight = FontWeight(560))) {
-                    append(stringResource(DIRECTIONS[compassPoint(bearing)]))
-                }
-                append(" · ${bearing.roundToInt() % 360}°")
+    val north = grStyle(28f, 600, color = p.heat, tnum = false)
+    val other = grStyle(26f, 600, color = p.textSecondary, tnum = false)
+    val layouts = remember(letters, p, GraphiteLookState.font) {
+        letters.mapIndexed { i, l -> measurer.measure(l, if (i == 0) north else other) }
+    }
+    val line = p.textSecondary
+    Canvas(modifier) {
+        val k = size.width / COMPASS
+        fun pt(r: Float, a: Double) = Offset(120 * k + r * k * sin(a).toFloat(), 120 * k - r * k * cos(a).toFloat())
+        val c = Offset(120 * k, 120 * k)
+        drawCircle(p.inset, 116 * k, c)
+        drawCircle(line.copy(alpha = 0.22f), 116 * k, c, style = Stroke(2.5f * k))
+        drawCircle(line.copy(alpha = 0.10f), 96 * k, c, style = Stroke(1.5f * k))
+        for (i in 0 until 72) {
+            val a = i * 5 * PI / 180
+            val major = i % 6 == 0
+            val color = when {
+                i == 0 -> p.heat
+                major -> line
+                else -> line.copy(alpha = 0.35f)
             }
+            drawLine(color, pt(if (major) 100f else 104f, a), pt(110f, a), (if (major) 2.4f else 1.3f) * k)
         }
-        Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false),
-            modifier = Modifier.padding(top = px(8)))
+        drawCircle(line.copy(alpha = 0.12f), 54 * k, c, style = Stroke(1.5f * k))
+        for (d in 0 until 360 step 45) {
+            val a = d * PI / 180
+            val len = if (d % 90 == 0) 62f else 40f
+            val star = Path().apply {
+                val tip = pt(len, a)
+                val l = pt(9f, a + 0.35)
+                val r = pt(9f, a - 0.35)
+                moveTo(tip.x, tip.y); lineTo(l.x, l.y); lineTo(c.x, c.y); lineTo(r.x, r.y); close()
+            }
+            drawPath(star, line.copy(alpha = if (d % 90 == 0) 0.16f else 0.10f))
+        }
+        // Letters by their baselines as the mockup sets them: N (120, 48), E (194, 129), S (120, 210), W (46, 129).
+        val spots = listOf(Offset(120f, 48f), Offset(194f, 129f), Offset(120f, 210f), Offset(46f, 129f))
+        layouts.forEachIndexed { i, l ->
+            val s = spots[i]
+            drawText(l, topLeft = Offset(s.x * k - l.size.width / 2f, s.y * k - l.firstBaseline))
+        }
+        if (bearing != null) {
+            val a = bearing * PI / 180
+            val head = Path().apply {
+                val tip = pt(78f, a); val l = pt(10f, a + PI / 2); val r = pt(10f, a - PI / 2)
+                moveTo(tip.x, tip.y); lineTo(l.x, l.y); lineTo(r.x, r.y); close()
+            }
+            val tail = Path().apply {
+                val tip = pt(78f, a + PI); val l = pt(10f, a + PI / 2); val r = pt(10f, a - PI / 2)
+                moveTo(tip.x, tip.y); lineTo(l.x, l.y); lineTo(r.x, r.y); close()
+            }
+            drawPath(tail, p.cold)
+            drawPath(head, p.heat)
+        }
+        drawCircle(p.cardTop, 11 * k, c)
+        drawCircle(line, 11 * k, c, style = Stroke(3 * k))
     }
 }
 
+/**
+ * A faint range of hills in the free corner (200 × 150): four blue ridge lines over three gold
+ * ones, the same every time.
+ */
 @Composable
-private fun CompassRose(bearing: Float?, needle: Color, modifier: Modifier) {
-    val p = LocalGr.current
+private fun Ridges(modifier: Modifier) {
+    val blue = Color(0xFF5AC8E8)
+    val gold = Color(0xFFE0A84A)
     Canvas(modifier) {
-        val c = Offset(size.width / 2, size.height / 2)
-        val r = size.minDimension / 2 - px(2).toPx()
-        drawCircle(p.track, r, c, style = Stroke(px(2).toPx()))
-        for (i in 0 until 72) {
-            val a = i * 5 * PI / 180
-            val major = i % 18 == 0
-            val mid = i % 6 == 0
-            val inner = r - px(if (major) 14 else if (mid) 10 else 6).toPx()
-            val s = sin(a).toFloat()
-            val co = cos(a).toFloat()
-            drawLine(
-                p.textPrimary.copy(alpha = if (mid) 0.35f else 0.14f),
-                Offset(c.x + inner * s, c.y - inner * co), Offset(c.x + (r - px(3).toPx()) * s, c.y - (r - px(3).toPx()) * co),
-                strokeWidth = px(if (mid) 2 else 1).toPx(),
-            )
-        }
-        if (bearing != null) {
-            val len = r * 0.5f
-            val w = px(9).toPx()
-            rotate(bearing, c) {
-                val head = Path().apply {
-                    moveTo(c.x, c.y - len); lineTo(c.x + w, c.y); lineTo(c.x - w, c.y); close()
-                }
-                val tail = Path().apply {
-                    moveTo(c.x, c.y + len); lineTo(c.x + w, c.y); lineTo(c.x - w, c.y); close()
-                }
-                drawPath(tail, p.textPrimary.copy(alpha = 0.22f))
-                drawPath(head, needle)
+        val k = size.width / 200f
+        fun wave(base: Float, amp: Float, ph: Float): Path = Path().apply {
+            var x = 0
+            while (x <= 200) {
+                fun g(c: Float, w: Float) = kotlin.math.exp(-((x - c) * (x - c)) / (2 * w * w))
+                val y = base - amp * (g(128 + ph * 6, 26f) * 1.6f + g(62 + ph * 8, 24f) * 0.85f + g(182f, 18f) * 0.75f + sin(x / 9f + ph * 3) * 0.06f)
+                if (x == 0) moveTo(x * k, y * k) else lineTo(x * k, y * k)
+                x += 4
             }
-            drawCircle(p.inset, px(6).toPx(), c)
-            drawCircle(needle, px(6).toPx(), c, style = Stroke(px(2).toPx()))
+        }
+        for (i in 0 until 4) {
+            drawPath(wave(92f + i * 9, 34f - i * 4, i * 0.6f), blue.copy(alpha = 0.75f - i * 0.17f), style = Stroke((if (i == 0) 2.2f else 1.4f) * k))
+        }
+        for (i in 0 until 3) {
+            drawPath(wave(132f + i * 7, 18f - i * 3, 1.5f + i * 0.5f), gold.copy(alpha = 0.7f - i * 0.2f), style = Stroke((if (i == 0) 2f else 1.3f) * k))
         }
     }
 }

@@ -55,7 +55,7 @@ internal fun TopBarRow(data: HomeData, online: Boolean, modifier: Modifier) {
     val today = rememberToday()
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(14))) {
         // No clock: the car's own status bar shows the time.
-        Text(grDate(today, lang), maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary), modifier = Modifier.padding(end = px(20)))
+        Text(grDate(today, lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, GrType.W_CHIP, color = p.textSecondary), modifier = Modifier.padding(end = px(20)))
         // Owner (2026-11-30): the mode, always there, comes first; the engine chip, shown only while it
         // runs, after it. A terrain mode is highlighted with its own icon and name.
         val terrain = isTerrain(data.driveProfile)
@@ -100,7 +100,7 @@ private fun HomeTabs() {
             ) {
                 Icon(screen.icon, contentDescription = null, tint = color, modifier = Modifier.size(px(26)))
                 Spacer(Modifier.width(px(10)))
-                Text(stringResource(screen.labelRes), maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, 500, color = color))
+                Text(stringResource(screen.labelRes), maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, 500, color = color))
             }
         }
     }

@@ -55,7 +55,7 @@ internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicCont
                     } else {
                         FitText(music.title.orEmpty(), grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textPrimary, tnum = false), GrType.SMALL, 24f, Modifier, lineBox = true)
                         if (!music.artist.isNullOrBlank()) {
-                            FitText(music.artist, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 18f,
+                            FitText(music.artist, grStyle(GrType.CHIP, GrType.W_CHIP, color = p.textSecondary, tnum = false), GrType.CHIP, 18f,
                                 Modifier.padding(top = px(2)), lineBox = true)
                         }
                     }

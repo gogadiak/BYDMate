@@ -14,8 +14,12 @@ import androidx.compose.ui.graphics.lerp
  * | ACCENT     |  64  | 650    | its meaning colour     | operating values: temperatures, coolant, RPM     |
  * | VALUE      |  44  | 650    | textPrimary / meaning  | secondary figures: trip totals, km, tyres        |
  * | SMALL      |  32  | 560    | textPrimary            | forecast slots, dial centres, track, coordinates |
- * | LABEL      |  24  | 450    | textSecondary          | card and column titles, row names, words         |
- * | CAPTION    |  20  | 400    | [GrPalette.caption]    | units under values, scales, times, notes         |
+ * | LABEL      |  32  | 500    | textSecondary          | card titles, tabs, row and column names (2.0.0)  |
+ * | CHIP       |  24  | 450    | textSecondary          | top bar, period toggle, small words beside data  |
+ * | CAPTION    |  24  | 400    | [GrPalette.caption]    | units under values, scales, times, notes         |
+ *
+ * BYD Friend 2.0.0 (owner, 2026-12-09): the names (Battery, Front, Motors, card titles) went up to the
+ * size of the odometer digits, a little lighter; the grey captions to 24.
  *
  * A unit beside a figure is grey: [HERO_UNIT] beside a hero, half the figure beside the others.
  */
@@ -25,8 +29,9 @@ internal object GrType {
     const val ACCENT = 64f
     const val VALUE = 44f
     const val SMALL = 32f
-    const val LABEL = 24f
-    const val CAPTION = 20f
+    const val LABEL = 32f
+    const val CHIP = 24f
+    const val CAPTION = 24f
 
     const val HERO_UNIT = 40f
 
@@ -34,7 +39,8 @@ internal object GrType {
     const val W_ACCENT = 650
     const val W_VALUE = 650
     const val W_SMALL = 560
-    const val W_LABEL = 450
+    const val W_LABEL = 500
+    const val W_CHIP = 450
     const val W_CAPTION = 400
 }
 

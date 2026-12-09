@@ -873,6 +873,14 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     }
 
     /**
+     * The front seat's heat level now (0 off, 1.. on) as the toggles read it, for the home's climate
+     * buttons (BYD Friend 2.0.0); null when the car does not say.
+     */
+    suspend fun frontSeatHeatLevel(driver: Boolean, live: DiParsData?): Int? =
+        if (driver) seatHeatToggleState(SeatGroup.DRIVER_HEAT, live?.seatHeatDriver)
+        else seatHeatToggleState(SeatGroup.PASSENGER_HEAT, live?.seatHeatPassenger)
+
+    /**
      * Front seat heat state for toggle (#441): on FALLBACK cars dev=1000 snapshot fields stay 0,
      * so read the platform dev=1023 state fid (1=off, 2..6=on -> 0 / 1..5). If the read fails or
      * the platform is unknown, fall back to [snapshotValue]. PRIMARY cars read [snapshotValue] only.

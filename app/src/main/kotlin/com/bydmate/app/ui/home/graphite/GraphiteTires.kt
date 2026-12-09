@@ -1,5 +1,11 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,47 +41,66 @@ internal fun tyrePressureText(kpa: Int?, unit: TyrePressureUnit.Unit, lang: GrLa
 }
 
 /**
- * Card under Current trip (owner, 2026-12-01: as tall as the trip card): the header with the unit, then the
- * four tyres in a row, pressure large (bold, amber when low), temperature under it.
+ * «Tyres» tab (owner, 2026-12-09): the car from above, each tyre's reading inside the body by its
+ * wheel — the name, the pressure in bar to two decimals (amber, with the tyre, when low) and the
+ * temperature. A tap opens «Датчики колёс» where the home provides it.
  */
 @Composable
-internal fun TiresCard(data: HomeData, unitSetting: String, modifier: Modifier) {
+internal fun TyresPane(data: HomeData) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val unit = TyrePressureUnit.fromSetting(unitSetting)
     val labels = listOf(
         stringResource(R.string.home_gr_tire_fl), stringResource(R.string.home_gr_tire_fr),
         stringResource(R.string.home_gr_tire_rl), stringResource(R.string.home_gr_tire_rr),
     )
-    // A tap opens «Датчики колёс» (owner, 2026-12-07) where the home provides it.
+    val low = BooleanArray(4) { i -> data.tyreKpa.getOrNull(i)?.let { it in 1 until TYRE_WARN_KPA } == true }
     val openTyres = LocalOpenTyres.current
-    CardBody(if (openTyres != null) modifier.openSource(true, openTyres) else modifier, bottom = 24) {
-        CardHeader(R.drawable.gr_ic_wheel, stringResource(R.string.home_gr_tires_title)) {
-            Text(
-                stringResource(if (unit == TyrePressureUnit.Unit.PSI) R.string.home_gr_tires_unit_psi else R.string.home_gr_tires_unit_bar),
-                maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
-            )
-        }
-        Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(10)), verticalAlignment = Alignment.CenterVertically) {
+    Column(if (openTyres != null) Modifier.fillMaxSize().openSource(true, openTyres) else Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val w = maxWidth.value / px(1).value
+            val h = maxHeight.value / px(1).value
+            val k = minOf(w / CAR_W, h / CAR_H)
+            val ox = (w - CAR_W * k) / 2
+            val oy = (h - CAR_H * k) / 2
+            Canvas(Modifier.fillMaxSize()) { drawCar(low) }
             for (i in 0 until 4) {
-                if (i > 0) Box(Modifier.width(px(1)).height(px(96)).background(p.divider))
+                val left = i % 2 == 0
                 val kpa = data.tyreKpa.getOrNull(i)
-                val low = kpa != null && kpa in 1 until TYRE_WARN_KPA
-                Column(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(labels[i], maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.4f, p.textSecondary, tnum = false))
-                    Text(
-                        tyrePressureText(kpa, unit, lang), maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low) TYRE_LOW else p.textPrimary).copy(lineHeight = fs(48f)),
-                    )
-                    Text(grDeg(data.tyreC.getOrNull(i), lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
+                val reading = @Composable {
+                    Column(horizontalAlignment = if (left) Alignment.Start else Alignment.End) {
+                        Text(labels[i], maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
+                        Text(
+                            tyreBarText(kpa, lang), maxLines = 1, softWrap = false,
+                            style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low[i]) TYRE_LOW else p.textPrimary),
+                        )
+                        Text(grDeg(data.tyreC.getOrNull(i), lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
+                    }
                 }
+                val scale = if (k < 1f) k else 1f
+                val y = oy + CAR_READING_Y[i] * k
+                val x = ox + CAR_READING_X * k
+                Box(
+                    Modifier
+                        .align(if (left) Alignment.TopStart else Alignment.TopEnd)
+                        .offset(x = px(if (left) x else -x), y = px(y))
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = TransformOrigin(if (left) 0f else 1f, 0f)
+                        },
+                ) { reading() }
             }
         }
+        Text(
+            stringResource(R.string.home_gr_tires_unit_bar), maxLines = 1, softWrap = false,
+            style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = px(8)),
+        )
     }
 }
+
+/** Pressure in bar to two decimals («2.40»), a dash when the sensor is silent. */
+internal fun tyreBarText(kpa: Int?, lang: GrLang): String = if (kpa == null || kpa <= 0) "—" else grDec(kpa / 100.0, 2, lang)
 
 private val TYRE_LOW = Color(0xFFF5B83D)
 

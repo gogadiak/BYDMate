@@ -83,7 +83,7 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
                     Spacer(Modifier.width(px(10)))
                     Text(
                         "RPM", maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.LABEL, 600, 0.5f, if (running) p.fuel else p.textTertiary, tnum = false),
+                        style = grStyle(GrType.CHIP, 600, 0.5f, if (running) p.fuel else p.textTertiary, tnum = false),
                         modifier = Modifier.padding(bottom = px(8)),
                     )
                 }
@@ -95,7 +95,7 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
         Spacer(Modifier.width(px(30)))
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GrIcon(R.drawable.gr_ic_therm, 22f, p.electric)
+                GrIcon(R.drawable.gr_ic_droplet, 26f, p.electric)
                 Spacer(Modifier.width(px(9)))
                 Text(
                     stringResource(R.string.home_gr_coolant), maxLines = 1, softWrap = false,
@@ -126,14 +126,14 @@ private fun EngineState(running: Boolean) {
     val p = LocalGr.current
     val tint = if (running) p.fuel else p.textTertiary
     Row(
-        Modifier.clip(RoundedCornerShape(px(20))).background(tint.copy(alpha = 0.10f)).padding(horizontal = px(12), vertical = px(4)),
+        Modifier.clip(RoundedCornerShape(px(20))).background(tint.copy(alpha = 0.10f)).padding(horizontal = px(12)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(px(8)).clip(CircleShape).background(tint))
         Spacer(Modifier.width(px(8)))
         Text(
             stringResource(if (running) R.string.home_gr_engine_running else R.string.home_gr_engine_off),
-            maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, 500, color = tint, tnum = false),
+            maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, 500, color = tint, tnum = false).copy(lineHeight = fs(26f)),
         )
     }
 }

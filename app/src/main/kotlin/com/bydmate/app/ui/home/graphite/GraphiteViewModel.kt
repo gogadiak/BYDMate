@@ -248,6 +248,11 @@ class GraphiteViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), consumptionStore.model)
 
+    /** The driver's usual consumption per 100 km, from the learned model: the mark on the trip card's bars. */
+    val tripAverages: StateFlow<TripAverages> = consumption
+        .map { m -> TripAverages(m.kwhPerKm?.let { it * 100 }, m.lPerKm?.let { it * 100 }) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TripAverages(null, null))
+
     private companion object {
         const val KEY = "graphite_chart_period"
         const val CONSUMPTION_WINDOW_DAYS = 90L

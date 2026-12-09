@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -43,20 +44,11 @@ private const val ONLINE_TICK_MS = 5_000L
 /** Width of both side columns (mockup px); the centre keeps what 790 + 820 left it. */
 internal const val SIDE_COLUMN = 805f
 
-/** Engine and Tires, the two small cards (owner, 2026-11-30). */
-internal const val SMALL_CARD_H = 138f
+/** The Engine card under the photos (owner, 2026-12-09: 144 with the 40 px titles). */
+internal const val ENGINE_CARD_H = 144f
 
-/**
- * Temps and Trip share one height, with or without the PM2.5 line: at 290 the trip card
- * (bottom height minus the small card) was too short for its two rows of figures.
- */
-internal const val BOTTOM_CARD_H = 366f
-
-/** The player under the range card (owner, 2026-12-02: lower, so the range card has room for its footer). */
+/** The player under Battery & Fuel. */
 internal const val MUSIC_CARD_H = 300f
-
-/** The Temperature card on the right (owner, 2026-12-02: 8% under the photo card's 404). */
-internal const val TEMPS_CARD_H = 372f
 
 /**
  * The Graphite home's mockup height: the car's 1208 px content area less the app's 64 dp (128 px)
@@ -94,12 +86,13 @@ fun GraphiteHome(
     val capacityKwh by vm.batteryCapacityKwh.collectAsStateWithLifecycle()
     val carName by vm.carName.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
+    val tripAvg by vm.tripAverages.collectAsStateWithLifecycle()
 
     val tyres: com.bydmate.app.ui.tech.TyreIdsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     androidx.compose.runtime.CompositionLocalProvider(LocalOpenTyres provides tyres::open) {
         GraphiteScreen(
             lang,
-            GraphiteCardsState(data, period, energy, trip, soh, pmSides, tankL, power, pressureUnit, guidance, capacityKwh, carName, weather),
+            GraphiteCardsState(data, period, energy, trip, soh, pmSides, tankL, power, pressureUnit, guidance, capacityKwh, carName, weather, tripAvg),
             online, music, controls, vm::select, vm::refreshWeather,
         )
     }
@@ -126,12 +119,16 @@ internal fun GraphiteScreen(
         // the same as the «Graphite» skin's bar below.
         MockupFrame(designH = GRAPHITE_DESIGN_H, letterbox = LocalGr.current.bg, fillHeight = true) {
             val p = LocalGr.current
+            val backdrop = remember { GrBackdrop() }
+            CompositionLocalProvider(LocalGrBackdrop provides backdrop) {
             Column(
-                Modifier.fillMaxSize().grBackground(p).padding(start = px(32), top = px(22), end = px(32), bottom = px(22)),
+                Modifier.fillMaxSize().grBackground(p).onGloballyPositioned { backdrop.coords = it }
+                    .padding(start = px(32), top = px(22), end = px(32), bottom = px(22)),
                 verticalArrangement = Arrangement.spacedBy(px(20)),
             ) {
                 TopBar(s.data, s.pmSides, online, Modifier.fillMaxWidth().height(px(68)))
                 GraphiteCards(s, music, controls, onPeriod, onWeatherTick, Modifier.fillMaxWidth().weight(1f))
+            }
             }
         }
     }

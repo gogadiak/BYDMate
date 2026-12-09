@@ -1,6 +1,12 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.bydmate.app.R
+import kotlin.math.min
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -33,12 +39,35 @@ internal data class GraphiteCardsState(
     val capacityKwh: Double?,
     val carName: String,
     val weather: WeatherForecast?,
+    /** The driver's usual consumption (kWh and litres per 100 km), the mark on the trip's bars; null = not known yet. */
+    val tripAvg: TripAverages = TripAverages(null, null),
 )
 
+/** The «Total range» card (owner, 2026-12-09: split from «Battery & Fuel»). */
+internal const val TOTAL_RANGE_H = 302f
+
+/** The Location | Energy card under Engine: its height until the photo card would fall under [GALLERY_MIN_H]. */
+internal const val CENTER_BOTTOM_H = 470f
+
+/** The photo card never gets shorter than this; past it the card under Engine gives way. */
+internal const val GALLERY_MIN_H = 404f
+
+/** The Trip | Climate and Weather | Tyres pair under Temperature. */
+internal const val RIGHT_BOTTOM_H = 640f
+
+/** Temperature never gets shorter than this; past it the pair under it gives way. */
+internal const val TEMPS_MIN_H = 372f
+
+/** Width of each card of the right pair; the gap between them takes what is left of [SIDE_COLUMN]. */
+internal const val RIGHT_PAIR_W = 392f
+
+private const val GAP = 20f
+
 /**
- * The cards' row (owner, 2026-12-01/02): left — range over the compact player; centre — photos (or
- * the route), Engine, and Energy or Geography; right — Temperature, then Current trip and Tires or
- * Weather sharing the rest equally.
+ * The cards' row (owner, 2026-12-09, BYD Friend 2.0.0). One card per column stretches with the
+ * screen's height, the others keep theirs: left — Total range, Battery & Fuel (stretches), the
+ * player; centre — photos (stretches), Engine, Location | Energy; right — Temperature (stretches),
+ * then Trip | Climate beside Weather | Tyres. A tabbed card remembers its tab.
  */
 @Composable
 internal fun GraphiteCards(
@@ -50,34 +79,81 @@ internal fun GraphiteCards(
     modifier: Modifier,
 ) {
     val data = s.data
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(px(20))) {
-        val hasFuelTank = data.fuelPercent != null || s.tankL != null
-        val bottomH = px(BOTTOM_CARD_H)
-        Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-            RangeCard(data, s.soh, s.tankL, s.capacityKwh, Modifier.fillMaxWidth().weight(1f))
-            MediaCompactCard(music, controls, Modifier.fillMaxWidth().height(px(MUSIC_CARD_H)))
-        }
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-            if (s.guidance.active && GraphiteLookState.galleryMap) {
-                NavCard(s.guidance, Modifier.fillMaxWidth().weight(1f))
-            } else {
-                GalleryCard(Modifier.fillMaxWidth().weight(1f), s.carName, opensMaps = GraphiteLookState.galleryMap)
+    val hasFuelTank = data.fuelPercent != null || s.tankL != null
+    BoxWithConstraints(modifier) {
+        // The row's height in mockup px (1080…1312 screens minus the top bar).
+        val rowH = maxHeight.value / px(1).value
+        val centerBottomH = min(CENTER_BOTTOM_H, rowH - GALLERY_MIN_H - ENGINE_CARD_H - 2 * GAP)
+        val rightBottomH = min(RIGHT_BOTTOM_H, rowH - TEMPS_MIN_H - GAP)
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(px(GAP))) {
+            Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(GAP))) {
+                TotalRangeCard(data, Modifier.fillMaxWidth().height(px(TOTAL_RANGE_H)))
+                BatteryFuelCard(data, s.soh, s.tankL, s.capacityKwh, Modifier.fillMaxWidth().weight(1f))
+                MediaCompactCard(music, controls, Modifier.fillMaxWidth().height(px(MUSIC_CARD_H)))
             }
-            EngineCard(data, s.power, Modifier.fillMaxWidth().height(px(SMALL_CARD_H)))
-            when (GraphiteLookState.centerBottom) {
-                GrCenterBottom.ENERGY -> EnergyCard(s.energy, s.period, onPeriod, hasFuelTank, Modifier.fillMaxWidth().height(bottomH))
-                GrCenterBottom.GEOGRAPHY -> GeographyCard(Modifier.fillMaxWidth().height(bottomH))
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(GAP))) {
+                if (s.guidance.active && GraphiteLookState.galleryMap) {
+                    NavCard(s.guidance, Modifier.fillMaxWidth().weight(1f))
+                } else {
+                    GalleryCard(Modifier.fillMaxWidth().weight(1f), s.carName, opensMaps = GraphiteLookState.galleryMap)
+                }
+                EngineCard(data, s.power, Modifier.fillMaxWidth().height(px(ENGINE_CARD_H)))
+                LocationEnergyCard(s, onPeriod, hasFuelTank, Modifier.fillMaxWidth().height(px(centerBottomH)))
             }
-        }
-        Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(20))) {
-            TempsCard(data, s.power, Modifier.fillMaxWidth().height(px(TEMPS_CARD_H)))
-            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(px(20))) {
-                TripCard(s.trip, hasFuelTank, tall = false, Modifier.fillMaxWidth().weight(1f))
-                when (GraphiteLookState.rightBottom) {
-                    GrRightBottom.TIRES -> TiresCard(data, s.pressureUnit, Modifier.fillMaxWidth().weight(1f))
-                    GrRightBottom.WEATHER -> WeatherCard(s.weather, onWeatherTick, Modifier.fillMaxWidth().weight(1f))
+            Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(GAP))) {
+                TempsCard(data, s.power, Modifier.fillMaxWidth().weight(1f))
+                Row(Modifier.fillMaxWidth().height(px(rightBottomH)), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TripClimateCard(s, hasFuelTank, Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
+                    WeatherTyresCard(s, onWeatherTick, Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
                 }
             }
         }
+    }
+}
+
+/** Location | Energy (the tab is remembered: [GraphiteLookState.centerBottom]). */
+@Composable
+private fun LocationEnergyCard(s: GraphiteCardsState, onPeriod: (ChartPeriod) -> Unit, hasFuelTank: Boolean, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val energy = GraphiteLookState.centerBottom == GrCenterBottom.ENERGY
+    TabbedCard(
+        modifier,
+        GrTab(R.drawable.gr_ic_globe, stringResource(R.string.home_gr_geo_title)),
+        GrTab(R.drawable.gr_ic_leaf, stringResource(R.string.home_gr_energy_title), LocalGr.current.electric),
+        selected = if (energy) 1 else 0,
+        onSelect = { GraphiteLookState.selectCenterBottom(ctx, if (it == 1) GrCenterBottom.ENERGY else GrCenterBottom.GEOGRAPHY) },
+    ) { tab ->
+        if (tab == 0) LocationPane() else EnergyPane(s.energy, s.period, onPeriod, hasFuelTank)
+    }
+}
+
+/** Trip | Climate (the tab is remembered: [GraphiteLookState.tripTab]). */
+@Composable
+private fun TripClimateCard(s: GraphiteCardsState, hasFuelTank: Boolean, modifier: Modifier) {
+    val ctx = LocalContext.current
+    TabbedCard(
+        modifier,
+        GrTab(R.drawable.gr_ic_route, stringResource(R.string.home_gr_trip_tab)),
+        GrTab(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_climate_tab), LocalGr.current.fuel),
+        selected = GraphiteLookState.tripTab,
+        onSelect = { GraphiteLookState.selectTripTab(ctx, it) },
+    ) { tab ->
+        if (tab == 0) TripPane(s.trip, s.tripAvg, hasFuelTank) else ClimatePane()
+    }
+}
+
+/** Weather | Tyres (the tab is remembered: [GraphiteLookState.rightBottom]). */
+@Composable
+private fun WeatherTyresCard(s: GraphiteCardsState, onWeatherTick: () -> Unit, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val tyres = GraphiteLookState.rightBottom == GrRightBottom.TIRES
+    TabbedCard(
+        modifier,
+        GrTab(R.drawable.gr_ic_wx_cloud, stringResource(R.string.home_gr_weather_title)),
+        GrTab(R.drawable.gr_ic_wheel, stringResource(R.string.home_gr_tires_title)),
+        selected = if (tyres) 1 else 0,
+        onSelect = { GraphiteLookState.selectRightBottom(ctx, if (it == 1) GrRightBottom.TIRES else GrRightBottom.WEATHER) },
+    ) { tab ->
+        if (tab == 0) WeatherPane(s.weather, onWeatherTick) else TyresPane(s.data)
     }
 }
