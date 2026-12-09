@@ -174,7 +174,8 @@ private fun AltitudeBlock(loc: Location?) {
             Text(
                 // Owner (2026-12-02): no thousands separator, «1015» reads better next to the ridge than «1,015».
                 loc?.takeIf { it.hasAltitude() }?.altitude?.roundToInt()?.toString() ?: "—", maxLines = 1, softWrap = false,
-                style = grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)),
+                style = grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary),
+                modifier = Modifier.cssLine(GrType.HERO),
             )
             Text(
                 stringResource(R.string.home_gr_geo_m), maxLines = 1, softWrap = false,
