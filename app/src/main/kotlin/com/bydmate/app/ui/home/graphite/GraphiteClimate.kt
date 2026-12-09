@@ -157,7 +157,7 @@ class GraphiteClimateViewModel @Inject constructor(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Log.w(TAG, "climate read failed: ${e.javaClass.simpleName}")
+        Log.w(TAG, "climate read failed", e)
         null
     }
 

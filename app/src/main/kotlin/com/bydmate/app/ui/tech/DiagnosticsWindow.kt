@@ -240,8 +240,8 @@ private fun subtitle(context: android.content.Context, s: DiagnosticsState): Str
 private fun Body(state: DiagnosticsState, onAskErase: (Int) -> Unit) {
     val summary = state.summary
     when {
-        state.erasing -> Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp, end = 10.dp)) {
-            val e = state.erase!!
+        state.erasing && state.erase != null -> Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp, end = 10.dp)) {
+            val e = state.erase
             Text(stringResource(R.string.tech_dtc_erasing, e.done, e.total), color = TextSecondary, fontSize = 13.sp)
             if (e.total > 0) {
                 LinearProgressIndicator(

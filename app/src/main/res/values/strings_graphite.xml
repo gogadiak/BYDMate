@@ -118,7 +118,7 @@
     <!-- BYD Friend 2.0.0 -->
     <string name="home_gr_trip_tab">Поездка</string>
     <string name="home_gr_climate_tab">Климат</string>
-    <string name="home_gr_full_in">100% через %1$s</string>
+    <string name="home_gr_full_in">100%% через %1$s</string>
     <string name="home_gr_trip_avg_speed">Ср. скорость</string>
     <string name="home_gr_trip_electricity">Электричество</string>
     <string name="home_gr_trip_fuel_tile">Топливо</string>
