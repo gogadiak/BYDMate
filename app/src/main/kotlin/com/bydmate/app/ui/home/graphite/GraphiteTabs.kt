@@ -118,7 +118,7 @@ private fun TabLabel(tab: GrTab, on: Boolean, modifier: Modifier, onClick: () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val tint = tab.tint ?: GrTint.header(tab.icon) ?: p.textTertiary
-        GrIcon(tab.icon, 26f, if (on) tint else tint.copy(alpha = 0.55f))
+        GrIcon(tab.icon, 26f, tint)
         Spacer(Modifier.width(px(12)))
         Text(
             tab.title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
