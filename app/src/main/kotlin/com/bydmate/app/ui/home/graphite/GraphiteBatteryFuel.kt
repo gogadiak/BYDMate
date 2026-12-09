@@ -232,4 +232,4 @@ private fun HealthRow(data: HomeData, sohPercent: Float?, modifier: Modifier) {
 
 /** Between two health cells, mockup px; a space at 32 px is about [SPACE_W] wide, its tracking makes up the rest. */
 private const val HEALTH_GAP = 40f
-private const val SPACE_W = 20f // measured on the CI screenshot against the mockup (2.0.0)
+private const val SPACE_W = 14f // measured on the CI screenshots against the mockup (2.0.0): gap 46 px as there
