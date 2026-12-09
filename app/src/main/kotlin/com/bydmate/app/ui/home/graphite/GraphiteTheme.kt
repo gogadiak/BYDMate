@@ -1,7 +1,5 @@
 package com.bydmate.app.ui.home.graphite
 
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -18,17 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -173,42 +165,13 @@ private fun chipText(text: String, note: String?, p: GrPalette): AnnotatedString
 }
 
 /**
- * A sunken block (volume, tabs, footer): Inset fill; on Graphite / Dark an `inset 0 1px 3px`
- * InsetEdge shadow, on Edge a 1 px InsetEdge contour; the relief in its reduced form.
+ * A block inside a card (volume, period toggle, route strip, cover placeholder): no fill and no rim of
+ * its own, the card shows through (owner, 2.0.1: an opaque inset differed from the card on some
+ * schemes); the shape still clips its content.
  */
 @Composable
 fun InsetBox(radius: Float, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val p = LocalGr.current
-    Box(modifier.clip(RoundedCornerShape(px(radius))).background(p.inset).insetRim(p, radius), content = content)
-}
-
-@Composable
-private fun Modifier.insetRim(p: GrPalette, radius: Float): Modifier {
-    val relief = LocalGrLook.current.relief
-    return this then remember(p, radius, relief) { rimModifier(p, radius, relief) }
-}
-
-private fun rimModifier(p: GrPalette, radius: Float, relief: GrRelief): Modifier = Modifier.drawWithCache {
-    val u = px(1).toPx()
-    val r = px(radius).toPx()
-    val shade = smallRelief(relief)
-    if (p.edgeStyle) {
-        onDrawWithContent {
-            shade?.let { drawRect(it) }
-            drawContent()
-            drawRoundRect(
-                p.insetEdge, topLeft = Offset(u / 2, u / 2), size = Size(size.width - u, size.height - u),
-                cornerRadius = CornerRadius(r - u / 2), style = Stroke(u),
-            )
-        }
-    } else {
-        val path = insetShadowPath(size, r, u, 8 * u)
-        val paint = blurPaint(p.insetEdge, 3 * u)
-        onDrawBehind {
-            shade?.let { drawRect(it) }
-            drawNativePath(path, paint)
-        }
-    }
+    Box(modifier.clip(RoundedCornerShape(px(radius))), content = content)
 }
 
 /**

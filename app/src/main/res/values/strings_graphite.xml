@@ -60,8 +60,8 @@
     <string name="home_gr_litres_long">литров</string>
     <string name="home_gr_motors">Моторы</string>
     <string name="home_gr_inverters">Инверторы</string>
-    <string name="home_gr_front">Передние</string>
-    <string name="home_gr_rear">Задние</string>
+    <string name="home_gr_front">Перед</string>
+    <string name="home_gr_rear">Зад</string>
     <string name="home_gr_bat_minmax">мин %1$s · макс %2$s</string>
     <string name="home_gr_trip_fuel">литры</string>
     <string name="home_gr_weather_title">Погода</string>

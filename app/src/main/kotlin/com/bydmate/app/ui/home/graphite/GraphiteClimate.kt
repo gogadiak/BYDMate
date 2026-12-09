@@ -204,7 +204,7 @@ class GraphiteClimateViewModel @Inject constructor(
         viewModelScope.launch {
             val r = dispatcher.dispatch(ActionDef(command = command, displayName = "", kind = "param"), TrackingService.lastData.value)
             if (!r.success) {
-                // Refused (not on P for the wipers, no such seat): the button goes back.
+                // Refused (the wipers not fitted, no such seat): the button goes back.
                 Log.i(TAG, "climate $command refused: ${r.reason}")
                 _state.value = before
                 holdUntil = 0L
@@ -237,7 +237,7 @@ class GraphiteClimateViewModel @Inject constructor(
 /**
  * The tab: captions over rows of square-cornered buttons — the wheel and the rear glass (with the
  * mirrors), four seats (two level dots each), the fan (− speed +, a 7-step scale) and the front
- * wipers' service position (P only). Off is the sunken grey, on the scheme's fuel orange.
+ * wipers' service position (any gear, owner 2.0.1). Off is the bare pictogram, on the scheme's fuel orange.
  */
 @Composable
 internal fun ClimatePane() {
@@ -333,7 +333,7 @@ private fun ColumnScope.ButtonRow(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px(16)), content = content)
 }
 
-/** A sunken button; on, it takes the fuel orange at 16 % with a 2 px rim at 35 %. */
+/** A button: off, its pictogram straight on the card (no fill, no rim; owner, 2.0.1); on, the fuel orange at 16 % with a 2 px rim at 35 %. */
 @Composable
 private fun ClimateButton(on: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable RowScope.(Color) -> Unit) {
     val p = LocalGr.current
@@ -341,8 +341,7 @@ private fun ClimateButton(on: Boolean, modifier: Modifier, onClick: () -> Unit, 
     val shape = RoundedCornerShape(px(20))
     Row(
         modifier.fillMaxHeight().clip(shape)
-            .background(if (on) p.fuel.copy(alpha = 0.16f) else p.inset)
-            .border(px(if (on) 2 else 1), if (on) p.fuel.copy(alpha = 0.35f) else p.textPrimary.copy(alpha = 0.04f), shape)
+            .then(if (on) Modifier.background(p.fuel.copy(alpha = 0.16f)).border(px(2), p.fuel.copy(alpha = 0.35f), shape) else Modifier)
             .clickable(interactionSource = source, indication = null, onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) { content(if (on) p.fuel else p.textSecondary) }
@@ -373,13 +372,13 @@ private fun SeatButton(level: Int?, mirror: Boolean, modifier: Modifier, onClick
     }
 }
 
-/** − | the fan icon and speed over a 7-step scale | +, on one sunken bar. */
+/** − | the fan icon and speed over a 7-step scale | +, straight on the card (owner, 2.0.1). */
 @Composable
 private fun ColumnScope.FanRow(fan: Int?, onFan: (Boolean) -> Unit) {
     val p = LocalGr.current
     val shape = RoundedCornerShape(px(20))
     Row(
-        Modifier.fillMaxWidth().weight(1f).clip(shape).background(p.inset).border(px(1), p.textPrimary.copy(alpha = 0.04f), shape),
+        Modifier.fillMaxWidth().weight(1f).clip(shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FanKey("−", Modifier.width(px(76)).fillMaxHeight()) { onFan(false) }

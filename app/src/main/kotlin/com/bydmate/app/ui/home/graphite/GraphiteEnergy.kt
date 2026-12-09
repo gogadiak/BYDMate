@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -109,8 +110,9 @@ private fun PeriodTabs(period: ChartPeriod, onPeriod: (ChartPeriod) -> Unit) {
                             .copy(lineHeight = fs(36f)),
                         modifier = Modifier
                             .onSizeChanged { widths[i] = it.width }
-                            .then(if (on) Modifier.grPill(p.tabActive, p.tabActiveEdge, p.edgeStyle, 18f) else Modifier)
                             .clip(RoundedCornerShape(px(18)))
+                            // Only the chosen period is marked, by a faint fill (owner, 2.0.1: no opaque blocks).
+                            .then(if (on) Modifier.background(p.textSecondary.copy(alpha = 0.14f)) else Modifier)
                             .padding(horizontal = px(22)),
                     )
                 }

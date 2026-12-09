@@ -6,13 +6,15 @@ import org.junit.Test
 
 class GraphiteFormatTest {
     @Test fun ints() {
-        assertEquals("1 240", grInt(1240))
+        assertEquals("1240", grInt(1240))
+        assertEquals("13 972", grInt(13972))
         assertEquals("−7", grInt(-7))
         assertEquals("0", grInt(0))
     }
     @Test fun decimals() {
         assertEquals("47,3", grDec(47.3))
-        assertEquals("1 284,0", grDec(1284.0))
+        assertEquals("1284,0", grDec(1284.0))
+        assertEquals("12 840,0", grDec(12840.0))
     }
     @Test fun nonFiniteDecimalIsDash() {
         assertEquals("—", grDec(Double.NaN))

@@ -6,8 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,35 +19,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.home.common.fs
 import com.bydmate.app.ui.home.common.px
 import kotlin.math.PI
 import kotlin.math.abs
@@ -102,6 +88,14 @@ internal fun compassPoint(bearing: Float): Int = (((bearing % 360f + 360f) % 360
 private const val COMPASS = 240f
 private const val COMPASS_COL = 280f
 
+/** «Moving» line box and its pill: 4 + 39 + 4 (2.0.1: no own background). */
+private const val MOTION_LINE = 39f
+private const val MOTION_PILL = MOTION_LINE + 8f
+
+/** The compass column's stack: rose, gap, pill. The right column spans the same height, so the
+ * altitude starts level with the rose and the coordinates sit on the pill's line (owner, 2.0.1). */
+private const val LOCATION_STACK = COMPASS + 16f + MOTION_PILL
+
 /**
  * «Location» tab (owner, 2026-12-09): a compass rose with the heading's needle (red to it, blue
  * behind) and «Moving» / «Standing» under it; beside it the altitude (the hero) over a faint ridge,
@@ -127,8 +121,12 @@ internal fun LocationPane() {
         }
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = px(32))) {
-            Ridges(Modifier.align(Alignment.TopEnd).size(px(200), px(150)))
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(px(36), Alignment.CenterVertically)) {
+            // The ridges as in 1.0.4–1.0.7 (owner, 2.0.1): lower than 2.0.0's, so the «m» stays clear.
+            Mountains(Modifier.align(Alignment.TopEnd).padding(top = px(4)).size(px(200), px(92)))
+            Column(
+                Modifier.align(Alignment.Center).fillMaxWidth().height(px(LOCATION_STACK)),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
                 AltitudeBlock(loc)
                 CoordinatesBlock(loc, fresh)
             }
@@ -136,14 +134,12 @@ internal fun LocationPane() {
     }
 }
 
-/** «Moving» (green arrow) or «Standing» (P), on a sunken pill. */
+/** «Moving» (green arrow) or «Standing» (P), straight on the card: no fill, no outline (owner, 2.0.1). */
 @Composable
 private fun MotionPill(moving: Boolean) {
     val p = LocalGr.current
     Row(
-        Modifier.clip(RoundedCornerShape(px(24))).background(p.inset)
-            .border(px(1), p.textPrimary.copy(alpha = 0.06f), RoundedCornerShape(px(24)))
-            .padding(horizontal = px(18), vertical = px(4)),
+        Modifier.padding(horizontal = px(18), vertical = px(4)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GrIcon(if (moving) R.drawable.gr_ic_navigation else R.drawable.gr_ic_parking, 24f, if (moving) p.electric else p.textSecondary)
@@ -151,6 +147,7 @@ private fun MotionPill(moving: Boolean) {
         Text(
             stringResource(if (moving) R.string.home_gr_geo_moving else R.string.home_gr_geo_parked), maxLines = 1, softWrap = false,
             style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false),
+            modifier = Modifier.cssLine(MOTION_LINE),
         )
     }
 }
@@ -208,12 +205,13 @@ private fun CoordinatesBlock(loc: Location?, fresh: Boolean) {
             val lon = stringResource(if (loc.longitude >= 0) R.string.home_gr_lon_e else R.string.home_gr_lon_w, grDec(abs(loc.longitude), 4, lang))
             "$lat · $lon"
         }
-        FitText(text, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(top = px(4)))
+                // Line box as the pill's text, centred on its line: 4 + 39 + 4.
+        FitText(text, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(vertical = px(4)).cssLine(MOTION_LINE))
     }
 }
 
 /**
- * The rose (240 × 240): a dark dial, 5° ticks (every 30° longer, N red), an eight-point star, the
+ * The rose (240 × 240): a dial with no fill of its own (owner, 2.0.1), 5° ticks (every 30° longer, N red), an eight-point star, the
  * letters, and the needle — red to [bearing], blue behind — with a hub; no bearing, no needle.
  */
 @Composable
@@ -234,7 +232,6 @@ private fun CompassRose(bearing: Float?, modifier: Modifier) {
         val k = size.width / COMPASS
         fun pt(r: Float, a: Double) = Offset(120 * k + r * k * sin(a).toFloat(), 120 * k - r * k * cos(a).toFloat())
         val c = Offset(120 * k, 120 * k)
-        drawCircle(p.inset, 116 * k, c)
         drawCircle(line.copy(alpha = 0.22f), 116 * k, c, style = Stroke(2.5f * k))
         drawCircle(line.copy(alpha = 0.10f), 96 * k, c, style = Stroke(1.5f * k))
         for (i in 0 until 72) {
@@ -280,33 +277,5 @@ private fun CompassRose(bearing: Float?, modifier: Modifier) {
         }
         drawCircle(p.cardTop, 11 * k, c)
         drawCircle(line, 11 * k, c, style = Stroke(3 * k))
-    }
-}
-
-/**
- * A faint range of hills in the free corner (200 × 150): four blue ridge lines over three gold
- * ones, the same every time.
- */
-@Composable
-private fun Ridges(modifier: Modifier) {
-    val blue = Color(0xFF5AC8E8)
-    val gold = Color(0xFFE0A84A)
-    Canvas(modifier) {
-        val k = size.width / 200f
-        fun wave(base: Float, amp: Float, ph: Float): Path = Path().apply {
-            var x = 0
-            while (x <= 200) {
-                fun g(c: Float, w: Float) = kotlin.math.exp(-((x - c) * (x - c)) / (2 * w * w))
-                val y = base - amp * (g(128 + ph * 6, 26f) * 1.6f + g(62 + ph * 8, 24f) * 0.85f + g(182f, 18f) * 0.75f + sin(x / 9f + ph * 3) * 0.06f)
-                if (x == 0) moveTo(x * k, y * k) else lineTo(x * k, y * k)
-                x += 4
-            }
-        }
-        for (i in 0 until 4) {
-            drawPath(wave(92f + i * 9, 34f - i * 4, i * 0.6f), blue.copy(alpha = 0.75f - i * 0.17f), style = Stroke((if (i == 0) 2.2f else 1.4f) * k))
-        }
-        for (i in 0 until 3) {
-            drawPath(wave(132f + i * 7, 18f - i * 3, 1.5f + i * 0.5f), gold.copy(alpha = 0.7f - i * 0.2f), style = Stroke((if (i == 0) 2f else 1.3f) * k))
-        }
     }
 }

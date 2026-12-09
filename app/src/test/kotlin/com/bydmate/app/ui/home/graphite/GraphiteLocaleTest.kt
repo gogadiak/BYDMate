@@ -26,8 +26,10 @@ class GraphiteLocaleTest {
     }
 
     @Test fun decimals() {
-        assertEquals("1${nnbsp}234,5", grDec(1234.5, lang = GrLang.RU))
-        assertEquals("1,234.5", grDec(1234.5, lang = GrLang.EN))
+        assertEquals("1234,5", grDec(1234.5, lang = GrLang.RU))
+        assertEquals("12${nnbsp}345,5", grDec(12345.5, lang = GrLang.RU))
+        assertEquals("1234.5", grDec(1234.5, lang = GrLang.EN))
+        assertEquals("12,345.5", grDec(12345.5, lang = GrLang.EN))
         assertEquals("−0.5", grDec(-0.5, lang = GrLang.EN))
         assertEquals("0.0", grDec(-0.01, lang = GrLang.EN))
         assertEquals(grDec(1234.5), grDec(1234.5, lang = GrLang.RU))
@@ -35,8 +37,10 @@ class GraphiteLocaleTest {
 
     @Test fun ints() {
         for (lang in GrLang.entries) assertEquals(lang.name, "−7", grInt(-7, lang))
-        assertEquals("−1${nnbsp}240", grInt(-1240, GrLang.RU))
-        assertEquals("−1,240", grInt(-1240, GrLang.EN))
+        assertEquals("−1240", grInt(-1240, GrLang.RU))
+        assertEquals("−12${nnbsp}400", grInt(-12400, GrLang.RU))
+        assertEquals("−1240", grInt(-1240, GrLang.EN))
+        assertEquals("−12,400", grInt(-12400, GrLang.EN))
         assertEquals("−7°", grDeg(-7, GrLang.EN))
     }
 

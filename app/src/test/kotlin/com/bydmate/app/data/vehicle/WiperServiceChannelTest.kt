@@ -81,30 +81,16 @@ class WiperServiceChannelTest {
         assertEquals(1, out.state)
     }
 
-    @Test fun `raise outside P or while moving writes nothing`() = runTest {
-        val cases = listOf<Pair<Int?, Int?>>(4 to 0, 3 to 0, null to 0, PARK to 1, PARK to null)
-        for ((g, kmh) in cases) {
-            gearNow = g
-            speedNow = kmh
-            val out = channel(2).raise()
-            assertEquals("gear=$g speed=$kmh", WiperServiceChannel.Result.BLOCKED, out.result)
-            assertFalse(out.written)
-        }
-        assertTrue(writes.isEmpty())
-    }
-
-    @Test fun `raise is held when the car leaves P or starts moving right before the send`() = runTest {
-        lockedGear = { 4 }
-        val outGear = channel(2).raise()
-        assertEquals(WiperServiceChannel.Result.BLOCKED, outGear.result)
-        assertFalse(outGear.written)
-        lockedGear = { gearNow }
-        lockedSpeed = { 2.5f }
-        val outSpeed = channel(2).raise()
-        assertEquals(WiperServiceChannel.Result.BLOCKED, outSpeed.result)
-        lockedSpeed = { null }
-        assertEquals(WiperServiceChannel.Result.BLOCKED, channel(2).raise().result)
-        assertTrue(writes.isEmpty())
+    @Test fun `raise works in any gear and at any speed`() = runTest {
+        // Owner, 2.0.1: no P / standstill gate; the gear and speed are not read at all.
+        gearNow = 4
+        speedNow = 60
+        lockedGear = { error("raise must not read the gear at the send") }
+        lockedSpeed = { error("raise must not read the speed at the send") }
+        val out = channel(2, 2, 1).raise()
+        assertEquals(listOf("wiper_service_up" to 1), writes)
+        assertEquals(WiperServiceChannel.Result.OK, out.result)
+        assertEquals(1, out.state)
     }
 
     @Test fun `park works in any gear and at any speed`() = runTest {

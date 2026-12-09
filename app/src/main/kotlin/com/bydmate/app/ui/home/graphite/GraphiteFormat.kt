@@ -5,8 +5,10 @@ import java.util.Locale
 
 private const val MINUS = '−'
 
+/** Groups thousands from five digits on: 1404, 13 972 (George, 2.0.1: no separator in four-digit figures). */
 private fun group(n: Long, sep: Char): String {
     val s = n.toString()
+    if (s.length <= 4) return s
     val sb = StringBuilder()
     s.forEachIndexed { i, c ->
         if (i > 0 && (s.length - i) % 3 == 0) sb.append(sep)

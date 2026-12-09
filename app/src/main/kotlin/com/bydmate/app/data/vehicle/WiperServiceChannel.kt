@@ -20,9 +20,8 @@ fun interface WiperReader {
  *  - support read failed, threw, or returned a sentinel other than 65535 → UNREACHABLE, nothing written
  *  - support value other than 2 (0, 1, 3, 65535 …)                      → NOT_EQUIPPED, nothing written
  *  - state already equals the target (1 for raise, 2 for park)          → OK "already", nothing written
- *  - raise only: gear must be P (1) and speed 0 km/h, checked before the write and again in the
- *    writer's beforeSend guard through [LockedReader]; unknown gear or speed holds it → BLOCKED
- *  - park has no gear or speed gate and reads neither
+ *  - no gear or speed gate for either move (owner, 2.0.1: the home button raises in any gear, even
+ *    moving). The P + 0 km/h check stays in the code for a move marked gated; none is now.
  *  - TRANSIENT write → UNREACHABLE, nothing written
  *  - state read back up to 6 times, 500 ms apart: target → OK; stayed equal to before → NO_EFFECT;
  *    failed read or any other value → UNCONFIRMED.
@@ -140,7 +139,7 @@ class WiperServiceChannel(
         }
 
     private enum class Move(val want: String, val action: String, val target: Int, val gated: Boolean) {
-        RAISE("raise", "wiper_service_up", 1, gated = true),
+        RAISE("raise", "wiper_service_up", 1, gated = false),
         PARK("park", "wiper_service_park", 2, gated = false),
     }
 
