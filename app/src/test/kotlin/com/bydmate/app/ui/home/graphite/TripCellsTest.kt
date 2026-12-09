@@ -35,7 +35,7 @@ class TripCellsTest {
         val cells = tripCells(m, hasFuelTank = true, primary = t, lang = GrLang.EN)
         assertEquals(listOf("1 h 12 min", "15 min", "4.9 · 0.8", "0.6 · 0.0"), cells.map { it.value })
         assertEquals(
-            listOf("on the road", "parked", "kWh · l on the road", "kWh · l parked"), cells.map { it.label },
+            listOf("on the road", "parked", "kWh · L on the road", "kWh · L parked"), cells.map { it.label },
         )
     }
 
