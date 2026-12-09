@@ -126,37 +126,42 @@ internal fun DrawScope.drawCar(low: BooleanArray) {
             drawPath(s.tailStrip, TAIL.copy(alpha = 0.6f), style = Stroke(1.6f, cap = StrokeCap.Round))
             drawRoundRect(rgba(160, 190, 240, 0.05f), Offset(88f, 258f), Size(148f, 28f), CornerRadius(5f))
             drawRoundRect(LINE.copy(alpha = 0.16f), Offset(88f, 258f), Size(148f, 28f), CornerRadius(5f), style = Stroke(1f))
-            val glass = Brush.linearGradient(
-                0f to Color(0xFF1B2638), 0.55f to Color(0xFF121B29), 1f to Color(0xFF0E1520),
-                start = Offset(62f, 184f), end = Offset(262f, 244f),
-            )
-            drawPath(s.windshield, glass)
-            drawPath(s.windshield, EDGE, style = Stroke(1.5f))
-            drawPath(s.glare, rgba(190, 215, 255, 0.07f), style = Stroke(10f))
-            drawPath(s.wipers, METAL, style = Stroke(2f, cap = StrokeCap.Round))
-            drawPath(s.pillars, LINE.copy(alpha = 0.16f), style = Stroke(1.3f))
-            drawRoundRect(Color(0xFF0E1520), Offset(76f, 252f), Size(172f, 40f), CornerRadius(7f))
-            drawRoundRect(LINE.copy(alpha = 0.18f), Offset(76f, 252f), Size(172f, 40f), CornerRadius(7f), style = Stroke(1.2f))
-            drawPath(s.rack, RACK, style = Stroke(4f, cap = StrokeCap.Round))
-            drawPath(s.rails, RACK, style = Stroke(3f, cap = StrokeCap.Round))
-            drawPath(s.sills, LINE.copy(alpha = 0.12f), style = Stroke(1.2f))
-            drawPath(
-                s.rearGlass,
-                Brush.linearGradient(
-                    0f to Color(0xFF1B2638), 0.55f to Color(0xFF121B29), 1f to Color(0xFF0E1520),
-                    start = Offset(74f, 432f), end = Offset(250f, 460f),
-                ),
-            )
-            drawPath(s.rearGlass, EDGE, style = Stroke(1.4f))
-            for (x in listOf(44f, 254f)) {
-                drawRoundRect(TAIL.copy(alpha = 0.9f), Offset(x, 456f), Size(26f, 10f), CornerRadius(3f))
-                drawRoundRect(Color(0xFFFB923C), Offset(x, 456f), Size(26f, 10f), CornerRadius(3f), style = Stroke(1f))
-            }
-            drawOval(DARK_FILL, Offset(162f - 46f, 482f - 15f), Size(92f, 30f))
-            drawOval(EDGE, Offset(162f - 46f, 482f - 15f), Size(92f, 30f), style = Stroke(1.6f))
-            drawOval(Color(0xFF33425A), Offset(162f - 30f, 482f - 8f), Size(60f, 16f), style = Stroke(1.4f))
+            drawCabin(s)
         }
     }
+}
+
+/** The glass, the roof and the rear of the car (its second half, split for length). */
+private fun DrawScope.drawCabin(s: CarShapes) {
+    val glass = Brush.linearGradient(
+        0f to Color(0xFF1B2638), 0.55f to Color(0xFF121B29), 1f to Color(0xFF0E1520),
+        start = Offset(62f, 184f), end = Offset(262f, 244f),
+    )
+    drawPath(s.windshield, glass)
+    drawPath(s.windshield, EDGE, style = Stroke(1.5f))
+    drawPath(s.glare, rgba(190, 215, 255, 0.07f), style = Stroke(10f))
+    drawPath(s.wipers, METAL, style = Stroke(2f, cap = StrokeCap.Round))
+    drawPath(s.pillars, LINE.copy(alpha = 0.16f), style = Stroke(1.3f))
+    drawRoundRect(Color(0xFF0E1520), Offset(76f, 252f), Size(172f, 40f), CornerRadius(7f))
+    drawRoundRect(LINE.copy(alpha = 0.18f), Offset(76f, 252f), Size(172f, 40f), CornerRadius(7f), style = Stroke(1.2f))
+    drawPath(s.rack, RACK, style = Stroke(4f, cap = StrokeCap.Round))
+    drawPath(s.rails, RACK, style = Stroke(3f, cap = StrokeCap.Round))
+    drawPath(s.sills, LINE.copy(alpha = 0.12f), style = Stroke(1.2f))
+    drawPath(
+        s.rearGlass,
+        Brush.linearGradient(
+            0f to Color(0xFF1B2638), 0.55f to Color(0xFF121B29), 1f to Color(0xFF0E1520),
+            start = Offset(74f, 432f), end = Offset(250f, 460f),
+        ),
+    )
+    drawPath(s.rearGlass, EDGE, style = Stroke(1.4f))
+    for (x in listOf(44f, 254f)) {
+        drawRoundRect(TAIL.copy(alpha = 0.9f), Offset(x, 456f), Size(26f, 10f), CornerRadius(3f))
+        drawRoundRect(Color(0xFFFB923C), Offset(x, 456f), Size(26f, 10f), CornerRadius(3f), style = Stroke(1f))
+    }
+    drawOval(DARK_FILL, Offset(162f - 46f, 482f - 15f), Size(92f, 30f))
+    drawOval(EDGE, Offset(162f - 46f, 482f - 15f), Size(92f, 30f), style = Stroke(1.6f))
+    drawOval(Color(0xFF33425A), Offset(162f - 30f, 482f - 8f), Size(60f, 16f), style = Stroke(1.4f))
 }
 
 /** One tyre at ([x], [y]), 32 × 86: fill, edge, tread and an inner rim; a low one amber with a glow. */

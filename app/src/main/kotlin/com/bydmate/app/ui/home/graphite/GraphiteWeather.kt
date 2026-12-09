@@ -132,11 +132,6 @@ private fun dayLabel(epochSec: Long, offsetSec: Int, lang: GrLang): String {
     return lang.words.weekdays[t.dayOfWeek.value - 1].take(2)
 }
 
-private fun clockText(ms: Long): String {
-    val t = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
-    return String.format(java.util.Locale.ROOT, "%02d:%02d", t.hour, t.minute)
-}
-
 private fun WeatherKind.icon(): Int = when (this) {
     WeatherKind.CLEAR -> R.drawable.gr_ic_wx_sun
     WeatherKind.PARTLY -> R.drawable.gr_ic_wx_partly

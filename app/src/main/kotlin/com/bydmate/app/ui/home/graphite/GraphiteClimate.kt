@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // one small composable per part of the window
+
 package com.bydmate.app.ui.home.graphite
 
 import android.content.Context

@@ -131,6 +131,7 @@ fun schemeFromLegacySkin(skinId: String?): GrScheme? = when (skinId) {
  * The saved Graphite look. Snapshot state, so the home redraws live when a setting changes.
  * Stored in `bydmate_home` next to the home style.
  */
+@Suppress("TooManyFunctions") // one setter per saved choice of the look
 object GraphiteLookState {
     private const val PREFS = "bydmate_home"
     private const val KEY_SCHEME = "graphite_scheme"

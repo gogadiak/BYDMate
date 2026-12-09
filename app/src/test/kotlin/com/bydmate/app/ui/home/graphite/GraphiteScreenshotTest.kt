@@ -103,6 +103,7 @@ class GraphiteScreenshotTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Suppress("CyclomaticComplexMethod") // normal or extreme values, field by field
     private fun state(lang: GrLang): GraphiteCardsState {
         val w = lang.words
         val now = System.currentTimeMillis() / 1000

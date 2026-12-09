@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // one small composable per part of the window
+
 package com.bydmate.app.ui.tech
 
 import androidx.compose.foundation.BorderStroke

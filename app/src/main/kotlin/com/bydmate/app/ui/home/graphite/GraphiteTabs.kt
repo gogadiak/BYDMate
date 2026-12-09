@@ -159,7 +159,8 @@ private fun DrawScope.drawTabCutout(p: GrPalette, selected: Int, bgCoords: Layou
  */
 private fun DrawScope.drawBackdrop(p: GrPalette, bgCoords: LayoutCoordinates?, mine: LayoutCoordinates?) {
     drawRect(p.bg)
-    if (p.bgGlow == p.bg || bgCoords == null || mine == null || !bgCoords.isAttached || !mine.isAttached) return
+    if (p.bgGlow == p.bg || bgCoords == null || mine == null) return
+    if (!bgCoords.isAttached || !mine.isAttached) return
     val off = bgCoords.localPositionOf(mine, Offset.Zero)
     val bgSize = bgCoords.size
     val u = px(1).toPx()
