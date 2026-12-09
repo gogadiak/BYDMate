@@ -132,18 +132,6 @@ fun CardHeader(
     }
 }
 
-/**
- * One line set the way the mockup's CSS sets it: the text keeps its natural line (grStyle's 1.2) and
- * the element reports [line] mockup px, the glyphs centred in it. Compose draws a line height under
- * the font's own a little lower than a browser does (0.1 em at 96 px); this keeps the big figures
- * exactly where the approved mockup has them.
- */
-internal fun Modifier.cssLine(line: Float): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-    val h = px(line).roundToPx()
-    layout(placeable.width, h) { placeable.place(0, (h - placeable.height) / 2) }
-}
-
 /** Height of a card header (and of a tab's label row), mockup px. */
 internal const val CARD_HEADER_H = 40f
 
