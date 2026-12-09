@@ -138,9 +138,10 @@ data class HomeData(
                 evRangeKm = ev,
                 fuelRangeKm = fuel,
                 totalRangeKm = total,
-                insideTemp = s.insideTemp ?: live?.insideTemp,
-                outsideTemp = s.exteriorTemp ?: live?.exteriorTemp,
-                batteryTemp = s.avgBatTemp ?: live?.avgBatTemp,
+                // Sentinels (−10011, 65535, out of −60..250) read as unknown (bolatbekb 14afe76).
+                insideTemp = plausibleTempC(s.insideTemp ?: live?.insideTemp),
+                outsideTemp = plausibleTempC(s.exteriorTemp ?: live?.exteriorTemp),
+                batteryTemp = plausibleTempC(s.avgBatTemp ?: live?.avgBatTemp),
                 speedKmh = live?.speed,
                 powerKw = live?.power,
                 odometerKm = (s.odometer ?: live?.mileage)?.roundToInt(),
@@ -172,8 +173,8 @@ data class HomeData(
                 voltage12v = live?.voltage12v,
                 insulationKohm = live?.insulationKohm,
                 evKm = live?.mileageEvKm,
-                batteryTempMin = live?.minBatTemp,
-                batteryTempMax = live?.maxBatTemp,
+                batteryTempMin = plausibleTempC(live?.minBatTemp),
+                batteryTempMax = plausibleTempC(live?.maxBatTemp),
             )
         }
     }
@@ -181,3 +182,6 @@ data class HomeData(
 
 /** "21°" or "—". */
 fun Int?.deg(): String = this?.let { "$it°" } ?: "—"
+
+/** A temperature the car really reported, else null: the car's sentinels fall outside −60..250 °C. */
+internal fun plausibleTempC(v: Int?): Int? = v?.takeIf { it in -60..250 }
