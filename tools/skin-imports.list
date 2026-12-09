@@ -15,9 +15,7 @@ app/src/main/kotlin/com/bydmate/app/ui/settings/SettingRows.kt                 #
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsScreen.kt              # Card, HorizontalDivider, OutlinedTextField, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsService.kt             # Button, Card, Checkbox, OutlinedButton, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsLearnKey.kt            # Text, TextButton
-app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsSensorSearch.kt       # Text, TextButton
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsApp.kt                 # Card, RoundedCornerShape, Text
-app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsBattery.kt             # Card, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsDisplay.kt             # Card, RoundedCornerShape
 
 # stage 3: every other author screen under the app theme (MainActivity's BYDMateTheme)

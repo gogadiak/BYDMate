@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -237,7 +238,20 @@ class GraphiteClimateViewModel @Inject constructor(
  * wipers' service position (P only). Off is the sunken grey, on the scheme's fuel orange.
  */
 @Composable
-internal fun ClimatePane(vm: GraphiteClimateViewModel = hiltViewModel()) {
+internal fun ClimatePane() {
+    // The screenshot test draws the buttons from a given state, without a car or Hilt.
+    LocalClimatePreview.current?.let { preview ->
+        ClimateButtons(preview, {}, {}, {}, {}, {})
+        return
+    }
+    ClimatePaneLive(hiltViewModel())
+}
+
+/** A fixed state for the screenshot test; null on the car. */
+internal val LocalClimatePreview = staticCompositionLocalOf<ClimateState?> { null }
+
+@Composable
+private fun ClimatePaneLive(vm: GraphiteClimateViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.poll() } }

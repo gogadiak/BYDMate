@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.runtime.CompositionLocalProvider
 import android.app.Application
 import android.graphics.Bitmap
 import android.location.Location
@@ -35,87 +36,63 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Draws the whole Graphite home at the car's size (1280 × 540 dp at 2×: 2560 × 1080 px) with
- * realistic values and saves PNGs to build/screenshots; CI uploads them, so every layout change is
- * looked at before an APK goes out (owner, 2026-12-02: «всё проверяй»).
+ * Draws the whole Graphite home at the car's size (1280 × 604 dp at 2×: 2560 × 1208 px, the
+ * Leopard 5's screen without the car's panels) with both tabs of every card and with extreme values,
+ * and saves PNGs to build/screenshots; CI uploads them, so every layout change is compared with the
+ * approved mockup before an APK goes out (owner: «никогда больше не делай на глаз»).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [33], qualifiers = "w1280dp-h540dp-xhdpi", application = Application::class)
+@Config(sdk = [33], qualifiers = "w1280dp-h604dp-xhdpi", application = Application::class)
 class GraphiteScreenshotTest {
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
-    @Test fun weatherAndGeographyEn() {
-        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
-        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
-        shoot("home_weather_geo_en", GrLang.EN)
+    private fun tabs(second: Boolean) {
+        GraphiteLookState.selectCenterBottom(app, if (second) GrCenterBottom.ENERGY else GrCenterBottom.GEOGRAPHY)
+        GraphiteLookState.selectTripTab(app, if (second) 1 else 0)
+        GraphiteLookState.selectRightBottom(app, if (second) GrRightBottom.TIRES else GrRightBottom.WEATHER)
     }
 
-    @Test fun tiresAndEnergyRu() {
-        GraphiteLookState.selectRightBottom(app, GrRightBottom.TIRES)
-        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.ENERGY)
-        shoot("home_tires_energy_ru", GrLang.RU)
-    }
+    @Test fun normalFirstTabsEn() { tabs(false); shoot("home_1_en", GrLang.EN) }
+    @Test fun normalSecondTabsEn() { tabs(true); shoot("home_2_en", GrLang.EN) }
+    @Test fun extremeFirstTabsEn() { tabs(false); extreme = true; shoot("home_1_extreme_en", GrLang.EN) }
+    @Test fun extremeSecondTabsEn() { tabs(true); extreme = true; shoot("home_2_extreme_en", GrLang.EN) }
+    @Test fun normalFirstTabsRu() { tabs(false); shoot("home_1_ru", GrLang.RU) }
+    @Test fun normalSecondTabsRu() { tabs(true); shoot("home_2_ru", GrLang.RU) }
+    @Test fun chargingEn() { tabs(false); charging = true; shoot("home_charging_en", GrLang.EN) }
 
-    /** A long trip: 100,5 km must still fit the km cell (owner, 2026-12-02). */
-    @Test fun longTripRu() {
-        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
-        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
-        tripKm = 100.5
-        altitude = 2_350.0
-        shoot("home_trip_100_ru", GrLang.RU)
-    }
-
-    /** And a four-digit one. */
-    @Test fun veryLongTripEn() {
-        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
-        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
-        tripKm = 1_250.5
-        shoot("home_trip_1250_en", GrLang.EN)
-    }
-
-    /** A full charge and a full tank: 100 % must fit both dials (owner, 2026-12-07). */
-    @Test fun fullTankAndChargeRu() {
-        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
-        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
-        full = true
-        shoot("home_full_100_ru", GrLang.RU)
-    }
-
-    @Test fun fullTankAndChargeEn() {
-        GraphiteLookState.selectRightBottom(app, GrRightBottom.TIRES)
-        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.ENERGY)
-        full = true
-        shoot("home_full_100_en", GrLang.EN)
-    }
-
-    /** The five materials of 1.0.7 (bolatbekb 000e93a4b), each on the whole dashboard. */
-    @Test fun newMaterialsRu() {
-        GraphiteLookState.selectRightBottom(app, GrRightBottom.WEATHER)
-        GraphiteLookState.selectCenterBottom(app, GrCenterBottom.GEOGRAPHY)
-        val new = listOf(GrMaterial.FROSTED_GLASS, GrMaterial.PIANO_BLACK, GrMaterial.TITANIUM, GrMaterial.HONEYCOMB, GrMaterial.DARK_WOOD)
-        for (m in new) {
-            GraphiteLookState.selectMaterial(app, m)
-            shoot("material_${m.id}", GrLang.RU)
+    /** The other three schemes on the first tabs. */
+    @Test fun schemesEn() {
+        tabs(true)
+        for (s in listOf(GrScheme.SOFT, GrScheme.EDGE, GrScheme.MOCHA)) {
+            GraphiteLookState.selectScheme(app, s)
+            shoot("scheme_${s.id}", GrLang.EN)
         }
-        GraphiteLookState.selectMaterial(app, GrMaterial.SAND_FINE)
+        GraphiteLookState.selectScheme(app, GrScheme.DARK)
     }
 
-    private var tripKm = 12.4
-    private var altitude = 1_015.0
-    private var full = false
+    private var extreme = false
+    private var charging = false
 
     private fun shoot(name: String, lang: GrLang) {
+        if (GraphiteLookState.scheme !in listOf(GrScheme.SOFT, GrScheme.EDGE, GrScheme.MOCHA)) GraphiteLookState.selectScheme(app, GrScheme.DARK)
         // The resources follow the language too, as on the car.
         RuntimeEnvironment.setQualifiers(if (lang == GrLang.RU) "+ru" else "+en")
         placeCar()
-        val music = mutableStateOf(NowPlaying(artist = "Artist", title = "Track title", isPlaying = false, positionMs = 0, durationMs = 221_000))
+        val music = mutableStateOf(
+            if (extreme) NowPlaying(artist = "Queen · A Night at the Opera", title = "Bohemian Rhapsody (Remastered 2011)", isPlaying = true, positionMs = 61_000, durationMs = 354_000)
+            else NowPlaying(artist = "Artist", title = "Track title", isPlaying = false, positionMs = 0, durationMs = 221_000),
+        )
         // Plain Robolectric rather than the Compose test rule: the home's endless animations (photo
         // drift, pulses) never let that rule call the UI idle.
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val climate = if (extreme) ClimateState(true, true, listOf(2, 2, 2, 2), 7, true, true)
+        else ClimateState(true, false, listOf(2, 1, 0, 0), 3, true, false)
         activity.setContent {
-            Box(Modifier.size(1280.dp, 540.dp)) {
-                GraphiteScreen(lang, state(lang), online = true, music, NoControls, onPeriod = {}, onWeatherTick = {})
+            CompositionLocalProvider(LocalClimatePreview provides climate) {
+                Box(Modifier.size(1280.dp, 604.dp)) {
+                    GraphiteScreen(lang, state(lang), online = true, music, NoControls, onPeriod = {}, onWeatherTick = {})
+                }
             }
         }
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4))
@@ -129,43 +106,50 @@ class GraphiteScreenshotTest {
     private fun state(lang: GrLang): GraphiteCardsState {
         val w = lang.words
         val now = System.currentTimeMillis() / 1000
+        val x = extreme
         return GraphiteCardsState(
             data = HomeData(
-                socPercent = if (full) 100 else 57, fuelPercent = if (full) 100 else 64,
-                evRangeKm = if (full) 125 else 55, fuelRangeKm = if (full) 1_010 else 752,
-                totalRangeKm = if (full) 1_135 else 807,
-                insideTemp = 13, outsideTemp = 10, batteryTemp = 12, speedKmh = 0, powerKw = 0.0, odometerKm = 13_815,
+                socPercent = if (x) 100 else 70, fuelPercent = if (x) 100 else 68,
+                evRangeKm = if (x) 230 else 70, fuelRangeKm = if (x) 820 else 785,
+                totalRangeKm = if (x) 1_050 else 855,
+                insideTemp = -3, outsideTemp = -6, batteryTemp = if (x) -15 else -2, speedKmh = 0, powerKw = if (charging) -6.6 else 0.0,
+                odometerKm = if (x) 213_972 else 13_972,
                 driveMode = "HEV", driveProfile = "NORMAL", driveProfiles = emptyList(), frontShare = null,
                 periodCost = "", periodKm = "", weekPer100 = emptyList(), events = emptyList(), currency = "₸",
-                engineRpm = 0, gear = 1, powerState = 2, engineKm = 5_012, evKm = 8_802,
-                tyreKpa = listOf(250, 250, 248, 249), tyreC = listOf(12, 12, 13, 13),
-                voltage12v = 13.9, insulationKohm = 16_800, batteryTempMin = 11, batteryTempMax = 12,
+                engineRpm = if (x) 5_850 else 1_404, gear = 1, powerState = 2, engineKm = if (x) 105_120 else 5_120,
+                evKm = if (x) 108_852 else 8_852,
+                chargingStatus = if (charging) 2 else null, batteryPowerKw = if (charging) -6.6 else null,
+                tyreKpa = if (x) listOf(350, 350, 350, 105) else listOf(240, 242, 251, 192),
+                tyreC = if (x) listOf(105, -15, 105, -15) else listOf(-3, -3, -2, -2),
+                voltage12v = if (x) 14.8 else 13.7, insulationKohm = if (x) 10_000 else 16_300,
+                batteryTempMin = if (x) -15 else -3, batteryTempMax = if (x) -14 else -2,
             ),
             period = ChartPeriod.DAY,
             energy = EnergySeries(
                 labels = listOf("06", "09", "12", "15", "18", "21"),
-                kwh = listOf(0.0, 2.4, 1.1, 3.6, 0.8, 0.0), litres = listOf(0.0, 0.0, 0.6, 1.2, 0.0, 0.0), current = 4,
-                totalKwh = 7.9, totalLitres = 1.8, totalKm = 86.4, kwhPer100 = 18.6, litresPer100 = 5.9,
-                electricShare = 72, empty = false, period = ChartPeriod.DAY,
+                kwh = listOf(0.0, 1.6, 0.8, 3.9, 0.8, 0.0), litres = listOf(0.0, 0.0, 0.55, 1.3, 0.0, 0.0), current = 4,
+                totalKwh = if (x) 128.4 else 7.9, totalLitres = if (x) 60.2 else 1.8, totalKm = if (x) 1_050.0 else 86.0,
+                kwhPer100 = if (x) 28.5 else 18.6, litresPer100 = if (x) 12.4 else 5.9,
+                electricShare = if (x) 100 else 72, empty = false, period = ChartPeriod.DAY,
             ),
-            trip = TripCardModel(TripCardMode.CURRENT, tripKm, 25, 3, 1.8, 0.9, 0.1, 0.0),
-            soh = 98f,
-            pmSides = listOf(Pm25Side(w.outside, 48, "", Tone.FUEL), Pm25Side(w.cabin, 14, "", Tone.ELECTRIC)),
+            trip = if (x) TripCardModel(TripCardMode.CURRENT, 1_050.5, 792, 0, 131.8, 60.0, 0.0, 0.0)
+            else TripCardModel(TripCardMode.CURRENT, 12.4, 27, 3, 2.1, 0.6, 0.0, 0.0),
+            soh = if (x) 100f else 99f,
+            pmSides = listOf(Pm25Side(w.outside, if (x) 188 else 48, "", Tone.FUEL), Pm25Side(w.cabin, if (x) 156 else 27, "", Tone.ELECTRIC)),
             tankL = 83.0,
-            power = GrPowertrain(MotorTemps(inverterFront = 19, motorFront = 21, inverterRear = 9, motorRear = 12), coolantC = 17),
+            power = if (x) GrPowertrain(MotorTemps(inverterFront = 105, motorFront = -15, inverterRear = 105, motorRear = -15), coolantC = 108)
+            else GrPowertrain(MotorTemps(inverterFront = -2, motorFront = -1, inverterRear = 0, motorRear = -4), coolantC = 58),
             pressureUnit = "bar",
             guidance = NavGuidanceHub.Snapshot(),
             capacityKwh = 31.8,
             carName = "George Diakonashvili",
             weather = WeatherForecast(
                 fetchedAtMs = System.currentTimeMillis(), lat = 43.25, lon = 76.95, utcOffsetSec = 18_000,
-                temp = 9.0, feelsLike = 7.0, code = 53,
-                hours = listOf(WeatherSlot(now + 7_200, 7.0, 61), WeatherSlot(now + 14_400, 4.0, 3), WeatherSlot(now + 21_600, 3.0, 2)),
-                days = listOf(
-                    WeatherSlot(now + 86_400, 1.0, 71, -4.0), WeatherSlot(now + 172_800, -14.0, 3, -18.0),
-                    WeatherSlot(now + 259_200, -6.0, 0, -9.0),
-                ),
+                temp = if (x) -15.0 else -2.0, feelsLike = if (x) -23.0 else -5.0, code = if (x) 95 else 45,
+                hours = (1..5).map { WeatherSlot(now + it * 7_200L, if (x) -15.0 - it else -4.0 - it / 2, if (x) 71 else 3) },
+                days = (1..5).map { WeatherSlot(now + it * 86_400L, if (x) -15.0 + it else 6.0 - it, if (x) 71 else 0, -9.0) },
             ),
+            tripAvg = TripAverages(20.5, 6.2),
         )
     }
 
@@ -176,12 +160,12 @@ class GraphiteScreenshotTest {
             val f = TrackingService::class.java.getDeclaredField("_lastLocation").apply { isAccessible = true }
             val flow = f.get(null) as MutableStateFlow<Location?>
             flow.value = Location("gps").apply {
-                latitude = 43.2528
-                longitude = 76.954
-                altitude = this@GraphiteScreenshotTest.altitude
+                latitude = if (extreme) -43.2112 else 43.2112
+                longitude = if (extreme) -176.9794 else 76.9794
+                altitude = if (extreme) 4_655.0 else 1_031.0
                 accuracy = 4f
-                bearing = 312f
-                speed = 0f
+                bearing = if (extreme) 250f else 38f
+                speed = if (extreme) 20f else 0f
                 time = System.currentTimeMillis()
             }
         }
