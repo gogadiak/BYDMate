@@ -359,6 +359,8 @@ internal fun ServiceSection(
             AutoBackupRows(state, viewModel)
             SettingDivider()
             TyreSensorsRow()
+            SettingDivider()
+            DiagnosticsRow()
         }
     }
 }

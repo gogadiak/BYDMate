@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
@@ -98,7 +99,7 @@ internal fun DrawScope.drawCar(low: BooleanArray) {
     val k = minOf(size.width / CAR_W, size.height / CAR_H)
     val ox = (size.width - CAR_W * k) / 2
     val oy = (size.height - CAR_H * k) / 2
-    androidx.compose.ui.graphics.drawscope.translate(ox, oy) {
+    translate(ox, oy) {
         scale(k, k, pivot = Offset.Zero) {
             for (i in 0 until 4) drawTyre(TYRE_X[i], TYRE_Y[i], low.getOrElse(i) { false })
             val s = CarShapes
@@ -167,7 +168,7 @@ private fun DrawScope.drawTyre(x: Float, y: Float, low: Boolean) {
     }
     drawRoundRect(if (low) LOW_FILL else TYRE_FILL, box.topLeft, box.size, CornerRadius(11f))
     drawRoundRect(if (low) LOW_EDGE else TYRE_EDGE, box.topLeft, box.size, CornerRadius(11f), style = Stroke(1.6f))
-    androidx.compose.ui.graphics.drawscope.translate(x, y) {
+    translate(x, y) {
         drawPath(CarShapes.tread, (if (low) LOW_TREAD else TYRE_TREAD).copy(alpha = 0.9f), style = Stroke(1.6f, cap = StrokeCap.Round))
     }
     drawRoundRect(

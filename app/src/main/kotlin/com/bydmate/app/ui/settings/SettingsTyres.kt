@@ -18,3 +18,15 @@ internal fun TyreSensorsRow(viewModel: TyreIdsViewModel = hiltViewModel()) {
     )
     TyreWindow(viewModel)
 }
+
+/** «Диагностика» (BYD Friend 2.0.0): opens the window that reads and erases the modules' fault codes. */
+@Composable
+internal fun DiagnosticsRow(viewModel: com.bydmate.app.ui.tech.DiagnosticsViewModel = hiltViewModel()) {
+    SettingActionRow(
+        title = stringResource(R.string.settings_diag_title),
+        description = stringResource(R.string.settings_diag_desc),
+        buttonLabel = stringResource(R.string.settings_diag_open),
+        onClick = viewModel::open,
+    )
+    com.bydmate.app.ui.tech.DiagnosticsWindow(viewModel)
+}
