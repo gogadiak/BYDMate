@@ -30,8 +30,10 @@ android {
         // on DiLink Android 12 (requestLegacyExternalStorage works).
         // targetSdk 30+ would break listFiles() on /storage/emulated/0/energydata/
         targetSdk = 29
-        versionCode = 5291  // fork: above every BYDMate build so far
-        versionName = "1.0.7"  // BYDMateLite: its own numbering from 1.0.0
+        // BYD Friend 2.0.0+: grows with every CI build (20000 + the workflow's run number), so each new
+        // APK, signed with the same permanent key, installs over the old one; local builds are 20000.
+        versionCode = 20_000 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

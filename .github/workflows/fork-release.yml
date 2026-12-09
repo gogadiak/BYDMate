@@ -3,8 +3,7 @@
 #  - a tag v* (e.g. v4.4.0.2): also a GitHub Release with the APK attached and the notes from
 #    release-notes/<tag>.md (required, written by a human), which the
 #    in-app updater (ForkConfig.UPDATE_REPO) picks up.
-# Signing comes from repo secrets: SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD,
-# SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD. Kept apart from ci.yml so upstream merges don't touch it.
+# Signing: the permanent key signing/bydfriend.p12.gpg, opened with the repo secret BYDF_KEY_PASS. Kept apart from ci.yml so upstream merges don't touch it.
 name: Fork release APK
 
 on:
@@ -46,26 +45,19 @@ jobs:
 
       - name: Signing key
         env:
-          STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          BYDF_KEY_PASS: ${{ secrets.BYDF_KEY_PASS }}
         run: |
-          # Personal fork: CI generates its own keystore each build, so no
-          # pasted base64 secret can corrupt the signing step. Passwords fall
-          # back to defaults so the build works even with no secrets set.
-          STORE_PASSWORD="${STORE_PASSWORD:-bydmate}"
-          # PKCS12 has one password for the store and the key: keytool silently ignores a
-          # different -keypass, so Gradle must use the store password for the key too.
-          KEY_PASSWORD="$STORE_PASSWORD"
-          KEY_ALIAS="${KEY_ALIAS:-bydmate}"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 \
-            -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
-            -dname "CN=BYDMate, O=Personal, C=KZ"
+          # BYD Friend 2.0.0+: one permanent key (signing/bydfriend.p12.gpg, AES-256), so every new
+          # build installs over the old one. Its password lives only in the repo secret BYDF_KEY_PASS.
+          # No secret = no build: a throwaway key would break updates over the installed app.
+          test -n "$BYDF_KEY_PASS" || { echo "::error::Secret BYDF_KEY_PASS is not set"; exit 1; }
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BYDF_KEY_PASS" \
+            -d -o "$RUNNER_TEMP/release.p12" signing/bydfriend.p12.gpg
           {
-            echo "storeFile=$RUNNER_TEMP/release.jks"
-            echo "storePassword=$STORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
+            echo "storeFile=$RUNNER_TEMP/release.p12"
+            echo "storePassword=$BYDF_KEY_PASS"
+            echo "keyAlias=bydfriend"
+            echo "keyPassword=$BYDF_KEY_PASS"
           } > keystore.properties
 
       - name: Build release APK
@@ -125,9 +117,9 @@ jobs:
           gh release delete lite --yes --cleanup-tag || true
           gh release create lite app/build/outputs/apk/release/*.apk \
             --target "$GITHUB_SHA" --prerelease \
-            --title "BYDMateLite (сборка ветки lite)" \
-            --notes "BYDMateLite, коммит ${GITHUB_SHA::7}. Перед установкой удалите прежнюю версию BYDMate / BYDMateLite: каждая сборка подписана новым ключом."
+            --title "BYD Friend (сборка ветки lite)" \
+            --notes "BYD Friend, коммит ${GITHUB_SHA::7}. С версии 2.0.0 ставится поверх прежней (постоянный ключ). Только при переходе с 1.0.x: сначала сохраните конфигурацию и удалите 1.0.x."
 
       - name: Clean up the key
         if: always()
-        run: rm -f keystore.properties "$RUNNER_TEMP/release.jks"
+        run: rm -f keystore.properties "$RUNNER_TEMP/release.p12"
