@@ -45,10 +45,11 @@ jobs:
         if: always() && github.event_name == 'pull_request'
         run: |
           # A log line is cut at 64 KB: each picture as JPEG (q 95) in 8 KB lines.
+          python3 -m pip install -q --user pillow
           for f in app/build/screenshots/*.png; do
             [ -f "$f" ] || continue
             n=$(basename "$f" .png)
-            convert "$f" -quality 95 "/tmp/$n.jpg"
+            python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=95)" "$f" "/tmp/$n.jpg"
             base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/SHOT $n /"
           done
 
