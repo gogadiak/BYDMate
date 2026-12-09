@@ -11,10 +11,9 @@ object TyrePressureUnit {
     const val SETTING_PSI = "psi"
     private const val PSI_PER_BAR = 14.503773773
 
-    fun fromSetting(value: String?): Unit = when (value) {
-        SETTING_PSI -> Unit.PSI
-        else -> Unit.BAR
-    }
+    /** BYD Friend 2.0.0: the unit choice left Settings, pressures are always in bar (a saved «psi» is ignored). */
+    @Suppress("UNUSED_PARAMETER")
+    fun fromSetting(value: String?): Unit = Unit.BAR
 
     fun convert(bar: Double, unit: Unit): Double = when (unit) {
         Unit.BAR -> bar

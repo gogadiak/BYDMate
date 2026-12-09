@@ -183,6 +183,13 @@ class LevelFamilyTest {
 
     private fun rear(name: String): LevelFamily? = LevelFamily.entries.firstOrNull { it.name == name }
 
+    @Test fun `front seat heat has the car's two levels`() {
+        // BYD Friend 2.0.0: the Leopard 5's seat heaters have two levels (owner, 2026-12-09).
+        for (f in listOf(LevelFamily.SEAT_HEAT_DRIVER, LevelFamily.SEAT_HEAT_PASSENGER)) {
+            assertEquals(f.name, listOf(0, 2, 1, 1), listOf(f.range.first, f.range.last, f.step, f.default))
+        }
+    }
+
     @Test fun `rear seat heat families and ranges`() {
         for (name in listOf("SEAT_HEAT_REAR_LEFT", "SEAT_HEAT_REAR_RIGHT")) {
             val f = rear(name)

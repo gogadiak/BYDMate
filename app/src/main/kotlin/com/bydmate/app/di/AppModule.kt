@@ -503,7 +503,8 @@ object AppModule {
         capacityProvider = { settingsRepository.getBatteryCapacity() },
         socInterpolator = socInterpolator,
         manualCalculator = manualRangeCalculator,
-        methodProvider = { settingsRepository.getRangeCalcMethod() },
+        // BYD Friend 2.0.0: the method choice left Settings; the range is always the automatic one.
+        methodProvider = { SettingsRepository.RANGE_CALC_AUTO },
         manualTableProvider = { settingsRepository.getManualRangeTable() },
     )
 

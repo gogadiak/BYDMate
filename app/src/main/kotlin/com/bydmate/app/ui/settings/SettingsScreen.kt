@@ -130,7 +130,6 @@ fun SettingsScreen(
                     when (selected) {
                         SettingsSection.MY_CAR -> {
                             MyCarSection() // fork: «Мой автомобиль»
-                            BatterySection(state, viewModel) // the range calculation method
                         }
                         SettingsSection.DISPLAY -> DisplaySection()
                         SettingsSection.SERVICE -> ServiceSection(state, viewModel)

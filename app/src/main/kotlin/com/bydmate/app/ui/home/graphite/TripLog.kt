@@ -246,9 +246,20 @@ object TripLog {
     private val throttle = TickThrottle()
     private val zone: ZoneId get() = ZoneId.systemDefault()
 
+    /**
+     * BYD Friend 2.0.0: the log's export left Settings, so nothing writes it any more (no disk writes
+     * for nobody); the old days' files are removed once. Flip to bring the log back.
+     */
+    private const val ENABLED = false
+
     @Synchronized
     fun init(context: Context, demo: Boolean) {
         if (queue != null) return
+        if (!ENABLED) {
+            val old = File(context.applicationContext.filesDir, if (demo) DIR_DEMO else DIR)
+            if (old.exists()) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { old.deleteRecursively() } }
+            return
+        }
         val q = Channel<Item>(QUEUE, BufferOverflow.DROP_OLDEST)
         queue = q
         val dir = File(context.applicationContext.filesDir, if (demo) DIR_DEMO else DIR)

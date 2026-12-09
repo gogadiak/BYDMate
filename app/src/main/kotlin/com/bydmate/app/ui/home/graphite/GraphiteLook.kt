@@ -18,15 +18,14 @@ enum class GrScheme(val id: String, val title: String, val palette: GrPalette) {
     DARK("dark", "Dark", GrDark),
     EDGE("edge", "Edge", GrEdge),
     MOCHA("mocha", "Mocha", GrMocha),
-    HUB("hub", "Hub", GrHub),
-    ONE("one", "One", GrOne),
-    CODE("code", "Code", GrCode),
-    DILINK("dilink", "DiLink", GrDiLink),
     ;
 
     companion object {
+        /** Schemes of 1.0.x that BYD Friend 2.0.0 dropped (owner, 2026-12-09): a saved one becomes Dark. */
+        private val REMOVED = setOf("hub", "one", "code", "dilink")
+
         // Owner (2026-12-02): a fresh install starts on Soft, fine sand, 2.5D edges on.
-        fun fromId(id: String?): GrScheme = entries.firstOrNull { it.id == id } ?: SOFT
+        fun fromId(id: String?): GrScheme = entries.firstOrNull { it.id == id } ?: if (id in REMOVED) DARK else SOFT
     }
 }
 
@@ -124,9 +123,7 @@ fun schemeFromLegacySkin(skinId: String?): GrScheme? = when (skinId) {
     "graphite_dark" -> GrScheme.DARK
     "graphite_edge" -> GrScheme.EDGE
     "graphite_mocha" -> GrScheme.MOCHA
-    "graphite_hub" -> GrScheme.HUB
-    "graphite_one" -> GrScheme.ONE
-    "graphite_code" -> GrScheme.CODE
+    "graphite_hub", "graphite_one", "graphite_code" -> GrScheme.DARK // schemes dropped in 2.0.0
     else -> null
 }
 

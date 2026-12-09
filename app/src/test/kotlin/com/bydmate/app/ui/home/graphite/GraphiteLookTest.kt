@@ -8,19 +8,15 @@ import org.junit.Test
 class GraphiteLookTest {
     @Test fun schemeIdsRoundTrip() {
         for (s in GrScheme.entries) assertSame(s, GrScheme.fromId(s.id))
-        assertEquals(listOf("soft", "dark", "edge", "mocha", "hub", "one", "code", "dilink"), GrScheme.entries.map { it.id })
+        assertEquals(listOf("soft", "dark", "edge", "mocha"), GrScheme.entries.map { it.id })
     }
 
     @Test fun schemeTitlesAndPalettes() {
-        assertEquals(listOf("Soft", "Dark", "Edge", "Mocha", "Hub", "One", "Code", "DiLink"), GrScheme.entries.map { it.title })
+        assertEquals(listOf("Soft", "Dark", "Edge", "Mocha"), GrScheme.entries.map { it.title })
         assertSame(GrSoft, GrScheme.SOFT.palette)
         assertSame(GrDark, GrScheme.DARK.palette)
         assertSame(GrEdge, GrScheme.EDGE.palette)
         assertSame(GrMocha, GrScheme.MOCHA.palette)
-        assertSame(GrHub, GrScheme.HUB.palette)
-        assertSame(GrDiLink, GrScheme.DILINK.palette)
-        assertSame(GrOne, GrScheme.ONE.palette)
-        assertSame(GrCode, GrScheme.CODE.palette)
     }
 
     @Test fun everySchemeShowsPastBarsAt70Percent() {
@@ -30,6 +26,10 @@ class GraphiteLookTest {
     @Test fun unknownSchemeIsSoft() {
         assertSame(GrScheme.SOFT, GrScheme.fromId(null))
         assertSame(GrScheme.SOFT, GrScheme.fromId("graphite_soft"))
+    }
+
+    @Test fun droppedSchemesBecomeDark() {
+        for (id in listOf("hub", "one", "code", "dilink")) assertSame(id, GrScheme.DARK, GrScheme.fromId(id))
     }
 
     @Test fun materialIdsRoundTrip() {
@@ -64,9 +64,9 @@ class GraphiteLookTest {
         assertSame(GrScheme.DARK, schemeFromLegacySkin("graphite_dark"))
         assertSame(GrScheme.EDGE, schemeFromLegacySkin("graphite_edge"))
         assertSame(GrScheme.MOCHA, schemeFromLegacySkin("graphite_mocha"))
-        assertSame(GrScheme.HUB, schemeFromLegacySkin("graphite_hub"))
-        assertSame(GrScheme.ONE, schemeFromLegacySkin("graphite_one"))
-        assertSame(GrScheme.CODE, schemeFromLegacySkin("graphite_code"))
+        assertSame(GrScheme.DARK, schemeFromLegacySkin("graphite_hub"))
+        assertSame(GrScheme.DARK, schemeFromLegacySkin("graphite_one"))
+        assertSame(GrScheme.DARK, schemeFromLegacySkin("graphite_code"))
     }
 
     @Test fun otherSkinsDoNotMigrate() {

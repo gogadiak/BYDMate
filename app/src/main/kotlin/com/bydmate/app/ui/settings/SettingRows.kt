@@ -1,8 +1,10 @@
 package com.bydmate.app.ui.settings
 
+import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.material.icons.Icons
@@ -210,7 +211,12 @@ private fun SettingRowButton(
     }
 }
 
-/** Row "title + hint + UnitChip group on the right" (scrolls horizontally if long). */
+/**
+ * Row "title + hint + UnitChip group". The chips sit on the right while they take at most
+ * [CHIPS_SIDE_SHARE] of the row; a longer set (Material, 10+ options) goes under the title and wraps,
+ * instead of squeezing the title into a letter-per-line column (BYD Friend 2.0.0).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingChipRow(
     title: String,
@@ -221,29 +227,57 @@ fun SettingChipRow(
     enabled: Boolean = true,
     onHelp: (() -> Unit)? = null,
 ) {
-    Row(
+    Layout(
+        content = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RowLabel(title, description, enabled, Modifier.weight(1f, fill = false))
+                if (onHelp != null) SettingHelpBadge(onHelp)
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                options.forEachIndexed { index, label ->
+                    UnitChip(
+                        label = label,
+                        selected = index == selectedIndex,
+                        onClick = { if (enabled) onSelect(index) },
+                    )
+                }
+            }
+        },
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLabel(title, description, enabled, Modifier.weight(1f))
-        if (onHelp != null) SettingHelpBadge(onHelp)
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            options.forEachIndexed { index, label ->
-                UnitChip(
-                    label = label,
-                    selected = index == selectedIndex,
-                    onClick = { if (enabled) onSelect(index) },
-                )
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gap = 12.dp.roundToPx()
+        val chipsW = measurables[1].maxIntrinsicWidth(constraints.maxHeight)
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        if (chipsW <= width * CHIPS_SIDE_SHARE) {
+            val chips = measurables[1].measure(loose.copy(maxWidth = chipsW))
+            val label = measurables[0].measure(loose.copy(maxWidth = (width - chips.width - gap).coerceAtLeast(0)))
+            val h = maxOf(label.height, chips.height, constraints.minHeight)
+            layout(width, h) {
+                label.place(0, (h - label.height) / 2)
+                chips.place(width - chips.width, (h - chips.height) / 2)
+            }
+        } else {
+            val label = measurables[0].measure(loose.copy(maxWidth = width))
+            val chips = measurables[1].measure(loose.copy(maxWidth = width))
+            val top = 8.dp.roundToPx()
+            val h = maxOf(label.height + top + chips.height, constraints.minHeight)
+            layout(width, h) {
+                label.place(0, 0)
+                chips.place(0, label.height + top)
             }
         }
     }
 }
+
+/** At most this share of the row's width goes to chips beside the title; more and they move under it. */
+private const val CHIPS_SIDE_SHARE = 0.6f
 
 /** Small "?" badge that toggles an explanatory SettingHint below the row (BatteryHealthDialog idiom). */
 @Composable

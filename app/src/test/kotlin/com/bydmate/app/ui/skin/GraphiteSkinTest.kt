@@ -152,7 +152,7 @@ class GraphiteSkinTest {
                 assertEquals("$s $f", "graphite_home", a.id)
             }
         }
-        assertSame(graphitePalette(GrScheme.HUB), graphitePalette(GrScheme.HUB))
+        assertSame(graphitePalette(GrScheme.MOCHA), graphitePalette(GrScheme.MOCHA))
     }
 
     @Test fun aCardCornerBecomesTheGraphiteRadius() {

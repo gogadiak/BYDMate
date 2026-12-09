@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
-import com.bydmate.app.ui.home.graphite.TyrePressureUnit
 import com.bydmate.app.ui.theme.*
 import com.bydmate.app.util.APP_LANGUAGES
 
@@ -34,36 +33,6 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     LanguageBlock(currentLang = lang, onLanguageChange = viewModel::setAppLanguage)
     val fontScale by viewModel.fontScale.collectAsState()
     FontScaleBlock(current = fontScale, onChange = viewModel::setFontScale)
-
-    SectionHeader(text = stringResource(R.string.settings_app_units_header))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SettingChipRow(
-                title = stringResource(R.string.settings_app_distance_label),
-                options = listOf(stringResource(R.string.settings_unit_km), stringResource(R.string.settings_unit_miles)),
-                selectedIndex = if (state.units == "km") 0 else 1,
-                onSelect = { idx -> viewModel.saveUnits(if (idx == 0) "km" else "miles") },
-            )
-            SettingDivider()
-            SettingChipRow(
-                title = stringResource(R.string.settings_app_pressure_unit_label),
-                options = listOf(stringResource(R.string.settings_unit_bar), stringResource(R.string.settings_unit_psi)),
-                selectedIndex = if (com.bydmate.app.ui.home.graphite.TyrePressureUnit.fromSetting(state.pressureUnit) == com.bydmate.app.ui.home.graphite.TyrePressureUnit.Unit.PSI) 1 else 0,
-                onSelect = { idx ->
-                    viewModel.savePressureUnit(
-                        if (idx == 1) com.bydmate.app.ui.home.graphite.TyrePressureUnit.SETTING_PSI else com.bydmate.app.ui.home.graphite.TyrePressureUnit.SETTING_BAR
-                    )
-                },
-            )
-        }
-    }
 
     SectionHeader(text = stringResource(R.string.settings_about_header))
     Card(
