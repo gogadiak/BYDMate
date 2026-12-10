@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import com.bydmate.app.data.weather.WeatherForecast
 import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.ui.home.HomeData
@@ -23,6 +24,9 @@ import com.bydmate.app.ui.home.MusicControls
 import com.bydmate.app.ui.home.NowPlaying
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import com.bydmate.app.ui.home.common.px
+
+/** One tab: its icon (tinted like a card header's) and title. */
+internal class GrTab(val icon: Int, val title: String, val tint: Color? = null)
 
 /** Everything the six cards show, gathered from the view model (and given by hand in the screenshot test). */
 internal data class GraphiteCardsState(

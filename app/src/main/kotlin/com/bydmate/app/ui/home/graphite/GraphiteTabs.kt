@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.bydmate.app.ui.home.common.px
 
 /*
@@ -24,9 +23,6 @@ import com.bydmate.app.ui.home.common.px
  * are the buttons, each centred in its half: the chosen one bright, the other grey. The choice is
  * remembered by the caller.
  */
-
-/** One tab: its icon (tinted like a card header's) and title. */
-internal class GrTab(val icon: Int, val title: String, val tint: Color? = null)
 
 /** The title row: the card's 30 above a header 40 high, as a plain card's header. */
 private const val TITLE_TOP = 30f
