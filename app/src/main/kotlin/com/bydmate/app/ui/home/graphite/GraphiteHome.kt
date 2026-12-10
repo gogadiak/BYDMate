@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -119,16 +118,12 @@ internal fun GraphiteScreen(
         // the same as the «Graphite» skin's bar below.
         MockupFrame(designH = GRAPHITE_DESIGN_H, letterbox = LocalGr.current.bg, fillHeight = true) {
             val p = LocalGr.current
-            val backdrop = remember { GrBackdrop() }
-            CompositionLocalProvider(LocalGrBackdrop provides backdrop) {
             Column(
-                Modifier.fillMaxSize().grBackground(p).onGloballyPositioned { backdrop.coords = it }
-                    .padding(start = px(32), top = px(22), end = px(32), bottom = px(22)),
+                Modifier.fillMaxSize().grBackground(p).padding(start = px(32), top = px(22), end = px(32), bottom = px(22)),
                 verticalArrangement = Arrangement.spacedBy(px(20)),
             ) {
                 TopBar(s.data, s.pmSides, online, Modifier.fillMaxWidth().height(px(68)))
                 GraphiteCards(s, music, controls, onPeriod, onWeatherTick, Modifier.fillMaxWidth().weight(1f))
-            }
             }
         }
     }

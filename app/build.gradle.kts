@@ -33,7 +33,7 @@ android {
         // BYD Friend 2.0.0+: grows with every CI build (20000 + the workflow's run number), so each new
         // APK, signed with the same permanent key, installs over the old one; local builds are 20000.
         versionCode = 20_000 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
-        versionName = "2.0.6"
+        versionName = "2.0.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
