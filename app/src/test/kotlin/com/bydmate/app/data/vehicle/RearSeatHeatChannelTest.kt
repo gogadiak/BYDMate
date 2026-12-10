@@ -49,8 +49,8 @@ class RearSeatHeatChannelTest {
         assertEquals(listOf("rear_left_seat_heat" to 1), writes)
     }
 
-    @Test fun `has neither 1 nor 2 is NotEquipped and writes nothing`() = runTest {
-        for (has in listOf(0, 3, 65535)) {
+    @Test fun `has outside 1 to 3 is NotEquipped and writes nothing`() = runTest {
+        for (has in listOf(0, 4, 65535)) {
             val out = channel(states(has, 1, 2)).actuate(RearSeat.LEFT, 1)
             assertEquals("has=$has", RearSeatHeatChannel.Result.NOT_EQUIPPED, out.result)
         }
@@ -106,6 +106,13 @@ class RearSeatHeatChannelTest {
         assertFalse(channel(states(null, 1)).equipped(RearSeat.LEFT))
         assertFalse(channel(states(1, 1), catalog = null).equipped(RearSeat.LEFT))
         assertFalse(channel(states(1, 1), catalog = FidCatalog.EMPTY).equipped(RearSeat.LEFT))
+    }
+
+    @Test fun `a seat at stage 2 reads its fitted flag 3 and still goes to stage 1`() = runTest {
+        // Leopard 5 (2.0.4 journal): the flag mirrors the state, 3 at stage 2.
+        val out = channel(states(3, 3, 2)).actuate(RearSeat.LEFT, 1)
+        assertEquals(RearSeatHeatChannel.Result.OK, out.result)
+        assertEquals(listOf("rear_left_seat_heat" to 2), writes)
     }
 
     @Test fun `a seat that heats reads its fitted flag 2 and still takes the next stage`() = runTest {

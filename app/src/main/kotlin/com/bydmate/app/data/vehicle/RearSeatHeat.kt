@@ -62,10 +62,11 @@ object RearSeatHeat {
         has == null || (has != SentinelDecoder.FEATURE_LINK_ERROR && SentinelDecoder.decodeInt(has) == null)
 
     /**
-     * The fitted flag of a seat that has the heat: 1, or 2 while it heats (Leopard 5, BYD Friend 2.0.3
-     * journal: has=1 before the first press, has=2 after it, so every press after the first was refused).
+     * The fitted flag of a seat that has the heat. On the Leopard 5 it mirrors the state: 1 off,
+     * 2 stage 1, 3 stage 2 (BYD Friend 2.0.3/2.0.4 journals: has=1, then 2, then 3 as the seat
+     * heated, and every press after the first was refused as «no rear seat heating»).
      */
-    fun fitted(has: Int?): Boolean = has == 1 || has == 2
+    fun fitted(has: Int?): Boolean = has != null && has in 1..MAX_LEVEL + 1
 
     /** Why a side whose fitted flag read [has] stays hidden, or null when it is shown (fitted). */
     fun hiddenReason(has: Int?): String? = when {
