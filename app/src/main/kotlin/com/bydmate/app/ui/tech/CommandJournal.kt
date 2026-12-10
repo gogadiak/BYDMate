@@ -143,9 +143,9 @@ class CommandJournalViewModel @Inject constructor(
             val side = if (seat == RearSeat.LEFT) "левое" else "правое"
             val addr = RearSeatHeat.addresses(catalog, seat)
             out += JournalValue(
-                "Заднее $side: есть / состояние",
+                "Заднее $side: состояние",
                 if (addr == null) "нет в каталоге"
-                else "${raw(RearSeatHeat.READ_DEV, addr.hasFid)} / ${raw(RearSeatHeat.READ_DEV, addr.stateFid)}",
+                else raw(RearSeatHeat.READ_DEV, addr.stateFid),
             )
         }
         val winner = guarded {

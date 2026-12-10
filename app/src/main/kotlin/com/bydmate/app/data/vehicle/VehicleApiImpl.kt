@@ -75,8 +75,6 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
     private val wiperServiceChannel = WiperServiceChannel(
         GuardedWriter { name, value, beforeSend -> doWriteOutcome(name, value, journaled = false, beforeSend = beforeSend) },
         WiperReader { dev, fid -> helper.read(dev, fid)?.toInt() },
-        speed = { guardSpeedKmh { dev, fid -> autoservice.getFloat(dev, fid) } },
-        gear = { FidAddresses.of("gear").let { autoservice.getInt(it.device, it.fid) } },
     )
 
     private val rearSeatHeatChannel = RearSeatHeatChannel(
@@ -545,10 +543,7 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
         )
         return when (outcome.result) {
             WiperServiceChannel.Result.OK -> Result.success(Unit)
-            WiperServiceChannel.Result.NOT_EQUIPPED -> Result.failure(VehicleWriteError.NotEquipped(action))
             WiperServiceChannel.Result.NO_EFFECT -> Result.failure(VehicleWriteError.Unsupported(action))
-            WiperServiceChannel.Result.BLOCKED ->
-                Result.failure(VehicleWriteError.StateBlocked(action, outcome.verdict))
             WiperServiceChannel.Result.UNREACHABLE ->
                 Result.failure(VehicleWriteError.HelperUnreachable(action, outcome.verdict))
             WiperServiceChannel.Result.UNCONFIRMED ->

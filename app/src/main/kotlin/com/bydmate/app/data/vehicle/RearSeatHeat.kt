@@ -1,7 +1,6 @@
 package com.bydmate.app.data.vehicle
 
 import android.util.Log
-import com.bydmate.app.data.autoservice.SentinelDecoder
 import com.bydmate.app.data.nativestack.FidCatalog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -12,15 +11,15 @@ enum class RearSeat { LEFT, RIGHT }
 /** [level]: 0 = off, 1..2 = heat stage. */
 data class RearSeatCommand(val seat: RearSeat, val level: Int)
 
-/** One rear seat's fids on this firmware: the fitted flag and the state (dev=1023), the set (dev=1001). */
-data class RearSeatAddresses(val hasFid: Int, val stateFid: Int, val setFid: Int)
+/** One rear seat's fids on this firmware: the state (dev=1023) and the set (dev=1001). */
+data class RearSeatAddresses(val stateFid: Int, val setFid: Int)
 
 /**
- * Rear seat heating (#327), the stock settings' write: the car takes level + 1 (1 = off,
- * 2 = stage 1, 3 = stage 2) on the dev=1001 set fid and reports the same value on the
- * dev=1023 state fid. The fitted flag and the state sit on different fids per platform
- * (Song Plus DL3 vs DL4/DL5), so they come from the car's own catalog; the set fid must
- * match the allowlist constant, or the car is treated as not having it.
+ * Rear seat heating, the same Setting write as the front seats' channel on this car: the car takes
+ * level + 1 (1 = off, 2 = stage 1, 3 = stage 2) on the dev=1001 set fid and reports the same value
+ * on the dev=1023 state fid. The fids come from the car's catalog; the set fid must match the
+ * allowlist. No separate «fitted» gate (owner, BYD Friend 2.0.5: on the Leopard 5 that flag
+ * mirrors the state, and the gate refused every press but the first).
  */
 object RearSeatHeat {
     const val READ_DEV = 1023
@@ -35,11 +34,10 @@ object RearSeatHeat {
 
     val ACTIONS: Set<String> = RearSeat.entries.map { actionName(it) }.toSet()
 
-    private fun hasSymbol(seat: RearSeat) = "Setting.SET_HAS_REAR_${seat.name}_SEAT_HEATING"
     private fun stateSymbol(seat: RearSeat) = "Setting.SET_REAR_${seat.name}_SEAT_HEATING_STATE"
     private fun setSymbol(seat: RearSeat) = "Setting.SET_REAR_${seat.name}_SEAT_HEATING_STATE_SET"
 
-    val SYMBOLS: List<String> = RearSeat.entries.flatMap { listOf(hasSymbol(it), stateSymbol(it), setSymbol(it)) }
+    val SYMBOLS: List<String> = RearSeat.entries.flatMap { listOf(stateSymbol(it), setSymbol(it)) }
 
     fun writeValue(level: Int): Int = level + 1
 
@@ -48,31 +46,9 @@ object RearSeatHeat {
     /** Null when there is no catalog, a symbol is missing, or the car's set fid is not ours. */
     fun addresses(catalog: FidCatalog?, seat: RearSeat): RearSeatAddresses? {
         catalog ?: return null
-        val has = catalog.fidOf(hasSymbol(seat)) ?: return null
         val state = catalog.fidOf(stateSymbol(seat)) ?: return null
         val set = catalog.fidOf(setSymbol(seat)) ?: return null
-        return if (set == setFid(seat)) RearSeatAddresses(has, state, set) else null
-    }
-
-    /**
-     * A fitted flag that says nothing: no answer or a read error sentinel. 65535 (no CAN
-     * link) is an answer, the way a car without the function replies.
-     */
-    fun hasUnreadable(has: Int?): Boolean =
-        has == null || (has != SentinelDecoder.FEATURE_LINK_ERROR && SentinelDecoder.decodeInt(has) == null)
-
-    /**
-     * The fitted flag of a seat that has the heat. On the Leopard 5 it mirrors the state: 1 off,
-     * 2 stage 1, 3 stage 2 (BYD Friend 2.0.3/2.0.4 journals: has=1, then 2, then 3 as the seat
-     * heated, and every press after the first was refused as «no rear seat heating»).
-     */
-    fun fitted(has: Int?): Boolean = has != null && has in 1..MAX_LEVEL + 1
-
-    /** Why a side whose fitted flag read [has] stays hidden, or null when it is shown (fitted). */
-    fun hiddenReason(has: Int?): String? = when {
-        fitted(has) -> null
-        hasUnreadable(has) -> "has unreadable"
-        else -> "has=$has"
+        return if (set == setFid(seat)) RearSeatAddresses(state, set) else null
     }
 }
 
@@ -82,14 +58,10 @@ fun interface RearSeatReader {
 }
 
 /**
- * Rear seat heat stage (#327). Not validated on a car, so the state feedback decides:
- *  - no catalog or an unreadable fitted flag → UNREACHABLE, nothing written
- *  - rear symbols missing, set fid not ours, fitted flag not 1 → NOT_EQUIPPED, nothing written
+ * Sets a rear seat's stage and reads it back, one command at a time under [mutex]:
+ *  - no catalog → UNREACHABLE; the seat not in the catalog → NOT_EQUIPPED; nothing written
  *  - a write the daemon did not take as REAL → UNREACHABLE, not read back
- *  - state == level + 1 within two reads    → OK
- *  - state still the one before             → NO_EFFECT
- *  - anything else                          → UNCONFIRMED
- * Commands run one at a time under [mutex], so the next one reads the real state.
+ *  - state == level + 1 within two reads → OK; still the stage before → NO_EFFECT; else UNCONFIRMED
  */
 class RearSeatHeatChannel(
     private val writer: SeatWriter,
@@ -108,22 +80,8 @@ class RearSeatHeatChannel(
 
     suspend fun actuate(seat: RearSeat, level: Int): Outcome = mutex.withLock { run(seat, level) }
 
-    /** The car has heat on [seat]: full catalog and the fitted flag reads 1. Logs one gate line. */
-    suspend fun equipped(seat: RearSeat): Boolean {
-        val cat = catalog()
-        val addr = RearSeatHeat.addresses(cat, seat)
-        if (addr == null) {
-            note("RearSeatHeat: gate seat=$seat -> hidden reason=${if (cat == null) "no catalog" else "not in catalog"}")
-            return false
-        }
-        val has = read(addr.hasFid)
-        val reason = RearSeatHeat.hiddenReason(has)
-        note(
-            "RearSeatHeat: gate seat=$seat has[dev=${RearSeatHeat.READ_DEV} fid=${addr.hasFid}]=${render(has)} " +
-                "state[fid=${addr.stateFid}] set[fid=${addr.setFid}] -> " + (reason?.let { "hidden reason=$it" } ?: "shown"),
-        )
-        return reason == null
-    }
+    /** The car's catalog has [seat]'s heat. */
+    fun equipped(seat: RearSeat): Boolean = RearSeatHeat.addresses(catalog(), seat) != null
 
     private suspend fun run(seat: RearSeat, level: Int): Outcome {
         val want = RearSeatHeat.writeValue(level)
@@ -136,18 +94,11 @@ class RearSeatHeatChannel(
             note("$head -> ${outcome.verdict}, nothing written")
             return outcome
         }
-        val has = read(addr.hasFid)
-        if (!RearSeatHeat.fitted(has)) {
-            val outcome = if (RearSeatHeat.hasUnreadable(has)) Outcome(Result.UNREACHABLE, "has unreadable", false, null)
-                else Outcome(Result.NOT_EQUIPPED, "has=$has", false, null)
-            note("$head has=${render(has)} -> ${outcome.verdict}, nothing written")
-            return outcome
-        }
         val before = read(addr.stateFid)
         val status = writer.write(RearSeatHeat.actionName(seat), want)
         val after = mutableListOf<Int?>()
         fun log(verdict: String) = note(
-            "$head has=$has before=${render(before)} write=$status after=[${after.joinToString(",") { render(it) }}] -> $verdict",
+            "$head before=${render(before)} write=$status after=[${after.joinToString(",") { render(it) }}] -> $verdict",
         )
         if (status != WriteOutcome.REAL) {
             val verdict = "write $status"

@@ -125,7 +125,7 @@ class FidCatalogManagerTest {
         fromFile.ensureResolved()
 
         val catalog = fromFile.catalog!!
-        assertEquals(6, RearSeatHeat.SYMBOLS.size)
+        assertEquals(4, RearSeatHeat.SYMBOLS.size)
         RearSeatHeat.SYMBOLS.forEach { assertTrue(it, catalog.fidOf(it) != null) }
         assertEquals(1125122091, catalog.fidOf("Setting.SET_REAR_LEFT_SEAT_HEATING_STATE_SET"))
     }

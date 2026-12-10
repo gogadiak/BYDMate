@@ -192,9 +192,7 @@ class GraphiteClimateViewModel @Inject constructor(
     fun cycleSeat(i: Int) {
         val level = nextSeatLevel(_state.value.seats.getOrNull(i))
         val family = SEAT_FAMILIES[i]
-        // A seat that refuses stage 2 takes stage 1 instead, so the button never sticks (2.0.3).
-        val onRefused = if (level == SEAT_LEVELS) family.command(1) else null
-        send(family.command(level), onRefused) { s -> s.copy(seats = s.seats.toMutableList().also { it[i] = level }) }
+        send(family.command(level)) { s -> s.copy(seats = s.seats.toMutableList().also { it[i] = level }) }
     }
 
     fun fan(up: Boolean) {
@@ -208,19 +206,13 @@ class GraphiteClimateViewModel @Inject constructor(
         send(if (on) "退出雨刮维修模式" else "雨刮维修模式") { it.copy(wiperService = !on) }
     }
 
-    private fun send(command: String, onRefused: String? = null, shown: (ClimateState) -> ClimateState) {
+    private fun send(command: String, shown: (ClimateState) -> ClimateState) {
         val before = _state.value
         _state.update(shown)
         holdUntil = System.currentTimeMillis() + HOLD_MS
         viewModelScope.launch {
             val r = dispatcher.dispatch(ActionDef(command = command, displayName = "", kind = "param"), TrackingService.lastData.value)
             ChannelTrace.add("Климат: $command -> ${if (r.success) "OK" else "отказ: ${r.reason}"}")
-            if (!r.success && onRefused != null) {
-                Log.i(TAG, "climate $command refused: ${r.reason}; $onRefused instead")
-                dispatcher.dispatch(ActionDef(command = onRefused, displayName = "", kind = "param"), TrackingService.lastData.value)
-                holdUntil = 0L
-                return@launch
-            }
             if (!r.success) {
                 // Refused (the wipers not fitted, no such seat): the button goes back.
                 Log.i(TAG, "climate $command refused: ${r.reason}")
