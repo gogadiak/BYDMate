@@ -12,7 +12,7 @@ class GraphiteLookTest {
     }
 
     @Test fun schemeTitlesAndPalettes() {
-        assertEquals(listOf("Soft", "Dark", "Edge", "Mocha"), GrScheme.entries.map { it.title })
+        assertEquals(listOf("Soft", "Dark", "Edge", "Mocha", "Grey", "Silver"), GrScheme.entries.map { it.title })
         assertSame(GrSoft, GrScheme.SOFT.palette)
         assertSame(GrDark, GrScheme.DARK.palette)
         assertSame(GrEdge, GrScheme.EDGE.palette)
