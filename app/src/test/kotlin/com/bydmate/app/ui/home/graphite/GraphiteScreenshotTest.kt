@@ -71,11 +71,45 @@ class GraphiteScreenshotTest {
         GraphiteLookState.selectScheme(app, GrScheme.DARK)
     }
 
+    /**
+     * Every look option for the owner's review of schemes and materials (2.0.2): the four schemes,
+     * each material, each relief, edges off and the DiLink font, the others at their defaults.
+     */
+    @Test fun lookCatalog() {
+        tabs(false)
+        val m0 = GraphiteLookState.material
+        val r0 = GraphiteLookState.relief
+        val e0 = GraphiteLookState.edges25d
+        val f0 = GraphiteLookState.font
+        for (sc in GrScheme.entries) {
+            GraphiteLookState.selectScheme(app, sc)
+            shoot("look_scheme_${sc.id}", GrLang.RU)
+        }
+        GraphiteLookState.selectScheme(app, GrScheme.DARK)
+        for (m in GrMaterial.entries) {
+            GraphiteLookState.selectMaterial(app, m)
+            shoot("look_material_${m.id}", GrLang.RU)
+        }
+        GraphiteLookState.selectMaterial(app, m0)
+        for (r in GrRelief.entries) {
+            GraphiteLookState.selectRelief(app, r)
+            shoot("look_relief_${r.id}", GrLang.RU)
+        }
+        GraphiteLookState.selectRelief(app, r0)
+        GraphiteLookState.selectEdges25d(app, !e0)
+        shoot("look_edges_${if (e0) "off" else "on"}", GrLang.RU)
+        GraphiteLookState.selectEdges25d(app, e0)
+        GraphiteLookState.selectFont(app, GrFont.DILINK)
+        shoot("look_font_dilink", GrLang.RU)
+        GraphiteLookState.selectFont(app, f0)
+        println("LOOKDEFAULTS material=${m0.id} relief=${r0.id} edges=$e0 font=${f0.id}")
+    }
+
     private var extreme = false
     private var charging = false
 
     private fun shoot(name: String, lang: GrLang) {
-        if (GraphiteLookState.scheme !in listOf(GrScheme.SOFT, GrScheme.EDGE, GrScheme.MOCHA)) GraphiteLookState.selectScheme(app, GrScheme.DARK)
+        if (GraphiteLookState.scheme !in GrScheme.entries) GraphiteLookState.selectScheme(app, GrScheme.DARK)
         // The resources follow the language too, as on the car.
         RuntimeEnvironment.setQualifiers(if (lang == GrLang.RU) "+ru" else "+en")
         placeCar()
