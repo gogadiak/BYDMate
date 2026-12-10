@@ -39,7 +39,6 @@ class VehicleApiRearSeatHeatTest {
     private fun verdictRow() = audit.single { it.error?.startsWith("verdict=") == true }
 
     @Test fun `left level 1 writes 2 and succeeds when the state follows`() = runTest {
-        coEvery { helper.read(1023, -933232629, any()) } returns 1L
         coEvery { helper.read(1023, 1214251019, any()) } returnsMany listOf(1L, 2L)
         coEvery { helper.writeStatus(1001, 1125122091, 2) } returns 1
         assertTrue(api().dispatch("后左座椅加热1档").isSuccess)
@@ -49,7 +48,6 @@ class VehicleApiRearSeatHeatTest {
     }
 
     @Test fun `a state that cannot be read after the write is unconfirmed, not unreachable`() = runTest {
-        coEvery { helper.read(1023, -933232629, any()) } returns 1L
         coEvery { helper.read(1023, 1214251019, any()) } returnsMany listOf(1L, null)
         coEvery { helper.writeStatus(1001, 1125122091, 2) } returns 1
         val err = api().dispatch("后左座椅加热1档").exceptionOrNull()
@@ -57,9 +55,8 @@ class VehicleApiRearSeatHeatTest {
         coVerify(exactly = 1) { helper.writeStatus(1001, 1125122091, 2) }
     }
 
-    @Test fun `a car without rear heat fails with NotEquipped and writes nothing`() = runTest {
-        coEvery { helper.read(1023, -933232629, any()) } returns 0L
-        val err = api().dispatch("后左座椅加热1档").exceptionOrNull()
+    @Test fun `a car whose catalog lacks the rear seats fails with NotEquipped and writes nothing`() = runTest {
+        val err = api(catalog = FidCatalog.EMPTY).dispatch("后左座椅加热1档").exceptionOrNull()
         assertTrue("got $err", err is VehicleWriteError.NotEquipped)
         coVerify(exactly = 0) { helper.writeStatus(any(), any(), any()) }
     }
@@ -83,13 +80,11 @@ class VehicleApiRearSeatHeatTest {
         coEvery { helper.writeStatus(any(), any(), any()) } returns 1
         coEvery { helper.read(any(), any(), any()) } returns 1L
         api().dispatch("主驾座椅加热1档")
-        coVerify(exactly = 0) { helper.read(1023, -933232629, any()) }
         coVerify(exactly = 0) { helper.read(1023, 1214251019, any()) }
     }
 
-    @Test fun `only the sides whose has reads 1 are offered`() = runTest {
-        coEvery { helper.read(1023, -933232629, any()) } returns 1L
-        coEvery { helper.read(1023, -933232621, any()) } returns 0L
-        assertEquals(setOf(RearSeat.LEFT), api().rearSeatHeatSides())
+    @Test fun `the sides the catalog has are offered`() = runTest {
+        assertEquals(setOf(RearSeat.LEFT, RearSeat.RIGHT), api().rearSeatHeatSides())
+        assertEquals(emptySet<RearSeat>(), api(catalog = FidCatalog.EMPTY).rearSeatHeatSides())
     }
 }
