@@ -113,13 +113,11 @@ internal fun DrawScope.drawCar(low: BooleanArray) {
             drawPath(s.bumper, LINE.copy(alpha = 0.14f), style = Stroke(1.2f))
             drawPath(s.hoodCuts, LINE.copy(alpha = 0.18f), style = Stroke(1.2f, cap = StrokeCap.Round))
             drawPath(s.creases, LINE.copy(alpha = 0.14f), style = Stroke(1.3f))
-            drawOval(rgba(140, 170, 220, 0.035f), Offset(162f - 120f, 118f - 70f), Size(240f, 140f))
             drawPath(s.flares, rgba(170, 200, 240, 0.16f), style = Stroke(1.4f))
             drawPath(s.doors, LINE.copy(alpha = 0.14f), style = Stroke(1.2f))
             drawPath(s.handles, METAL, style = Stroke(2.4f, cap = StrokeCap.Round))
             drawPath(s.tailLine, LINE.copy(alpha = 0.14f), style = Stroke(1.2f))
             drawPath(s.tailStrip, TAIL.copy(alpha = 0.6f), style = Stroke(1.6f, cap = StrokeCap.Round))
-            drawRoundRect(rgba(160, 190, 240, 0.05f), Offset(88f, 258f), Size(148f, 28f), CornerRadius(5f))
             drawRoundRect(LINE.copy(alpha = 0.16f), Offset(88f, 258f), Size(148f, 28f), CornerRadius(5f), style = Stroke(1f))
             drawCabin(s)
         }
