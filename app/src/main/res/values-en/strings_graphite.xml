@@ -119,7 +119,7 @@
     <string name="home_gr_trip_tab">Trip</string>
     <string name="home_gr_climate_tab">Climate</string>
     <string name="home_gr_full_in">100%% in %1$s</string>
-    <string name="home_gr_trip_avg_speed">Avg speed</string>
+    <string name="home_gr_trip_avg_speed">Avg.</string>
     <string name="home_gr_trip_electricity">Electricity</string>
     <string name="home_gr_trip_fuel_tile">Fuel</string>
     <string name="home_gr_cl_wheel">Wheel</string>
@@ -127,7 +127,6 @@
     <string name="home_gr_cl_seats">Seats</string>
     <string name="home_gr_cl_fan">Fan</string>
     <string name="home_gr_cl_wiper">Wiper service</string>
-    <string name="home_gr_geo_moving">Moving</string>
     <string name="home_gr_geo_parked">Standing</string>
     <string name="home_gr_bat_minmax_cap">min / max</string>
     <string name="home_gr_kmh">km/h</string>

@@ -94,7 +94,8 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
         Spacer(Modifier.width(px(30)))
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Spacer(Modifier.width(px(30)))
-        Column(horizontalAlignment = Alignment.End) {
+        // Owner (2026-12-10): the value in a 64 px tile of its colour, as the temperature card's, the name centred over it.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GrIcon(R.drawable.gr_ic_droplet, 26f, p.electric)
                 Spacer(Modifier.width(px(9)))
@@ -103,20 +104,11 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
                     style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false),
                 )
             }
-            Row(Modifier.padding(top = px(4))) {
-                Text(
-                    power.coolantC?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                    // Owner (2026-12-01): the grade's colour; a cold engine only counts while it runs
-                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, coolantColor(p, power.coolantC, running)),
-                    modifier = Modifier.cssLine(GrType.ACCENT),
-                )
-                if (power.coolantC != null) {
-                    Text(
-                        "°C", maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary, tnum = false),
-                        modifier = Modifier.padding(start = px(3), top = px(8)),
-                    )
-                }
+            val color = coolantColor(p, power.coolantC, running)
+            val cold = color == p.textPrimary // a stopped, cooled engine: no grade, the grey tile
+            Box(Modifier.padding(top = px(4)).height(px(GrType.ACCENT)).grTile(if (cold) p.textSecondary else color, grey = cold).padding(horizontal = px(20)), contentAlignment = Alignment.Center) {
+                // The grade's colour (owner, 2026-12-01); a cold engine only counts while it runs.
+                TempValue(power.coolantC, color)
             }
         }
     }

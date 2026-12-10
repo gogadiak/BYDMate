@@ -346,15 +346,18 @@ private fun ColumnScope.ButtonRow(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px(16)), content = content)
 }
 
-/** A button: off, its pictogram straight on the card (no fill, no rim; owner, 2.0.1); on, the fuel orange at 16 % with a 2 px rim at 35 %. */
+/** A button: off, the grey tile (owner, 2026-12-10); on, the fuel orange at 16 % with a 2 px rim at 35 %; radius 24 either way. */
 @Composable
 private fun ClimateButton(on: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable RowScope.(Color) -> Unit) {
     val p = LocalGr.current
     val source = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(px(20))
+    val shape = RoundedCornerShape(px(GR_TILE_R))
     Row(
-        modifier.fillMaxHeight().clip(shape)
-            .then(if (on) Modifier.background(p.fuel.copy(alpha = 0.16f)).border(px(2), p.fuel.copy(alpha = 0.35f), shape) else Modifier)
+        modifier.fillMaxHeight()
+            .then(
+                if (on) Modifier.clip(shape).background(p.fuel.copy(alpha = 0.16f)).border(px(2), p.fuel.copy(alpha = 0.35f), shape)
+                else Modifier.grTile(p.textSecondary, grey = true),
+            )
             .clickable(interactionSource = source, indication = null, onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) { content(if (on) p.fuel else p.textSecondary) }
@@ -385,13 +388,12 @@ private fun SeatButton(level: Int?, mirror: Boolean, modifier: Modifier, onClick
     }
 }
 
-/** − | the fan icon and speed over a 7-step scale | +, straight on the card (owner, 2.0.1). */
+/** − | the fan icon and speed over a 7-step scale | +, in the grey tile (owner, 2026-12-10). */
 @Composable
 private fun ColumnScope.FanRow(fan: Int?, onFan: (Boolean) -> Unit) {
     val p = LocalGr.current
-    val shape = RoundedCornerShape(px(20))
     Row(
-        Modifier.fillMaxWidth().weight(1f).clip(shape),
+        Modifier.fillMaxWidth().weight(1f).grTile(p.textSecondary, grey = true),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FanKey("−", Modifier.width(px(76)).fillMaxHeight()) { onFan(false) }

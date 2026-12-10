@@ -119,7 +119,7 @@
     <string name="home_gr_trip_tab">Поездка</string>
     <string name="home_gr_climate_tab">Климат</string>
     <string name="home_gr_full_in">100%% через %1$s</string>
-    <string name="home_gr_trip_avg_speed">Ср. скорость</string>
+    <string name="home_gr_trip_avg_speed">Ср.</string>
     <string name="home_gr_trip_electricity">Электричество</string>
     <string name="home_gr_trip_fuel_tile">Топливо</string>
     <string name="home_gr_cl_wheel">Руль</string>
@@ -127,7 +127,6 @@
     <string name="home_gr_cl_seats">Сиденья</string>
     <string name="home_gr_cl_fan">Вентилятор</string>
     <string name="home_gr_cl_wiper">Сервис дворников</string>
-    <string name="home_gr_geo_moving">Едем</string>
     <string name="home_gr_geo_parked">Стоим</string>
     <string name="home_gr_bat_minmax_cap">мин / макс</string>
     <string name="home_gr_kmh">км/ч</string>

@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -88,17 +90,31 @@ internal fun compassPoint(bearing: Float): Int = (((bearing % 360f + 360f) % 360
 private const val COMPASS = 240f
 private const val COMPASS_COL = 280f
 
-/** «Moving» line box and its pill: 4 + 39 + 4 (2.0.1: no own background). */
+/** The direction under the rose: a grey tile 248 wide (16 clear of the column's sides), 12 + 39 + 12. */
 private const val MOTION_LINE = 39f
-private const val MOTION_PILL = MOTION_LINE + 8f
+private const val TILE_PAD = 12f
+private const val DIR_TILE_W = COMPASS_COL - 32f
+private const val DIR_TILE = TILE_PAD + MOTION_LINE + TILE_PAD
 
-/** The compass column's stack: rose, gap, pill. The right column spans the same height, so the
- * altitude starts level with the rose and the coordinates sit on the pill's line (owner, 2.0.1). */
-private const val LOCATION_STACK = COMPASS + 16f + MOTION_PILL
+/**
+ * Both tiles hang this far below the stack (owner, 2026-12-10): the direction's tile starts 8 under the
+ * rose, and the coordinates' tile ends level with it, their text lines on one line 4 above the stack's end.
+ */
+private const val TILE_DROP = 8f
+
+/** The compass column's stack: rose and the direction's tile. The right column spans the same height, so
+ * the altitude starts level with the rose and the coordinates sit on the direction's line (owner, 2.0.1). */
+private const val LOCATION_STACK = COMPASS + DIR_TILE
+
+/** Names of [compassPoint]'s eight directions. */
+private val DIRECTIONS = intArrayOf(
+    R.string.home_gr_dir_n, R.string.home_gr_dir_ne, R.string.home_gr_dir_e, R.string.home_gr_dir_se,
+    R.string.home_gr_dir_s, R.string.home_gr_dir_sw, R.string.home_gr_dir_w, R.string.home_gr_dir_nw,
+)
 
 /**
  * «Location» tab (owner, 2026-12-09): a compass rose with the heading's needle (red to it, blue
- * behind) and «Moving» / «Standing» under it; beside it the altitude (the hero) over a faint ridge,
+ * behind) and the direction under it (owner, 2026-12-10); beside it the altitude (the hero) over a faint ridge,
  * the coordinates and the GPS state.
  */
 @Composable
@@ -116,8 +132,7 @@ internal fun LocationPane() {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
             CompassRose(bearing, Modifier.size(px(COMPASS)))
-            Spacer(Modifier.height(px(16)))
-            MotionPill(moving)
+            Direction(moving, bearing, Modifier.offset(y = px(TILE_DROP)))
         }
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = px(32))) {
@@ -128,26 +143,30 @@ internal fun LocationPane() {
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 AltitudeBlock(loc)
-                CoordinatesBlock(loc, fresh)
+                // 2 px further in than the altitude: 34 from the divider, as the card's 34 on the right.
+                CoordinatesBlock(loc, fresh, Modifier.padding(start = px(2)).offset(y = px(TILE_DROP)))
             }
         }
     }
 }
 
-/** «Moving» (green arrow) or «Standing» (P), straight on the card: no fill, no outline (owner, 2.0.1). */
+/**
+ * The direction in a grey tile (owner, 2026-12-10): moving, the green arrow and the heading in white;
+ * standing, the P and the last heading in grey; «Standing» while no heading is known.
+ */
 @Composable
-private fun MotionPill(moving: Boolean) {
+private fun Direction(moving: Boolean, bearing: Float?, modifier: Modifier) {
     val p = LocalGr.current
     Row(
-        Modifier.padding(horizontal = px(18), vertical = px(4)),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier.width(px(DIR_TILE_W)).height(px(DIR_TILE)).grTile(p.textSecondary, grey = true).padding(horizontal = px(TILE_PAD)),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         GrIcon(if (moving) R.drawable.gr_ic_navigation else R.drawable.gr_ic_parking, 24f, if (moving) p.electric else p.textSecondary)
         Spacer(Modifier.width(px(10)))
-        Text(
-            stringResource(if (moving) R.string.home_gr_geo_moving else R.string.home_gr_geo_parked), maxLines = 1, softWrap = false,
-            style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false),
-            modifier = Modifier.cssLine(MOTION_LINE),
+        FitText(
+            stringResource(if (bearing != null) DIRECTIONS[compassPoint(bearing)] else R.string.home_gr_geo_parked),
+            grStyle(GrType.LABEL, GrType.W_LABEL, color = if (moving) p.textPrimary else p.textSecondary, tnum = false),
+            GrType.LABEL, 22f, Modifier.weight(1f, fill = false).cssLine(MOTION_LINE), lineBox = true,
         )
     }
 }
@@ -183,30 +202,39 @@ private fun AltitudeBlock(loc: Location?) {
     }
 }
 
+/**
+ * The coordinates in a grey tile across the column (owner, 2026-12-10): inside, the header and the
+ * coordinates as one block as wide as the wider of them, centred, so «GPS · OK» ends on the last letter.
+ */
 @Composable
-private fun CoordinatesBlock(loc: Location?, fresh: Boolean) {
+private fun CoordinatesBlock(loc: Location?, fresh: Boolean, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            LabelRow(R.drawable.gr_ic_pin, GrTint.PIN, stringResource(R.string.home_gr_geo_coords), Modifier.weight(1f))
-            GrIcon(R.drawable.gr_ic_satellite, 24f, p.textSecondary)
-            Spacer(Modifier.width(px(8)))
-            Text(
-                buildAnnotatedString {
-                    append("GPS · ")
-                    withStyle(SpanStyle(color = if (fresh) p.electric else p.textTertiary)) { append(if (fresh) "OK" else "—") }
-                },
-                maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
-            )
+    val text = if (loc == null) stringResource(R.string.home_gr_geo_no_fix) else {
+        val lat = stringResource(if (loc.latitude >= 0) R.string.home_gr_lat_n else R.string.home_gr_lat_s, grDec(abs(loc.latitude), 4, lang))
+        val lon = stringResource(if (loc.longitude >= 0) R.string.home_gr_lon_e else R.string.home_gr_lon_w, grDec(abs(loc.longitude), 4, lang))
+        "$lat · $lon"
+    }
+    Box(
+        modifier.fillMaxWidth().grTile(p.textSecondary, grey = true).padding(horizontal = px(16), vertical = px(TILE_PAD)),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(Modifier.width(IntrinsicSize.Max)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                LabelRow(R.drawable.gr_ic_pin, GrTint.PIN, stringResource(R.string.home_gr_geo_coords), Modifier.weight(1f))
+                Spacer(Modifier.width(px(12)))
+                GrIcon(R.drawable.gr_ic_satellite, 24f, p.textSecondary)
+                Spacer(Modifier.width(px(8)))
+                Text(
+                    buildAnnotatedString {
+                        append("GPS · ")
+                        withStyle(SpanStyle(color = if (fresh) p.electric else p.textTertiary)) { append(if (fresh) "OK" else "—") }
+                    },
+                    maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
+                )
+            }
+            FitText(text, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(top = px(4)).cssLine(MOTION_LINE))
         }
-        val text = if (loc == null) stringResource(R.string.home_gr_geo_no_fix) else {
-            val lat = stringResource(if (loc.latitude >= 0) R.string.home_gr_lat_n else R.string.home_gr_lat_s, grDec(abs(loc.latitude), 4, lang))
-            val lon = stringResource(if (loc.longitude >= 0) R.string.home_gr_lon_e else R.string.home_gr_lon_w, grDec(abs(loc.longitude), 4, lang))
-            "$lat · $lon"
-        }
-                // Line box as the pill's text, centred on its line: 4 + 39 + 4.
-        FitText(text, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(vertical = px(4)).cssLine(MOTION_LINE))
     }
 }
 

@@ -8,10 +8,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -163,9 +160,12 @@ internal fun TripPane(model: TripCardModel, avg: TripAverages, hasFuelTank: Bool
             )
         }
         Row(
-            Modifier.fillMaxWidth().height(px(64)).tile(p.textSecondary, 0.05f, 0.10f).padding(horizontal = px(16)),
+            Modifier.fillMaxWidth().height(px(64)).grTile(p.textSecondary, grey = true).padding(horizontal = px(16)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Owner (2026-12-10): the gauge before a short «Avg.» / «Ср.», all at full size.
+            GrIcon(R.drawable.gr_ic_gauge, 28f, p.textSecondary)
+            Spacer(Modifier.width(px(10)))
             FitText(
                 stringResource(R.string.home_gr_trip_avg_speed), grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textPrimary, tnum = false),
                 GrType.LABEL, 22f, Modifier.weight(1f), lineBox = true,
@@ -184,10 +184,6 @@ internal fun TripPane(model: TripCardModel, avg: TripAverages, hasFuelTank: Bool
     }
 }
 
-/** A tinted tile: [color] at [fill] alpha with a 1.5 px [edge]-alpha rim, radius 24. */
-private fun Modifier.tile(color: Color, fill: Float, edge: Float): Modifier =
-    clip(RoundedCornerShape(px(24))).background(color.copy(alpha = fill)).border(px(1.5f), color.copy(alpha = edge), RoundedCornerShape(px(24)))
-
 /**
  * One source: icon, name and unit; the trip's total in its colour, a divider, the per-100 figure
  * over a bar (full = [barMax]) with the [usual] figure marked.
@@ -196,7 +192,7 @@ private fun Modifier.tile(color: Color, fill: Float, edge: Float): Modifier =
 private fun EnergyTile(color: Color, icon: Int, name: String, unit: String, total: String, per100: Double?, barMax: Double, usual: Double?) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    Column(Modifier.fillMaxWidth().tile(color, 0.06f, 0.30f).padding(horizontal = px(16), vertical = px(14))) {
+    Column(Modifier.fillMaxWidth().grTile(color).padding(horizontal = px(16), vertical = px(14))) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GrIcon(icon, 28f, color)
             Spacer(Modifier.width(px(10)))

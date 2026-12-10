@@ -1,7 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,11 +11,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,14 +25,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -50,20 +45,14 @@ import com.bydmate.app.R
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.common.fs
 import com.bydmate.app.ui.home.common.px
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /* ---------------------------------------------------------------- «Temperature» (owner, 2026-12-09) */
 
 /** The row names' column (axle icon over Front / Rear). */
-/** Tile corner, as the trip's tiles. */
-private const val TILE_R = 24f
-
 private const val NAME_COL = 120f
 private const val CELL_GAP = 16f
 
@@ -78,8 +67,8 @@ private const val DIVIDER_MARGIN = 26f
 private const val BATTERY_CELLS = 5
 
 /**
- * «Temperature» (the right column's stretching card): motors and inverters as four tiles with a
- * half-ring gauge each, the battery drawn as a pack of cells beside them, its coldest and hottest
+ * «Temperature» (the right column's stretching card): motors and inverters as four tiles with the
+ * value in the part's colour (owner, 2026-12-10: no ring), the battery drawn as a pack of cells beside them, its coldest and hottest
  * cell under it. The tiles and the pack grow with the card. Colours: the thermometer of each part.
  */
 @Composable
@@ -131,9 +120,9 @@ private fun PartRow(label: String, rear: Boolean, motor: Int?, inverter: Int?, t
             FitText(label, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 22f, Modifier, lineBox = true)
         }
         Spacer(Modifier.width(px(CELL_GAP)))
-        ArcTile(ThermoScale.MOTOR, motor, tileW, tileH)
+        ValueTile(ThermoScale.MOTOR, motor, tileW, tileH)
         Spacer(Modifier.width(px(CELL_GAP)))
-        ArcTile(ThermoScale.INVERTER, inverter, tileW, tileH)
+        ValueTile(ThermoScale.INVERTER, inverter, tileW, tileH)
     }
 }
 
@@ -173,63 +162,29 @@ private val CAR_GLASS_REAR = carPath("M11.5 41 Q18 43 24.5 41 L25.5 45 Q18 47.5 
 internal fun arcFraction(scale: ThermoScale, t: Int?): Float? =
     t?.let { ((it - scale.coldEnd).toFloat() / (scale.hotEnd - scale.coldEnd)).coerceIn(0f, 1f) }
 
-/**
- * A tile with a half ring over its value: the track, the fill from the left in the thermometer's
- * colour with a soft glow, a white knob at its end; the value in that colour inside the bowl.
- */
+/** A part's tile (owner, 2026-12-10): no ring, the value centred as the engine's coolant, the tile in the thermometer's colour. */
 @Composable
-private fun ArcTile(scale: ThermoScale, t: Int?, w: Float, h: Float) {
+private fun ValueTile(scale: ThermoScale, t: Int?, w: Float, h: Float) {
+    val color = LocalGr.current.thermoColor(scale, t)
+    Box(Modifier.size(px(w), px(h)).grTile(color), contentAlignment = Alignment.Center) { TempValue(t, color) }
+}
+
+/** A temperature as the engine's coolant shows it: [GrType.ACCENT] in [color], «°C» small and grey after it; or a dash. */
+@Composable
+internal fun TempValue(t: Int?, color: Color) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val color = p.thermoColor(scale, t)
-    val frac by animatedValue(arcFraction(scale, t), "arcTile")
-    val sw = (min(w, h) * 0.085f).roundToInt().toFloat()
-    val r = floor(min((w - 24 - sw) / 2, h - 18 - sw / 2 - min(h * 0.28f, 40f)))
-    val cy = 12 + sw / 2 + r
-    val fsz = min(88f, r * 1.05f).roundToInt().toFloat()
-    val innerW = 2 * (r - sw) - 8
-    Box(
-        // As the trip's tiles (owner, 2.0.1): a 6 % tint of the reading's colour and a 1.5 px rim at 30 %,
-        // no opaque fill of its own, so the card shows through on every scheme and material.
-        Modifier.size(px(w), px(h)).clip(RoundedCornerShape(px(TILE_R)))
-            .background(color.copy(alpha = 0.06f))
-            .drawWithCache {
-                val u = px(1).toPx()
-                val c = Offset(size.width / 2, cy * u)
-                val rr = r * u
-                val tl = Offset(c.x - rr, c.y - rr)
-                val arc = Size(2 * rr, 2 * rr)
-                val stroke = Stroke(sw * u, cap = StrokeCap.Round)
-                val glow = blurPaint(color.copy(alpha = 0.47f), 8f * u).apply {
-                    style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = sw * u
-                    strokeCap = android.graphics.Paint.Cap.ROUND
-                }
-                val oval = android.graphics.RectF(tl.x, tl.y, tl.x + 2 * rr, tl.y + 2 * rr)
-                val rim = color.copy(alpha = 0.30f)
-                onDrawBehind {
-                    drawRoundRect(rim, topLeft = Offset(0.75f * u, 0.75f * u), size = Size(size.width - 1.5f * u, size.height - 1.5f * u),
-                        cornerRadius = CornerRadius((TILE_R - 0.75f) * u), style = Stroke(1.5f * u))
-                    drawArc(p.track, 180f, 180f, false, tl, arc, style = stroke)
-                    val f = frac
-                    if (t != null) {
-                        if (f > 0f) {
-                            drawIntoCanvas { it.nativeCanvas.drawArc(oval, 180f, 180f * f, false, glow) }
-                            drawArc(color, 180f, 180f * f, false, tl, arc, style = stroke)
-                        }
-                        val a = PI * (1 + f)
-                        drawCircle(p.textPrimary, sw * 0.55f * u, Offset(c.x + rr * cos(a).toFloat(), c.y + rr * sin(a).toFloat()))
-                    }
-                }
-            },
-    ) {
-        Box(
-            Modifier.offset(x = px((w - innerW) / 2), y = px(cy - fsz * 0.78f)).width(px(innerW)),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            FitText(
-                degreeText(t, lang, color, p.textSecondary, 0.45f),
-                grStyle(fsz, GrType.W_ACCENT, -1f, color).copy(lineHeight = fs(fsz)), fsz, 40f, Modifier.cssLine(fsz), lineBox = true,
+    Row {
+        Text(
+            t?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
+            style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color),
+            modifier = Modifier.cssLine(GrType.ACCENT),
+        )
+        if (t != null) {
+            Text(
+                "°C", maxLines = 1, softWrap = false,
+                style = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary, tnum = false),
+                modifier = Modifier.padding(start = px(3), top = px(8)),
             )
         }
     }
