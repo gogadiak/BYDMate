@@ -145,12 +145,6 @@ class WiperServiceChannel(
         PARK("park", "wiper_service_park", 2, gated = false),
     }
 
-    /** The log line, also kept for the temporary «Журнал» (2.0.2). */
-    private fun note(msg: String) {
-        Log.i(TAG, msg)
-        ChannelTrace.add(msg)
-    }
-
     private companion object {
         const val TAG = "WiperServiceChannel"
         const val HAS_FITTED = 2
@@ -169,3 +163,9 @@ private fun unsettled(before: Int?, state: Int?): WiperServiceChannel.Outcome =
     }
 
 private val KNOWN_STATES = 1..2
+
+/** The channel's log line, also kept for the temporary «Журнал» (2.0.2). */
+private fun note(msg: String) {
+    Log.i("WiperServiceChannel", msg)
+    ChannelTrace.add(msg)
+}

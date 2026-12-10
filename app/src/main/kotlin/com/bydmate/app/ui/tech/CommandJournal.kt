@@ -157,7 +157,7 @@ class CommandJournalViewModel @Inject constructor(
 
     private suspend fun raw(dev: Int, fid: Int): String = guarded { helper.read(dev, fid) }?.toString() ?: "—"
 
-    @Suppress("TooGenericExceptionCaught") // a diagnostics read that fails shows «—»
+    @Suppress("TooGenericExceptionCaught", "SwallowedException") // a diagnostics read that fails shows «—»
     private suspend fun <T> guarded(block: suspend () -> T): T? = try {
         block()
     } catch (e: CancellationException) {
