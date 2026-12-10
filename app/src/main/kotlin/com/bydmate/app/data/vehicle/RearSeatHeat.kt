@@ -61,42 +61,17 @@ object RearSeatHeat {
     fun hasUnreadable(has: Int?): Boolean =
         has == null || (has != SentinelDecoder.FEATURE_LINK_ERROR && SentinelDecoder.decodeInt(has) == null)
 
-    /** Why a side whose fitted flag read [has] stays hidden, or null when it is shown (has == 1). */
+    /**
+     * The fitted flag of a seat that has the heat: 1, or 2 while it heats (Leopard 5, BYD Friend 2.0.3
+     * journal: has=1 before the first press, has=2 after it, so every press after the first was refused).
+     */
+    fun fitted(has: Int?): Boolean = has == 1 || has == 2
+
+    /** Why a side whose fitted flag read [has] stays hidden, or null when it is shown (fitted). */
     fun hiddenReason(has: Int?): String? = when {
-        has == 1 -> null
+        fitted(has) -> null
         hasUnreadable(has) -> "has unreadable"
         else -> "has=$has"
-    }
-}
-
-/**
- * The rear seats on the air-con device (dev=1000), the way the front seats' primary channel
- * works: a switch (1 = on, 2 = off) then the level (1..2), read back on the AC status and level
- * fids. On a Leopard 5 the Setting set takes stage 1 but not stage 2 (owner, 2.0.2), so the
- * channel tries this first and keeps the Setting set as its fallback. Fids from the BYD
- * framework's feature table (AC_REAR_LEFT/RIGHT_SEAT_HEATING_*).
- */
-object RearSeatAc {
-    const val DEV = 1000
-    const val STATUS_ON = 1
-    const val STATUS_OFF = 2
-
-    fun switchAction(seat: RearSeat): String = "${RearSeatHeat.actionName(seat)}_switch"
-    fun levelAction(seat: RearSeat): String = "${RearSeatHeat.actionName(seat)}_level"
-
-    /** AC_REAR_LEFT/RIGHT_SEAT_HEATING_STATUS (0x2710000c / 0x27100014): 1 on, 2 off. */
-    fun statusFid(seat: RearSeat): Int = if (seat == RearSeat.LEFT) 655360012 else 655360020
-
-    /** AC_REAR_LEFT/RIGHT_SEAT_HEATING_LEVEL (0x2710002c / 0x27100034). */
-    fun levelFid(seat: RearSeat): Int = if (seat == RearSeat.LEFT) 655360044 else 655360052
-
-    val ACTIONS: Set<String> = RearSeat.entries.flatMap { listOf(switchAction(it), levelAction(it)) }.toSet()
-
-    /** The level the AC fids report: 0 off, 1..2 on, null when they say nothing usable. */
-    fun level(status: Int?, level: Int?): Int? = when {
-        status == STATUS_OFF -> 0
-        status == STATUS_ON && level != null && level in 1..RearSeatHeat.MAX_LEVEL -> level
-        else -> null
     }
 }
 
@@ -119,8 +94,6 @@ class RearSeatHeatChannel(
     private val writer: SeatWriter,
     private val reader: RearSeatReader,
     private val catalog: () -> FidCatalog?,
-    /** Reads dev=1000 (the AC device); null = no AC attempt, the Setting set only. */
-    private val acReader: RearSeatReader? = null,
 ) {
     enum class Result { OK, NOT_EQUIPPED, NO_EFFECT, UNREACHABLE, UNCONFIRMED }
 
@@ -163,14 +136,13 @@ class RearSeatHeatChannel(
             return outcome
         }
         val has = read(addr.hasFid)
-        if (has != 1) {
+        if (!RearSeatHeat.fitted(has)) {
             val outcome = if (RearSeatHeat.hasUnreadable(has)) Outcome(Result.UNREACHABLE, "has unreadable", false, null)
                 else Outcome(Result.NOT_EQUIPPED, "has=$has", false, null)
             note("$head has=${render(has)} -> ${outcome.verdict}, nothing written")
             return outcome
         }
         val before = read(addr.stateFid)
-        acReader?.let { ac -> viaAc(seat, level, ac, head)?.let { return it } }
         val status = writer.write(RearSeatHeat.actionName(seat), want)
         val after = mutableListOf<Int?>()
         fun log(verdict: String) = note(
@@ -200,36 +172,6 @@ class RearSeatHeatChannel(
         log(outcome.verdict)
         return outcome
     }
-
-    /**
-     * The AC attempt: switch, level, then the AC status / level read back. OK only when they show
-     * the stage asked for; anything else returns null and the Setting set runs as before (a write
-     * that changed nothing there is harmless, the Setting set then decides).
-     */
-    private suspend fun viaAc(seat: RearSeat, level: Int, ac: RearSeatReader, head: String): Outcome? {
-        val sw = writer.write(RearSeatAc.switchAction(seat), if (level == 0) RearSeatAc.STATUS_OFF else RearSeatAc.STATUS_ON)
-        val lv = if (level > 0 && sw == WriteOutcome.REAL) writer.write(RearSeatAc.levelAction(seat), level) else null
-        if (sw != WriteOutcome.REAL) {
-            note("$head ac switch=$sw -> setting set")
-            return null
-        }
-        val seen = mutableListOf<String>()
-        repeat(READBACK_ATTEMPTS) {
-            delay(READBACK_DELAY_MS)
-            val st = acRead(ac, RearSeatAc.statusFid(seat))
-            val got = if (level > 0) acRead(ac, RearSeatAc.levelFid(seat)) else null
-            seen += "${render(st)}/${render(got)}"
-            if (RearSeatAc.level(st, got) == level) {
-                note("$head ac switch=$sw level=$lv after=[${seen.joinToString(",")}] -> OK ac")
-                return Outcome(Result.OK, "OK ac", true, RearSeatHeat.writeValue(level))
-            }
-        }
-        note("$head ac switch=$sw level=$lv after=[${seen.joinToString(",")}] -> unconfirmed, setting set")
-        return null
-    }
-
-    private suspend fun acRead(ac: RearSeatReader, fid: Int): Int? =
-        readGuarded({ Log.w(TAG, "RearSeatHeat: ac read fid=$fid failed: ${it.message}") }) { ac.read(fid) }
 
     /** A throwing read is a failed read, not a verdict. */
     private suspend fun read(fid: Int): Int? =

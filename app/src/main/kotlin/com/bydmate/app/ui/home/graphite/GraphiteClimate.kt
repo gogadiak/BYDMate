@@ -62,7 +62,6 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.vehicle.ChannelTrace
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.RearSeat
-import com.bydmate.app.data.vehicle.RearSeatAc
 import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.service.TrackingService
@@ -103,7 +102,12 @@ internal const val FAN_MIN = 1
 internal const val FAN_MAX = 7
 
 /** The next seat level a tap gives: off → 1 → 2 → off. */
-internal fun nextSeatLevel(level: Int?): Int = ((level ?: 0) + 1) % (SEAT_LEVELS + 1)
+internal fun nextSeatLevel(level: Int?): Int = when (level ?: 0) {
+    // As the car's own menu (owner, 2.0.3): the first press heats at 2, the second at 1, the third stops.
+    0 -> SEAT_LEVELS
+    1 -> 0
+    else -> 1
+}
 
 /**
  * The fan speed after a − or +: within 1…7; «+» with the climate off starts the fan at 1 (owner,
@@ -169,15 +173,9 @@ class GraphiteClimateViewModel @Inject constructor(
     }
 
     private suspend fun rearSeat(catalog: com.bydmate.app.data.nativestack.FidCatalog?, seat: RearSeat): Int? {
-        // The AC device first (where stage 2 is set, 2.0.2): status 1 on + level, 2 off.
-        val ac = RearSeatAc.level(
-            helper.read(RearSeatAc.DEV, RearSeatAc.statusFid(seat))?.toInt(),
-            helper.read(RearSeatAc.DEV, RearSeatAc.levelFid(seat))?.toInt(),
-        )
-        if (ac != null && ac > 0) return ac
-        val fid = RearSeatHeat.addresses(catalog, seat)?.stateFid ?: return ac
+        val fid = RearSeatHeat.addresses(catalog, seat)?.stateFid ?: return null
         // The Setting state reads the written value: 1 off, 2 level 1, 3 level 2.
-        return helper.read(RearSeatHeat.READ_DEV, fid)?.toInt()?.takeIf { it in 1..SEAT_LEVELS + 1 }?.minus(1) ?: ac
+        return helper.read(RearSeatHeat.READ_DEV, fid)?.toInt()?.takeIf { it in 1..SEAT_LEVELS + 1 }?.minus(1)
     }
 
     fun toggleWheel() {
@@ -194,8 +192,8 @@ class GraphiteClimateViewModel @Inject constructor(
     fun cycleSeat(i: Int) {
         val level = nextSeatLevel(_state.value.seats.getOrNull(i))
         val family = SEAT_FAMILIES[i]
-        // A seat that refuses stage 2 goes off instead, so the button never sticks at 1 (2.0.2).
-        val onRefused = if (level == SEAT_LEVELS) family.command(0) else null
+        // A seat that refuses stage 2 takes stage 1 instead, so the button never sticks (2.0.3).
+        val onRefused = if (level == SEAT_LEVELS) family.command(1) else null
         send(family.command(level), onRefused) { s -> s.copy(seats = s.seats.toMutableList().also { it[i] = level }) }
     }
 

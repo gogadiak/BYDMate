@@ -83,7 +83,6 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
         SeatWriter { name, value -> doWriteOutcome(name, value, journaled = false) },
         RearSeatReader { fid -> helper.read(RearSeatHeat.READ_DEV, fid)?.toInt() },
         rearCatalog,
-        acReader = RearSeatReader { fid -> helper.read(RearSeatAc.DEV, fid)?.toInt() },
     )
 
     private val batteryPreheatChannel = BatteryPreheatChannel(

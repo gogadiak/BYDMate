@@ -53,8 +53,15 @@ class WiperServiceChannelTest {
         )
     }
 
-    @Test fun `a support flag other than 2 is not equipped and writes nothing`() = runTest {
-        for (value in listOf(0, 1, 3, 65535)) {
+    @Test fun `in service the flag reads 1 and the park goes through`() = runTest {
+        has = 1 // Leopard 5, 2.0.3 journal: 1 while the wipers stand up
+        val out = channel(1, 2).park()
+        assertEquals(WiperServiceChannel.Result.OK, out.result)
+        assertEquals(listOf("wiper_service_park" to 2), writes)
+    }
+
+    @Test fun `a support flag other than 1 or 2 is not equipped and writes nothing`() = runTest {
+        for (value in listOf(0, 3, 65535)) {
             has = value
             assertEquals("has=$value", WiperServiceChannel.Result.NOT_EQUIPPED, channel(2).raise().result)
             assertEquals("has=$value", WiperServiceChannel.Result.NOT_EQUIPPED, channel(1).park().result)

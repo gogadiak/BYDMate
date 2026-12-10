@@ -41,7 +41,6 @@ import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.vehicle.ChannelTrace
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.RearSeat
-import com.bydmate.app.data.vehicle.RearSeatAc
 import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.service.TrackingService
@@ -142,10 +141,11 @@ class CommandJournalViewModel @Inject constructor(
         )
         for (seat in RearSeat.entries) {
             val side = if (seat == RearSeat.LEFT) "левое" else "правое"
-            val setting = RearSeatHeat.addresses(catalog, seat)?.stateFid?.let { raw(RearSeatHeat.READ_DEV, it) } ?: "нет в каталоге"
+            val addr = RearSeatHeat.addresses(catalog, seat)
             out += JournalValue(
-                "Заднее $side: Setting / AC статус / AC уровень",
-                "$setting / ${raw(RearSeatAc.DEV, RearSeatAc.statusFid(seat))} / ${raw(RearSeatAc.DEV, RearSeatAc.levelFid(seat))}",
+                "Заднее $side: есть / состояние",
+                if (addr == null) "нет в каталоге"
+                else "${raw(RearSeatHeat.READ_DEV, addr.hasFid)} / ${raw(RearSeatHeat.READ_DEV, addr.stateFid)}",
             )
         }
         val winner = guarded {

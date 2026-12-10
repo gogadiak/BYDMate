@@ -54,7 +54,9 @@ class WiperServiceChannel(
 
     private suspend fun actuate(move: Move): Outcome {
         val has = read(WriteAllowlist.WIPER_SERVICE_HAS_FID)
-        if (has != HAS_FITTED) return refused(move.want, has)
+        // 2 = fitted; the Leopard 5 reads 1 while the wipers stand in the service position (2.0.3
+        // journal: «want=park has=1 -> no wiper service»), so both mean the car has it.
+        if (has != HAS_FITTED && has != HAS_IN_SERVICE) return refused(move.want, has)
 
         val before = read(WriteAllowlist.WIPER_SERVICE_STATE_FID)
         val head = "Wiper: want=${move.want} has=$has before=${render(before)}"
@@ -148,6 +150,7 @@ class WiperServiceChannel(
     private companion object {
         const val TAG = "WiperServiceChannel"
         const val HAS_FITTED = 2
+        const val HAS_IN_SERVICE = 1
         const val GEAR_PARK = 1
         const val READBACK_ATTEMPTS = 6
         const val READBACK_DELAY_MS = 500L
