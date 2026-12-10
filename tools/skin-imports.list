@@ -63,3 +63,4 @@ app/src/main/kotlin/com/bydmate/app/ui/welcome/WelcomeScreen.kt
 # author file that uses a swapped name and is in neither [imports] nor here.
 app/src/main/kotlin/com/bydmate/app/data/automation/ConfirmOverlayManager.kt
 app/src/main/kotlin/com/bydmate/app/ui/overlay/OverlayNotificationManager.kt
+app/src/main/kotlin/com/bydmate/app/ui/tech/CommandJournal.kt # Card, RoundedCornerShape, Text

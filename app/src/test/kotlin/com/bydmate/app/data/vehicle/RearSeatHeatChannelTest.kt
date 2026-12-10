@@ -107,4 +107,53 @@ class RearSeatHeatChannelTest {
         assertFalse(channel(states(1, 1), catalog = null).equipped(RearSeat.LEFT))
         assertFalse(channel(states(1, 1), catalog = FidCatalog.EMPTY).equipped(RearSeat.LEFT))
     }
+
+    /** The channel with the AC attempt; [ac] answers per dev=1000 fid, the last answer repeats. */
+    private fun acChannel(queues: Map<Int, List<Int?>>, ac: Map<Int, List<Int?>>): RearSeatHeatChannel {
+        val pos = mutableMapOf<Int, Int>()
+        fun answer(m: Map<Int, List<Int?>>, key: String, fid: Int): Int? {
+            val q = m[fid] ?: return null
+            val i = pos.getOrDefault(key.hashCode() * 31 + fid, 0)
+            pos[key.hashCode() * 31 + fid] = i + 1
+            return q[minOf(i, q.size - 1)]
+        }
+        return RearSeatHeatChannel(
+            SeatWriter { name, value -> writes += name to value; outcome },
+            RearSeatReader { fid -> reads += fid; answer(queues, "s", fid) },
+            { RearSeatCatalogs.dl4 },
+            acReader = RearSeatReader { fid -> answer(ac, "a", fid) },
+        )
+    }
+
+    @Test fun `stage 2 through the AC device when its fids confirm it`() = runTest {
+        val ac = mapOf(RearSeatAc.statusFid(RearSeat.LEFT) to listOf(1), RearSeatAc.levelFid(RearSeat.LEFT) to listOf(2))
+        val out = acChannel(states(1, 2), ac).actuate(RearSeat.LEFT, 2)
+        assertEquals(RearSeatHeatChannel.Result.OK, out.result)
+        assertEquals(listOf("rear_left_seat_heat_switch" to 1, "rear_left_seat_heat_level" to 2), writes)
+    }
+
+    @Test fun `off through the AC device writes the switch only`() = runTest {
+        val ac = mapOf(RearSeatAc.statusFid(RearSeat.LEFT) to listOf(2))
+        val out = acChannel(states(1, 3), ac).actuate(RearSeat.LEFT, 0)
+        assertEquals(RearSeatHeatChannel.Result.OK, out.result)
+        assertEquals(listOf("rear_left_seat_heat_switch" to 2), writes)
+    }
+
+    @Test fun `an AC device that does not confirm leaves it to the Setting set`() = runTest {
+        val ac = mapOf(RearSeatAc.statusFid(RearSeat.LEFT) to listOf(0))
+        val out = acChannel(states(1, 1, 2), ac).actuate(RearSeat.LEFT, 1)
+        assertEquals(RearSeatHeatChannel.Result.OK, out.result)
+        assertEquals(
+            listOf("rear_left_seat_heat_switch" to 1, "rear_left_seat_heat_level" to 1, "rear_left_seat_heat" to 2),
+            writes,
+        )
+    }
+
+    @Test fun `the AC level reads 0 off, 1-2 on, anything else nothing`() {
+        assertEquals(0, RearSeatAc.level(2, null))
+        assertEquals(2, RearSeatAc.level(1, 2))
+        assertEquals(null, RearSeatAc.level(1, 0))
+        assertEquals(null, RearSeatAc.level(0, 2))
+        assertEquals(null, RearSeatAc.level(null, null))
+    }
 }

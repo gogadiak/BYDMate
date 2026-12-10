@@ -59,8 +59,10 @@ import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.remote.DiParsData
+import com.bydmate.app.data.vehicle.ChannelTrace
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.RearSeat
+import com.bydmate.app.data.vehicle.RearSeatAc
 import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.service.TrackingService
@@ -117,7 +119,7 @@ internal fun nextFan(fan: Int?, climateOn: Boolean?, up: Boolean): Int? = when {
 /**
  * Reads the climate state while the tab is shown (every [POLL_MS]) and sends the buttons' commands
  * through the automation's dispatcher, so every write keeps its safety checks (allowlist, the wiper's
- * P-only gate). A tap shows its result at once; the next read confirms or corrects it.
+ * service channel). A tap shows its result at once; the next read confirms or corrects it.
  */
 @HiltViewModel
 class GraphiteClimateViewModel @Inject constructor(
@@ -145,7 +147,10 @@ class GraphiteClimateViewModel @Inject constructor(
         val catalog = FidCatalogManager.readCachedCatalog(context)
         ClimateState(
             wheel = helper.read(WriteAllowlist.STEERING_HEAT_STATE_DEV, WriteAllowlist.STEERING_HEAT_STATE_FID)?.toInt()?.let { onOff(it, on = 2, off = 1) },
-            rearGlass = catalog?.fidOf(REAR_DEFROST_STATE)?.let { helper.read(AC_DEV, it)?.toInt() }?.let { onOff(it, on = 1, off = 0) },
+            // The catalog may not name it (owner, 2.0.2: the button stayed grey with the heat on), so
+            // the BYD framework's AC_DEFROST_REAR_STATE fid stands in: 1 on, 0 off.
+            rearGlass = helper.read(AC_DEV, catalog?.fidOf(REAR_DEFROST_STATE) ?: REAR_DEFROST_STATE_FID)?.toInt()
+                ?.let { onOff(it, on = 1, off = 0) },
             seats = listOf(
                 dispatcher.frontSeatHeatLevel(driver = true, live)?.coerceIn(0, SEAT_LEVELS),
                 dispatcher.frontSeatHeatLevel(driver = false, live)?.coerceIn(0, SEAT_LEVELS),
@@ -164,9 +169,15 @@ class GraphiteClimateViewModel @Inject constructor(
     }
 
     private suspend fun rearSeat(catalog: com.bydmate.app.data.nativestack.FidCatalog?, seat: RearSeat): Int? {
-        val fid = RearSeatHeat.addresses(catalog, seat)?.stateFid ?: return null
-        // The state reads the written value: 1 off, 2 level 1, 3 level 2.
-        return helper.read(RearSeatHeat.READ_DEV, fid)?.toInt()?.takeIf { it in 1..SEAT_LEVELS + 1 }?.minus(1)
+        // The AC device first (where stage 2 is set, 2.0.2): status 1 on + level, 2 off.
+        val ac = RearSeatAc.level(
+            helper.read(RearSeatAc.DEV, RearSeatAc.statusFid(seat))?.toInt(),
+            helper.read(RearSeatAc.DEV, RearSeatAc.levelFid(seat))?.toInt(),
+        )
+        if (ac != null && ac > 0) return ac
+        val fid = RearSeatHeat.addresses(catalog, seat)?.stateFid ?: return ac
+        // The Setting state reads the written value: 1 off, 2 level 1, 3 level 2.
+        return helper.read(RearSeatHeat.READ_DEV, fid)?.toInt()?.takeIf { it in 1..SEAT_LEVELS + 1 }?.minus(1) ?: ac
     }
 
     fun toggleWheel() {
@@ -183,7 +194,9 @@ class GraphiteClimateViewModel @Inject constructor(
     fun cycleSeat(i: Int) {
         val level = nextSeatLevel(_state.value.seats.getOrNull(i))
         val family = SEAT_FAMILIES[i]
-        send(family.command(level)) { s -> s.copy(seats = s.seats.toMutableList().also { it[i] = level }) }
+        // A seat that refuses stage 2 goes off instead, so the button never sticks at 1 (2.0.2).
+        val onRefused = if (level == SEAT_LEVELS) family.command(0) else null
+        send(family.command(level), onRefused) { s -> s.copy(seats = s.seats.toMutableList().also { it[i] = level }) }
     }
 
     fun fan(up: Boolean) {
@@ -197,12 +210,19 @@ class GraphiteClimateViewModel @Inject constructor(
         send(if (on) "退出雨刮维修模式" else "雨刮维修模式") { it.copy(wiperService = !on) }
     }
 
-    private fun send(command: String, shown: (ClimateState) -> ClimateState) {
+    private fun send(command: String, onRefused: String? = null, shown: (ClimateState) -> ClimateState) {
         val before = _state.value
         _state.update(shown)
         holdUntil = System.currentTimeMillis() + HOLD_MS
         viewModelScope.launch {
             val r = dispatcher.dispatch(ActionDef(command = command, displayName = "", kind = "param"), TrackingService.lastData.value)
+            ChannelTrace.add("Климат: $command -> ${if (r.success) "OK" else "отказ: ${r.reason}"}")
+            if (!r.success && onRefused != null) {
+                Log.i(TAG, "climate $command refused: ${r.reason}; $onRefused instead")
+                dispatcher.dispatch(ActionDef(command = onRefused, displayName = "", kind = "param"), TrackingService.lastData.value)
+                holdUntil = 0L
+                return@launch
+            }
             if (!r.success) {
                 // Refused (the wipers not fitted, no such seat): the button goes back.
                 Log.i(TAG, "climate $command refused: ${r.reason}")
@@ -220,6 +240,9 @@ class GraphiteClimateViewModel @Inject constructor(
 
         /** The rear window (and mirror) heat's state on the air-con device. */
         const val REAR_DEFROST_STATE = "Ac.AC_DEFROST_REAR_STATE"
+
+        /** AC_DEFROST_REAR_STATE (0x43400031) from the BYD framework, when the catalog lacks the name. */
+        const val REAR_DEFROST_STATE_FID = 1128267825
 
         val SEAT_FAMILIES = listOf(
             LevelFamily.SEAT_HEAT_DRIVER, LevelFamily.SEAT_HEAT_PASSENGER,

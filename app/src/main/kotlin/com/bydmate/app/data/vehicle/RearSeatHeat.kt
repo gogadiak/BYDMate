@@ -69,6 +69,37 @@ object RearSeatHeat {
     }
 }
 
+/**
+ * The rear seats on the air-con device (dev=1000), the way the front seats' primary channel
+ * works: a switch (1 = on, 2 = off) then the level (1..2), read back on the AC status and level
+ * fids. On a Leopard 5 the Setting set takes stage 1 but not stage 2 (owner, 2.0.2), so the
+ * channel tries this first and keeps the Setting set as its fallback. Fids from the BYD
+ * framework's feature table (AC_REAR_LEFT/RIGHT_SEAT_HEATING_*).
+ */
+object RearSeatAc {
+    const val DEV = 1000
+    const val STATUS_ON = 1
+    const val STATUS_OFF = 2
+
+    fun switchAction(seat: RearSeat): String = "${RearSeatHeat.actionName(seat)}_switch"
+    fun levelAction(seat: RearSeat): String = "${RearSeatHeat.actionName(seat)}_level"
+
+    /** AC_REAR_LEFT/RIGHT_SEAT_HEATING_STATUS (0x2710000c / 0x27100014): 1 on, 2 off. */
+    fun statusFid(seat: RearSeat): Int = if (seat == RearSeat.LEFT) 655360012 else 655360020
+
+    /** AC_REAR_LEFT/RIGHT_SEAT_HEATING_LEVEL (0x2710002c / 0x27100034). */
+    fun levelFid(seat: RearSeat): Int = if (seat == RearSeat.LEFT) 655360044 else 655360052
+
+    val ACTIONS: Set<String> = RearSeat.entries.flatMap { listOf(switchAction(it), levelAction(it)) }.toSet()
+
+    /** The level the AC fids report: 0 off, 1..2 on, null when they say nothing usable. */
+    fun level(status: Int?, level: Int?): Int? = when {
+        status == STATUS_OFF -> 0
+        status == STATUS_ON && level != null && level in 1..RearSeatHeat.MAX_LEVEL -> level
+        else -> null
+    }
+}
+
 /** Raw value of a dev=1023 rear seat fid, sentinels kept. Null means the read did not complete. */
 fun interface RearSeatReader {
     suspend fun read(fid: Int): Int?
@@ -88,6 +119,8 @@ class RearSeatHeatChannel(
     private val writer: SeatWriter,
     private val reader: RearSeatReader,
     private val catalog: () -> FidCatalog?,
+    /** Reads dev=1000 (the AC device); null = no AC attempt, the Setting set only. */
+    private val acReader: RearSeatReader? = null,
 ) {
     enum class Result { OK, NOT_EQUIPPED, NO_EFFECT, UNREACHABLE, UNCONFIRMED }
 
@@ -106,13 +139,12 @@ class RearSeatHeatChannel(
         val cat = catalog()
         val addr = RearSeatHeat.addresses(cat, seat)
         if (addr == null) {
-            Log.i(TAG, "RearSeatHeat: gate seat=$seat -> hidden reason=${if (cat == null) "no catalog" else "not in catalog"}")
+            note("RearSeatHeat: gate seat=$seat -> hidden reason=${if (cat == null) "no catalog" else "not in catalog"}")
             return false
         }
         val has = read(addr.hasFid)
         val reason = RearSeatHeat.hiddenReason(has)
-        Log.i(
-            TAG,
+        note(
             "RearSeatHeat: gate seat=$seat has[dev=${RearSeatHeat.READ_DEV} fid=${addr.hasFid}]=${render(has)} " +
                 "state[fid=${addr.stateFid}] set[fid=${addr.setFid}] -> " + (reason?.let { "hidden reason=$it" } ?: "shown"),
         )
@@ -127,21 +159,21 @@ class RearSeatHeatChannel(
         if (addr == null) {
             val outcome = if (cat == null) Outcome(Result.UNREACHABLE, "no catalog", false, null)
                 else Outcome(Result.NOT_EQUIPPED, "not in catalog", false, null)
-            Log.i(TAG, "$head -> ${outcome.verdict}, nothing written")
+            note("$head -> ${outcome.verdict}, nothing written")
             return outcome
         }
         val has = read(addr.hasFid)
         if (has != 1) {
             val outcome = if (RearSeatHeat.hasUnreadable(has)) Outcome(Result.UNREACHABLE, "has unreadable", false, null)
                 else Outcome(Result.NOT_EQUIPPED, "has=$has", false, null)
-            Log.i(TAG, "$head has=${render(has)} -> ${outcome.verdict}, nothing written")
+            note("$head has=${render(has)} -> ${outcome.verdict}, nothing written")
             return outcome
         }
         val before = read(addr.stateFid)
+        acReader?.let { ac -> viaAc(seat, level, ac, head)?.let { return it } }
         val status = writer.write(RearSeatHeat.actionName(seat), want)
         val after = mutableListOf<Int?>()
-        fun log(verdict: String) = Log.i(
-            TAG,
+        fun log(verdict: String) = note(
             "$head has=$has before=${render(before)} write=$status after=[${after.joinToString(",") { render(it) }}] -> $verdict",
         )
         if (status != WriteOutcome.REAL) {
@@ -169,9 +201,45 @@ class RearSeatHeatChannel(
         return outcome
     }
 
+    /**
+     * The AC attempt: switch, level, then the AC status / level read back. OK only when they show
+     * the stage asked for; anything else returns null and the Setting set runs as before (a write
+     * that changed nothing there is harmless, the Setting set then decides).
+     */
+    private suspend fun viaAc(seat: RearSeat, level: Int, ac: RearSeatReader, head: String): Outcome? {
+        val sw = writer.write(RearSeatAc.switchAction(seat), if (level == 0) RearSeatAc.STATUS_OFF else RearSeatAc.STATUS_ON)
+        val lv = if (level > 0 && sw == WriteOutcome.REAL) writer.write(RearSeatAc.levelAction(seat), level) else null
+        if (sw != WriteOutcome.REAL) {
+            note("$head ac switch=$sw -> setting set")
+            return null
+        }
+        val seen = mutableListOf<String>()
+        repeat(READBACK_ATTEMPTS) {
+            delay(READBACK_DELAY_MS)
+            val st = acRead(ac, RearSeatAc.statusFid(seat))
+            val got = if (level > 0) acRead(ac, RearSeatAc.levelFid(seat)) else null
+            seen += "${render(st)}/${render(got)}"
+            if (RearSeatAc.level(st, got) == level) {
+                note("$head ac switch=$sw level=$lv after=[${seen.joinToString(",")}] -> OK ac")
+                return Outcome(Result.OK, "OK ac", true, RearSeatHeat.writeValue(level))
+            }
+        }
+        note("$head ac switch=$sw level=$lv after=[${seen.joinToString(",")}] -> unconfirmed, setting set")
+        return null
+    }
+
+    private suspend fun acRead(ac: RearSeatReader, fid: Int): Int? =
+        readGuarded({ Log.w(TAG, "RearSeatHeat: ac read fid=$fid failed: ${it.message}") }) { ac.read(fid) }
+
     /** A throwing read is a failed read, not a verdict. */
     private suspend fun read(fid: Int): Int? =
         readGuarded({ Log.w(TAG, "RearSeatHeat: read fid=$fid failed: ${it.message}") }) { reader.read(fid) }
+
+    /** The log line, also kept for the temporary «Журнал» (2.0.2). */
+    private fun note(msg: String) {
+        Log.i(TAG, msg)
+        ChannelTrace.add(msg)
+    }
 
     private companion object {
         const val TAG = "RearSeatHeatChannel"

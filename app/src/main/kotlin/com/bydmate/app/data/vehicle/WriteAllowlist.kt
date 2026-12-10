@@ -485,6 +485,13 @@ class WriteAllowlist(private val map: Map<String, WriteEntry>) {
             // [RearSeatHeatChannel] resolves it from the car's catalog and reads it back itself.
             WriteEntry("rear_left_seat_heat",  1001, 1125122091, null, 1, 3, "seats", false, "byd-sdk setSeatHeatingState seat 3 (#327)"),
             WriteEntry("rear_right_seat_heat", 1001, 1125122099, null, 1, 3, "seats", false, "byd-sdk setSeatHeatingState seat 4 (#327)"),
+            // Rear seat heat on the AC device, as the front primary (switch 1 on / 2 off, level 1..2):
+            // AC_REAR_LEFT/RIGHT_SEAT_HEATING_STATUS_SET / _LEVEL_SET from the BYD feature table.
+            // The Leopard 5 takes stage 2 of the rear seats nowhere else (owner, BYD Friend 2.0.2).
+            WriteEntry("rear_left_seat_heat_switch",  1000, 1276248100, null, 1, 2, "seats", false, "byd-sdk AC_REAR_LEFT_SEAT_HEATING_STATUS_SET"),
+            WriteEntry("rear_left_seat_heat_level",   1000, 1276252196, null, 1, 2, "seats", false, "byd-sdk AC_REAR_LEFT_SEAT_HEATING_LEVEL_SET"),
+            WriteEntry("rear_right_seat_heat_switch", 1000, 1276248108, null, 1, 2, "seats", false, "byd-sdk AC_REAR_RIGHT_SEAT_HEATING_STATUS_SET"),
+            WriteEntry("rear_right_seat_heat_level",  1000, 1276252204, null, 1, 2, "seats", false, "byd-sdk AC_REAR_RIGHT_SEAT_HEATING_LEVEL_SET"),
             // Sunshade half-open (3) and stop (4) on the live-validated open/close fid (#362).
             // BYDAutoBodyworkDevice.voiceCtlSunshadePanel accepts 1..4 with the same voice
             // constants as the sunroof fid, where 3/4 are live-validated. Stock voice sends only

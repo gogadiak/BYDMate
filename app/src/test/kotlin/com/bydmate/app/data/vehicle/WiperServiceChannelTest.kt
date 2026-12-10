@@ -122,6 +122,12 @@ class WiperServiceChannelTest {
         assertFalse(out.written)
     }
 
+    @Test fun `a lost answer is read back - the wipers that moved are OK`() = runTest {
+        writeOutcome = WriteOutcome.TRANSIENT
+        val out = channel(1, 1, 2).park()
+        assertEquals(WiperServiceChannel.Result.OK, out.result)
+    }
+
     @Test fun `a state that stays parked after the write is no effect`() = runTest {
         val out = channel(2, 2, 2, 2, 2, 2, 2).raise()
         assertEquals(WiperServiceChannel.Result.NO_EFFECT, out.result)
