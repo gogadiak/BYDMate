@@ -108,7 +108,7 @@ jobs:
             --notes "Сборка из main, коммит ${GITHUB_SHA::7}. Перед установкой удалите прежнюю версию BYD Mate."
 
       # BYDMateLite: every build of the lite branch replaces the release "lite" (fixed link
-      # …/releases/download/lite/BYDMateLite-v<version>.apk). Prerelease: off /releases/latest.
+      # …/releases/download/lite/BYDFriend-v<version>.apk). Prerelease: off /releases/latest.
       - name: BYDMateLite release
         if: github.ref == 'refs/heads/lite'
         env:
