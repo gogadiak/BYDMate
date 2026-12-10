@@ -78,31 +78,16 @@ class GraphiteScreenshotTest {
     @Test fun lookCatalog() {
         tabs(false)
         val m0 = GraphiteLookState.material
-        val r0 = GraphiteLookState.relief
-        val e0 = GraphiteLookState.edges25d
-        val f0 = GraphiteLookState.font
         for (sc in GrScheme.entries) {
             GraphiteLookState.selectScheme(app, sc)
             shoot("look_scheme_${sc.id}", GrLang.RU)
         }
         GraphiteLookState.selectScheme(app, GrScheme.DARK)
-        for (m in GrMaterial.entries) {
+        for (m in GrMaterial.OFFERED) {
             GraphiteLookState.selectMaterial(app, m)
             shoot("look_material_${m.id}", GrLang.RU)
         }
         GraphiteLookState.selectMaterial(app, m0)
-        for (r in GrRelief.entries) {
-            GraphiteLookState.selectRelief(app, r)
-            shoot("look_relief_${r.id}", GrLang.RU)
-        }
-        GraphiteLookState.selectRelief(app, r0)
-        GraphiteLookState.selectEdges25d(app, !e0)
-        shoot("look_edges_${if (e0) "off" else "on"}", GrLang.RU)
-        GraphiteLookState.selectEdges25d(app, e0)
-        GraphiteLookState.selectFont(app, GrFont.DILINK)
-        shoot("look_font_dilink", GrLang.RU)
-        GraphiteLookState.selectFont(app, f0)
-        println("LOOKDEFAULTS material=${m0.id} relief=${r0.id} edges=$e0 font=${f0.id}")
     }
 
     private var extreme = false

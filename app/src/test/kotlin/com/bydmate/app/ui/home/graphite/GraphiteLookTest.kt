@@ -8,7 +8,7 @@ import org.junit.Test
 class GraphiteLookTest {
     @Test fun schemeIdsRoundTrip() {
         for (s in GrScheme.entries) assertSame(s, GrScheme.fromId(s.id))
-        assertEquals(listOf("soft", "dark", "edge", "mocha"), GrScheme.entries.map { it.id })
+        assertEquals(listOf("soft", "dark", "edge", "mocha", "grey", "silver"), GrScheme.entries.map { it.id })
     }
 
     @Test fun schemeTitlesAndPalettes() {
@@ -41,7 +41,12 @@ class GraphiteLookTest {
             listOf("Без материала", "Стекло", "Матовое стекло", "Рояльный лак", "Металл", "Титан", "Песок мелкий", "Бетон", "Сота", "Тёмное дерево"),
             GrMaterial.entries.map { it.title },
         )
-        for (m in GrMaterial.entries) assertSame(m, GrMaterial.fromId(m.id))
+        // Owner (2.0.3): only three are offered; a saved dropped one reads as fine sand.
+        assertEquals(listOf(GrMaterial.NONE, GrMaterial.SAND_FINE, GrMaterial.HONEYCOMB), GrMaterial.OFFERED)
+        for (m in GrMaterial.OFFERED) assertSame(m, GrMaterial.fromId(m.id))
+        for (id in listOf("glass", "frosted_glass", "piano_black", "metal", "titanium", "concrete", "dark_wood")) {
+            assertSame(id, GrMaterial.SAND_FINE, GrMaterial.fromId(id))
+        }
         assertSame(GrMaterial.SAND_FINE, GrMaterial.fromId(null))
         assertSame(GrMaterial.SAND_FINE, GrMaterial.fromId("wood"))
         assertSame(GrMaterial.SAND_FINE, GrMaterial.fromId("sand_coarse"))

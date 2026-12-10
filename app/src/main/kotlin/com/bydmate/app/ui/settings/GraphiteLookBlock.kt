@@ -15,8 +15,6 @@ import com.bydmate.app.ui.skin.Card
 import com.bydmate.app.ui.skin.RoundedCornerShape
 import com.bydmate.app.ui.home.graphite.GraphiteLookState
 import com.bydmate.app.ui.home.graphite.GrMaterial
-import com.bydmate.app.ui.home.graphite.GrFont
-import com.bydmate.app.ui.home.graphite.GrRelief
 import com.bydmate.app.ui.home.graphite.GrScheme
 import com.bydmate.app.ui.home.graphite.rememberGrLang
 import com.bydmate.app.ui.theme.CardSurfaceElevated
@@ -37,14 +35,14 @@ internal fun GraphiteLookBlock() {
     }
 }
 
-/** The Graphite look: scheme, font, material, relief and edges; the whole app follows it. */
+/** The Graphite look: scheme and material; the whole app follows it. */
 @Composable
 private fun GraphiteLookRows() {
     val context = LocalContext.current
     val lang = rememberGrLang()
     val schemes = GrScheme.entries
-    val materials = GrMaterial.entries
-    val reliefs = GrRelief.entries
+    // Owner (2.0.3): three materials; relief, 2.5D edges and the font are fixed (flat, off, Inter).
+    val materials = GrMaterial.OFFERED
     SettingChipRow(
         title = stringResource(R.string.home_gr_set_scheme),
         description = stringResource(R.string.home_gr_set_scheme_desc_app),
@@ -54,30 +52,11 @@ private fun GraphiteLookRows() {
         onSelect = { GraphiteLookState.selectScheme(context, schemes[it]) },
     )
     SettingChipRow(
-        title = stringResource(R.string.home_gr_set_font),
-        // Font names are names: the same in every language.
-        options = GrFont.entries.map { it.title },
-        selectedIndex = GrFont.entries.indexOf(GraphiteLookState.font),
-        onSelect = { GraphiteLookState.selectFont(context, GrFont.entries[it]) },
-    )
-    SettingChipRow(
         title = stringResource(R.string.home_gr_set_material),
         description = stringResource(R.string.home_gr_set_material_desc),
         options = materials.map { it.title(lang) },
         selectedIndex = materials.indexOf(GraphiteLookState.material),
         onSelect = { GraphiteLookState.selectMaterial(context, materials[it]) },
-    )
-    SettingChipRow(
-        title = stringResource(R.string.home_gr_set_relief),
-        options = reliefs.map { it.title(lang) },
-        selectedIndex = reliefs.indexOf(GraphiteLookState.relief),
-        onSelect = { GraphiteLookState.selectRelief(context, reliefs[it]) },
-    )
-    SettingToggleRow(
-        title = stringResource(R.string.home_gr_set_edges),
-        description = stringResource(R.string.home_gr_set_edges_desc),
-        checked = GraphiteLookState.edges25d,
-        onCheckedChange = { GraphiteLookState.selectEdges25d(context, it) },
     )
     // BYD Friend 2.0.0: the cards with two contents switch them by tabs on the home itself.
     SettingToggleRow(

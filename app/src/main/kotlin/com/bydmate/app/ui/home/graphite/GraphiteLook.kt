@@ -18,6 +18,8 @@ enum class GrScheme(val id: String, val title: String, val palette: GrPalette) {
     DARK("dark", "Dark", GrDark),
     EDGE("edge", "Edge", GrEdge),
     MOCHA("mocha", "Mocha", GrMocha),
+    GREY("grey", "Grey", GrGrey),
+    SILVER("silver", "Silver", GrSilver),
     ;
 
     companion object {
@@ -50,9 +52,11 @@ enum class GrMaterial(val id: String) {
     val title: String get() = title(GrLang.RU)
 
     companion object {
-        /** The removed coarse sand reads as fine sand. */
-        fun fromId(id: String?): GrMaterial =
-            if (id == "sand_coarse") SAND_FINE else entries.firstOrNull { it.id == id } ?: SAND_FINE
+        /** The materials offered in Settings (owner, 2.0.3: the other seven dropped). */
+        val OFFERED: List<GrMaterial> = listOf(NONE, SAND_FINE, HONEYCOMB)
+
+        /** A saved material that is no longer offered (coarse sand of 1.0.x included) reads as fine sand. */
+        fun fromId(id: String?): GrMaterial = OFFERED.firstOrNull { it.id == id } ?: SAND_FINE
     }
 }
 
@@ -155,7 +159,7 @@ object GraphiteLookState {
         private set
     var relief: GrRelief by mutableStateOf(GrRelief.FLAT)
         private set
-    var edges25d: Boolean by mutableStateOf(true)
+    var edges25d: Boolean by mutableStateOf(false)
         private set
     var font: GrFont by mutableStateOf(GrFont.INTER)
         private set
@@ -192,9 +196,10 @@ object GraphiteLookState {
             }
             scheme = GrScheme.fromId(prefs.getString(KEY_SCHEME, null))
             material = GrMaterial.fromId(prefs.getString(KEY_MATERIAL, null))
-            relief = GrRelief.fromId(prefs.getString(KEY_RELIEF, null))
-            edges25d = prefs.getBoolean(KEY_EDGES, true)
-            font = GrFont.fromId(prefs.getString(KEY_FONT, null))
+            // Owner (2.0.3): flat cards, no 2.5D edges and Inter only; the choices left Settings.
+            relief = GrRelief.FLAT
+            edges25d = false
+            font = GrFont.INTER
             rightBottom = GrRightBottom.fromId(prefs.getString(KEY_RIGHT_BOTTOM, null))
             centerBottom = GrCenterBottom.fromId(prefs.getString(KEY_CENTER_BOTTOM, null))
             galleryMap = prefs.getBoolean(KEY_GALLERY_MAP, true)
