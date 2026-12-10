@@ -114,6 +114,27 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
     }
 }
 
+/** A temperature as the engine's coolant shows it: [GrType.ACCENT] in [color], «°C» small and grey after it; or a dash. */
+@Composable
+internal fun TempValue(t: Int?, color: Color) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    Row {
+        Text(
+            t?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
+            style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color),
+            modifier = Modifier.cssLine(GrType.ACCENT),
+        )
+        if (t != null) {
+            Text(
+                "°C", maxLines = 1, softWrap = false,
+                style = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary, tnum = false),
+                modifier = Modifier.padding(start = px(3), top = px(8)),
+            )
+        }
+    }
+}
+
 /** «● Running» in orange, or «Off» dimmed. */
 @Composable
 private fun EngineState(running: Boolean) {

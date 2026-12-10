@@ -169,27 +169,6 @@ private fun ValueTile(scale: ThermoScale, t: Int?, w: Float, h: Float) {
     Box(Modifier.size(px(w), px(h)).grTile(color), contentAlignment = Alignment.Center) { TempValue(t, color) }
 }
 
-/** A temperature as the engine's coolant shows it: [GrType.ACCENT] in [color], «°C» small and grey after it; or a dash. */
-@Composable
-internal fun TempValue(t: Int?, color: Color) {
-    val p = LocalGr.current
-    val lang = LocalGrLang.current
-    Row {
-        Text(
-            t?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-            style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color),
-            modifier = Modifier.cssLine(GrType.ACCENT),
-        )
-        if (t != null) {
-            Text(
-                "°C", maxLines = 1, softWrap = false,
-                style = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary, tnum = false),
-                modifier = Modifier.padding(start = px(3), top = px(8)),
-            )
-        }
-    }
-}
-
 /** The 2 px dashed line between the parts and the battery. */
 @Composable
 private fun DashedDivider(modifier: Modifier) {
