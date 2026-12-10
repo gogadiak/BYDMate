@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -32,7 +33,25 @@ data class WeatherForecast(
     val code: Int,
     val hours: List<WeatherSlot>,
     val days: List<WeatherSlot>,
-)
+) {
+    /**
+     * The next [HOURS_SHOWN] slots, every second hour after [nowSec]. Picked when drawn, not when
+     * fetched (2.0.2 audit): a forecast kept from yesterday, or one fetched hours ago with no
+     * network since, no longer shows hours that have passed.
+     */
+    fun hoursAfter(nowSec: Long): List<WeatherSlot> = hours.filter { it.epochSec > nowSec }
+        .filterIndexed { i, _ -> i % HOUR_STEP == HOUR_STEP - 1 }
+        .take(HOURS_SHOWN)
+
+    /** The next [DAYS_SHOWN] days after the one [nowSec] falls in (a day slot is its local midnight). */
+    fun daysAfter(nowSec: Long): List<WeatherSlot> = days.filter { it.epochSec > nowSec }.take(DAYS_SHOWN)
+
+    private companion object {
+        const val HOURS_SHOWN = 5 // BYD Friend 2.0.0: five rows in each forecast column
+        const val HOUR_STEP = 2 // owner (2026-12-02): every second hour, 07:14 → 09:00, 11:00, 13:00
+        const val DAYS_SHOWN = 5
+    }
+}
 
 /**
  * The home's weather (owner, 2026-12-01): Open-Meteo, free and without a key or an account. Only the
@@ -64,6 +83,8 @@ class WeatherRepository @Inject constructor(
                 val parsed = parse(body, nowMs) ?: return
                 _forecast.value = parsed
                 prefs.edit().putString(KEY_LAST, body.withFetchedAt(nowMs)).apply()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "forecast failed", e)
             }
@@ -97,9 +118,8 @@ class WeatherRepository @Inject constructor(
         const val REFRESH_MS = 30 * 60_000L
         const val MOVE_M = 20_000.0
         private const val RETRY_MS = 2 * 60_000L
-        private const val HOURS = 5 // BYD Friend 2.0.0: five rows in each forecast column
-        private const val HOUR_STEP = 2
-        private const val DAYS = 5
+        /** Hours kept from a fetch: two days, so the card can pick the next ones later. */
+        private const val HOURS_KEPT = 48
 
         internal fun isStale(old: WeatherForecast?, lat: Double, lon: Double, nowMs: Long): Boolean {
             if (old == null) return true
@@ -122,18 +142,17 @@ class WeatherRepository @Inject constructor(
             val hTime = hourly.getJSONArray("time")
             val hTemp = hourly.getJSONArray("temperature_2m")
             val hCode = hourly.getJSONArray("weather_code")
-            // Owner (2026-12-02): every second hour from now: 07:14 → 09:00, 11:00, 13:00.
+            // Every hour from now; [WeatherForecast.hoursAfter] picks every second one when drawn.
             val hours = (0 until hTime.length())
                 .filter { hTime.getLong(it) > nowSec }
-                .filterIndexed { i, _ -> i % HOUR_STEP == HOUR_STEP - 1 }
-                .take(HOURS)
+                .take(HOURS_KEPT)
                 .map { WeatherSlot(hTime.getLong(it), hTemp.getDouble(it), hCode.getInt(it)) }
             val dTime = daily.getJSONArray("time")
             val dMax = daily.getJSONArray("temperature_2m_max")
             val dMin = daily.getJSONArray("temperature_2m_min")
             val dCode = daily.getJSONArray("weather_code")
-            // the days after today
-            val days = (1 until dTime.length()).take(DAYS)
+            // every day of the forecast; [WeatherForecast.daysAfter] keeps the ones after today
+            val days = (0 until dTime.length())
                 .map { WeatherSlot(dTime.getLong(it), dMax.getDouble(it), dCode.getInt(it), dMin.getDouble(it)) }
             WeatherForecast(
                 fetchedAtMs = if (nowMs > 0) nowMs else o.optLong(KEY_FETCHED, 0L),

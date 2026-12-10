@@ -147,7 +147,7 @@ class GraphiteScreenshotTest {
             weather = WeatherForecast(
                 fetchedAtMs = System.currentTimeMillis(), lat = 43.25, lon = 76.95, utcOffsetSec = 18_000,
                 temp = if (x) -15.0 else -2.0, feelsLike = if (x) -23.0 else -5.0, code = if (x) 95 else 45,
-                hours = (1..5).map { WeatherSlot(now + it * 7_200L, if (x) -15.0 - it else -4.0 - it / 2, if (x) 71 else 3) },
+                hours = (1..10).map { h -> val k = (h + 1) / 2; WeatherSlot(now + h * 3_600L, if (x) -15.0 - k else -4.0 - k / 2, if (x) 71 else 3) },
                 days = (1..5).map { WeatherSlot(now + it * 86_400L, if (x) -15.0 + it else 6.0 - it, if (x) 71 else 0, -9.0) },
             ),
             tripAvg = TripAverages(20.5, 6.2),

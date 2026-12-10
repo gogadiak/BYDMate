@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,8 +51,11 @@ private const val WEATHER_TICK_MS = 60_000L
 internal fun WeatherPane(forecast: WeatherForecast?, onTick: () -> Unit) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
+    // The clock the forecast slots are picked by: moved on with every tick (once a minute).
+    var nowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
     LaunchedEffect(Unit) {
         while (true) {
+            nowSec = System.currentTimeMillis() / 1000
             onTick()
             delay(WEATHER_TICK_MS)
         }
@@ -81,11 +88,11 @@ internal fun WeatherPane(forecast: WeatherForecast?, onTick: () -> Unit) {
         }
         Box(Modifier.padding(vertical = px(20)).fillMaxWidth().height(px(1)).background(p.divider))
         Row(Modifier.fillMaxWidth().weight(1f)) {
-            SlotColumn(forecast.hours, Modifier.weight(1f)) { hourLabel(it.epochSec, forecast.utcOffsetSec) }
+            SlotColumn(forecast.hoursAfter(nowSec), Modifier.weight(1f)) { hourLabel(it.epochSec, forecast.utcOffsetSec) }
             Spacer(Modifier.width(px(16)))
             Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
             Spacer(Modifier.width(px(16)))
-            SlotColumn(forecast.days, Modifier.weight(1f)) { dayLabel(it.epochSec, forecast.utcOffsetSec, lang) }
+            SlotColumn(forecast.daysAfter(nowSec), Modifier.weight(1f)) { dayLabel(it.epochSec, forecast.utcOffsetSec, lang) }
         }
     }
 }

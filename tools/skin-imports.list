@@ -48,6 +48,7 @@ app/src/main/kotlin/com/bydmate/app/ui/welcome/WelcomeScreen.kt                 
 
 app/src/main/kotlin/com/bydmate/app/ui/tech/TyreIdsDialog.kt               # Card, Checkbox, OutlinedButton, Text, RoundedCornerShape (Датчики колёс, 1.0.7)
 app/src/main/kotlin/com/bydmate/app/ui/tech/DiagnosticsWindow.kt       # Card, RoundedCornerShape, Text (BYD Friend 2.0.0)
+app/src/main/kotlin/com/bydmate/app/ui/tech/CommandJournal.kt          # Card, RoundedCornerShape, Text (BYD Friend 2.0.2, temporary)
 
 app/src/main/kotlin/com/bydmate/app/ui/tech/TechTyres.kt                    # RoundedCornerShape, Text (the car view of «Датчики колёс»)
 
@@ -63,4 +64,3 @@ app/src/main/kotlin/com/bydmate/app/ui/welcome/WelcomeScreen.kt
 # author file that uses a swapped name and is in neither [imports] nor here.
 app/src/main/kotlin/com/bydmate/app/data/automation/ConfirmOverlayManager.kt
 app/src/main/kotlin/com/bydmate/app/ui/overlay/OverlayNotificationManager.kt
-app/src/main/kotlin/com/bydmate/app/ui/tech/CommandJournal.kt # Card, RoundedCornerShape, Text
