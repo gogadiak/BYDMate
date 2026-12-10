@@ -240,7 +240,8 @@ object SkinState {
     private const val KEY = "skin_id"
 
     /** The skin chosen in settings, as listed in [Skins.ALL]. */
-    var selected: Skin by mutableStateOf(Skins.GRAPHITE)
+    // Owner (2.0.3): every page takes the home's scheme («Graphite» skin), not the fixed Graphite Pro.
+    var selected: Skin by mutableStateOf(Skins.GRAPHITE_HOME)
         private set
 
     /** The skin in effect: [selected] in its [live] form, so «Graphite» follows the Graphite home. */
@@ -250,10 +251,10 @@ object SkinState {
     val palette: SkinPalette
         get() = selected.let { if (it.isGraphite) graphitePalette(GraphiteLookState.scheme) else it.palette }
 
-    /** The app has one look, Graphite; a skin stored by an older build is ignored. */
+    /** The app has one look, the home's scheme; a skin stored by an older build is ignored. */
     @Suppress("UNUSED_PARAMETER", "UnusedParameter") // kept: BYDMateApp calls it before any UI
     fun init(context: Context) {
-        selected = Skins.GRAPHITE
+        selected = Skins.GRAPHITE_HOME
     }
 
     fun select(context: Context, skin: Skin) {

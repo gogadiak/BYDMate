@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.bydmate.app.ui.home.common.px
 import com.bydmate.app.ui.home.graphite.GrLook
+import com.bydmate.app.ui.home.graphite.GrMaterial
 import com.bydmate.app.ui.home.graphite.GrPalette
 import com.bydmate.app.ui.home.graphite.GrRelief
 import com.bydmate.app.ui.home.graphite.GraphiteLookState
@@ -58,9 +59,9 @@ internal fun ProvideGraphiteLook(on: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalGrLook provides graphiteLookFor(on), content = content)
 }
 
-/** The LocalGrLook value for a skinned part: the live look when [on], else the one in effect. */
+/** The LocalGrLook value for a skinned part: the live look without its material when [on] (owner, 2.0.3: the other pages are always «Без материала»), else the one in effect. */
 @Composable
-internal fun graphiteLookFor(on: Boolean): GrLook = if (on) GraphiteLookState.look else LocalGrLook.current
+internal fun graphiteLookFor(on: Boolean): GrLook = if (on) GraphiteLookState.look.copy(material = GrMaterial.NONE) else LocalGrLook.current
 
 /** The LocalGr value for a skinned part: the live scheme's palette when [on], else the one in effect. */
 @Composable
