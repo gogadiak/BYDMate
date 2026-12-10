@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -83,12 +82,10 @@ private object CarShapes {
 private val LOW_FILL = Color(0xFFF5A524)
 private val LOW_EDGE = Color(0xFFFFC56B)
 private val LOW_TREAD = Color(0xFF8A4B00)
-private val TYRE_FILL = Color(0xFF1C2532)
 private val TYRE_EDGE = Color(0xFF4A5C78)
 private val TYRE_TREAD = Color(0xFF3B4B63)
 private val EDGE = Color(0xFF4A5C78)
 private val BODY_EDGE = Color(0xFF43536C)
-private val DARK_FILL = Color(0xFF141C29)
 private val METAL = Color(0xFF5B6E8C)
 private val RACK = Color(0xFF3C4C65)
 private val TAIL = Color(0xFFC2410C)
@@ -103,11 +100,9 @@ internal fun DrawScope.drawCar(low: BooleanArray) {
         scale(k, k, pivot = Offset.Zero) {
             for (i in 0 until 4) drawTyre(TYRE_X[i], TYRE_Y[i], low.getOrElse(i) { false })
             val s = CarShapes
-            drawPath(s.mirrorL, DARK_FILL)
+            // Lines only (owner, 2.0.5): no fill of its own, the card's scheme and material show through.
             drawPath(s.mirrorL, EDGE, style = Stroke(1.4f))
-            drawPath(s.mirrorR, DARK_FILL)
             drawPath(s.mirrorR, EDGE, style = Stroke(1.4f))
-            drawPath(s.body, Brush.horizontalGradient(0f to Color(0xFF0B111B), 0.5f to Color(0xFF121A27), 1f to Color(0xFF0B111B), startX = 27f, endX = 297f))
             drawPath(s.body, BODY_EDGE, style = Stroke(1.8f))
             scale(0.965f, 0.965f, pivot = Offset(162f, 249f)) { drawPath(s.body, rgba(160, 190, 235, 0.07f), style = Stroke(6f)) }
             for (light in listOf(s.lightL, s.lightR)) {
@@ -133,45 +128,31 @@ internal fun DrawScope.drawCar(low: BooleanArray) {
 
 /** The glass, the roof and the rear of the car (its second half, split for length). */
 private fun DrawScope.drawCabin(s: CarShapes) {
-    val glass = Brush.linearGradient(
-        0f to Color(0xFF1B2638), 0.55f to Color(0xFF121B29), 1f to Color(0xFF0E1520),
-        start = Offset(62f, 184f), end = Offset(262f, 244f),
-    )
-    drawPath(s.windshield, glass)
     drawPath(s.windshield, EDGE, style = Stroke(1.5f))
     drawPath(s.glare, rgba(190, 215, 255, 0.07f), style = Stroke(10f))
     drawPath(s.wipers, METAL, style = Stroke(2f, cap = StrokeCap.Round))
     drawPath(s.pillars, LINE.copy(alpha = 0.16f), style = Stroke(1.3f))
-    drawRoundRect(Color(0xFF0E1520), Offset(76f, 252f), Size(172f, 40f), CornerRadius(7f))
     drawRoundRect(LINE.copy(alpha = 0.18f), Offset(76f, 252f), Size(172f, 40f), CornerRadius(7f), style = Stroke(1.2f))
     drawPath(s.rack, RACK, style = Stroke(4f, cap = StrokeCap.Round))
     drawPath(s.rails, RACK, style = Stroke(3f, cap = StrokeCap.Round))
     drawPath(s.sills, LINE.copy(alpha = 0.12f), style = Stroke(1.2f))
-    drawPath(
-        s.rearGlass,
-        Brush.linearGradient(
-            0f to Color(0xFF1B2638), 0.55f to Color(0xFF121B29), 1f to Color(0xFF0E1520),
-            start = Offset(74f, 432f), end = Offset(250f, 460f),
-        ),
-    )
     drawPath(s.rearGlass, EDGE, style = Stroke(1.4f))
     for (x in listOf(44f, 254f)) {
         drawRoundRect(TAIL.copy(alpha = 0.9f), Offset(x, 456f), Size(26f, 10f), CornerRadius(3f))
         drawRoundRect(Color(0xFFFB923C), Offset(x, 456f), Size(26f, 10f), CornerRadius(3f), style = Stroke(1f))
     }
-    drawOval(DARK_FILL, Offset(162f - 46f, 482f - 15f), Size(92f, 30f))
     drawOval(EDGE, Offset(162f - 46f, 482f - 15f), Size(92f, 30f), style = Stroke(1.6f))
     drawOval(Color(0xFF33425A), Offset(162f - 30f, 482f - 8f), Size(60f, 16f), style = Stroke(1.4f))
 }
 
-/** One tyre at ([x], [y]), 32 × 86: fill, edge, tread and an inner rim; a low one amber with a glow. */
+/** One tyre at ([x], [y]), 32 × 86: edge, tread and an inner rim; a low one filled amber with a glow. */
 private fun DrawScope.drawTyre(x: Float, y: Float, low: Boolean) {
     val box = Rect(x, y, x + 32f, y + 86f)
     if (low) {
         val glow = blurPaint(LOW_FILL.copy(alpha = 0.55f), 12f) // SVG stdDeviation 6; the blur scales with the drawing
         drawIntoCanvas { it.nativeCanvas.drawRoundRect(box.left, box.top, box.right, box.bottom, 11f, 11f, glow) }
     }
-    drawRoundRect(if (low) LOW_FILL else TYRE_FILL, box.topLeft, box.size, CornerRadius(11f))
+    if (low) drawRoundRect(LOW_FILL, box.topLeft, box.size, CornerRadius(11f)) // a low tyre stays lit amber
     drawRoundRect(if (low) LOW_EDGE else TYRE_EDGE, box.topLeft, box.size, CornerRadius(11f), style = Stroke(1.6f))
     translate(x, y) {
         drawPath(CarShapes.tread, (if (low) LOW_TREAD else TYRE_TREAD).copy(alpha = 0.9f), style = Stroke(1.6f, cap = StrokeCap.Round))
