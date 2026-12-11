@@ -70,10 +70,8 @@ class WiperServiceChannel(
             reader.read(WriteAllowlist.WIPER_DEV, WriteAllowlist.WIPER_SERVICE_STATE_FID)
         }
 
-    /** The log line, also kept for the temporary «Журнал» (2.0.2). */
     private fun note(msg: String) {
         Log.i(TAG, msg)
-        ChannelTrace.add(msg)
     }
 
     private companion object {

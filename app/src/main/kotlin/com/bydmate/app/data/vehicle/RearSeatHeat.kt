@@ -129,10 +129,8 @@ class RearSeatHeatChannel(
     private suspend fun read(fid: Int): Int? =
         readGuarded({ Log.w(TAG, "RearSeatHeat: read fid=$fid failed: ${it.message}") }) { reader.read(fid) }
 
-    /** The log line, also kept for the temporary «Журнал» (2.0.2). */
     private fun note(msg: String) {
         Log.i(TAG, msg)
-        ChannelTrace.add(msg)
     }
 
     private companion object {

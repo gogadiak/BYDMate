@@ -59,7 +59,6 @@ import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.remote.DiParsData
-import com.bydmate.app.data.vehicle.ChannelTrace
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.RearSeat
 import com.bydmate.app.data.vehicle.RearSeatHeat
@@ -212,7 +211,6 @@ class GraphiteClimateViewModel @Inject constructor(
         holdUntil = System.currentTimeMillis() + HOLD_MS
         viewModelScope.launch {
             val r = dispatcher.dispatch(ActionDef(command = command, displayName = "", kind = "param"), TrackingService.lastData.value)
-            ChannelTrace.add("Климат: $command -> ${if (r.success) "OK" else "отказ: ${r.reason}"}")
             if (!r.success) {
                 // Refused (the wipers not fitted, no such seat): the button goes back.
                 Log.i(TAG, "climate $command refused: ${r.reason}")

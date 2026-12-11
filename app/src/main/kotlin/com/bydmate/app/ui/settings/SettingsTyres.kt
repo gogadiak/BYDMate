@@ -30,15 +30,3 @@ internal fun DiagnosticsRow(viewModel: com.bydmate.app.ui.tech.DiagnosticsViewMo
     )
     com.bydmate.app.ui.tech.DiagnosticsWindow(viewModel)
 }
-
-/** The temporary «Журнал» (2.0.2): raw values and the last commands, for a photo to the developer. */
-@Composable
-internal fun CommandJournalRow(viewModel: com.bydmate.app.ui.tech.CommandJournalViewModel = hiltViewModel()) {
-    SettingActionRow(
-        title = "Журнал (временный)",
-        description = "Сырые значения машины и последние команды: дворники, сиденья, обогрев, топливо",
-        buttonLabel = stringResource(R.string.settings_diag_open),
-        onClick = viewModel::open,
-    )
-    com.bydmate.app.ui.tech.CommandJournalWindow(viewModel)
-}

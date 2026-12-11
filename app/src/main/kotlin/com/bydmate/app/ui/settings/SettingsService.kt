@@ -361,8 +361,6 @@ internal fun ServiceSection(
             TyreSensorsRow()
             SettingDivider()
             DiagnosticsRow()
-            SettingDivider()
-            CommandJournalRow()
         }
     }
 }
