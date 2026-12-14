@@ -50,7 +50,7 @@ class GraphiteScreenshotTest {
     private fun tabs(second: Boolean) {
         GraphiteLookState.selectCenterBottom(app, if (second) GrCenterBottom.ENERGY else GrCenterBottom.GEOGRAPHY)
         GraphiteLookState.selectTripTab(app, if (second) 1 else 0)
-        GraphiteLookState.selectRightBottom(app, if (second) GrRightBottom.TIRES else GrRightBottom.WEATHER)
+        GraphiteLookState.selectClimateTab(app, if (second) 1 else 0)
     }
 
     @Test fun normalFirstTabsEn() { tabs(false); shoot("home_1_en", GrLang.EN) }

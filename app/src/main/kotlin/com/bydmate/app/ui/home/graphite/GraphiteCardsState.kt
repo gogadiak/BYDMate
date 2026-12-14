@@ -107,8 +107,8 @@ internal fun GraphiteCards(
             Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(GAP))) {
                 TempsCard(data, s.power, Modifier.fillMaxWidth().weight(1f))
                 Row(Modifier.fillMaxWidth().height(px(rightBottomH)), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TripClimateCard(s, hasFuelTank, Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
-                    WeatherTyresCard(s, onWeatherTick, Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
+                    TripTyresCard(s, hasFuelTank, Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
+                    ClimateWeatherCard(s, onWeatherTick, Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
                 }
             }
         }
@@ -131,33 +131,32 @@ private fun LocationEnergyCard(s: GraphiteCardsState, onPeriod: (ChartPeriod) ->
     }
 }
 
-/** Trip | Climate (the tab is remembered: [GraphiteLookState.tripTab]). */
+/** Trip | Tyres (owner, 2026-12-14; the tab is remembered: [GraphiteLookState.tripTab]). */
 @Composable
-private fun TripClimateCard(s: GraphiteCardsState, hasFuelTank: Boolean, modifier: Modifier) {
+private fun TripTyresCard(s: GraphiteCardsState, hasFuelTank: Boolean, modifier: Modifier) {
     val ctx = LocalContext.current
     TabbedCard(
         modifier,
         GrTab(R.drawable.gr_ic_route, stringResource(R.string.home_gr_trip_tab)),
-        GrTab(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_climate_tab), LocalGr.current.fuel),
+        GrTab(R.drawable.gr_ic_circle_dot, stringResource(R.string.home_gr_tyres_tab), Color(0xFF9A8CFF)),
         selected = GraphiteLookState.tripTab,
         onSelect = { GraphiteLookState.selectTripTab(ctx, it) },
     ) { tab ->
-        if (tab == 0) TripPane(s.trip, s.tripAvg, hasFuelTank) else ClimatePane()
+        if (tab == 0) TripPane(s.trip, s.tripAvg, hasFuelTank) else TyresPane(s.data)
     }
 }
 
-/** Weather | Tyres (the tab is remembered: [GraphiteLookState.rightBottom]). */
+/** Climate | Weather (owner, 2026-12-14; the tab is remembered: [GraphiteLookState.climateTab]). */
 @Composable
-private fun WeatherTyresCard(s: GraphiteCardsState, onWeatherTick: () -> Unit, modifier: Modifier) {
+private fun ClimateWeatherCard(s: GraphiteCardsState, onWeatherTick: () -> Unit, modifier: Modifier) {
     val ctx = LocalContext.current
-    val tyres = GraphiteLookState.rightBottom == GrRightBottom.TIRES
     TabbedCard(
         modifier,
+        GrTab(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_climate_tab), LocalGr.current.fuel),
         GrTab(R.drawable.gr_ic_wx_cloud, stringResource(R.string.home_gr_weather_title)),
-        GrTab(R.drawable.gr_ic_circle_dot, stringResource(R.string.home_gr_tyres_tab), androidx.compose.ui.graphics.Color(0xFF9A8CFF)),
-        selected = if (tyres) 1 else 0,
-        onSelect = { GraphiteLookState.selectRightBottom(ctx, if (it == 1) GrRightBottom.TIRES else GrRightBottom.WEATHER) },
+        selected = GraphiteLookState.climateTab,
+        onSelect = { GraphiteLookState.selectClimateTab(ctx, it) },
     ) { tab ->
-        if (tab == 0) WeatherPane(s.weather, onWeatherTick) else TyresPane(s.data)
+        if (tab == 0) ClimatePane() else WeatherPane(s.weather, onWeatherTick)
     }
 }

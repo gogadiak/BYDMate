@@ -89,16 +89,6 @@ enum class GrFont(val id: String, val title: String) {
     }
 }
 
-/** The tab of the Weather | Tyres card (2.0.0; before, the card under «Текущая поездка»). [id] is stored. */
-enum class GrRightBottom(val id: String) {
-    TIRES("tires"),
-    WEATHER("weather"),
-    ;
-
-    companion object {
-        fun fromId(id: String?): GrRightBottom = entries.firstOrNull { it.id == id } ?: TIRES
-    }
-}
 
 /** The tab of the Location | Energy card (2.0.0; before, the card under «Двигатель»). [id] is stored. */
 enum class GrCenterBottom(val id: String) {
@@ -143,10 +133,10 @@ object GraphiteLookState {
     private const val KEY_RELIEF = "graphite_relief"
     private const val KEY_EDGES = "graphite_edges25d"
     private const val KEY_FONT = "graphite_font"
-    private const val KEY_RIGHT_BOTTOM = "graphite_right_bottom"
     private const val KEY_CENTER_BOTTOM = "graphite_center_bottom"
     private const val KEY_GALLERY_MAP = "graphite_gallery_map"
     private const val KEY_TRIP_TAB = "graphite_trip_tab"
+    private const val KEY_CLIMATE_TAB = "graphite_climate_tab"
 
     // The app skin's file (SkinState): read once here to move a Graphite skin over.
     private const val SKIN_PREFS = "bydmate_skin"
@@ -164,16 +154,16 @@ object GraphiteLookState {
     var font: GrFont by mutableStateOf(GrFont.INTER)
         private set
 
-    /** The small card under «Текущая поездка»: tyres or the weather. */
-    var rightBottom: GrRightBottom by mutableStateOf(GrRightBottom.TIRES)
-        private set
-
     /** The card under «Двигатель»: energy use or geography. */
     var centerBottom: GrCenterBottom by mutableStateOf(GrCenterBottom.ENERGY)
         private set
 
-    /** The Trip | Climate card's tab: 0 Trip, 1 Climate (BYD Friend 2.0.0). */
+    /** The Trip | Tyres card's tab: 0 Trip, 1 Tyres (owner, 2026-12-14). */
     var tripTab: Int by mutableStateOf(0)
+        private set
+
+    /** The Climate | Weather card's tab: 0 Climate, 1 Weather (owner, 2026-12-14). */
+    var climateTab: Int by mutableStateOf(0)
         private set
 
     /** The photo card turns into the route guidance (and opens the navigator) while this is on. */
@@ -200,10 +190,10 @@ object GraphiteLookState {
             relief = GrRelief.FLAT
             edges25d = false
             font = GrFont.INTER
-            rightBottom = GrRightBottom.fromId(prefs.getString(KEY_RIGHT_BOTTOM, null))
             centerBottom = GrCenterBottom.fromId(prefs.getString(KEY_CENTER_BOTTOM, null))
             galleryMap = prefs.getBoolean(KEY_GALLERY_MAP, true)
             tripTab = prefs.getInt(KEY_TRIP_TAB, 0).coerceIn(0, 1)
+            climateTab = prefs.getInt(KEY_CLIMATE_TAB, 0).coerceIn(0, 1)
         }
     }
 
@@ -227,11 +217,6 @@ object GraphiteLookState {
         prefs(context).edit().putBoolean(KEY_EDGES, on).apply()
     }
 
-    fun selectRightBottom(context: Context, value: GrRightBottom) {
-        rightBottom = value
-        prefs(context).edit().putString(KEY_RIGHT_BOTTOM, value.id).apply()
-    }
-
     fun selectCenterBottom(context: Context, value: GrCenterBottom) {
         centerBottom = value
         prefs(context).edit().putString(KEY_CENTER_BOTTOM, value.id).apply()
@@ -240,6 +225,11 @@ object GraphiteLookState {
     fun selectTripTab(context: Context, tab: Int) {
         tripTab = tab.coerceIn(0, 1)
         prefs(context).edit().putInt(KEY_TRIP_TAB, tripTab).apply()
+    }
+
+    fun selectClimateTab(context: Context, tab: Int) {
+        climateTab = tab.coerceIn(0, 1)
+        prefs(context).edit().putInt(KEY_CLIMATE_TAB, climateTab).apply()
     }
 
     fun selectGalleryMap(context: Context, on: Boolean) {
