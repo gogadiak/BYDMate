@@ -8,11 +8,11 @@ import org.junit.Test
 class GraphiteLookTest {
     @Test fun schemeIdsRoundTrip() {
         for (s in GrScheme.entries) assertSame(s, GrScheme.fromId(s.id))
-        assertEquals(listOf("soft", "dark", "edge", "mocha", "grey", "silver"), GrScheme.entries.map { it.id })
+        assertEquals(listOf("soft", "dark", "edge", "mocha", "grey", "silver", "diak"), GrScheme.entries.map { it.id })
     }
 
     @Test fun schemeTitlesAndPalettes() {
-        assertEquals(listOf("Soft", "Dark", "Edge", "Mocha", "Grey", "Silver"), GrScheme.entries.map { it.title })
+        assertEquals(listOf("Soft", "Dark", "Edge", "Mocha", "Grey", "Silver", "DIAK"), GrScheme.entries.map { it.title })
         assertSame(GrSoft, GrScheme.SOFT.palette)
         assertSame(GrDark, GrScheme.DARK.palette)
         assertSame(GrEdge, GrScheme.EDGE.palette)

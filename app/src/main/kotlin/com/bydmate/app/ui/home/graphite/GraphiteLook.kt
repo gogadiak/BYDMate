@@ -20,6 +20,7 @@ enum class GrScheme(val id: String, val title: String, val palette: GrPalette) {
     MOCHA("mocha", "Mocha", GrMocha),
     GREY("grey", "Grey", GrGrey),
     SILVER("silver", "Silver", GrSilver),
+    DIAK("diak", "DIAK", GrDiak),
     ;
 
     companion object {

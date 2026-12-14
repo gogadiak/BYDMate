@@ -108,3 +108,48 @@ val GrDiLink = GrPalette(
     look = PhotoLook(0.85f, 0.95f, 1.04f), edgeStyle = false, dimOpacity = 0.70f,
     accent = Color(0xFF45A2FF),
 )
+
+/**
+ * DIAK (owner, 2026-12-14): the dark theme of his DIAK brand book. Graphite #1C2321 cards on a deeper
+ * graphite, sand #EFE9DC text, stone #C9C3B6 captions, the brand's orange #E2611B as the accent and the
+ * petrol colour; the battery stays green and the temperatures blue / warm, as in every scheme.
+ */
+val GrDiak = GrPalette(
+    bg = Color(0xFF141917), // Фон экрана: графит глубже карточек
+    bgGlow = Color(0xFF181E1C),
+    cardTop = Color(0xFF222A27), // Карточка — верх градиента
+    cardBottom = Color(0xFF1C2321), // Карточка — низ: graphite бренда
+    cardEdge = Color(0x08EFE9DC),
+    cardEdgeTop = Color(0x14EFE9DC),
+    cardInnerGlow = Color(0x00000000),
+    cardOuterGlow = Color(0x8C000000),
+    divider = Color(0x14EFE9DC),
+    track = Color(0x18EFE9DC),
+    chip = Color(0xFF232B28),
+    chipEdge = Color(0x10EFE9DC),
+    inset = Color(0xFF181E1C),
+    insetEdge = Color(0x99000000),
+    tabActive = Color(0xFF2B3531), // ridge бренда
+    tabActiveEdge = Color(0x18EFE9DC),
+    textPrimary = Color(0xFFEFE9DC), // sand
+    textSecondary = Color(0xFFB4AEA2), // stone, на ступень тише
+    textTertiary = Color(0xFF7F857F),
+    electric = Color(0xFF5AD6A4),
+    fuel = Color(0xFFE2611B), // orange бренда: 4.54:1 на графите
+    fuelDeep = Color(0xFFC4521A),
+    heat = Color(0xFFF07A45),
+    cold = Color(0xFF7AB2FF),
+    coldDeep = Color(0xFF4F7FD6),
+    progressStart = Color(0xFFC9C3B6),
+    progressEnd = Color(0xFFEFE9DC),
+    playTop = Color(0xFFF6F2EA), // paper
+    playBottom = Color(0xFFD9D2C3),
+    photoTint = Color(0xFFEFE9DC),
+    photoShade = Color(0xB8141917),
+    photoShadeBottom = Color(0xE0141917),
+    spotify = Color(0xFF1ED760),
+    look = PhotoLook(0.9f, 1.0f, 1.03f),
+    edgeStyle = false,
+    dimOpacity = 0.70f,
+    accent = Color(0xFFE2611B),
+)
