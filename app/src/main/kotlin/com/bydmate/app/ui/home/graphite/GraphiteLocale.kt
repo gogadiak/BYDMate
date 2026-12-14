@@ -95,7 +95,7 @@ private val WORDS_RU = GrWords(
     onTheRoad = "в пути", parked = "стоянка", onDriveSuffix = "в пути", onParkSuffix = "на стоянке",
     materials = listOf(
         "Без материала", "Стекло", "Матовое стекло", "Рояльный лак", "Металл", "Титан",
-        "Песок мелкий", "Бетон", "Сота", "Тёмное дерево",
+        "Песок мелкий", "Бетон", "Сота", "Тёмное дерево", "Топография",
     ),
     reliefs = listOf("Плоский", "Выпуклый", "Вогнутый"),
 )
@@ -118,7 +118,7 @@ private val WORDS_EN = GrWords(
     onTheRoad = "on the road", parked = "parked", onDriveSuffix = "on the road", onParkSuffix = "parked",
     materials = listOf(
         "None", "Glass", "Frosted glass", "Piano black", "Metal", "Titanium",
-        "Fine sand", "Concrete", "Honeycomb", "Dark wood",
+        "Fine sand", "Concrete", "Honeycomb", "Dark wood", "Topography",
     ),
     reliefs = listOf("Flat", "Convex", "Concave"),
 )

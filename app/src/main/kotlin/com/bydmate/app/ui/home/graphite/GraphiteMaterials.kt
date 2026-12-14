@@ -36,6 +36,7 @@ internal fun materialBrush(material: GrMaterial): Brush? {
         GrMaterial.FROSTED_GLASS -> TextureImages.frosted
         GrMaterial.HONEYCOMB -> TextureImages.honeycomb
         GrMaterial.DARK_WOOD -> TextureImages.wood
+        GrMaterial.TOPO -> TextureImages.topo
     }
     return ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
 }
@@ -134,6 +135,7 @@ private object TextureImages {
     val frosted by lazy { GrTextures.frosted().toImage() }
     val honeycomb by lazy { GrTextures.honeycomb().toImage() }
     val wood by lazy { GrTextures.wood().toImage() }
+    val topo by lazy { topoTile().toImage() }
 
     private fun GrTile.toImage(): ImageBitmap =
         android.graphics.Bitmap.createBitmap(argb, width, height, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()

@@ -225,6 +225,39 @@ internal object GrTextures {
 
 }
 
+/** The contour lines' strength: white at ≈ 9 %, as the brand's map lines on near-black. */
+internal const val TOPO_MAX = 24
+
+/**
+ * Topography (owner, 2026-12-14, the DIAK background): thin antialiased contour lines of a smooth
+ * three-octave height field, 1024² and seamless (the lattices wrap), so a card shows one map, not a pattern.
+ */
+internal fun topoTile(): GrTile {
+    val n = 1024
+    val rnd = Random(14)
+    val octaves = listOf(3 to 1f, 6 to 0.4f, 12 to 0.12f).map { (cells, w) -> Triple(cells, w, lattice(cells, rnd)) }
+    val h = FloatArray(n * n) { i ->
+        octaves.sumOf { (cells, w, lat) -> (w * noise(lat, cells, i % n, i / n, n)).toDouble() }.toFloat() * TOPO_LEVELS
+    }
+    fun at(x: Int, y: Int) = h[Math.floorMod(y, n) * n + Math.floorMod(x, n)]
+    val px = IntArray(n * n) { i ->
+        val x = i % n
+        val y = i / n
+        val v = h[i]
+        val gx = (at(x + 1, y) - at(x - 1, y)) / 2f
+        val gy = (at(x, y + 1) - at(x, y - 1)) / 2f
+        val grad = sqrt(gx * gx + gy * gy).coerceAtLeast(1e-4f)
+        val d = abs(v - Math.round(v)) / grad // pixels to the nearest contour
+        val a = (1f - d / TOPO_HALF_WIDTH).coerceIn(0f, 1f)
+        (((TOPO_MAX * a).toInt()) shl 24) or 0xFFFFFF
+    }
+    return GrTile(n, n, px)
+}
+
+/** Contours across the height field's range, and the line's half width in pixels. */
+private const val TOPO_LEVELS = 5f
+private const val TOPO_HALF_WIDTH = 0.9f
+
 // Value-noise helpers, kept at file level (outside GrTextures) so the object stays small (detekt TooManyFunctions).
 
 private fun lattice(cells: Int, rnd: Random) = FloatArray(cells * cells) { rnd.nextFloat() * 2f - 1f }

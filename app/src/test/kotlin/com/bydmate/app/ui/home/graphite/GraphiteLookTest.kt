@@ -34,15 +34,15 @@ class GraphiteLookTest {
 
     @Test fun materialIdsRoundTrip() {
         assertEquals(
-            listOf("none", "glass", "frosted_glass", "piano_black", "metal", "titanium", "sand_fine", "concrete", "honeycomb", "dark_wood"),
+            listOf("none", "glass", "frosted_glass", "piano_black", "metal", "titanium", "sand_fine", "concrete", "honeycomb", "dark_wood", "topo"),
             GrMaterial.entries.map { it.id },
         )
         assertEquals(
-            listOf("Без материала", "Стекло", "Матовое стекло", "Рояльный лак", "Металл", "Титан", "Песок мелкий", "Бетон", "Сота", "Тёмное дерево"),
+            listOf("Без материала", "Стекло", "Матовое стекло", "Рояльный лак", "Металл", "Титан", "Песок мелкий", "Бетон", "Сота", "Тёмное дерево", "Топография"),
             GrMaterial.entries.map { it.title },
         )
         // Owner (2.0.3): only three are offered; a saved dropped one reads as fine sand.
-        assertEquals(listOf(GrMaterial.NONE, GrMaterial.SAND_FINE, GrMaterial.HONEYCOMB), GrMaterial.OFFERED)
+        assertEquals(listOf(GrMaterial.NONE, GrMaterial.SAND_FINE, GrMaterial.HONEYCOMB, GrMaterial.TOPO), GrMaterial.OFFERED)
         for (m in GrMaterial.OFFERED) assertSame(m, GrMaterial.fromId(m.id))
         for (id in listOf("glass", "frosted_glass", "piano_black", "metal", "titanium", "concrete", "dark_wood")) {
             assertSame(id, GrMaterial.SAND_FINE, GrMaterial.fromId(id))

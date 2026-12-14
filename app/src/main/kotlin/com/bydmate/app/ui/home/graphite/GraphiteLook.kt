@@ -44,6 +44,9 @@ enum class GrMaterial(val id: String) {
     CONCRETE("concrete"),
     HONEYCOMB("honeycomb"),
     DARK_WOOD("dark_wood"),
+
+    /** Contour lines of a topographic map, as the DIAK brand's dark background (owner, 2026-12-14). */
+    TOPO("topo"),
     ;
 
     /** The name shown in Settings, in [lang]. */
@@ -54,7 +57,7 @@ enum class GrMaterial(val id: String) {
 
     companion object {
         /** The materials offered in Settings (owner, 2.0.3: the other seven dropped). */
-        val OFFERED: List<GrMaterial> = listOf(NONE, SAND_FINE, HONEYCOMB)
+        val OFFERED: List<GrMaterial> = listOf(NONE, SAND_FINE, HONEYCOMB, TOPO)
 
         /** A saved material that is no longer offered (coarse sand of 1.0.x included) reads as fine sand. */
         fun fromId(id: String?): GrMaterial = OFFERED.firstOrNull { it.id == id } ?: SAND_FINE
@@ -201,6 +204,8 @@ object GraphiteLookState {
     fun selectScheme(context: Context, value: GrScheme) {
         scheme = value
         prefs(context).edit().putString(KEY_SCHEME, value.id).apply()
+        // DIAK is the brand's map background: its contour lines come with it (another material stays choosable).
+        if (value == GrScheme.DIAK) selectMaterial(context, GrMaterial.TOPO)
     }
 
     fun selectMaterial(context: Context, value: GrMaterial) {

@@ -31,6 +31,8 @@ class GraphiteTexturesTest {
 
     @Test fun wood() = check(GrTextures.wood(), 512, 128, GrTextures.WOOD_MAX)
 
+    @Test fun topo() = check(topoTile(), 1024, 1024, TOPO_MAX)
+
     /** Honeycomb: mostly dark cells, with light walls between them. */
     @Test fun honeycombHasCellsAndWalls() {
         val t = GrTextures.honeycomb()
