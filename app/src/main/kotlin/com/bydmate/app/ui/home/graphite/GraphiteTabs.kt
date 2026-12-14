@@ -28,6 +28,9 @@ import com.bydmate.app.ui.home.common.px
 private const val TITLE_TOP = 30f
 private const val CARD_SIDE = 34f
 
+/** At least this much between the two titles, so a shrunk title never runs into the other's icon. */
+private const val TITLE_GAP = 16f
+
 /** The pane under the titles: 10 top (so it starts where 2.0.x's tabs left it), 24 bottom. */
 private const val PANE_TOP = 10f
 private const val PANE_BOTTOM = 24f
@@ -61,7 +64,8 @@ private fun TabTitle(tab: GrTab, on: Boolean, modifier: Modifier, onClick: () ->
     val p = LocalGr.current
     val source = remember { MutableInteractionSource() }
     Row(
-        modifier.clickable(interactionSource = source, indication = null, onClick = onClick).padding(top = px(TITLE_TOP)),
+        modifier.clickable(interactionSource = source, indication = null, onClick = onClick)
+            .padding(start = px(TITLE_GAP / 2), top = px(TITLE_TOP), end = px(TITLE_GAP / 2)),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
