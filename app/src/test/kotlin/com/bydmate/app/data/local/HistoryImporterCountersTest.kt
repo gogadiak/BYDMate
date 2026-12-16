@@ -24,6 +24,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/** The importer's clock in these tests. */
+private const val NOW = 1_800_000_000_000L
+
 /** DM-i (#184): energydata trips get litres only from a snapshot pair at their own edges. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
@@ -32,7 +35,7 @@ class HistoryImporterCountersTest {
     private lateinit var db: AppDatabase
     private lateinit var settings: SettingsRepository
 
-    private val start = System.currentTimeMillis() - 2 * 60 * 60_000L
+    private val start = NOW - 2 * 60 * 60_000L
     private val end = start + 40 * 60_000L
 
     @Before fun setup() {
@@ -56,6 +59,7 @@ class HistoryImporterCountersTest {
     }
 
     private fun importer(kind: VehicleKind) = historyImporter(
+        now = NOW,
         context = ApplicationProvider.getApplicationContext(),
         tripDao = db.tripDao(),
         settingsRepository = settings,
@@ -129,7 +133,7 @@ class HistoryImporterCountersTest {
     }
 
     @Test fun `a trip older than 7 days is not offered counters`() = runBlocking {
-        val oldStart = System.currentTimeMillis() - 8 * 24 * 60 * 60_000L
+        val oldStart = NOW - 8 * 24 * 60 * 60_000L
         val oldEnd = oldStart + 40 * 60_000L
         val id = db.tripDao().insert(
             TripEntity(startTs = oldStart, endTs = oldEnd, distanceKm = 40.0, kwhConsumed = 6.0, source = "energydata")
@@ -137,7 +141,7 @@ class HistoryImporterCountersTest {
         snapshot(oldStart, 302.4, 3812.0)
         snapshot(oldEnd, 305.2, 3850.0)
 
-        val since = System.currentTimeMillis() - HistoryImporter.COUNTER_ATTACH_LOOKBACK_MS
+        val since = NOW - HistoryImporter.COUNTER_ATTACH_LOOKBACK_MS
         assertEquals(emptyList<TripEntity>(), db.tripDao().getEnergyDataTripsWithoutCounters(since))
         importer(VehicleKind.HYBRID).attachCounters()
 

@@ -17,6 +17,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** The importer's clock in these tests. */
+private const val NOW = 1_800_000_000_000L
+
 /**
  * #348 field report: the car recreated energydata (ids restarted from 1) and the trips table came
  * back from a backup with the old ids. Recycling must be seen without a collision in the newest
@@ -38,10 +41,11 @@ class HistoryImporterRecycledCatchUpTest {
     private var flag = false
     private var nextId = 10_000L
 
-    private val nowSec = System.currentTimeMillis() / 1000L
+    private val nowSec = NOW / 1000L
     private val t0 = nowSec - 300L * 86_400L // the reset of the car's DB
 
     private fun importer() = historyImporter(
+        now = NOW,
         energyDataReader = energyDataReader,
         tripRepository = tripRepository,
         tripDao = tripDao,

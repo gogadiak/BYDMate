@@ -40,8 +40,10 @@ fun historyImporter(
     counterSnapshotDao: CounterSnapshotDao = mockk(relaxed = true),
     counterSnapshotWriter: CounterSnapshotWriter = mockk(relaxed = true),
     lastStateDao: LastStateDao = mockk(relaxed = true),
+    // The importer's clock; null keeps the real one.
+    now: Long? = null,
 ) = HistoryImporter(
     context, energyDataReader, tripRepository, tripDao, tripPointDao, idleDrainDao,
     settingsRepository, lastSessionRepository, tripTombstoneDao, costCalculator, odometerMarks,
     vehicleKind, counterSnapshotDao, counterSnapshotWriter, lastStateDao,
-)
+).apply { now?.let { t -> nowMs = { t } } }

@@ -11,6 +11,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** The importer's clock in these tests. */
+private const val NOW = 1_800_000_000_000L
+
 /**
  * #348: the import watermark (`last_energydata_import_ts`) is the newest start_timestamp seen,
  * and the next sync reads only `start_timestamp > watermark`. One energydata row dated in the
@@ -26,6 +29,7 @@ class HistoryImporterFutureWatermarkTest {
     private val settingsRepository = mockk<SettingsRepository>(relaxed = true)
 
     private fun importer() = historyImporter(
+        now = NOW,
         energyDataReader = energyDataReader,
         tripRepository = tripRepository,
         tripDao = tripDao,
@@ -35,7 +39,7 @@ class HistoryImporterFutureWatermarkTest {
     /** Stateful watermark, so a heal written by the importer is what it reads back. */
     private var storedWatermark = 0L
 
-    private val nowSec = System.currentTimeMillis() / 1000L
+    private val nowSec = NOW / 1000L
     private val daySec = 24L * 3600L
 
     /** A real drive that ended an hour ago. */
