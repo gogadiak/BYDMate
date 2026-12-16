@@ -163,10 +163,13 @@ private class EnergyChartContent(
         for (i in 0 until frame.n) bucket(i)
         if (p.lineCharts) {
             val f = frame
-            val xs = List(f.n) { f.padL + f.slot * it + f.slot / 2 }
-            fun ys(v: List<Double>, max: Double) = v.map { (f.base - 2 - (it / max * f.plotH)).toFloat() }
-            chartLine(xs, ys(s.kwh, f.maxK), f.base - 2, f.u, p.electric, s.current)?.let(lines::add)
-            f.litres?.let { lit -> chartLine(xs, ys(lit, f.maxL), f.base - 2, f.u, p.fuel, s.current)?.let(lines::add) }
+            val floor = (f.base - 2) * f.u
+            fun line(v: List<Double>, max: Double, color: Color) = chartLine(
+                v.mapIndexed { i, k -> Offset((f.padL + f.slot * i + f.slot / 2) * f.u, floor - (k / max * f.plotH).toFloat() * f.u) },
+                floor, color, s.current,
+            )
+            line(s.kwh, f.maxK, p.electric)?.let(lines::add)
+            f.litres?.let { line(it, f.maxL, p.fuel) }?.let(lines::add)
         }
     }
 
@@ -296,7 +299,7 @@ private fun DrawScope.drawEnergy(c: EnergyChartContent, ms: Float) {
         if (g >= 1f) drawPath(b.path, b.color, alpha = b.alpha)
         else scale(1f, g, pivot) { drawPath(b.path, b.color, alpha = b.alpha) }
     }
-    drawChartLines(c.lines, f.x1 * u, f.x2 * u, FastOutSlowInEasing.transform((ms / total).coerceIn(0f, 1f)), u, c.ring)
+    drawChartLines(c.lines, f.x1 * u..f.x2 * u, FastOutSlowInEasing.transform((ms / total).coerceIn(0f, 1f)), u, c.ring)
     // The current values fade in over the last 150 ms of the grow-in.
     val valueAlpha = ((ms - (total - VALUE_FADE_MS)) / VALUE_FADE_MS).coerceIn(0f, 1f)
     for (l in c.labels) {

@@ -22,13 +22,11 @@ import kotlin.math.min
 internal class ChartLine(val stroke: Path, val fill: Path, val color: Color, val topY: Float, val baseY: Float, val dot: Offset?)
 
 /**
- * The line through [xs] / [ys] (mockup px, ys up from nothing at [base]) scaled by [u]; smoothed,
- * never below the baseline. Null for fewer than two buckets with a value or no value at all.
+ * The line through [pts] (canvas px, up from nothing at [floor]); smoothed, never below the
+ * baseline. Null for fewer than two buckets or no value at all.
  */
-internal fun chartLine(xs: List<Float>, ys: List<Float>, base: Float, u: Float, color: Color, current: Int): ChartLine? {
-    if (xs.size < 2 || ys.all { it >= base }) return null
-    val pts = xs.indices.map { Offset(xs[it] * u, ys[it] * u) }
-    val floor = base * u
+internal fun chartLine(pts: List<Offset>, floor: Float, color: Color, current: Int): ChartLine? {
+    if (pts.size < 2 || pts.all { it.y >= floor }) return null
     val stroke = Path().apply {
         moveTo(pts[0].x, pts[0].y)
         for (i in 1 until pts.size) {
@@ -47,10 +45,10 @@ internal fun chartLine(xs: List<Float>, ys: List<Float>, base: Float, u: Float, 
     return ChartLine(stroke, fill, color, pts.minOf { it.y }, floor, pts.getOrNull(current))
 }
 
-/** The lines revealed from the left up to [progress] of [x1]..[x2] (canvas px); [ring] edges the dots. */
-internal fun DrawScope.drawChartLines(lines: List<ChartLine>, x1: Float, x2: Float, progress: Float, u: Float, ring: Color) {
+/** The lines revealed from the left up to [progress] of [span] (canvas px); [ring] edges the dots. */
+internal fun DrawScope.drawChartLines(lines: List<ChartLine>, span: ClosedFloatingPointRange<Float>, progress: Float, u: Float, ring: Color) {
     if (progress <= 0f) return
-    val right = x1 + (x2 - x1) * progress.coerceIn(0f, 1f)
+    val right = span.start + (span.endInclusive - span.start) * progress.coerceIn(0f, 1f)
     clipRect(left = 0f, right = right) {
         for (l in lines) {
             drawPath(l.fill, Brush.verticalGradient(listOf(l.color.copy(alpha = FILL_ALPHA), l.color.copy(alpha = 0f)), l.topY, l.baseY))
