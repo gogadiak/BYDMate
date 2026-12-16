@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
+import com.bydmate.app.cluster.SteeringWheelKeyService
 import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.helper.HelperBinderProtocol
@@ -299,52 +300,60 @@ class AndroidAdbRestoreSystem @Inject constructor(
 
     override suspend fun ensureHelperRunning(): Boolean = helperBootstrap.ensureRunning()
 
-    override fun isAccessibilityServiceBound(): Boolean = runCatching {
-        val ours = ComponentName.unflattenFromString(HelperBinderProtocol.ACCESSIBILITY_SERVICE_COMPONENT)
-            ?: return@runCatching false
-        val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            .any { ComponentName.unflattenFromString(it.id ?: "") == ours }
-    }.getOrDefault(false)
+    // Our own service's connect flag first: it is set the moment the framework binds it, before the
+    // manager's list catches up on a cold boot.
+    override fun isAccessibilityServiceBound(): Boolean = SteeringWheelKeyService.isConnected ||
+        runCatching {
+            val ours = ComponentName.unflattenFromString(HelperBinderProtocol.ACCESSIBILITY_SERVICE_COMPONENT)
+                ?: return@runCatching false
+            enabledA11yServices().any { ComponentName.unflattenFromString(it.id ?: "") == ours }
+        }.getOrDefault(false)
+
+    private fun enabledA11yServices() =
+        (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager)
+            .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
 
     // HelperClient only resolves an existing binder, so the daemon is bootstrapped first.
     override suspend fun enableAccessibilityService(): Boolean =
         helperBootstrap.ensureRunning() && helperClient.enableAccessibilityService()
 
     /**
-     * In-process twin of the daemon's enable (A11yDaemon.enableAccessibilityService): write the
-     * list without our component, pause, write it back with it, then `accessibility_enabled=1`. The
-     * removal is what makes the framework bind a service that is listed but not running. Other
-     * apps share this list, so it is read-modify-write, and a failed read writes nothing:
-     * Settings.Secure.getString returns null on a failed call too, so null counts as a failure.
+     * In-process twin of the daemon's enable (A11yDaemon.enableAccessibilityService), from the app
+     * itself with WRITE_SECURE_SETTINGS; then `accessibility_enabled=1`. Nothing to do when already
+     * bound. How the shared list is rewritten is [A11yListRewrite]'s decision.
      */
     override fun enableAccessibilityServiceInProcess(): Boolean = runCatching {
+        if (isAccessibilityServiceBound()) return@runCatching true
         val cr = context.contentResolver
         val component = HelperBinderProtocol.ACCESSIBILITY_SERVICE_COMPONENT
         val target = canonicalComponent(component)
-        val current = Settings.Secure.getString(cr, ENABLED_A11Y_SERVICES) ?: run {
+        val current = Settings.Secure.getString(cr, ENABLED_A11Y_SERVICES)
+        val anyActive = current != null || runCatching { enabledA11yServices().isNotEmpty() }.getOrDefault(true)
+        val rewrite = A11yListRewrite.of(current, anyActive, component) ?: run {
             Log.w(TAG, "a11y in-process: list unreadable, nothing written")
             return@runCatching false
         }
-        val others = current.split(':').filter { it.isNotEmpty() && canonicalComponent(it) != target }
-        if (!Settings.Secure.putString(cr, ENABLED_A11Y_SERVICES, others.joinToString(":"))) return@runCatching false
-        Thread.sleep(A11Y_REBIND_PAUSE_MS)
-        if (!Settings.Secure.putString(cr, ENABLED_A11Y_SERVICES, (others + component).joinToString(":"))) {
+        val others = rewrite.others.joinToString(":")
+        if (rewrite.listed) {
+            if (!Settings.Secure.putString(cr, ENABLED_A11Y_SERVICES, others)) return@runCatching false
+            Thread.sleep(A11Y_REBIND_PAUSE_MS)
+        }
+        if (!Settings.Secure.putString(cr, ENABLED_A11Y_SERVICES, (rewrite.others + component).joinToString(":"))) {
             return@runCatching false
         }
         if (!Settings.Secure.putInt(cr, ACCESSIBILITY_ENABLED, 1)) return@runCatching false
         val after = Settings.Secure.getString(cr, ENABLED_A11Y_SERVICES).orEmpty().split(':')
         val listed = after.any { it.isNotEmpty() && canonicalComponent(it) == target }
         val on = Settings.Secure.getInt(cr, ACCESSIBILITY_ENABLED, 0) == 1
-        Log.i(TAG, "a11y in-process: others=${others.size} listed=$listed accessibility_enabled=$on")
+        Log.i(TAG, "a11y in-process: others=${rewrite.others.size} rebound=${rewrite.listed} listed=$listed accessibility_enabled=$on")
         listed && on
     }.onFailure { Log.w(TAG, "a11y in-process enable failed: ${it.message}") }.getOrDefault(false)
 
     override suspend fun awaitAccessibilityServiceBound(timeoutMs: Long): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
         while (true) {
             if (isAccessibilityServiceBound()) return true
-            if (System.currentTimeMillis() >= deadline) return false
+            if (SystemClock.elapsedRealtime() >= deadline) return false
             delay(A11Y_BIND_POLL_MS)
         }
     }

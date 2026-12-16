@@ -15,6 +15,12 @@ internal data class A11yListRewrite(val others: List<String>, val listed: Boolea
          * `Settings.Secure.getString` gives null both for an unset list and for a failed read, so a
          * null list counts as empty only when no accessibility service is running ([anyActive]).
          */
-        fun of(current: String?, anyActive: Boolean, component: String): A11yListRewrite? = null
+        fun of(current: String?, anyActive: Boolean, component: String): A11yListRewrite? {
+            val list = current ?: if (anyActive) return null else ""
+            val target = canonicalComponent(component)
+            val entries = list.split(':').filter { it.isNotEmpty() }
+            val others = entries.filter { canonicalComponent(it) != target }
+            return A11yListRewrite(others, listed = others.size < entries.size)
+        }
     }
 }
