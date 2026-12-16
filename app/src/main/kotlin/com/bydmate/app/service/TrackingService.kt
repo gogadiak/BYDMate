@@ -17,6 +17,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -31,6 +32,7 @@ import androidx.core.content.ContextCompat
 import com.bydmate.app.MainActivity
 import com.bydmate.app.R
 import com.bydmate.app.data.automation.AutomationEngine
+import com.bydmate.app.data.autoservice.RisingEdge
 import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.nativestack.ParsReader
 import com.bydmate.app.data.remote.DiParsData
@@ -57,6 +59,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.bydmate.app.BuildConfig
 import dagger.hilt.android.AndroidEntryPoint
+import java.net.Inet4Address
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1538,35 +1541,37 @@ class TrackingService : Service(), LocationListener {
         if (wifiRestoreCallback != null) return
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {
-            // The network that last reported itself validated. onCapabilitiesChanged fires many
-            // times per connection, so only the transition into validated triggers an attempt.
-            private var validated: Network? = null
+            // onCapabilitiesChanged and onLinkPropertiesChanged repeat many times per connection:
+            // only the moment each turns true triggers an attempt.
+            private val validated = RisingEdge<Network>()
+            private val linked = RisingEdge<Network>()
 
-            override fun onAvailable(network: Network) {
+            private fun attempt(trigger: String) {
                 serviceScope.launch {
-                    runCatching { adbRestoreManager.attemptIfNeeded("wifi") }
-                        .onFailure { Log.w(TAG, "ADB restore on wifi failed: ${it.message}") }
+                    runCatching { adbRestoreManager.attemptIfNeeded(trigger) }
+                        .onFailure { Log.w(TAG, "ADB restore on $trigger failed: ${it.message}") }
                 }
             }
+
+            override fun onAvailable(network: Network) = attempt("wifi")
 
             // onAvailable fires before the link actually carries traffic; wireless debugging needs
             // a usable network, so the validated capability is the moment worth writing on.
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                val usable = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                if (!usable) {
-                    if (validated == network) validated = null
-                    return
-                }
-                if (validated == network) return
-                validated = network
-                serviceScope.launch {
-                    runCatching { adbRestoreManager.attemptIfNeeded("wifi_validated") }
-                        .onFailure { Log.w(TAG, "ADB restore on validated wifi failed: ${it.message}") }
+                if (validated.rose(network, caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))) {
+                    attempt("wifi_validated")
                 }
             }
 
+            // A Wi-Fi without internet (the car's own router, a modem) is never validated; its IPv4
+            // address is the moment the network is usable there.
+            override fun onLinkPropertiesChanged(network: Network, link: LinkProperties) {
+                if (linked.rose(network, link.linkAddresses.any { it.address is Inet4Address })) attempt("wifi_link")
+            }
+
             override fun onLost(network: Network) {
-                if (validated == network) validated = null
+                validated.lost(network)
+                linked.lost(network)
             }
         }
         try {

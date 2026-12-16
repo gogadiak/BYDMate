@@ -8,6 +8,8 @@ import com.bydmate.app.data.autoservice.AdbOnDeviceClient
 import com.bydmate.app.helper.HelperBinderHolder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.SecureRandom
@@ -50,6 +52,9 @@ class HelperBootstrap @Inject constructor(
     suspend fun ensureRunning(): Boolean = lock.withLock {
         ensureRunningLocked().also { if (it) markEverAlive() }
     }
+
+    /** True while [ensureRunning] is at work (stub). */
+    val running: StateFlow<Boolean> = MutableStateFlow(false)
 
     /**
      * True once a daemon of our version has answered on this install — i.e. ADB worked here at

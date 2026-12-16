@@ -109,7 +109,8 @@ class WifiDebuggingDialogAutoAllowTest {
 
         val outcome = WifiDebuggingDialogAutoAllow.allow(root(checkbox, button))
 
-        assertEquals(Outcome.Allowed(checkboxTicked = false), outcome)
+        // A click that threw pressed nothing: the event path looks once more.
+        assertEquals(Outcome.ClickFailed, outcome)
     }
 
     // --- onDialogShown: which root gets clicked, retry, persisted outcome ---

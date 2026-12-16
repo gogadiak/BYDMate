@@ -53,6 +53,17 @@ class AdbRestoreServiceFirstTest {
     }
 
     @Test
+    fun `B5 within the cooldown an unbound service is still enabled, so the dialog up from our write gets pressed`() = runTest {
+        val system = RestoreFakeSystemV2()
+        val prefs = RestoreFakePrefs().apply { mark = WriteMark(system.wifi, system.now - 1_000L, 1) }
+
+        manager(system, prefs).attemptIfNeeded("wifi_validated")
+
+        assertEquals(1, system.calls.count { it == "a11y-inprocess" })
+        assertTrue(system.calls.toString(), system.calls.none { it == "adb_wifi_enabled=1" })
+    }
+
+    @Test
     fun `B4 live classic port never enables in-process and writes nothing`() = runTest {
         val system = RestoreFakeSystemV2().apply { classicAlive = { true } }
 

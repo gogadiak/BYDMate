@@ -24,11 +24,13 @@ import org.junit.Test
 class AdbVerdictMonitorTest {
 
     private val restoreState = MutableStateFlow<AdbRestoreState>(AdbRestoreState.Disabled)
+    private val bootstrapping = MutableStateFlow(false)
     // Defaults describe a fresh install without ADB: every input says "nothing works".
     private val bootstrap: HelperBootstrap = mockk(relaxed = true) {
         coEvery { isHealthy() } returns false
         every { daemonEverAlive() } returns false
         coEvery { ensureRunning() } returns false
+        every { running } returns bootstrapping
     }
     private val adb: AdbOnDeviceClient = mockk(relaxed = true) {
         coEvery { isConnected() } returns false
@@ -206,5 +208,24 @@ class AdbVerdictMonitorTest {
             restore.setEnabled(true)
             restore.attemptIfNeeded("verdict_dialog")
         }
+    }
+
+    // --- #544: the helper bootstrap and the verdict (AndyShaman 5.0.1) ---
+
+    @Test
+    fun `no HELPER_DOWN while the helper is still being brought up, the verdict once it is`() = runTest {
+        coEvery { adb.isConnected() } returns true
+        val m = monitor()
+        m.onServiceStarted()
+        bootstrapping.value = true
+        advanceTimeBy(AdbVerdictMonitor.GATE_MS + 1)
+        runCurrent()
+        assertNull(m.verdict.value)
+
+        coEvery { bootstrap.isHealthy() } returns true
+        bootstrapping.value = false
+        runCurrent()
+
+        assertEquals(AdbVerdict.OK, m.verdict.value)
     }
 }
