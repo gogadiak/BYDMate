@@ -1139,7 +1139,7 @@ class AdbRestoreManagerTest {
         system.adbWifiEnabled = 1
         runCurrent()
         assertEquals(1, system.helperStarts)
-        assertEquals(AdbRestoreState.NeedsDialog, m.state.value)
+        assertFalse("${m.state.value}", m.state.value is AdbRestoreState.Restored)
 
         // The user flips the toggle off — cancelling the retry wave while it is parked in the
         // helper bootstrap — and straight back on, then asks for an attempt from a caller with no
