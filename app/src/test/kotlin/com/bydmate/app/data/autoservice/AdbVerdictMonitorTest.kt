@@ -30,7 +30,8 @@ class AdbVerdictMonitorTest {
         coEvery { isHealthy() } returns false
         every { daemonEverAlive() } returns false
         coEvery { ensureRunning() } returns false
-        every { running } returns bootstrapping
+        every { isStarting() } answers { bootstrapping.value }
+        coEvery { watchStarting(any()) } coAnswers { bootstrapping.collect { firstArg<suspend () -> Unit>()() } }
     }
     private val adb: AdbOnDeviceClient = mockk(relaxed = true) {
         coEvery { isConnected() } returns false

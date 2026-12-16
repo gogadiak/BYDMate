@@ -64,7 +64,7 @@ class AdbVerdictMonitor @Inject constructor(
         }
         restoreJob = scope.launch { adbRestoreManager.state.collect { recompute() } }
         // The end of a bootstrap is the verdict's moment, not the next watchdog tick (#544).
-        bootstrapJob = scope.launch { helperBootstrap.running.collect { recompute() } }
+        bootstrapJob = scope.launch { helperBootstrap.watchStarting { recompute() } }
     }
 
     @Synchronized
@@ -115,7 +115,7 @@ class AdbVerdictMonitor @Inject constructor(
         val everAlive = safeRead(false) { helperBootstrap.daemonEverAlive() }
         val next = evaluateAdbVerdict(healthy, connected, failure, restore, wifi, everAlive)
         // A helper on its way up is not down: its bootstrap's end publishes (#544).
-        if (next == AdbVerdict.HELPER_DOWN && helperBootstrap.running.value) return
+        if (next == AdbVerdict.HELPER_DOWN && helperBootstrap.isStarting()) return
         // Same lock as onServiceStopped: a publish racing a stop cannot land after the reset.
         val previous = synchronized(this) {
             if (!started) return
