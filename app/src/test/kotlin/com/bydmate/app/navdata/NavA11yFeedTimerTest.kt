@@ -18,12 +18,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowLog
 
-/** A standing car changes nothing on the navigator screen, so no a11y events come: the timer
- *  re-reads the window so the maneuver does not expire while the navigator still shows it. */
-@RunWith(RobolectricTestRunner::class)
 /** The test's clock: every read happens at this instant. */
 private const val NOW = 1_800_000_000_000L
 
+/** A standing car changes nothing on the navigator screen, so no a11y events come: the timer
+ *  re-reads the window so the maneuver does not expire while the navigator still shows it. */
+@RunWith(RobolectricTestRunner::class)
 class NavA11yFeedTimerTest {
 
     @Before fun setUp() {

@@ -13,10 +13,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
 /** The test's clock: every read happens at this instant. */
 private const val NOW = 1_800_000_000_000L
 
+@RunWith(RobolectricTestRunner::class)
 class NavA11yFeedRootLossTest {
 
     @After fun tearDown() {

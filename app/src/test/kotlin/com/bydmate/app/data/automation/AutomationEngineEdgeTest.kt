@@ -28,6 +28,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/** The engine's clock in these tests. */
+private const val NOW = 1_800_000_000_000L
+
 /**
  * Edge-semantics regressions from issue #51: rules firing right after the user
  * saves an edit, deferred fires after cooldown / park gating, and service_start
@@ -35,9 +38,6 @@ import org.robolectric.annotation.Config
  */
 // SDK 33: on lower levels Robolectric rejects ContextCompat.registerReceiver
 // (RECEIVER_NOT_EXPORTED permission fallback) thrown from the engine's init.
-/** The engine's clock in these tests. */
-private const val NOW = 1_800_000_000_000L
-
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AutomationEngineEdgeTest {

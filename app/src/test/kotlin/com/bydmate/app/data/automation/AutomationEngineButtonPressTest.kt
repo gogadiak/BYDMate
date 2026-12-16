@@ -20,11 +20,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Engine init registers a BroadcastReceiver (real Context) — same Robolectric
-// setup as AutomationEngineEdgeTest.
 /** The engine's clock in these tests. */
 private const val NOW = 1_800_000_000_000L
 
+// Engine init registers a BroadcastReceiver (real Context) — same Robolectric
+// setup as AutomationEngineEdgeTest.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AutomationEngineButtonPressTest {

@@ -14,13 +14,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/** The test's clock: every read happens at this instant. */
+private const val NOW = 1_800_000_000_000L
+
 /** Window enumeration blind (Navigator on a PRIVATE VirtualDisplay, issue #134):
  *  guidance is read from the event's own source node instead. */
 @Suppress("DEPRECATION")   // recycle() is the pooling contract these tests assert
 @RunWith(RobolectricTestRunner::class)
-/** The test's clock: every read happens at this instant. */
-private const val NOW = 1_800_000_000_000L
-
 class NavA11yFeedSourceFallbackTest {
 
     @After fun tearDown() {
