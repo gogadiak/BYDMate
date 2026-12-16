@@ -46,6 +46,8 @@ data class GrPalette(
     val dimOpacity: Float,
     /** Selection and progress colour (media progress, equalizer, active menu bar); null = [electric]. */
     val accent: Color? = null,
+    /** Header icons sit in a rounded tile tinted by the icon's own colour (the Onyx scheme, 2026-12-16). */
+    val iconTiles: Boolean = false,
 )
 
 /** The colour of selection and progress: the scheme's accent, else the electric colour. */

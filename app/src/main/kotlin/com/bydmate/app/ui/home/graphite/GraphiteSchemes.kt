@@ -153,3 +153,48 @@ val GrDiak = GrPalette(
     dimOpacity = 0.70f,
     accent = Color(0xFFE2611B),
 )
+
+/**
+ * Onyx (owner, 2026-12-16, after the Device Status+ app): a black screen, graphite cards with a
+ * clear 1 px rim, white figures, quiet grey captions, and every header icon in a tile of its colour.
+ */
+val GrOnyx = GrPalette(
+    bg = Color(0xFF000000), // Фон экрана: чёрный
+    bgGlow = Color(0xFF070B14), // Едва заметное синее свечение
+    cardTop = Color(0xFF171C25), // Карточка — верх
+    cardBottom = Color(0xFF11151B), // Карточка — низ
+    cardEdge = Color(0x40FFFFFF), // Чёткий контур 1 px
+    cardEdgeTop = Color(0x1AFFFFFF),
+    cardInnerGlow = Color(0x00000000),
+    cardOuterGlow = Color(0x00000000),
+    divider = Color(0x17FFFFFF),
+    track = Color(0xFF2C3039), // Пустая часть шкал
+    chip = Color(0xFF141920),
+    chipEdge = Color(0x2EFFFFFF),
+    inset = Color(0xFF0D1015),
+    insetEdge = Color(0x99000000),
+    tabActive = Color(0xFF1E2430),
+    tabActiveEdge = Color(0x24FFFFFF),
+    textPrimary = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFF8E9198),
+    textTertiary = Color(0xFF63666E),
+    electric = Color(0xFF60BE61), // зелёный шкал
+    fuel = Color(0xFFF09748), // оранжевый
+    fuelDeep = Color(0xFFE07A2A),
+    heat = Color(0xFFFF5A4E),
+    cold = Color(0xFF3F8EF7), // синий
+    coldDeep = Color(0xFF2A62C4),
+    progressStart = Color(0xFF3F8EF7),
+    progressEnd = Color(0xFF7DB3FF),
+    playTop = Color(0xFFFFFFFF),
+    playBottom = Color(0xFFD5D8DE),
+    photoTint = Color(0xFFA7BDE0),
+    photoShade = Color(0xA8000000),
+    photoShadeBottom = Color(0xE6000000),
+    spotify = Color(0xFF1ED760),
+    look = PhotoLook(0.8f, 0.82f, 1.08f),
+    edgeStyle = false,
+    dimOpacity = 0.70f,
+    accent = Color(0xFF4F85F5), // синий выбора и прогресса
+    iconTiles = true,
+)
