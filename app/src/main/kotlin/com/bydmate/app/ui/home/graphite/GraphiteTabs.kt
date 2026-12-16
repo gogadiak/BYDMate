@@ -69,7 +69,7 @@ private fun TabTitle(tab: GrTab, on: Boolean, modifier: Modifier, onClick: () ->
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GrIcon(tab.icon, 26f, tab.tint ?: GrTint.header(tab.icon) ?: p.textTertiary)
+        HeaderIcon(tab.icon, tab.tint ?: GrTint.header(tab.icon) ?: p.textTertiary)
         Spacer(Modifier.width(px(12)))
         FitText(
             tab.title, grStyle(GrType.LABEL, GrType.W_LABEL, color = if (on) p.textPrimary else p.textTertiary, tnum = false),

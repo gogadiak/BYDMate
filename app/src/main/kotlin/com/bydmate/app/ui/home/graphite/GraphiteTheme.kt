@@ -115,7 +115,7 @@ fun CardHeader(
 ) {
     val p = LocalGr.current
     Row(modifier.fillMaxWidth().height(px(CARD_HEADER_H)), verticalAlignment = Alignment.CenterVertically) {
-        GrIcon(icon, 26f, iconTint ?: GrTint.header(icon) ?: p.textTertiary)
+        HeaderIcon(icon, iconTint ?: GrTint.header(icon) ?: p.textTertiary)
         Spacer(Modifier.width(px(12)))
         Text(
             title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
@@ -125,6 +125,27 @@ fun CardHeader(
         trailing()
     }
 }
+
+/**
+ * A card header's icon: bare, or on schemes with [GrPalette.iconTiles] in a 40 px tile of its own
+ * colour at 18 % (the header keeps its 40 px height, so no card changes size).
+ */
+@Composable
+fun HeaderIcon(icon: Int, tint: Color) {
+    val p = LocalGr.current
+    if (!p.iconTiles) {
+        GrIcon(icon, 26f, tint)
+        return
+    }
+    Box(
+        Modifier.size(px(ICON_TILE)).clip(RoundedCornerShape(px(ICON_TILE_RADIUS))).background(tint.copy(alpha = ICON_TILE_ALPHA)),
+        contentAlignment = Alignment.Center,
+    ) { GrIcon(icon, 24f, tint) }
+}
+
+private const val ICON_TILE = 40f
+private const val ICON_TILE_RADIUS = 11f
+private const val ICON_TILE_ALPHA = 0.18f
 
 /** Height of a card header (and of a tab's label row), mockup px. */
 internal const val CARD_HEADER_H = 40f

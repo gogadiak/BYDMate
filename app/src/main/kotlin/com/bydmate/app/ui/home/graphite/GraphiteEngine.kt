@@ -65,7 +65,7 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
         // slot and the scale takes the rest of the row beside it.
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GrIcon(R.drawable.gr_ic_engine, 26f, p.fuel)
+                HeaderIcon(R.drawable.gr_ic_engine, p.fuel)
                 Spacer(Modifier.width(px(12)))
                 Text(
                     stringResource(R.string.home_gr_engine_title), maxLines = 1, softWrap = false,

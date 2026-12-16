@@ -90,6 +90,19 @@ class GraphiteScreenshotTest {
         GraphiteLookState.selectMaterial(app, m0)
     }
 
+    /** Onyx preview (owner, 2026-12-16): both tabs, extreme values, RU and EN. */
+    @Test fun onyxPreview() {
+        GraphiteLookState.selectScheme(app, GrScheme.ONYX)
+        val m0 = GraphiteLookState.material
+        GraphiteLookState.selectMaterial(app, GrMaterial.NONE)
+        tabs(false); shoot("onyx_1_ru", GrLang.RU)
+        tabs(true); shoot("onyx_2_ru", GrLang.RU)
+        tabs(false); extreme = true; shoot("onyx_1_extreme_ru", GrLang.RU); extreme = false
+        tabs(true); shoot("onyx_2_en", GrLang.EN)
+        GraphiteLookState.selectMaterial(app, m0)
+        GraphiteLookState.selectScheme(app, GrScheme.DARK)
+    }
+
     private var extreme = false
     private var charging = false
 
