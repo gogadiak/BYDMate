@@ -14,6 +14,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+/** The test's clock: every read happens at this instant. */
+private const val NOW = 1_800_000_000_000L
+
 class NavA11yFeedRootLossTest {
 
     @After fun tearDown() {
@@ -23,7 +26,7 @@ class NavA11yFeedRootLossTest {
 
     @Test fun `navigator event without reachable window does not end guidance`() {
         NavGuidanceHub.reset()
-        val t0 = System.currentTimeMillis()
+        val t0 = NOW
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 500),
             NavGuidanceHub.Source.A11Y, nowMs = t0)
         deliverUnreachableWindowEvent()
@@ -38,7 +41,7 @@ class NavA11yFeedRootLossTest {
 
     @Test fun `a reachable read without widgets then an unreachable window hold until source silence`() {
         NavGuidanceHub.reset()
-        val t0 = System.currentTimeMillis()
+        val t0 = NOW
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 500),
             NavGuidanceHub.Source.A11Y, nowMs = t0)
         deliverWindowEvent(emptyNavigatorRoot())   // reachable read without widgets
@@ -67,6 +70,6 @@ class NavA11yFeedRootLossTest {
             eventType = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
             packageName = "ru.yandex.yandexnavi"
         }
-        NavA11yFeed.onEvent(service, event)
+        NavA11yFeed.onEvent(service, event, NOW)
     }
 }

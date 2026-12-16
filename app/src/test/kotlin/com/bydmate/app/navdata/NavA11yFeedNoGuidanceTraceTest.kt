@@ -93,11 +93,11 @@ class NavA11yFeedNoGuidanceTraceTest {
     }
 
     @Test fun `an event read is labelled as such`() {
-        armGuidance(System.currentTimeMillis())
-        eventRead(emptyGuidanceRoot())
-        eventRead(guidanceRoot())
+        armGuidance()
+        eventRead(emptyGuidanceRoot(), T0 + 1_000)
+        eventRead(guidanceRoot(), T0 + 2_000)
         assertTrue(readLines.single(), readLines.single().startsWith("no-guidance read: src=event "))
-        assertTrue(againLines.single(), Regex("""guidance read again after \d+ ms \(src=event\)""").matches(againLines.single()))
+        assertEquals(listOf("guidance read again after 1000 ms (src=event)"), againLines)
     }
 
     @Test fun `a new streak logs a line again, its walk waits for 60 s`() {
@@ -116,11 +116,11 @@ class NavA11yFeedNoGuidanceTraceTest {
     @Test fun `no route guided, no line`() {
         NavA11yFeed.enabled = true
         NavA11yFeed.lastProcessMs = 0L
-        eventRead(emptyGuidanceRoot())
+        eventRead(emptyGuidanceRoot(), T0)
         assertTrue(lines.isEmpty())
         // Control: the same read with a route guided is traced.
-        armGuidance(System.currentTimeMillis())
-        eventRead(emptyGuidanceRoot())
+        armGuidance()
+        eventRead(emptyGuidanceRoot(), T0 + 1_000)
         assertEquals(1, readLines.size)
     }
 
@@ -152,15 +152,12 @@ class NavA11yFeedNoGuidanceTraceTest {
             NavGuidanceHub.reset()
             NavA11yFeed.enabled = false
             NavA11yFeed.enabled = true
-            val now = System.currentTimeMillis()
             NavGuidanceHub.updateFromNotification(NavGuidanceHub.RichUpdate(
                 maneuverGaode = 2, distanceMeters = 500, road = "x",
-                cameraAlert = "camera", cameraDistanceMeters = 300), nowMs = now - 95_000)
-            if (withRead) eventRead(noWidgetsRoot())
-            NavGuidanceHub.update(NavGuidance(distanceMeters = 400), NavGuidanceHub.Source.A11Y, nowMs = now + 1_000)
-            // Times relative to this run's clock, so the two runs compare across a millisecond tick.
-            val s = NavGuidanceHub.snapshot(now + 1_000)
-            return s.copy(maneuverGaodeMs = s.maneuverGaodeMs - now, lastUpdateMs = s.lastUpdateMs - now)
+                cameraAlert = "camera", cameraDistanceMeters = 300), nowMs = T0 - 95_000)
+            if (withRead) eventRead(noWidgetsRoot(), T0)
+            NavGuidanceHub.update(NavGuidance(distanceMeters = 400), NavGuidanceHub.Source.A11Y, nowMs = T0 + 1_000)
+            return NavGuidanceHub.snapshot(T0 + 1_000)
         }
         val without = run(withRead = false)
         val with = run(withRead = true)
@@ -256,12 +253,12 @@ class NavA11yFeedNoGuidanceTraceTest {
         NavA11yFeed.onTimer(service(root, windows), atMs)
     }
 
-    private fun eventRead(root: AccessibilityNodeInfo) {
+    private fun eventRead(root: AccessibilityNodeInfo, atMs: Long) {
         NavA11yFeed.lastProcessMs = 0L
         val event = mockk<AccessibilityEvent>(relaxed = true)
         every { event.eventType } returns AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         every { event.packageName } returns PKG
-        NavA11yFeed.onEvent(service(root, listOf(emptyGuidanceRoot())), event)
+        NavA11yFeed.onEvent(service(root, listOf(emptyGuidanceRoot())), event, atMs)
     }
 
     private fun service(root: AccessibilityNodeInfo?, windows: List<AccessibilityNodeInfo>?) =

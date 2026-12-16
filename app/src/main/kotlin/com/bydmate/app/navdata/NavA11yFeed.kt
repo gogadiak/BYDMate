@@ -80,9 +80,9 @@ object NavA11yFeed {
     /** Where timer reads get the window from; the live a11y service in production. */
     internal var timerService: () -> SteeringWheelKeyService? = { SteeringWheelKeyService.instance }
 
-    fun onEvent(service: SteeringWheelKeyService, event: AccessibilityEvent?) {
+    /** [nowMs]: the event's time, the wall clock in production; a test gives its own. */
+    fun onEvent(service: SteeringWheelKeyService, event: AccessibilityEvent?, nowMs: Long = System.currentTimeMillis()) {
         if (!enabled) return
-        val nowMs = System.currentTimeMillis()
         if (!shouldProcess(event?.packageName?.toString(), event?.eventType ?: 0, nowMs, lastProcessMs)) return
         lastProcessMs = nowMs
         timerKeptAlive = false

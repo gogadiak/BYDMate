@@ -21,6 +21,9 @@ import org.robolectric.shadows.ShadowLog
 /** A standing car changes nothing on the navigator screen, so no a11y events come: the timer
  *  re-reads the window so the maneuver does not expire while the navigator still shows it. */
 @RunWith(RobolectricTestRunner::class)
+/** The test's clock: every read happens at this instant. */
+private const val NOW = 1_800_000_000_000L
+
 class NavA11yFeedTimerTest {
 
     @Before fun setUp() {
@@ -38,12 +41,12 @@ class NavA11yFeedTimerTest {
         val t0 = armedGuidance()
         NavA11yFeed.enabled = true
         NavA11yFeed.lastProcessMs = 0L
-        NavA11yFeed.onEvent(service(navigatorRoot()), navigatorEvent())
+        NavA11yFeed.onEvent(service(navigatorRoot()), navigatorEvent(), NOW)
         val byEvent = NavGuidanceHub.snapshot(t0 + 1_000)
 
         armedGuidance()
         NavA11yFeed.lastProcessMs = 0L
-        val now = System.currentTimeMillis()
+        val now = NOW
         NavA11yFeed.onTimer(service(navigatorRoot()), now)
         val byTimer = NavGuidanceHub.snapshot(t0 + 1_000)
 
@@ -69,7 +72,7 @@ class NavA11yFeedTimerTest {
     @Test fun `no timer read right after an event read or without a route`() {
         val svc = service(navigatorRoot())
         NavA11yFeed.enabled = true
-        val t0 = System.currentTimeMillis()
+        val t0 = NOW
         NavA11yFeed.lastProcessMs = 0L
         NavA11yFeed.onTimer(svc, t0)   // no route guided
         armedGuidance()
@@ -84,14 +87,14 @@ class NavA11yFeedTimerTest {
         val svc = service(navigatorRoot())
         repeat(3) {
             NavA11yFeed.lastProcessMs = 0L
-            NavA11yFeed.onTimer(svc, System.currentTimeMillis())
+            NavA11yFeed.onTimer(svc, NOW)
         }
         assertEquals(1, keepAliveLines())
         // An event read ends the quiet episode; the next timer refresh starts a new one.
         NavA11yFeed.lastProcessMs = 0L
-        NavA11yFeed.onEvent(svc, navigatorEvent())
+        NavA11yFeed.onEvent(svc, navigatorEvent(), NOW)
         NavA11yFeed.lastProcessMs = 0L
-        NavA11yFeed.onTimer(svc, System.currentTimeMillis())
+        NavA11yFeed.onTimer(svc, NOW)
         assertEquals(2, keepAliveLines())
     }
 
@@ -121,7 +124,7 @@ class NavA11yFeedTimerTest {
     /** Active a11y guidance in the hub (500 m ahead); returns its timestamp. */
     private fun armedGuidance(): Long {
         NavGuidanceHub.reset()
-        val t0 = System.currentTimeMillis()
+        val t0 = NOW
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 500),
             NavGuidanceHub.Source.A11Y, nowMs = t0)
         return t0

@@ -18,6 +18,9 @@ import org.robolectric.RobolectricTestRunner
  *  guidance is read from the event's own source node instead. */
 @Suppress("DEPRECATION")   // recycle() is the pooling contract these tests assert
 @RunWith(RobolectricTestRunner::class)
+/** The test's clock: every read happens at this instant. */
+private const val NOW = 1_800_000_000_000L
+
 class NavA11yFeedSourceFallbackTest {
 
     @After fun tearDown() {
@@ -27,7 +30,7 @@ class NavA11yFeedSourceFallbackTest {
 
     @Test fun `guidance is read from the event source when the window is unreachable`() {
         NavGuidanceHub.reset()
-        val t0 = System.currentTimeMillis()
+        val t0 = NOW
         val root = navigatorRoot(PKG, withGuidance = true)
         val mid = childWithParent(root)
         val source = childWithParent(mid)
@@ -74,7 +77,7 @@ class NavA11yFeedSourceFallbackTest {
 
     @Test fun `guidance is still read after a long parent chain within the hop limit`() {
         NavGuidanceHub.reset()
-        val t0 = System.currentTimeMillis()
+        val t0 = NOW
         deliver(sourceNode = chainBelow(navigatorRoot(PKG, withGuidance = true), hops = 20))
         val s = NavGuidanceHub.snapshot(t0 + 1_000)
         assertTrue(s.active)
@@ -91,7 +94,7 @@ class NavA11yFeedSourceFallbackTest {
 
     @Test fun `reachable window path never queries the event source`() {
         NavGuidanceHub.reset()
-        val t0 = System.currentTimeMillis()
+        val t0 = NOW
         val event = deliver(windowRoot = navigatorRoot(PKG, withGuidance = true))
         assertEquals(300, NavGuidanceHub.snapshot(t0 + 1_000).distanceMeters)
         verify(exactly = 0) { event.source }
@@ -100,7 +103,7 @@ class NavA11yFeedSourceFallbackTest {
     @Test fun `source root with guidance widgets without text keeps the route alive, fields untouched`() {
         // Issue #199 on the only read path of a projected Navigator: the route was last updated
         // 85 s ago, a source read finds the widgets with no text.
-        val t0 = System.currentTimeMillis() - 85_000
+        val t0 = NOW - 85_000
         NavGuidanceHub.reset()
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 500, road = "Ленина"),
             NavGuidanceHub.Source.A11Y, nowMs = t0)
@@ -114,7 +117,7 @@ class NavA11yFeedSourceFallbackTest {
     }
 
     @Test fun `source root without guidance widgets does not keep the route alive`() {
-        val t0 = System.currentTimeMillis() - 85_000
+        val t0 = NOW - 85_000
         NavGuidanceHub.reset()
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 500),
             NavGuidanceHub.Source.A11Y, nowMs = t0)
@@ -127,7 +130,7 @@ class NavA11yFeedSourceFallbackTest {
         NavGuidanceHub.reset()
         val root = blankWidgetsRoot()
         deliver(sourceNode = descendantOf(root))
-        assertFalse(NavGuidanceHub.snapshot().active)
+        assertFalse(NavGuidanceHub.snapshot(NOW).active)
         verify(exactly = 1) { root.recycle() }
     }
 
@@ -144,7 +147,7 @@ class NavA11yFeedSourceFallbackTest {
     /** Active a11y guidance in the hub; returns its timestamp. */
     private fun armedGuidance(): Long {
         NavGuidanceHub.reset()
-        val t0 = System.currentTimeMillis()
+        val t0 = NOW
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 500),
             NavGuidanceHub.Source.A11Y, nowMs = t0)
         return t0
@@ -170,7 +173,7 @@ class NavA11yFeedSourceFallbackTest {
         every { event.packageName } returns PKG
         if (sourceThrows) every { event.source } throws RuntimeException("stale event")
         else every { event.source } returns sourceNode
-        NavA11yFeed.onEvent(service, event)
+        NavA11yFeed.onEvent(service, event, NOW)
         return event
     }
 
