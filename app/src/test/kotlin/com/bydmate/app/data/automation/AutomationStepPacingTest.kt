@@ -48,9 +48,6 @@ class AutomationStepPacingTest {
             coEvery { dispatch(any(), any()) } coAnswers {
                 val action = firstArg<ActionDef>()
                 onDispatch(action)
-                if (action.kind == "delay") {
-                    delay(action.payload!!.toLong())
-                }
                 DispatchResult(success = true)
             }
         }
@@ -95,6 +92,8 @@ class AutomationStepPacingTest {
 
         val engine = engineWith(listOf(a1, pause, a2)) { action ->
             log += action.kind to currentTime
+            // The fake dispatcher pauses like the real one, on this test's virtual clock.
+            if (action.kind == "delay") delay(action.payload!!.toLong())
         }
         engine.onButtonPress(1)
 

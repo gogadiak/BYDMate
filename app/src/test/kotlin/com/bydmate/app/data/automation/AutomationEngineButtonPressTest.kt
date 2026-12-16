@@ -22,6 +22,9 @@ import org.robolectric.annotation.Config
 
 // Engine init registers a BroadcastReceiver (real Context) — same Robolectric
 // setup as AutomationEngineEdgeTest.
+/** The engine's clock in these tests. */
+private const val NOW = 1_800_000_000_000L
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AutomationEngineButtonPressTest {
@@ -62,7 +65,7 @@ class AutomationEngineButtonPressTest {
             },
             context = ApplicationProvider.getApplicationContext<Context>(),
             appStrings = com.bydmate.app.util.AppStrings(ApplicationProvider.getApplicationContext()),
-        )
+        ).apply { nowMs = { NOW } }
         return Triple(engine, ruleDao, dispatcher)
     }
 
@@ -83,7 +86,7 @@ class AutomationEngineButtonPressTest {
     }
 
     @Test fun `bypasses cooldown - fires even within cooldown window`() = runBlocking {
-        val r = rule(1, buttonId = 1, cooldown = 600, lastTriggeredAt = System.currentTimeMillis())
+        val r = rule(1, buttonId = 1, cooldown = 600, lastTriggeredAt = NOW)
         val (engine, ruleDao, dispatcher) = setup(listOf(r))
         val matched = engine.onButtonPress(1)
         assertEquals(1, matched)

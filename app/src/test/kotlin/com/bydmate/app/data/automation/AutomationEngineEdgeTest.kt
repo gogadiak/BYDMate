@@ -35,6 +35,9 @@ import org.robolectric.annotation.Config
  */
 // SDK 33: on lower levels Robolectric rejects ContextCompat.registerReceiver
 // (RECEIVER_NOT_EXPORTED permission fallback) thrown from the engine's init.
+/** The engine's clock in these tests. */
+private const val NOW = 1_800_000_000_000L
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AutomationEngineEdgeTest {
@@ -92,6 +95,7 @@ class AutomationEngineEdgeTest {
             appStrings = com.bydmate.app.util.AppStrings(ApplicationProvider.getApplicationContext()),
         )
         engine.interactiveProvider = { true }  // screen on unless a test says otherwise
+        engine.nowMs = { NOW }
         return engine to ruleDao
     }
 
@@ -129,10 +133,10 @@ class AutomationEngineEdgeTest {
 
         engine.evaluate(diParsData(exteriorTemp = 10), null)  // seed false, no cooldown yet
 
-        r = r.copy(lastTriggeredAt = System.currentTimeMillis())  // cooldown engaged
+        r = r.copy(lastTriggeredAt = NOW)  // cooldown engaged
         engine.evaluate(diParsData(exteriorTemp = 25), null)      // front during cooldown
 
-        r = r.copy(lastTriggeredAt = System.currentTimeMillis() - 700_000)  // cooldown over
+        r = r.copy(lastTriggeredAt = NOW - 700_000)  // cooldown over
         engine.evaluate(diParsData(exteriorTemp = 25), null)      // still true, no NEW front
 
         coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
@@ -222,7 +226,7 @@ class AutomationEngineEdgeTest {
         engine.evaluate(diParsData(exteriorTemp = 25), null)  // already true at first sight
         engine.evaluate(diParsData(exteriorTemp = 25), null)  // held: no line
         engine.evaluate(diParsData(exteriorTemp = 10), null)
-        r = r.copy(lastTriggeredAt = System.currentTimeMillis())
+        r = r.copy(lastTriggeredAt = NOW)
         engine.evaluate(diParsData(exteriorTemp = 25), null)  // front during cooldown
         engine.evaluate(diParsData(exteriorTemp = 10), null)
         r = r.copy(lastTriggeredAt = null)

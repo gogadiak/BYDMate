@@ -32,7 +32,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -451,10 +451,8 @@ class AutomationRuleShareViewModelTest {
     }
 
     @Test fun `closing the editor stops the test run`() {
-        coEvery { actionDispatcher.dispatch(any(), any()) } coAnswers {
-            delay(60_000)
-            DispatchResult(true)
-        }
+        // A step that runs until it is stopped.
+        coEvery { actionDispatcher.dispatch(any(), any()) } coAnswers { awaitCancellation() }
         val vm = vm()
         vm.editWith(listOf(windowClose, ActionDef("", "Пауза", "delay", "10")))
         vm.testRun()

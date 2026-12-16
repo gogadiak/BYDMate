@@ -19,6 +19,7 @@ import io.mockk.slot
 import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -174,13 +175,9 @@ class AutomationEngineOneShotTest {
         engine.evaluate(diParsData(), null)
 
         assertFalse(stored(id).enabled)
-        var reasons = journalReasons()
-        val deadline = System.currentTimeMillis() + 10_000
-        while (reasons.isEmpty() && System.currentTimeMillis() < deadline) {
-            Thread.sleep(50)
-            reasons = journalReasons()
-        }
-        assertEquals(listOf("Отменено в окне подтверждения"), reasons)
+        // The journal line is written off the caller's thread: wait for the row itself.
+        withTimeout(10_000) { db.ruleLogDao().getAll().first { it.isNotEmpty() } }
+        assertEquals(listOf("Отменено в окне подтверждения"), journalReasons())
         coVerify(exactly = 0) { dispatcher.dispatch(any(), any()) }
     }
 }

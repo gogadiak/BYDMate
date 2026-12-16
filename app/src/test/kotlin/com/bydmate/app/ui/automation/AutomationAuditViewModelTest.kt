@@ -17,12 +17,12 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -155,8 +155,9 @@ class AutomationAuditViewModelTest {
     // Review fix 4: a count checked apart from its insert let two copies at 49 both in.
     @Test fun `two copies made at once at 49 rules make one`() {
         var count = MAX_RULES - 1
-        coEvery { ruleDao.getCount() } coAnswers { delay(1); count }
-        coEvery { ruleDao.insert(any()) } coAnswers { delay(1); count += 1; count.toLong() }
+        // Each DAO call yields, so the two copies interleave as on real threads.
+        coEvery { ruleDao.getCount() } coAnswers { yield(); count }
+        coEvery { ruleDao.insert(any()) } coAnswers { yield(); count += 1; count.toLong() }
         val vm = vm()
 
         vm.duplicateRule(RuleEntity(id = 1, name = "r", triggers = "[]", actions = "[]"))

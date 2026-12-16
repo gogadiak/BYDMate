@@ -16,9 +16,11 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -74,6 +76,9 @@ class AutomationEngineRunningGateTest {
             appStrings = com.bydmate.app.util.AppStrings(ApplicationProvider.getApplicationContext()),
         )
         engine.interactiveProvider = { true }
+        // Runs inline: a run's end (journal, released mark) is over when the step that ends it
+        // returns. Supervised, and a step's throw goes nowhere further, as on the engine's IO scope.
+        engine.scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> })
         return engine
     }
 
@@ -94,40 +99,23 @@ class AutomationEngineRunningGateTest {
     private fun fireEdges() = edgeLines().filter { it.contains("edge=fire") }
         .sumOf { Regex("\\(x(\\d+)\\)").find(it)?.groupValues?.get(1)?.toInt() ?: 1 }
 
-    /**
-     * Sends cold fronts until one is fired rather than consumed as skip:running (the previous run
-     * releases its mark asynchronously). The edge is recorded synchronously by evaluate, so exactly
-     * one front fires and no extra run is started. Real-time deadline 10 s.
-     */
-    private suspend fun AutomationEngine.frontUntilFires(): Boolean {
-        val deadline = System.currentTimeMillis() + 10_000
-        while (System.currentTimeMillis() < deadline) {
-            val fired = fireEdges()
-            coldFront()
-            if (fireEdges() > fired) return true
-            Thread.sleep(50)
-        }
-        return false
-    }
-
     @Test fun `automatic fire is skipped while the same rule still waits in a pause`() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val dispatcher = gatedDispatcher(gate)
         val engine = engineWith(rule(listOf(coldTrigger)), dispatcher)
 
         engine.coldFront()
-        coVerify(timeout = 3000, exactly = 1) { dispatcher.dispatch(stepA, any()) }
+        coVerify(exactly = 1) { dispatcher.dispatch(stepA, any()) }
 
         engine.coldFront()  // second front while the first run waits
         coVerify(exactly = 1) { dispatcher.dispatch(stepA, any()) }
         assertEquals(true, edgeLines().contains("auto rule id=1 edge=skip:running src=poll"))
 
         gate.complete(Unit)
-        coVerify(timeout = 3000, exactly = 1) { dispatcher.dispatch(stepB, any()) }
-        // The last step is dispatched, but the run still writes its journal and releases its mark;
-        // a front that lands before that is consumed as skip:running. Retry until one fires.
-        assertEquals(true, engine.frontUntilFires())
-        coVerify(timeout = 3000, atLeast = 2) { dispatcher.dispatch(stepA, any()) }
+        coVerify(exactly = 1) { dispatcher.dispatch(stepB, any()) }
+        // The run is over, its mark released: the next front fires.
+        engine.coldFront()
+        coVerify(exactly = 2) { dispatcher.dispatch(stepA, any()) }
     }
 
     @Test fun `manual start is not gated by a running run`() = runBlocking {
@@ -184,10 +172,10 @@ class AutomationEngineRunningGateTest {
         val engine = engineWith(rule(listOf(coldTrigger)), dispatcher)
 
         engine.coldFront()
-        coVerify(timeout = 3000, exactly = 1) { dispatcher.dispatch(stepA, any()) }
+        coVerify(exactly = 1) { dispatcher.dispatch(stepA, any()) }
 
-        // A front that lands before the failed run unwinds is consumed as skip:running.
-        assertEquals(true, engine.frontUntilFires())
-        coVerify(timeout = 3000, exactly = 2) { dispatcher.dispatch(stepA, any()) }
+        // The failed run has unwound: the next front fires.
+        engine.coldFront()
+        coVerify(exactly = 2) { dispatcher.dispatch(stepA, any()) }
     }
 }

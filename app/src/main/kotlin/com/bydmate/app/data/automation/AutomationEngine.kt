@@ -126,7 +126,8 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         }
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Test seam: where runs and their journal lines go; a test can run them inline.
+    internal var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pendingConfirmations = ConcurrentHashMap<Int, PendingAction>()
     // Edge triggering: only fire when condition transitions from false→true.
     // triggersHash detects rule edits, so a saved edit reseeds instead of
@@ -599,7 +600,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         }
         if (matching.isEmpty()) return 0
 
-        val now = System.currentTimeMillis()
+        val now = nowMs()
         val data = TrackingService.lastData.value
         // The press itself (a key's trace line), when the caller runs us under it.
         val pressId = Trace.cause()
@@ -863,7 +864,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                 RuleLogEntity(
                     ruleId = rule.id,
                     ruleName = rule.name,
-                    triggeredAt = System.currentTimeMillis(),
+                    triggeredAt = nowMs(),
                     triggersSnapshot = snapshot,
                     actionsResult = results.toString(),
                     success = allSuccess
@@ -945,7 +946,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
 
         pendingConfirmations[notifId] = PendingAction(
             rule = rule, actions = actions, snapshot = snapshot,
-            createdAt = System.currentTimeMillis(), notifId = notifId
+            createdAt = nowMs(), notifId = notifId
         )
 
         val summary = actions.joinToString(", ") { it.displayName }
@@ -982,7 +983,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
     }
 
     private fun cleanupExpired() {
-        val now = System.currentTimeMillis()
+        val now = nowMs()
         val expired = pendingConfirmations.entries
             .filter { now - it.value.createdAt > CONFIRM_TIMEOUT_MS }
 
