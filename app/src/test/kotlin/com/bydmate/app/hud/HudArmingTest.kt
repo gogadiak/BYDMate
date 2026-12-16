@@ -58,7 +58,8 @@ class HudArmingTest {
         var sdk: Int? = HelperBinderProtocol.HUD_NAVI_CALLED
         var sdkReturn = 0
         var alive = true
-        var writeDelayMs = 0L
+        /** Runs inside every write, before it lands. */
+        var onWrite: suspend () -> Unit = {}
         /** Writes that answer this status instead of landing. */
         val writeErrors = mutableMapOf<Pair<Int, Int>, Int>()
         val calls = mutableListOf<String>()
@@ -75,7 +76,7 @@ class HudArmingTest {
             coEvery { helper.writeStatus(any(), any(), any(), any()) } coAnswers {
                 val key = arg<Int>(0) to arg<Int>(1)
                 calls += "set ${key.first}/${key.second}=${arg<Int>(2)}"
-                if (writeDelayMs > 0) delay(writeDelayMs)
+                onWrite()
                 writeErrors[key] ?: run { state[key] = arg(2); 1 }
             }
             coEvery { helper.hudNaviStatus(any()) } answers {
@@ -455,7 +456,7 @@ class HudArmingTest {
         val a = arming(car)
         a.start(backgroundScope) { guided }
         runCurrent()
-        car.writeDelayMs = 3_000                    // the re-arm's writes hang on the daemon
+        car.onWrite = { delay(3_000) }              // the re-arm's writes hang on the daemon
         car.state[HudArming.NAVI] = 0
         car.state[HudArming.SCREEN] = 1             // and the firmware put the layout back meanwhile
         advanceTimeBy(5_100); runCurrent()          // re-arm in flight

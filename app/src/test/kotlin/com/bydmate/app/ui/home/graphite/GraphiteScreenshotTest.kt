@@ -35,6 +35,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** The screenshots' wall clock: 2027-01-15 13:00 in Almaty. */
+private const val NOW = 1_800_000_000_000L
+
 /**
  * Draws the whole Graphite home at the car's size (1280 × 604 dp at 2×: 2560 × 1208 px, the
  * Leopard 5's screen without the car's panels) with both tabs of every card and with extreme values,
@@ -138,7 +141,7 @@ class GraphiteScreenshotTest {
         val climate = if (extreme) ClimateState(true, true, listOf(2, 2, 2, 2), 7, true, true)
         else ClimateState(true, false, listOf(2, 1, 0, 0), 3, true, false)
         activity.setContent {
-            CompositionLocalProvider(LocalClimatePreview provides climate) {
+            CompositionLocalProvider(LocalClimatePreview provides climate, LocalGrClock provides { NOW }) {
                 Box(Modifier.size(1280.dp, 604.dp)) {
                     GraphiteScreen(lang, state(lang), online = true, music, NoControls, onPeriod = {}, onWeatherTick = {})
                 }
@@ -155,7 +158,7 @@ class GraphiteScreenshotTest {
     @Suppress("CyclomaticComplexMethod") // normal or extreme values, field by field
     private fun state(lang: GrLang): GraphiteCardsState {
         val w = lang.words
-        val now = System.currentTimeMillis() / 1000
+        val now = NOW / 1000
         val x = extreme
         return GraphiteCardsState(
             data = HomeData(
@@ -194,7 +197,7 @@ class GraphiteScreenshotTest {
             capacityKwh = 31.8,
             carName = "George Diakonashvili",
             weather = WeatherForecast(
-                fetchedAtMs = System.currentTimeMillis(), lat = 43.25, lon = 76.95, utcOffsetSec = 18_000,
+                fetchedAtMs = NOW, lat = 43.25, lon = 76.95, utcOffsetSec = 18_000,
                 temp = if (x) -15.0 else -2.0, feelsLike = if (x) -23.0 else -5.0, code = if (x) 95 else 45,
                 hours = (1..10).map { h -> val k = (h + 1) / 2; WeatherSlot(now + h * 3_600L, if (x) -15.0 - k else -4.0 - k / 2, if (x) 71 else 3) },
                 days = (1..5).map { WeatherSlot(now + it * 86_400L, if (x) -15.0 + it else 6.0 - it, if (x) 71 else 0, -9.0) },
@@ -216,7 +219,7 @@ class GraphiteScreenshotTest {
                 accuracy = 4f
                 bearing = if (extreme) 250f else 38f
                 speed = if (extreme) 20f else 0f
-                time = System.currentTimeMillis()
+                time = NOW
             }
         }
     }

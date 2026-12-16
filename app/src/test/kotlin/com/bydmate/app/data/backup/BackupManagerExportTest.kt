@@ -32,6 +32,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.zip.ZipFile
 
+/** The manager's clock in these tests. */
+private const val NOW = 1_800_000_000_000L
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
 class BackupManagerExportTest {
@@ -46,7 +49,7 @@ class BackupManagerExportTest {
 
     private fun checkpointCursor(busy: Int) = BackupFixtures.checkpointCursor(busy)
 
-    private fun manager() = BackupManager(context, appDatabase, AppStrings(context), listOf("automation"))
+    private fun manager() = BackupManager(context, appDatabase, AppStrings(context), listOf("automation"), nowMs = { NOW })
 
     @Before
     fun setUp() {
@@ -171,12 +174,10 @@ class BackupManagerExportTest {
         assertTrue(entries.partial)
     }
 
-    /** Base names export() may pick for the next few seconds, so a test crossing a second still collides. */
+    /** The base name export() picks at [NOW]. */
     private fun upcomingNames(prefix: String): List<File> {
         val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }
-        val fmt = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
-        val now = System.currentTimeMillis()
-        return (0..2).map { File(dir, prefix + fmt.format(Date(now + it * 1000L)) + ".zip") }
+        return listOf(File(dir, prefix + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(NOW)) + ".zip"))
     }
 
     @Test

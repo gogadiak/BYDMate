@@ -64,6 +64,8 @@ class BackupManager(
     private val prefsFileNames: List<String>,
     /** Per-file keys that stay on this device: never exported, never overwritten by a restore. */
     private val excludedPrefsKeys: Map<String, Set<String>> = emptyMap(),
+    /** The wall clock of the archive's name and createdAt; a test gives its own. */
+    private val nowMs: () -> Long = { System.currentTimeMillis() },
 ) {
 
     companion object {
@@ -400,7 +402,7 @@ class BackupManager(
         val manifest = BackupManifest(
             appVersionCode = versionCode,
             dbSchemaVersion = AppDatabase.SCHEMA_VERSION,
-            createdAt = System.currentTimeMillis(),
+            createdAt = nowMs(),
         )
         val manifestJson = JSONObject().apply {
             put("appVersionCode", manifest.appVersionCode)
@@ -410,7 +412,7 @@ class BackupManager(
         }.toString()
 
         // 6. Write zip to Downloads
-        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(nowMs()))
         val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         if (!downloadsDir.exists()) downloadsDir.mkdirs()
         val zipFile = freeBackupFile(downloadsDir, timestamp)

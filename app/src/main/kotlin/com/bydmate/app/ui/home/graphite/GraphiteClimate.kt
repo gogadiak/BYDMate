@@ -265,6 +265,9 @@ internal fun ClimatePane() {
 /** A fixed state for the screenshot test; null on the car. */
 internal val LocalClimatePreview = staticCompositionLocalOf<ClimateState?> { null }
 
+/** The wall clock the home's panes read (weather slots, GPS fix age); a preview gives its own. */
+internal val LocalGrClock = staticCompositionLocalOf<() -> Long> { { System.currentTimeMillis() } }
+
 @Composable
 private fun ClimatePaneLive(vm: GraphiteClimateViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()

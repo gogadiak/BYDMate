@@ -123,7 +123,7 @@ internal fun LocationPane() {
     val location by TrackingService.lastLocation.collectAsStateWithLifecycle()
     LaunchedEffect(location) { location?.let { GeoTrail.add(it) } }
     val loc = location
-    val fresh = loc != null && System.currentTimeMillis() - loc.time < FIX_STALE_MS
+    val fresh = loc != null && LocalGrClock.current() - loc.time < FIX_STALE_MS
     val moving = loc?.let { it.hasBearing() && it.hasSpeed() && it.speed >= MOVING_MPS } == true
     val bearing = if (moving) loc?.bearing else GeoTrail.lastBearing
     Row(Modifier.fillMaxSize()) {

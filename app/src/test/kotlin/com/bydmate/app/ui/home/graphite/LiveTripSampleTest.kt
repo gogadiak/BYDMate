@@ -20,12 +20,12 @@ import org.junit.Test
 class LiveTripSampleTest {
     private val t0 = 10_000_000L
     private val boot = BootInfo(bootCount = 41, elapsedMs = 1_000L, sleepMs = 0L)
-    private val ticks = flow { while (true) { emit(Unit); delay(10_000) } }
 
     private fun reading(odo: Double, ps: Int?, speed: Int = 0): DiParsData =
         diParsData(mileage = odo, totalElecConsumption = 2650.0).copy(gear = 1, speed = speed, powerState = ps)
 
     @Test fun identicalPollsStayFreshSoTheOffIsConfirmed() = runTest {
+        val ticks = flow { while (true) { emit(Unit); delay(10_000) } }   // on runTest's clock
         val tracker = LiveTripTracker(LiveTripState(), t0)
         tracker.onTick(boot, 500L, reading(17000.0, 2), t0)
         tracker.onTick(boot, 500L, reading(17002.0, 2, 40), t0 + 10_000)

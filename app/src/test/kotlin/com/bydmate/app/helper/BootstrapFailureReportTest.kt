@@ -1,5 +1,6 @@
 package com.bydmate.app.helper
 
+import kotlin.io.path.createTempDirectory
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -71,7 +72,7 @@ class BootstrapFailureReportTest {
     }
 
     @Test fun `unreadable selinux attr degrades to a marker`() {
-        val missing = File(System.getProperty("java.io.tmpdir"), "no-such-attr-file-${System.nanoTime()}")
+        val missing = File(createTempDirectory().toFile(), "no-such-attr-file")
 
         assertTrue(readSelinuxContext(missing.absolutePath) == "(unavailable)")
     }

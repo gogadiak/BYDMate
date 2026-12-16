@@ -41,7 +41,7 @@ class MediaSessionListenerServiceTest {
     }
 
     private fun sbn(pkg: String, n: Notification) = StatusBarNotification(
-        pkg, pkg, 1, null, 0, 0, 0, n, Process.myUserHandle(), System.currentTimeMillis())
+        pkg, pkg, 1, null, 0, 0, 0, n, Process.myUserHandle(), 1_800_000_000_000L)
 
     @Test
     fun `guidance source notification enqueues rich task and feeds legacy`() {

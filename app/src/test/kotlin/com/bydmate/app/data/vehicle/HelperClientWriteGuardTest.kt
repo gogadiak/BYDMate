@@ -8,6 +8,7 @@ import com.bydmate.app.helper.HelperBinderProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -285,8 +286,7 @@ class HelperClientWriteGuardTest {
                 val result = runCatching {
                     client.writeStatus(dev = 1023, fid = 1276260400, value = 4) {
                         try {
-                            delay(SLOW_GUARD_DELAY_MS)
-                            true
+                            awaitCancellation()   // a guard that only the cutoff ends
                         } catch (e: CancellationException) {
                             guardCancelled.countDown()
                             throw e

@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.data.autoservice.AdbConnectFailure
 import com.bydmate.app.data.autoservice.AdbOnDeviceClient
 import com.bydmate.app.helper.HelperBinderHolder
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -526,12 +527,8 @@ class HelperBootstrapTest {
     // Re-announce adoption: an app process recreated on a broadcast-only firmware must not kill
     // the live daemon (#64/#148, crazyhack Song Plus build 459).
 
-    /** Simulates the daemon re-announcing [afterMs] into the wait: the binder lands in the holder
-     *  and the daemon starts answering with [version]. */
-    private fun kotlinx.coroutines.CoroutineScope.reannounceAfter(
-        afterMs: Long, helper: FakeHelper, version: Long?,
-    ) = launch {
-        kotlinx.coroutines.delay(afterMs)
+    /** The daemon re-announces itself: the binder lands in the holder and it answers with [version]. */
+    private fun reannounce(helper: FakeHelper, version: Long?) {
         HelperBinderHolder.armToken(TOKEN)
         HelperBinderHolder.accept(binderPayload(FakeDaemonBinder(), TOKEN))
         helper.version = version
@@ -544,7 +541,7 @@ class HelperBootstrapTest {
         adb.processAlive = true                       // the daemon process is alive in ps
         val helper = FakeHelper(alive = false)        // no binder in this fresh process yet
         val boot = HelperBootstrap(adb, helper, ctx())
-        reannounceAfter(1_000L, helper, baselineVersion())
+        launch { delay(1_000L); reannounce(helper, baselineVersion()) }   // 1 s into the wait
 
         assertTrue("the live daemon must be adopted", boot.ensureRunning())
         assertEquals("an adopted daemon must not be killed", 0, adb.killCalls)
@@ -597,7 +594,7 @@ class HelperBootstrapTest {
         adb.onSpawn = { helper.alive = true; helper.version = baselineVersion(); true }
         val boot = HelperBootstrap(adb, helper, ctx())
         // A binder arriving 1 s in would be adopted if we were waiting; it must not be.
-        reannounceAfter(1_000L, helper, baselineVersion())
+        launch { delay(1_000L); reannounce(helper, baselineVersion()) }
 
         assertTrue(boot.ensureRunning())
         assertEquals("no wait on the addService path", 1, adb.killCalls)
@@ -613,7 +610,7 @@ class HelperBootstrapTest {
         val boot = HelperBootstrap(adb, helper, ctx())
         // The daemon that survived an app update is genuinely stale: adopting it would leave the
         // app talking to a daemon without the new handlers.
-        reannounceAfter(1_000L, helper, baselineVersion() xor 1L)
+        launch { delay(1_000L); reannounce(helper, baselineVersion() xor 1L) }
         adb.onSpawn = { helper.version = baselineVersion(); true }
 
         assertTrue(boot.ensureRunning())

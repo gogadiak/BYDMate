@@ -146,8 +146,8 @@ class BackupManagerRestoreTest {
         val a = thread { runCatching { manager.restore(first) }.onFailure { errors["first"] = it } }
         assertTrue(closing.await(5, TimeUnit.SECONDS))
         val b = thread { runCatching { manager.restore(second) }.onFailure { errors["second"] = it } }
-        val deadline = System.currentTimeMillis() + 5_000
-        while (b.state != Thread.State.BLOCKED && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        // The event itself: the second restore parks on the first one's lock.
+        while (b.state != Thread.State.BLOCKED) Thread.onSpinWait()
 
         release.countDown()
         a.join(5_000)

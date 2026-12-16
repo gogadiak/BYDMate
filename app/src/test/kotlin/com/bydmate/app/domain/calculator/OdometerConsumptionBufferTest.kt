@@ -149,11 +149,11 @@ class OdometerConsumptionBufferTest {
         // Simulate legacy poisoned state — bypass guard via direct DAO insert.
         dao.insert(com.bydmate.app.data.local.entity.OdometerSampleEntity(
             mileageKm = 0.0, totalElecKwh = 1500.0, socPercent = 80, sessionId = 1L,
-            timestamp = System.currentTimeMillis()
+            timestamp = 1_800_000_000_000L
         ))
         dao.insert(com.bydmate.app.data.local.entity.OdometerSampleEntity(
             mileageKm = 0.0, totalElecKwh = 1500.05, socPercent = 80, sessionId = 1L,
-            timestamp = System.currentTimeMillis()
+            timestamp = 1_800_000_000_000L
         ))
         val cleared = b.cleanupCorruptStartupRows()
         assertEquals(2, cleared)

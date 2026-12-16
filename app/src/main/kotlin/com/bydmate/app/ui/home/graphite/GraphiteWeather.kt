@@ -52,10 +52,11 @@ internal fun WeatherPane(forecast: WeatherForecast?, onTick: () -> Unit) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     // The clock the forecast slots are picked by: moved on with every tick (once a minute).
-    var nowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
+    val clock = LocalGrClock.current
+    var nowSec by remember { mutableLongStateOf(clock() / 1000) }
     LaunchedEffect(Unit) {
         while (true) {
-            nowSec = System.currentTimeMillis() / 1000
+            nowSec = clock() / 1000
             onTick()
             delay(WEATHER_TICK_MS)
         }

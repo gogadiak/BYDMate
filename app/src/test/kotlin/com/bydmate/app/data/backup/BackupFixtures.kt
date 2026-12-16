@@ -114,5 +114,5 @@ internal object BackupFixtures {
 
     /** The database entry of [zip] written to a file under [dir] for SQL checks. */
     fun openEntryDb(zip: File, name: String, dir: File): File =
-        File(dir, "entry-${System.nanoTime()}.db").apply { writeBytes(entryBytes(zip, name)!!) }
+        File.createTempFile("entry-", ".db", dir).apply { writeBytes(entryBytes(zip, name)!!) }
 }

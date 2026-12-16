@@ -23,9 +23,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -126,7 +129,7 @@ class HudControllerTest {
         installSomeIp()
         coEvery { helperBootstrap.ensureRunning() } returns true
         val bridge = mockk<HudSomeIpBridge>(relaxed = true)
-        coEvery { bridge.bind() } coAnswers { delay(30_000); true }
+        coEvery { bridge.bind() } coAnswers { awaitCancellation() }   // a bind that never ends on its own
         val c = HudController(context, helperClient, helperBootstrap).apply {
             scope = time.scope
             bridgeFactory = { _, _ -> bridge }
@@ -166,12 +169,12 @@ class HudControllerTest {
             bridgeFactory = { _, _ -> bridge }   // scope left at its ordered default
         }
         c.setEnabled(true)
-        awaitReal { c.status.value == HudController.Status.ON }
+        c.awaitStatus(HudController.Status.ON)
         c.stop()             // TrackingService.onDestroy
         c.startIfEnabled()   // new service instance onCreate
-        awaitReal { c.status.value == HudController.Status.ON }
+        c.awaitStatus(HudController.Status.ON)
         c.setEnabled(false)
-        awaitReal { c.status.value == HudController.Status.OFF }
+        c.awaitStatus(HudController.Status.OFF)
     }
 
     @Test fun `refused arming writes never stop the frames`() {
@@ -545,13 +548,7 @@ class HudControllerTest {
 
     private fun awaitTrue(cond: () -> Boolean) = time.awaitTrue(cond = cond)
 
-    /** Real threads: the ordered default scope, polled with a deadline. */
-    private fun awaitReal(timeoutMs: Long = 10_000, cond: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            if (cond()) return
-            Thread.sleep(50)
-        }
-        assertTrue(cond())
-    }
+    /** Real threads (the ordered default scope): waits for the status itself. */
+    private fun HudController.awaitStatus(s: HudController.Status) =
+        runBlocking { withTimeout(10_000) { status.first { it == s } } }
 }
