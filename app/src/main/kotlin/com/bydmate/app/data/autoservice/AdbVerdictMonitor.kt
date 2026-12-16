@@ -42,6 +42,7 @@ class AdbVerdictMonitor @Inject constructor(
     @Volatile private var started = false
     private var gateJob: Job? = null
     private var restoreJob: Job? = null
+    private var bootstrapJob: Job? = null
     private val recheckRunning = AtomicBoolean(false)
 
     fun isRestoreEnabled(): Boolean = adbRestoreManager.isEnabled()
@@ -53,6 +54,7 @@ class AdbVerdictMonitor @Inject constructor(
         // A repeated start replaces the jobs of the previous one instead of stacking them.
         gateJob?.cancel()
         restoreJob?.cancel()
+        bootstrapJob?.cancel()
         gateOpen = false
         started = true
         gateJob = scope.launch {
@@ -61,14 +63,18 @@ class AdbVerdictMonitor @Inject constructor(
             recompute()
         }
         restoreJob = scope.launch { adbRestoreManager.state.collect { recompute() } }
+        // The end of a bootstrap is the verdict's moment, not the next watchdog tick (#544).
+        bootstrapJob = scope.launch { helperBootstrap.running.collect { recompute() } }
     }
 
     @Synchronized
     fun onServiceStopped() {
         gateJob?.cancel()
         restoreJob?.cancel()
+        bootstrapJob?.cancel()
         gateJob = null
         restoreJob = null
+        bootstrapJob = null
         gateOpen = false
         started = false
         _verdict.value = null
@@ -108,6 +114,8 @@ class AdbVerdictMonitor @Inject constructor(
         val wifi = safeRead(0) { adbRestoreSystem.readAdbWifiEnabled() }
         val everAlive = safeRead(false) { helperBootstrap.daemonEverAlive() }
         val next = evaluateAdbVerdict(healthy, connected, failure, restore, wifi, everAlive)
+        // A helper on its way up is not down: its bootstrap's end publishes (#544).
+        if (next == AdbVerdict.HELPER_DOWN && helperBootstrap.running.value) return
         // Same lock as onServiceStopped: a publish racing a stop cannot land after the reset.
         val previous = synchronized(this) {
             if (!started) return

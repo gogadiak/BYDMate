@@ -10,6 +10,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.SecureRandom
@@ -50,11 +51,18 @@ class HelperBootstrap @Inject constructor(
      * after this call. Serialized: concurrent callers run one at a time.
      */
     suspend fun ensureRunning(): Boolean = lock.withLock {
-        ensureRunningLocked().also { if (it) markEverAlive() }
+        _running.value = true
+        try {
+            ensureRunningLocked().also { if (it) markEverAlive() }
+        } finally {
+            _running.value = false
+        }
     }
 
-    /** True while [ensureRunning] is at work (stub). */
-    val running: StateFlow<Boolean> = MutableStateFlow(false)
+    private val _running = MutableStateFlow(false)
+
+    /** True while [ensureRunning] is at work: the helper is coming up, not down (#544). */
+    val running: StateFlow<Boolean> = _running.asStateFlow()
 
     /**
      * True once a daemon of our version has answered on this install — i.e. ADB worked here at
