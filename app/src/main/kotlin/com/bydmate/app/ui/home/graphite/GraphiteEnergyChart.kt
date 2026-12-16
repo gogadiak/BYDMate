@@ -152,13 +152,22 @@ private class EnergyChartContent(
     val grid = p.divider
     val dash = PathEffect.dashPathEffect(floatArrayOf(2 * frame.u, 6 * frame.u))
     val baseline = p.textPrimary.copy(alpha = 0.22f)
+    val ring = p.cardBottom
     val gridYs = ArrayList<Float>()
     val labels = ArrayList<ChartLabel>()
     val bars = ArrayList<ChartBar>()
+    val lines = ArrayList<ChartLine>()
 
     init {
         if (!s.empty) axes()
         for (i in 0 until frame.n) bucket(i)
+        if (p.lineCharts) {
+            val f = frame
+            val xs = List(f.n) { f.padL + f.slot * it + f.slot / 2 }
+            fun ys(v: List<Double>, max: Double) = v.map { (f.base - 2 - (it / max * f.plotH)).toFloat() }
+            chartLine(xs, ys(s.kwh, f.maxK), f.base - 2, f.u, p.electric, s.current)?.let(lines::add)
+            f.litres?.let { lit -> chartLine(xs, ys(lit, f.maxL), f.base - 2, f.u, p.fuel, s.current)?.let(lines::add) }
+        }
     }
 
     private fun style(size: Float, weight: Int, color: Color): TextStyle = grStyle(size, weight, color = color, tnum = false)
@@ -195,13 +204,14 @@ private class EnergyChartContent(
     private fun bucket(i: Int) {
         val f = frame
         val slotLeft = f.padL + f.slot * i
-        val pair = barPair(slotLeft, f.slot, f.n, f.hasFuel)
+        // Lines: both values over the bucket's centre, where the dots are.
+        val pair = if (p.lineCharts) BarPair(slotLeft + f.slot / 2 - 1, 2f, slotLeft + f.slot / 2 + 1, 2f) else barPair(slotLeft, f.slot, f.n, f.hasFuel)
         val k = s.kwh[i]
         val l = f.litres?.getOrNull(i) ?: 0.0
         val hk = (k / f.maxK * f.plotH).toFloat()
         val hl = (l / f.maxL * f.plotH).toFloat()
-        if (hk > 0f) bar(i, pair.kwhX, pair.kwhW, hk, p.electric)
-        if (f.hasFuel && hl > 0f) bar(i, pair.fuelX, pair.fuelW, hl, p.fuel)
+        if (hk > 0f && !p.lineCharts) bar(i, pair.kwhX, pair.kwhW, hk, p.electric)
+        if (f.hasFuel && hl > 0f && !p.lineCharts) bar(i, pair.fuelX, pair.fuelW, hl, p.fuel)
         if (i == s.current) {
             values(
                 if (k > 0) tm.measure(grDec(k, lang = lang), style(AXIS_TEXT, 600, p.electric)) else null,
@@ -286,6 +296,7 @@ private fun DrawScope.drawEnergy(c: EnergyChartContent, ms: Float) {
         if (g >= 1f) drawPath(b.path, b.color, alpha = b.alpha)
         else scale(1f, g, pivot) { drawPath(b.path, b.color, alpha = b.alpha) }
     }
+    drawChartLines(c.lines, f.x1 * u, f.x2 * u, FastOutSlowInEasing.transform((ms / total).coerceIn(0f, 1f)), u, c.ring)
     // The current values fade in over the last 150 ms of the grow-in.
     val valueAlpha = ((ms - (total - VALUE_FADE_MS)) / VALUE_FADE_MS).coerceIn(0f, 1f)
     for (l in c.labels) {
