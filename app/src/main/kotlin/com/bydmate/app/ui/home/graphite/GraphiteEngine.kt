@@ -161,7 +161,7 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
     val frac by animatedValue(rpmScaleFraction(rpm), "rpmScale")
     val stops = listOf(0f to p.electric, 0.5f to Color(0xFFE6D84A), 1f to p.heat)
     Column(modifier) {
-        if (p.dotMeters) DotMeter(frac, stops) else Canvas(Modifier.fillMaxWidth().height(px(12))) {
+        if (p.dotMeters) DotMeter(frac, stops, RPM_DOTS_H, rows = 2) else Canvas(Modifier.fillMaxWidth().height(px(12))) {
             val r = CornerRadius(size.height / 2)
             drawRoundRect(p.track, size = size, cornerRadius = r)
             val w = size.width * frac.coerceIn(0f, 1f)

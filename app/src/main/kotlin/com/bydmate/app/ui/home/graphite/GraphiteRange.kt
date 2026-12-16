@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -117,6 +118,17 @@ private fun RangeBar(total: Int?, ev: Int?, modifier: Modifier) {
     val fuelKm = if (total == null) 0 else (total - evKm).coerceAtLeast(0)
     val share by animatedValue(if (evKm + fuelKm > 0) evKm.toFloat() / (evKm + fuelKm) else null, "rangeSplit")
     val known = total != null
+    if (p.dotMeters) {
+        // Dots: EV's share of the columns green, the rest along the fuel gradient; unknown all unlit.
+        DotMeter(14f, rows = 2, modifier) { t ->
+            when {
+                !known -> null
+                t <= share -> p.electric
+                else -> lerp(p.fuel, p.fuelDeep, ((t - share) / (1f - share).coerceAtLeast(0.001f)).coerceIn(0f, 1f))
+            }
+        }
+        return
+    }
     Canvas(modifier.fillMaxWidth().height(px(14)).clip(RoundedCornerShape(px(7)))) {
         if (!known) {
             drawRect(p.track)

@@ -136,4 +136,12 @@
     <string name="home_gr_kw">кВт</string>
     <string name="home_gr_energy_tab">Расход</string>
     <string name="home_gr_bar">бар</string>
+    <string name="home_gr_set_scales">Шкалы</string>
+    <string name="home_gr_set_scales_desc">Запас хода, обороты и расход в поездке: сплошной полосой или точками</string>
+    <string name="home_gr_set_scales_bars">Полосы</string>
+    <string name="home_gr_set_scales_dots">Точки</string>
+    <string name="home_gr_set_chart">График расхода</string>
+    <string name="home_gr_set_chart_desc">Карточка «Расход»: столбиками или линиями</string>
+    <string name="home_gr_set_chart_columns">Столбики</string>
+    <string name="home_gr_set_chart_lines">Линии</string>
 </resources>

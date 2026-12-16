@@ -101,6 +101,23 @@ class GraphiteScreenshotTest {
         tabs(true); shoot("onyx_2_en", GrLang.EN)
         GraphiteLookState.selectMaterial(app, m0)
         GraphiteLookState.selectScheme(app, GrScheme.DARK)
+        GraphiteLookState.selectScales(app, GrScales.BARS)
+        GraphiteLookState.selectChart(app, GrChart.COLUMNS)
+    }
+
+    /** Dots and lines are options of every scheme (owner, 2026-12-16): Dark and Soft with them on. */
+    @Test fun dotsAndLinesOtherSchemes() {
+        GraphiteLookState.selectScales(app, GrScales.DOTS)
+        GraphiteLookState.selectChart(app, GrChart.LINES)
+        for (sc in listOf(GrScheme.DARK, GrScheme.SOFT)) {
+            GraphiteLookState.selectScheme(app, sc)
+            tabs(false); shoot("dots_${sc.id}_1_ru", GrLang.RU)
+            tabs(true); shoot("dots_${sc.id}_2_ru", GrLang.RU)
+        }
+        tabs(false); extreme = true; shoot("dots_soft_1_extreme_ru", GrLang.RU); extreme = false
+        GraphiteLookState.selectScales(app, GrScales.BARS)
+        GraphiteLookState.selectChart(app, GrChart.COLUMNS)
+        GraphiteLookState.selectScheme(app, GrScheme.DARK)
     }
 
     private var extreme = false

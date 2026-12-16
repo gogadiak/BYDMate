@@ -221,24 +221,33 @@ private fun EnergyTile(color: Color, icon: Int, name: String, unit: String, tota
     }
 }
 
-/** 8 px track, the fill in [color] (a gradient from 60 %), a 3 × 18 mark at the driver's usual figure. */
+/**
+ * 8 px track, the fill in [color] (a gradient from 60 %), a 3 × 18 mark at the driver's usual figure;
+ * with dot scales one row of 8 px dots under the same mark.
+ */
 @Composable
 private fun UsageBar(color: Color, fill: Float?, mark: Float?) {
     val p = LocalGr.current
     val frac by animatedValue(fill?.coerceIn(0f, 1f), "usage")
-    Canvas(Modifier.fillMaxWidth().height(px(8))) {
-        val u = px(1).toPx()
-        val r = CornerRadius(4 * u)
-        drawRoundRect(p.textSecondary.copy(alpha = 0.12f), cornerRadius = r)
-        if (fill != null && frac > 0f) {
-            val w = size.width * frac
-            drawRoundRect(
-                Brush.horizontalGradient(listOf(color.copy(alpha = 0.6f), color), endX = w), size = Size(w, size.height), cornerRadius = r,
-            )
-        }
-        if (mark != null) {
-            val x = size.width * mark.coerceIn(0f, 1f)
-            drawRoundRect(color, Offset(x - 1.5f * u, -5 * u), Size(3 * u, 18 * u), CornerRadius(2 * u))
+    val dots = p.dotMeters
+    Box(Modifier.fillMaxWidth().height(px(8))) {
+        if (dots) DotMeter(if (fill != null) frac else 0f, listOf(0f to color.copy(alpha = 0.6f), 1f to color), 8f, rows = 1)
+        Canvas(Modifier.fillMaxWidth().height(px(8))) {
+            val u = px(1).toPx()
+            val r = CornerRadius(4 * u)
+            if (!dots) {
+                drawRoundRect(p.textSecondary.copy(alpha = 0.12f), cornerRadius = r)
+                if (fill != null && frac > 0f) {
+                    val w = size.width * frac
+                    drawRoundRect(
+                        Brush.horizontalGradient(listOf(color.copy(alpha = 0.6f), color), endX = w), size = Size(w, size.height), cornerRadius = r,
+                    )
+                }
+            }
+            if (mark != null) {
+                val x = size.width * mark.coerceIn(0f, 1f)
+                drawRoundRect(color, Offset(x - 1.5f * u, -5 * u), Size(3 * u, 18 * u), CornerRadius(2 * u))
+            }
         }
     }
 }
