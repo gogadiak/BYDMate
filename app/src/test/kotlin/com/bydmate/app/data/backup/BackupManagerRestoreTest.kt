@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.data.autoservice.AdbRestorePreferencesImpl
+import com.bydmate.app.data.autoservice.WriteMark
 import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.hud.HudController
@@ -203,13 +204,15 @@ class BackupManagerRestoreTest {
 
     @Test
     fun `restore keeps the local ADB write cooldown`() {
-        AdbRestorePreferencesImpl(context).recordWrite("local-wifi", 5L)
+        val local = WriteMark("local-wifi", 5L, 3)
+        AdbRestorePreferencesImpl(context).recordWrite(local)
         val (zip, _) = backupZip(
             mapOf(
                 AdbRestorePreferencesImpl.PREFS_NAME to mapOf(
                     AdbRestorePreferencesImpl.KEY_ENABLED to true,
                     AdbRestorePreferencesImpl.KEY_LAST_WRITE_NETWORK to "other-wifi",
                     AdbRestorePreferencesImpl.KEY_LAST_WRITE_AT to 9L,
+                    AdbRestorePreferencesImpl.KEY_LAST_WRITE_BOOT to 8,
                 ),
             ),
         )
@@ -218,8 +221,7 @@ class BackupManagerRestoreTest {
 
         val adb = AdbRestorePreferencesImpl(context)
         assertTrue(adb.isEnabled())
-        assertEquals("local-wifi", adb.lastWriteNetwork())
-        assertEquals(5L, adb.lastWriteAtMs())
+        assertEquals(local, adb.lastWrite())
     }
 
     @Test

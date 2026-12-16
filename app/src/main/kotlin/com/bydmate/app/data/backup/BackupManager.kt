@@ -106,10 +106,7 @@ class BackupManager(
             ),
             // Cooldown of the last adb_wifi_enabled write: a record from the source device would
             // suppress the first write on a fresh install on the same Wi-Fi.
-            AdbRestorePreferencesImpl.PREFS_NAME to setOf(
-                AdbRestorePreferencesImpl.KEY_LAST_WRITE_NETWORK,
-                AdbRestorePreferencesImpl.KEY_LAST_WRITE_AT,
-            ),
+            AdbRestorePreferencesImpl.PREFS_NAME to AdbRestorePreferencesImpl.WRITE_KEYS,
             // service_start session of this head unit's boot (#177): another car's boot id and
             // heartbeat would decide whether the first start here fires.
             AutomationEngine.PREFS_NAME to setOf(

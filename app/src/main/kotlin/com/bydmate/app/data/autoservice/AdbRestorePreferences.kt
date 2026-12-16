@@ -61,7 +61,7 @@ class AdbRestorePreferencesImpl(context: Context) : AdbRestorePreferences {
     override fun recordWrite(mark: WriteMark?) {
         val edit = prefs.edit().remove(KEY_OLD_WRITE_AT)
         if (mark == null) {
-            edit.remove(KEY_LAST_WRITE_NETWORK).remove(KEY_LAST_WRITE_AT).remove(KEY_LAST_WRITE_BOOT)
+            WRITE_KEYS.forEach(edit::remove)
         } else {
             edit.putString(KEY_LAST_WRITE_NETWORK, mark.network)
                 .putLong(KEY_LAST_WRITE_AT, mark.atMs)
@@ -79,6 +79,9 @@ class AdbRestorePreferencesImpl(context: Context) : AdbRestorePreferences {
         const val KEY_LAST_WRITE_AT = "last_write_mono"
         const val KEY_LAST_WRITE_BOOT = "last_write_boot"
         private const val KEY_OLD_WRITE_AT = "last_write_at"
+
+        /** The record of our last write: this head unit's alone, never carried by a backup. */
+        val WRITE_KEYS = setOf(KEY_LAST_WRITE_NETWORK, KEY_LAST_WRITE_AT, KEY_LAST_WRITE_BOOT, KEY_OLD_WRITE_AT)
 
         /** `Settings.Global.BOOT_COUNT` could not be read. */
         const val UNKNOWN_BOOT = -1
