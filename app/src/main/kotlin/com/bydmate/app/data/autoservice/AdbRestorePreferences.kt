@@ -11,7 +11,7 @@ import android.provider.Settings
 data class WriteMark(val network: String?, val atMs: Long, val boot: Int) {
 
     /** Still our write's window: the same boot and [nowMs] less than [windowMs] after it. */
-    fun isRecent(nowMs: Long, boot: Int, windowMs: Long): Boolean = nowMs - atMs < windowMs
+    fun isRecent(nowMs: Long, boot: Int, windowMs: Long): Boolean = this.boot == boot && nowMs - atMs in 0 until windowMs
 }
 
 /** `Settings.Global.BOOT_COUNT`, or [AdbRestorePreferencesImpl.UNKNOWN_BOOT] when it cannot be read. */

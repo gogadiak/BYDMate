@@ -271,11 +271,11 @@ class AdbRestoreManager @Inject constructor(
         if (retryJob?.isActive == true) return
         retryCount = 0
         retryJob = scope.launch {
-            val deadline = system.nowMs() + RETRY_BUDGET_MS
+            val deadline = system.monotonicMs() + RETRY_BUDGET_MS
             var index = 0
             while (true) {
                 val waitMs = RETRY_DELAYS_MS.getOrElse(index) { RETRY_DELAYS_MS.last() }
-                if (system.nowMs() + waitMs > deadline) {
+                if (system.monotonicMs() + waitMs > deadline) {
                     exhaustedNetwork = prefs.lastWrite()?.network
                     Log.i(TAG, "retry budget of ${RETRY_BUDGET_MS / 1000}s spent, waiting for a new trigger")
                     return@launch
@@ -316,17 +316,9 @@ class AdbRestoreManager @Inject constructor(
             }
             // The grant suspended: a toggle flipped meanwhile must not be overwritten by NotNeeded.
             if (abandoned(gen)) return
-            // Our own restore is what keeps the port alive: the later check must not hide it.
-            if (_state.value is AdbRestoreState.Restored) {
-                Log.i(TAG, "classic port alive, keeping ${_state.value}")
-            } else {
-                transition(AdbRestoreState.NotNeeded, "classic port alive")
-            }
-            // The classic port may have come alive outside restoreOverTls (e.g. manual dialog
-            // approval or another app); bring the helper up now instead of waiting for the
-            // periodic watchdog (#491).
-            ensureHelperRunning("on classic port")
-            ensureAccessibilityForDialog(gen)
+            // The port may have come alive outside restoreOverTls (manual dialog approval, another
+            // app): the helper comes up now, not at the periodic watchdog (#491).
+            markAlive(gen, AdbRestoreState.NotNeeded, "classic port alive")
             return
         }
         if (abandoned(gen)) return
@@ -460,10 +452,25 @@ class AdbRestoreManager @Inject constructor(
         return TcpipOutcome.FAILED
     }
 
-    /** Publishes the success state and brings the helper daemon up behind it. */
-    private suspend fun markRestored(gen: Int, reason: String) {
-        transition(AdbRestoreState.Restored(system.nowMs()), reason)
-        ensureHelperRunning("after restore")
+    private suspend fun markRestored(gen: Int, reason: String) =
+        markAlive(gen, AdbRestoreState.Restored(system.nowMs()), reason)
+
+    /**
+     * The port answers: brings the helper daemon up, and only then publishes [next], so the verdict
+     * never sees a success without its helper (#544). Published even if the bootstrap throws (the
+     * port is up all the same), unless the toggle changed meanwhile. Our own Restored is kept over a
+     * later NotNeeded: our restore is what keeps the port alive.
+     */
+    private suspend fun markAlive(gen: Int, next: AdbRestoreState, reason: String) {
+        try {
+            ensureHelperRunning(reason)
+        } finally {
+            if (next === AdbRestoreState.NotNeeded && _state.value is AdbRestoreState.Restored) {
+                Log.i(TAG, "$reason, keeping ${_state.value}")
+            } else {
+                transitionIfCurrent(gen, next, reason)
+            }
+        }
         ensureAccessibilityForDialog(gen)
     }
 
@@ -553,13 +560,14 @@ class AdbRestoreManager @Inject constructor(
     ): Boolean {
         if (system.readAdbWifiEnabled() == 1) return true
 
-        val now = system.nowMs()
-        val boot = system.bootCount()
+        val mark = WriteMark(network, system.monotonicMs(), system.bootCount())
         val last = prefs.lastWrite()
-        val withinCooldown = last != null && last.network == network && last.isRecent(now, boot, WRITE_COOLDOWN_MS)
+        val withinCooldown = last != null && last.network == network && last.isRecent(mark.atMs, mark.boot, WRITE_COOLDOWN_MS)
         if (!force && withinCooldown) {
             Log.d(TAG, "cooldown network=$network")
-            transition(AdbRestoreState.NeedsDialog, "write suppressed, cooldown for this network")
+            // The dialog from that write may still be up, and only our service can press it.
+            ensureServiceBeforeDialog(gen)
+            transitionIfCurrent(gen, AdbRestoreState.NeedsDialog, "write suppressed, cooldown for this network")
             return false
         }
 
@@ -567,8 +575,10 @@ class AdbRestoreManager @Inject constructor(
         ensureServiceBeforeDialog(gen)
         // Last check before the one side effect the user just asked us not to perform.
         if (abandoned(gen)) return false
-        prefs.recordWrite(WriteMark(network, now, boot))
+        prefs.recordWrite(mark)
         if (!system.writeAdbWifiEnabled(1)) {
+            // No dialog was raised: the record stays what it was, or the next trigger waits for nothing.
+            prefs.recordWrite(last)
             transition(AdbRestoreState.Failed("cannot enable wireless debugging"), "settings write refused")
             return false
         }
@@ -646,7 +656,7 @@ class AdbRestoreManager @Inject constructor(
         )
 
         /** How long the framework gets to bind our accessibility service after an enable. */
-        const val A11Y_BIND_TIMEOUT_MS = 3_000L
+        const val A11Y_BIND_TIMEOUT_MS = 6_000L
 
         /** Retry cadence after a NeedsDialog verdict; the last value repeats. */
         val RETRY_DELAYS_MS = listOf(2_000L, 5_000L, 10_000L, 15_000L)
