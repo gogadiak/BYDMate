@@ -78,6 +78,8 @@ class AdbRestoreManagerTest {
         var onAttemptStart: (suspend () -> Unit)? = null
         /** Runs inside the first sleep, i.e. while the attempt is suspended. */
         var onSleep: (suspend () -> Unit)? = null
+        /** Runs as the helper bootstrap begins. */
+        var onHelperStart: (() -> Unit)? = null
         /** Runs inside every sleep, with its length. */
         var onEverySleep: ((Long) -> Unit)? = null
         /** Runs inside writeAdbWifiEnabled(1), before the write is recorded. */
@@ -137,6 +139,7 @@ class AdbRestoreManagerTest {
 
         override suspend fun ensureHelperRunning(): Boolean {
             helperStarts++
+            onHelperStart?.invoke()
             helperGate?.let {
                 withContext(NonCancellable) { it.await() }
                 currentCoroutineContext().ensureActive()
@@ -1131,11 +1134,12 @@ class AdbRestoreManagerTest {
         // The dialog gets confirmed before the first retry: the retry proceeds past the write,
         // finds the port already back and calls markRestored, which parks inside the helper
         // bootstrap — mutex still held, deep inside what models a blocking daemon handshake.
+        // Restored waits for the helper (#544).
         system.settingSticks = true
         system.adbWifiEnabled = 1
         runCurrent()
         assertEquals(1, system.helperStarts)
-        assertEquals(AdbRestoreState.Restored(system.now), m.state.value)
+        assertEquals(AdbRestoreState.NeedsDialog, m.state.value)
 
         // The user flips the toggle off — cancelling the retry wave while it is parked in the
         // helper bootstrap — and straight back on, then asks for an attempt from a caller with no
@@ -1379,17 +1383,13 @@ class AdbRestoreManagerTest {
     @Test
     fun `Restored is published only once the helper is up`() = runTest {
         val system = FakeSystem().apply { classicResults = mutableListOf(false, true) }
-        val m = manager(FakePrefs(), system, backgroundScope)
-        val gate = CompletableDeferred<Unit>()
-        system.helperGate = gate
+        val m = manager(FakePrefs(), system)
+        var atHelperStart: AdbRestoreState? = null
+        system.onHelperStart = { atHelperStart = m.state.value }
 
-        launch { m.attemptIfNeeded() }
-        runCurrent()
-        assertEquals(1, system.helperStarts)
-        assertFalse("not Restored while the helper starts: ${m.state.value}", m.state.value is AdbRestoreState.Restored)
+        m.attemptIfNeeded()
 
-        gate.complete(Unit)
-        runCurrent()
+        assertFalse("Restored while the helper starts: $atHelperStart", atHelperStart is AdbRestoreState.Restored)
         assertTrue(m.state.value is AdbRestoreState.Restored)
     }
 }
