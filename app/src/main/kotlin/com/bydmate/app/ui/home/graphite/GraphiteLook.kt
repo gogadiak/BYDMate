@@ -106,6 +106,28 @@ enum class GrCenterBottom(val id: String) {
     }
 }
 
+/** How the scales are drawn (owner, 2026-12-16): a solid bar or rows of dots (after Device Status+). */
+enum class GrScales(val id: String) {
+    BARS("bars"),
+    DOTS("dots"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): GrScales = entries.firstOrNull { it.id == id } ?: BARS
+    }
+}
+
+/** How the «Расход» chart is drawn (owner, 2026-12-16): columns or lines with a fading fill. */
+enum class GrChart(val id: String) {
+    COLUMNS("columns"),
+    LINES("lines"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): GrChart = entries.firstOrNull { it.id == id } ?: COLUMNS
+    }
+}
+
 /** Material, relief and 2.5D edges of the cards; the default is the plain look. */
 data class GrLook(
     val material: GrMaterial = GrMaterial.NONE,
@@ -138,6 +160,8 @@ object GraphiteLookState {
     private const val KEY_RELIEF = "graphite_relief"
     private const val KEY_EDGES = "graphite_edges25d"
     private const val KEY_FONT = "graphite_font"
+    private const val KEY_SCALES = "graphite_scales"
+    private const val KEY_CHART = "graphite_chart"
     private const val KEY_CENTER_BOTTOM = "graphite_center_bottom"
     private const val KEY_GALLERY_MAP = "graphite_gallery_map"
     private const val KEY_TRIP_TAB = "graphite_trip_tab"
@@ -158,6 +182,14 @@ object GraphiteLookState {
         private set
     var font: GrFont by mutableStateOf(GrFont.INTER)
         private set
+    var scales: GrScales by mutableStateOf(GrScales.BARS)
+        private set
+    var chart: GrChart by mutableStateOf(GrChart.COLUMNS)
+        private set
+
+    /** The scheme's palette with the chosen scales and chart, as the home and the cards read it. */
+    val palette: GrPalette
+        get() = scheme.palette.copy(dotMeters = scales == GrScales.DOTS, lineCharts = chart == GrChart.LINES)
 
     /** The card under «Двигатель»: energy use or geography. */
     var centerBottom: GrCenterBottom by mutableStateOf(GrCenterBottom.ENERGY)
@@ -195,6 +227,8 @@ object GraphiteLookState {
             relief = GrRelief.FLAT
             edges25d = false
             font = GrFont.INTER
+            scales = GrScales.fromId(prefs.getString(KEY_SCALES, null))
+            chart = GrChart.fromId(prefs.getString(KEY_CHART, null))
             centerBottom = GrCenterBottom.fromId(prefs.getString(KEY_CENTER_BOTTOM, null))
             galleryMap = prefs.getBoolean(KEY_GALLERY_MAP, true)
             tripTab = prefs.getInt(KEY_TRIP_TAB, 0).coerceIn(0, 1)
@@ -207,6 +241,21 @@ object GraphiteLookState {
         prefs(context).edit().putString(KEY_SCHEME, value.id).apply()
         // DIAK is the brand's map background: its contour lines come with it (another material stays choosable).
         if (value == GrScheme.DIAK) selectMaterial(context, GrMaterial.TOPO)
+        // Onyx is drawn after Device Status+: its dots and lines come with it (bars stay choosable).
+        if (value == GrScheme.ONYX) {
+            selectScales(context, GrScales.DOTS)
+            selectChart(context, GrChart.LINES)
+        }
+    }
+
+    fun selectScales(context: Context, value: GrScales) {
+        scales = value
+        prefs(context).edit().putString(KEY_SCALES, value.id).apply()
+    }
+
+    fun selectChart(context: Context, value: GrChart) {
+        chart = value
+        prefs(context).edit().putString(KEY_CHART, value.id).apply()
     }
 
     fun selectMaterial(context: Context, value: GrMaterial) {

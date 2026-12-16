@@ -110,7 +110,7 @@ internal fun GraphiteScreen(
     onWeatherTick: () -> Unit,
 ) {
     CompositionLocalProvider(
-        LocalGr provides GraphiteLookState.scheme.palette,
+        LocalGr provides GraphiteLookState.palette,
         LocalGrLook provides GraphiteLookState.look,
         LocalGrLang provides lang,
     ) {

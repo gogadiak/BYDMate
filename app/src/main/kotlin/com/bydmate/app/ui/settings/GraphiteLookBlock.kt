@@ -14,7 +14,9 @@ import com.bydmate.app.R
 import com.bydmate.app.ui.skin.Card
 import com.bydmate.app.ui.skin.RoundedCornerShape
 import com.bydmate.app.ui.home.graphite.GraphiteLookState
+import com.bydmate.app.ui.home.graphite.GrChart
 import com.bydmate.app.ui.home.graphite.GrMaterial
+import com.bydmate.app.ui.home.graphite.GrScales
 import com.bydmate.app.ui.home.graphite.GrScheme
 import com.bydmate.app.ui.home.graphite.rememberGrLang
 import com.bydmate.app.ui.theme.CardSurfaceElevated
@@ -57,6 +59,21 @@ private fun GraphiteLookRows() {
         options = materials.map { it.title(lang) },
         selectedIndex = materials.indexOf(GraphiteLookState.material),
         onSelect = { GraphiteLookState.selectMaterial(context, materials[it]) },
+    )
+    // Owner (2026-12-16, after Device Status+): scales as bars or dots, the «Расход» chart as columns or lines.
+    SettingChipRow(
+        title = stringResource(R.string.home_gr_set_scales),
+        description = stringResource(R.string.home_gr_set_scales_desc),
+        options = listOf(stringResource(R.string.home_gr_set_scales_bars), stringResource(R.string.home_gr_set_scales_dots)),
+        selectedIndex = GrScales.entries.indexOf(GraphiteLookState.scales),
+        onSelect = { GraphiteLookState.selectScales(context, GrScales.entries[it]) },
+    )
+    SettingChipRow(
+        title = stringResource(R.string.home_gr_set_chart),
+        description = stringResource(R.string.home_gr_set_chart_desc),
+        options = listOf(stringResource(R.string.home_gr_set_chart_columns), stringResource(R.string.home_gr_set_chart_lines)),
+        selectedIndex = GrChart.entries.indexOf(GraphiteLookState.chart),
+        onSelect = { GraphiteLookState.selectChart(context, GrChart.entries[it]) },
     )
     // BYD Friend 2.0.0: the cards with two contents switch them by tabs on the home itself.
     SettingToggleRow(

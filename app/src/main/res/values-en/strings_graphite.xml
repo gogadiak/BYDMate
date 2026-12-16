@@ -136,4 +136,12 @@
     <string name="home_gr_kw">kW</string>
     <string name="home_gr_energy_tab">Energy</string>
     <string name="home_gr_bar">bar</string>
+    <string name="home_gr_set_scales">Scales</string>
+    <string name="home_gr_set_scales_desc">Range, engine rpm and trip consumption: as a solid bar or dots</string>
+    <string name="home_gr_set_scales_bars">Bars</string>
+    <string name="home_gr_set_scales_dots">Dots</string>
+    <string name="home_gr_set_chart">Consumption chart</string>
+    <string name="home_gr_set_chart_desc">The “Energy” card: columns or lines</string>
+    <string name="home_gr_set_chart_columns">Columns</string>
+    <string name="home_gr_set_chart_lines">Lines</string>
 </resources>
