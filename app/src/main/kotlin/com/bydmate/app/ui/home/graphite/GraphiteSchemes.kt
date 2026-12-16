@@ -197,4 +197,6 @@ val GrOnyx = GrPalette(
     dimOpacity = 0.70f,
     accent = Color(0xFF4F85F5), // синий выбора и прогресса
     iconTiles = true,
+    dotMeters = true,
+    lineCharts = true,
 )

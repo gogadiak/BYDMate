@@ -48,6 +48,10 @@ data class GrPalette(
     val accent: Color? = null,
     /** Header icons sit in a rounded tile tinted by the icon's own colour (the Onyx scheme, 2026-12-16). */
     val iconTiles: Boolean = false,
+    /** Scales drawn as two rows of dots (the engine's rpm), as Device Status+ draws its battery. */
+    val dotMeters: Boolean = false,
+    /** The «Расход» chart as lines with a fading fill instead of bars. */
+    val lineCharts: Boolean = false,
 )
 
 /** The colour of selection and progress: the scheme's accent, else the electric colour. */
