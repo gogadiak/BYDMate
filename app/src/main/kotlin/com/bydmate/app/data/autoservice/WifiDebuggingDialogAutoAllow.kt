@@ -3,12 +3,14 @@ package com.bydmate.app.data.autoservice
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import java.text.SimpleDateFormat
@@ -73,6 +75,9 @@ object WifiDebuggingDialogAutoAllow {
 
     // The dialog window can appear before its content is laid out; one late look catches that.
     private const val RETRY_DELAY_MS = 300L
+
+    // On a cold boot the dialog can come up after the bind: looks at +300 ms and +1200 ms.
+    private val CONNECT_SCAN_DELAYS_MS = listOf(RETRY_DELAY_MS, 900L)
 
     // One pending retry at a time: a burst of window events must not stack up delayed clicks.
     private val retryPending = AtomicBoolean(false)
@@ -151,8 +156,9 @@ object WifiDebuggingDialogAutoAllow {
         val fromSource = rootFromSource(event, windowId)
         val via = if (fromSource != null) "source" else "window"
         val root = fromSource ?: rootOfWindow(service, windowId)
-        val decision = handle(appContext, pkg, cls, root, restoreEnabled = true, via = via)
-        if (decision !== Decision.NoAllowButton || !retryPending.compareAndSet(false, true)) return
+        // A button not there yet, or a click the framework refused: one more look.
+        val outcome = handle(appContext, pkg, cls, root, restoreEnabled = true, via = via)
+        if (outcome == null || outcome is Outcome.Allowed || !retryPending.compareAndSet(false, true)) return
         postDelayed(RETRY_DELAY_MS) {
             retryPending.set(false)
             handle(appContext, pkg, cls, rootOfWindow(service, windowId), restoreEnabled = true, via = "retry")
@@ -161,30 +167,35 @@ object WifiDebuggingDialogAutoAllow {
 
     /**
      * The dialog can be on screen before the framework binds the service (it binds at boot, and
-     * again after our own enable), and then no event for it ever reaches us. One look at the open
-     * windows once the service is connected; the window class is unknown there, so every SystemUI
-     * window with an Allow button goes through the strict plain-Dialog check.
+     * again after our own enable), and then no event for it ever reaches us; on a cold boot it can
+     * also come up just after. A look at the open windows of every display once the service is
+     * connected, and one more unless the first pressed Allow. The window class is unknown there, so
+     * every SystemUI window with an Allow button goes through the strict plain-Dialog check.
      */
     fun onServiceConnected(
         service: AccessibilityService,
         appContext: Context,
         postDelayed: (Long, () -> Unit) -> Unit = ::postOnMain,
+        delays: List<Long> = CONNECT_SCAN_DELAYS_MS,
     ) {
+        val delay = delays.firstOrNull() ?: return
         // Late enough for the window flags set in onServiceConnected to take effect.
-        postDelayed(RETRY_DELAY_MS) {
+        postDelayed(delay) {
             if (!AdbRestorePreferencesImpl(appContext).isEnabled()) return@postDelayed
-            val roots = runCatching { service.windows.mapNotNull { it.root } }.getOrDefault(emptyList())
-            roots.filter { root ->
+            val pressed = allWindows(service).mapNotNull { runCatching { it.root }.getOrNull() }.filter { root ->
                 runCatching { root.packageName?.toString() }.getOrNull() == SYSTEMUI_PACKAGE &&
                     findFirst(root, ALLOW_BUTTON_ID) != null
-            }.forEach { handle(appContext, SYSTEMUI_PACKAGE, PLAIN_DIALOG_CLASS, it, restoreEnabled = true, via = "connect") }
+            }.map { handle(appContext, SYSTEMUI_PACKAGE, PLAIN_DIALOG_CLASS, it, restoreEnabled = true, via = "connect") }
+                .any { it is Outcome.Allowed }
+            if (!pressed) onServiceConnected(service, appContext, postDelayed, delays.drop(1))
         }
     }
 
     /**
-     * Runs [decide] on [root], presses Allow when it says so and records the result. The facts the
-     * plain-Dialog check needs are read only as far as the check gets: a dialog that fails on the
-     * write record never has its text read.
+     * Runs [decide] on [root], presses Allow when it says so and records the result: the press's
+     * [Outcome], [Outcome.NoAllowButton] for a candidate without its button yet, null otherwise.
+     * The facts the plain-Dialog check needs are read only as far as the check gets: a dialog that
+     * fails on the write record never has its text read.
      */
     @Suppress("LongParameterList")
     private fun handle(
@@ -194,7 +205,7 @@ object WifiDebuggingDialogAutoAllow {
         root: AccessibilityNodeInfo?,
         restoreEnabled: Boolean,
         via: String,
-    ): Decision {
+    ): Outcome? {
         val hasButton = root != null && findFirst(root, ALLOW_BUTTON_ID) != null
         val strict = restoreEnabled && hasButton && cls?.toString() == PLAIN_DIALOG_CLASS
         val recentWrite = strict && recentWriteOfOurs(appContext)
@@ -203,7 +214,7 @@ object WifiDebuggingDialogAutoAllow {
         val decision = decide(pkg, cls, hasButton, text, bssid, restoreEnabled, recentWrite)
         val outcome = if (decision === Decision.Press) root?.let { allow(it) } ?: Outcome.NoAllowButton else null
         report(appContext, "pkg=$pkg cls=$cls", decision, outcome, via)
-        return decision
+        return if (decision === Decision.NoAllowButton) Outcome.NoAllowButton else outcome
     }
 
     /** One line in the last-outcome record and one in the journal per handled window. */
@@ -242,9 +253,10 @@ object WifiDebuggingDialogAutoAllow {
             }
         }
         val button = findFirst(root, ALLOW_BUTTON_ID) ?: return Outcome.NoAllowButton
-        runCatching { button.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+        val clicked = runCatching { button.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
             .onFailure { Log.w(TAG, "wireless debugging dialog: allow click failed: ${it.message}") }
-        return Outcome.Allowed(ticked)
+            .getOrDefault(false)
+        return if (clicked) Outcome.Allowed(ticked) else Outcome.ClickFailed
     }
 
     private fun record(context: Context, outcome: String) {
@@ -310,7 +322,17 @@ private fun rootFromSource(event: AccessibilityEvent, windowId: Int): Accessibil
 
 /** Root of the window the event came from; any other SystemUI window is never touched. */
 private fun rootOfWindow(service: AccessibilityService, windowId: Int): AccessibilityNodeInfo? =
-    runCatching { service.windows.firstOrNull { it.id == windowId }?.root }.getOrNull()
+    runCatching { allWindows(service).firstOrNull { it.id == windowId }?.root }.getOrNull()
+
+/** The windows of every display (API 30+): the cluster projection puts the default one elsewhere. */
+private fun allWindows(service: AccessibilityService): List<AccessibilityWindowInfo> = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val byDisplay = service.windowsOnAllDisplays
+        List(byDisplay.size()) { byDisplay.valueAt(it) }.flatten()
+    } else {
+        service.windows
+    }
+}.getOrDefault(emptyList())
 
 private fun postOnMain(delayMs: Long, block: () -> Unit) {
     Handler(Looper.getMainLooper()).postDelayed(block, delayMs)
