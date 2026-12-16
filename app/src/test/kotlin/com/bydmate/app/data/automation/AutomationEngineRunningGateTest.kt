@@ -95,7 +95,6 @@ class AutomationEngineRunningGateTest {
         evaluate(diParsData(exteriorTemp = 10), null)
     }
 
-
     @Test fun `automatic fire is skipped while the same rule still waits in a pause`() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val dispatcher = gatedDispatcher(gate)
