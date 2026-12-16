@@ -95,9 +95,6 @@ class AutomationEngineRunningGateTest {
         evaluate(diParsData(exteriorTemp = 10), null)
     }
 
-    /** Fire edges recorded so far; the journal folds a repeated line into one with "(xN)". */
-    private fun fireEdges() = edgeLines().filter { it.contains("edge=fire") }
-        .sumOf { Regex("\\(x(\\d+)\\)").find(it)?.groupValues?.get(1)?.toInt() ?: 1 }
 
     @Test fun `automatic fire is skipped while the same rule still waits in a pause`() = runBlocking {
         val gate = CompletableDeferred<Unit>()
