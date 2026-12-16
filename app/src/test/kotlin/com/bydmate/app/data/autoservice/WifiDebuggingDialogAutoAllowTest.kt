@@ -258,4 +258,32 @@ class WifiDebuggingDialogAutoAllowTest {
         const val DIALOG_WINDOW = 7
         const val OTHER_WINDOW = 3
     }
+    @Test
+    fun `an Allow click the framework refuses is tried once more`() {
+        val button = mockk<AccessibilityNodeInfo> {
+            every { performAction(AccessibilityNodeInfo.ACTION_CLICK) } returnsMany listOf(false, true)
+        }
+        val dialog = window(DIALOG_WINDOW, root(null, button))
+
+        WifiDebuggingDialogAutoAllow.onDialogShown(
+            service(listOf(dialog)), appContext, event(null), true, runNow)
+
+        verify(exactly = 2) { button.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+        assertTrue(outcomes[0], outcomes[0].endsWith("ClickFailed via=window"))
+        assertTrue(outcomes[1], outcomes[1].endsWith("Allowed(checkbox=false) via=retry"))
+    }
+
+    @Test
+    fun `on connect a dialog that is not up yet gets a second look 1200 ms in`() {
+        val prefs = mockk<SharedPreferences> { every { getBoolean(AdbRestorePreferencesImpl.KEY_ENABLED, true) } returns true }
+        val context = mockk<Context> { every { getSharedPreferences(AdbRestorePreferencesImpl.PREFS_NAME, any()) } returns prefs }
+        val delays = mutableListOf<Long>()
+
+        WifiDebuggingDialogAutoAllow.onServiceConnected(service(emptyList(), emptyList()), context) { ms, block ->
+            delays += ms
+            block()
+        }
+
+        assertEquals(listOf(300L, 900L), delays)
+    }
 }
