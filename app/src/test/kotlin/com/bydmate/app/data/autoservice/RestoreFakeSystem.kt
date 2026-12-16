@@ -2,18 +2,15 @@ package com.bydmate.app.data.autoservice
 
 /** Minimal [AdbRestorePreferences] for the restore tests; every enable-write is counted. */
 class RestoreFakePrefs(private var enabled: Boolean = true) : AdbRestorePreferences {
-    var network: String? = null
-    var writeAt: Long = 0L
+    var mark: WriteMark? = null
     var writes = 0
 
     override fun isEnabled(): Boolean = enabled
     override fun setEnabled(enabled: Boolean) { this.enabled = enabled }
-    override fun lastWriteNetwork(): String? = network
-    override fun lastWriteAtMs(): Long = writeAt
-    override fun recordWrite(network: String?, atMs: Long) {
-        this.network = network
-        this.writeAt = atMs
-        writes++
+    override fun lastWrite(): WriteMark? = mark
+    override fun recordWrite(mark: WriteMark?) {
+        this.mark = mark
+        if (mark != null) writes++
     }
 }
 
@@ -73,6 +70,8 @@ open class RestoreFakeSystem : AdbRestoreSystem {
     }
     override suspend fun sleep(ms: Long) { now += ms }
     override fun nowMs(): Long = now
+    override fun monotonicMs(): Long = now
+    override fun bootCount(): Int = 1
     override fun sdkInt(): Int = 30
 
     /** Settings writes of any kind, in call order. */

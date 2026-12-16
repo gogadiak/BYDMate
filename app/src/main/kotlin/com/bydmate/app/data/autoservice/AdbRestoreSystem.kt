@@ -11,6 +11,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
@@ -104,7 +105,14 @@ interface AdbRestoreSystem {
 
     suspend fun sleep(ms: Long)
 
+    /** Wall clock: only for the time shown to the owner. */
     fun nowMs(): Long
+
+    /** Monotonic clock (`elapsedRealtime`): cooldowns and budgets, which no clock correction may move. */
+    fun monotonicMs(): Long
+
+    /** `Settings.Global.BOOT_COUNT`, [AdbRestorePreferencesImpl.UNKNOWN_BOOT] when it cannot be read. */
+    fun bootCount(): Int
 
     /** Android API level of the head unit. */
     fun sdkInt(): Int
@@ -366,6 +374,10 @@ class AndroidAdbRestoreSystem @Inject constructor(
     override suspend fun sleep(ms: Long) = delay(ms)
 
     override fun nowMs(): Long = System.currentTimeMillis()
+
+    override fun monotonicMs(): Long = SystemClock.elapsedRealtime()
+
+    override fun bootCount(): Int = readBootCount(context)
 
     override fun sdkInt(): Int = Build.VERSION.SDK_INT
 

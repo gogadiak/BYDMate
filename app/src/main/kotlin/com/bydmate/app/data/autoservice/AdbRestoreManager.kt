@@ -276,7 +276,7 @@ class AdbRestoreManager @Inject constructor(
             while (true) {
                 val waitMs = RETRY_DELAYS_MS.getOrElse(index) { RETRY_DELAYS_MS.last() }
                 if (system.nowMs() + waitMs > deadline) {
-                    exhaustedNetwork = prefs.lastWriteNetwork()
+                    exhaustedNetwork = prefs.lastWrite()?.network
                     Log.i(TAG, "retry budget of ${RETRY_BUDGET_MS / 1000}s spent, waiting for a new trigger")
                     return@launch
                 }
@@ -554,9 +554,10 @@ class AdbRestoreManager @Inject constructor(
         if (system.readAdbWifiEnabled() == 1) return true
 
         val now = system.nowMs()
-        val sameNetwork = prefs.lastWriteNetwork() == network
-        val withinCooldown = now - prefs.lastWriteAtMs() < WRITE_COOLDOWN_MS
-        if (!force && sameNetwork && withinCooldown) {
+        val boot = system.bootCount()
+        val last = prefs.lastWrite()
+        val withinCooldown = last != null && last.network == network && last.isRecent(now, boot, WRITE_COOLDOWN_MS)
+        if (!force && withinCooldown) {
             Log.d(TAG, "cooldown network=$network")
             transition(AdbRestoreState.NeedsDialog, "write suppressed, cooldown for this network")
             return false
@@ -566,7 +567,7 @@ class AdbRestoreManager @Inject constructor(
         ensureServiceBeforeDialog(gen)
         // Last check before the one side effect the user just asked us not to perform.
         if (abandoned(gen)) return false
-        prefs.recordWrite(network, now)
+        prefs.recordWrite(WriteMark(network, now, boot))
         if (!system.writeAdbWifiEnabled(1)) {
             transition(AdbRestoreState.Failed("cannot enable wireless debugging"), "settings write refused")
             return false

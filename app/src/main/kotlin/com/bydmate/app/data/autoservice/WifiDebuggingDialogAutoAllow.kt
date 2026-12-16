@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -50,6 +51,9 @@ object WifiDebuggingDialogAutoAllow {
         }
         object NoAllowButton : Outcome() {
             override fun toString() = "NoAllowButton"
+        }
+        object ClickFailed : Outcome() {
+            override fun toString() = "ClickFailed"
         }
     }
 
@@ -282,11 +286,10 @@ private fun windowText(root: AccessibilityNodeInfo): String {
  * the write, and writes on one network are spaced by [AdbRestoreManager.WRITE_COOLDOWN_MS]
  * while the dialog they raise stays up until answered — so the cooldown is the window.
  */
-private fun recentWriteOfOurs(appContext: Context): Boolean {
-    val at = runCatching { AdbRestorePreferencesImpl(appContext).lastWriteAtMs() }.getOrDefault(0L)
-    val age = System.currentTimeMillis() - at
-    return at > 0 && age >= 0 && age < AdbRestoreManager.WRITE_COOLDOWN_MS
-}
+private fun recentWriteOfOurs(appContext: Context): Boolean = runCatching {
+    AdbRestorePreferencesImpl(appContext).lastWrite()
+        ?.isRecent(SystemClock.elapsedRealtime(), readBootCount(appContext), AdbRestoreManager.WRITE_COOLDOWN_MS) == true
+}.getOrDefault(false)
 
 @Suppress("DEPRECATION")
 private fun currentBssid(appContext: Context): String? = runCatching {

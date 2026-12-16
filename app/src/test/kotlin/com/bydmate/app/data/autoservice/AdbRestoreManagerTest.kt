@@ -22,24 +22,11 @@ import org.junit.Test
  * Decision logic of [AdbRestoreManager] against a fully faked head unit — the real one needs
  * mDNS, TLS sockets and secure settings, none of which exist on the JVM.
  */
+/** The shared fake: one record of our writes for every restore test. */
+private typealias FakePrefs = RestoreFakePrefs
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class AdbRestoreManagerTest {
-
-    private class FakePrefs(private var enabled: Boolean = true) : AdbRestorePreferences {
-        var network: String? = null
-        var writeAt: Long = 0L
-        var writes = 0
-
-        override fun isEnabled(): Boolean = enabled
-        override fun setEnabled(enabled: Boolean) { this.enabled = enabled }
-        override fun lastWriteNetwork(): String? = network
-        override fun lastWriteAtMs(): Long = writeAt
-        override fun recordWrite(network: String?, atMs: Long) {
-            this.network = network
-            this.writeAt = atMs
-            writes++
-        }
-    }
 
     private class FakeSystem : AdbRestoreSystem {
         var permission = true
@@ -80,13 +67,19 @@ class AdbRestoreManagerTest {
         var a11yEnableThrows: RuntimeException? = null
         /** Same as [helperGate], for enableAccessibilityService. */
         var a11yGate: CompletableDeferred<Unit>? = null
+        /** The monotonic clock; every sleep moves it. */
         var now = 1_000_000L
+        /** How far the wall clock stands from it: an NTP or GPS correction moves only this. */
+        var wallOffset = 0L
+        var boot = 7
         var sdk = 30
         var slept = 0L
         val sleeps = mutableListOf<Long>()
         var onAttemptStart: (suspend () -> Unit)? = null
         /** Runs inside the first sleep, i.e. while the attempt is suspended. */
         var onSleep: (suspend () -> Unit)? = null
+        /** Runs inside every sleep, with its length. */
+        var onEverySleep: ((Long) -> Unit)? = null
         /** Runs inside writeAdbWifiEnabled(1), before the write is recorded. */
         var onEnableWrite: (() -> Unit)? = null
         /** Runs on every wifiNetwork() call, not consumed — attemptLocked and afterAttempt both call it. */
@@ -172,9 +165,12 @@ class AdbRestoreManagerTest {
             slept += ms
             sleeps += ms
             now += ms
+            onEverySleep?.invoke(ms)
             onSleep?.let { it(); onSleep = null }
         }
-        override fun nowMs(): Long = now
+        override fun nowMs(): Long = now + wallOffset
+        override fun monotonicMs(): Long = now
+        override fun bootCount(): Int = boot
         override fun sdkInt(): Int = sdk
     }
 
@@ -931,10 +927,7 @@ class AdbRestoreManagerTest {
         // A write already recorded moments ago on the current network — e.g. left over from
         // before this boot — puts the very first watchdog check inside the cooldown, with no
         // wave ever having run.
-        val prefs = FakePrefs().apply {
-            network = system.wifi
-            writeAt = system.now - 1_000L
-        }
+        val prefs = FakePrefs().apply { mark = WriteMark(system.wifi, system.now - 1_000L, system.boot) }
         val m = manager(prefs, system, backgroundScope)
 
         m.attemptIfNeeded("watchdog")
@@ -1314,5 +1307,89 @@ class AdbRestoreManagerTest {
 
         assertEquals(0, system.a11yEnableCalls)
         assertEquals(AdbRestoreState.Disabled, m.state.value)
+    }
+
+    // --- Cold reboot on DiLink 5.0, firmware 2606+ (AndyShaman 5.0.0 / 5.0.1, owner 2026-12-16) ---
+
+    @Test
+    fun `a write from before the reboot does not hold the cooldown`() = runTest {
+        val system = FakeSystem().apply {
+            classicResults = mutableListOf(false)
+            settingSticks = false
+        }
+        // Written a second ago by the clock, but in the previous boot: that dialog is gone with it.
+        val prefs = FakePrefs().apply { mark = WriteMark(system.wifi, system.now - 1_000L, system.boot - 1) }
+
+        manager(prefs, system).attemptIfNeeded()
+
+        assertEquals(listOf(1), system.settingsWrites)
+    }
+
+    @Test
+    fun `a wall clock set back does not stretch the cooldown`() = runTest {
+        val system = FakeSystem().apply {
+            classicResults = mutableListOf(false)
+            settingSticks = false
+        }
+        val prefs = FakePrefs()
+        val m = manager(prefs, system)
+        m.attemptIfNeeded()
+        assertEquals(listOf(1), system.settingsWrites)
+
+        // The cooldown passes, and meanwhile GPS sets the wall clock an hour back.
+        system.now += AdbRestoreManager.WRITE_COOLDOWN_MS
+        system.wallOffset = -60 * 60 * 1000L
+        m.attemptIfNeeded()
+
+        assertEquals(listOf(1, 1), system.settingsWrites)
+    }
+
+    @Test
+    fun `a wall clock set forward does not spend the retry budget`() = runTest {
+        fun waits(jump: Long): Int {
+            val system = FakeSystem().apply {
+                classicResults = mutableListOf(false)
+                settingSticks = false
+                // The jump lands on the first retry wait, i.e. after the wave has set its budget.
+                onEverySleep = { ms -> if (ms in AdbRestoreManager.RETRY_DELAYS_MS) wallOffset = jump }
+            }
+            val scope = TestScope(testScheduler)
+            val m = manager(FakePrefs(), system, scope)
+            scope.launch { m.attemptIfNeeded("wifi_validated") }
+            scope.testScheduler.runCurrent()
+            return system.retryWaits().size
+        }
+
+        assertEquals(waits(0L), waits(24 * 60 * 60 * 1000L))
+    }
+
+    @Test
+    fun `a refused write is forgotten, so the next trigger writes`() = runTest {
+        val system = FakeSystem().apply {
+            classicResults = mutableListOf(false)
+            writeAccepted = false
+        }
+        val prefs = FakePrefs()
+
+        manager(prefs, system).attemptIfNeeded()
+
+        assertEquals(null, prefs.mark)
+    }
+
+    @Test
+    fun `Restored is published only once the helper is up`() = runTest {
+        val system = FakeSystem().apply { classicResults = mutableListOf(false, true) }
+        val m = manager(FakePrefs(), system, backgroundScope)
+        val gate = CompletableDeferred<Unit>()
+        system.helperGate = gate
+
+        launch { m.attemptIfNeeded() }
+        runCurrent()
+        assertEquals(1, system.helperStarts)
+        assertFalse("not Restored while the helper starts: ${m.state.value}", m.state.value is AdbRestoreState.Restored)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(m.state.value is AdbRestoreState.Restored)
     }
 }

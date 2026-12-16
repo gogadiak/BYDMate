@@ -80,6 +80,17 @@ class WifiDebuggingDialogAutoAllowTest {
     }
 
     @Test
+    fun `an Allow click the framework refuses is ClickFailed, not Allowed`() {
+        val button = mockk<AccessibilityNodeInfo> {
+            every { performAction(AccessibilityNodeInfo.ACTION_CLICK) } returns false
+        }
+
+        val outcome = WifiDebuggingDialogAutoAllow.allow(root(null, button))
+
+        assertEquals(Outcome.ClickFailed, outcome)
+    }
+
+    @Test
     fun `no Allow button reports NoAllowButton`() {
         val outcome = WifiDebuggingDialogAutoAllow.allow(root(node(), null))
 

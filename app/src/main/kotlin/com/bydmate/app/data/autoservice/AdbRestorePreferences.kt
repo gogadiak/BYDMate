@@ -2,6 +2,22 @@ package com.bydmate.app.data.autoservice
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
+
+/**
+ * Our last `adb_wifi_enabled=1` write: on which network, when on the monotonic clock
+ * (`elapsedRealtime`, which no NTP or GPS correction moves), and in which boot.
+ */
+data class WriteMark(val network: String?, val atMs: Long, val boot: Int) {
+
+    /** Still our write's window: the same boot and [nowMs] less than [windowMs] after it. */
+    fun isRecent(nowMs: Long, boot: Int, windowMs: Long): Boolean = nowMs - atMs < windowMs
+}
+
+/** `Settings.Global.BOOT_COUNT`, or [AdbRestorePreferencesImpl.UNKNOWN_BOOT] when it cannot be read. */
+fun readBootCount(context: Context): Int = runCatching {
+    Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT)
+}.getOrDefault(AdbRestorePreferencesImpl.UNKNOWN_BOOT)
 
 /**
  * Persistent state of the ADB restore feature: the user's toggle plus the record of the
@@ -13,13 +29,11 @@ interface AdbRestorePreferences {
     fun isEnabled(): Boolean
     fun setEnabled(enabled: Boolean)
 
-    /** Network id (BSSID/SSID) of the last enable-write, or null if there was none. */
-    fun lastWriteNetwork(): String?
+    /** Our last enable-write, null if there was none. */
+    fun lastWrite(): WriteMark?
 
-    /** Timestamp of the last enable-write, 0 if there was none. */
-    fun lastWriteAtMs(): Long
-
-    fun recordWrite(network: String?, atMs: Long)
+    /** Records [mark]; null forgets the last write. */
+    fun recordWrite(mark: WriteMark?)
 }
 
 /** SharedPreferences-backed production implementation, file "adb_restore". */
@@ -35,21 +49,38 @@ class AdbRestorePreferencesImpl(context: Context) : AdbRestorePreferences {
         prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 
-    override fun lastWriteNetwork(): String? = prefs.getString(KEY_LAST_WRITE_NETWORK, null)
+    override fun lastWrite(): WriteMark? {
+        if (!prefs.contains(KEY_LAST_WRITE_AT)) return null
+        return WriteMark(
+            prefs.getString(KEY_LAST_WRITE_NETWORK, null),
+            prefs.getLong(KEY_LAST_WRITE_AT, 0L),
+            prefs.getInt(KEY_LAST_WRITE_BOOT, UNKNOWN_BOOT),
+        )
+    }
 
-    override fun lastWriteAtMs(): Long = prefs.getLong(KEY_LAST_WRITE_AT, 0L)
-
-    override fun recordWrite(network: String?, atMs: Long) {
-        prefs.edit()
-            .putString(KEY_LAST_WRITE_NETWORK, network)
-            .putLong(KEY_LAST_WRITE_AT, atMs)
-            .apply()
+    override fun recordWrite(mark: WriteMark?) {
+        val edit = prefs.edit().remove(KEY_OLD_WRITE_AT)
+        if (mark == null) {
+            edit.remove(KEY_LAST_WRITE_NETWORK).remove(KEY_LAST_WRITE_AT).remove(KEY_LAST_WRITE_BOOT)
+        } else {
+            edit.putString(KEY_LAST_WRITE_NETWORK, mark.network)
+                .putLong(KEY_LAST_WRITE_AT, mark.atMs)
+                .putInt(KEY_LAST_WRITE_BOOT, mark.boot)
+        }
+        edit.apply()
     }
 
     companion object {
         const val PREFS_NAME = "adb_restore"
         const val KEY_ENABLED = "adb_restore_enabled"
         const val KEY_LAST_WRITE_NETWORK = "last_write_network"
-        const val KEY_LAST_WRITE_AT = "last_write_at"
+
+        /** The write's monotonic time; a new key, so a wall-clock stamp from before 2.0.9 is never read as one. */
+        const val KEY_LAST_WRITE_AT = "last_write_mono"
+        const val KEY_LAST_WRITE_BOOT = "last_write_boot"
+        private const val KEY_OLD_WRITE_AT = "last_write_at"
+
+        /** `Settings.Global.BOOT_COUNT` could not be read. */
+        const val UNKNOWN_BOOT = -1
     }
 }
