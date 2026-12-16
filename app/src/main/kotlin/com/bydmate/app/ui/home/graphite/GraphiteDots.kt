@@ -43,7 +43,7 @@ private fun dotColor(stops: List<Pair<Float, Color>>, t: Float): Color {
     return stops.last().second
 }
 
-/** Two rows of [DOT] with [GAP] between them: 14 mockup px, the bar's 12 and a little air. */
-private const val DOT = 6f
+/** Two rows of [DOT] with [GAP] between them: 18 mockup px (the bar was 12). */
+private const val DOT = 8f
 private const val GAP = 3f
 private const val DOT_METER_H = 2 * DOT + 2f
