@@ -176,7 +176,13 @@ object WifiDebuggingDialogAutoAllow {
         service: AccessibilityService,
         appContext: Context,
         postDelayed: (Long, () -> Unit) -> Unit = ::postOnMain,
-        delays: List<Long> = CONNECT_SCAN_DELAYS_MS,
+    ) = scanOnConnect(service, appContext, postDelayed, CONNECT_SCAN_DELAYS_MS)
+
+    private fun scanOnConnect(
+        service: AccessibilityService,
+        appContext: Context,
+        postDelayed: (Long, () -> Unit) -> Unit,
+        delays: List<Long>,
     ) {
         val delay = delays.firstOrNull() ?: return
         // Late enough for the window flags set in onServiceConnected to take effect.
@@ -187,7 +193,7 @@ object WifiDebuggingDialogAutoAllow {
                     findFirst(root, ALLOW_BUTTON_ID) != null
             }.map { handle(appContext, SYSTEMUI_PACKAGE, PLAIN_DIALOG_CLASS, it, restoreEnabled = true, via = "connect") }
                 .any { it is Outcome.Allowed }
-            if (!pressed) onServiceConnected(service, appContext, postDelayed, delays.drop(1))
+            if (!pressed) scanOnConnect(service, appContext, postDelayed, delays.drop(1))
         }
     }
 
