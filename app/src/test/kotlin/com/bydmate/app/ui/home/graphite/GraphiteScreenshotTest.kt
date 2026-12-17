@@ -221,6 +221,14 @@ class GraphiteScreenshotTest {
                 speed = if (extreme) 20f else 0f
                 time = NOW
             }
+            // The trip so far: a pass up and down ending where the car is now (a new trip each shot).
+            val now = if (extreme) 4_655.0 else 1_031.0
+            val up = if (extreme) 2_380.0 else 420.0
+            val down = if (extreme) 1_745.0 else 380.0
+            GeoTrail.add(Location("gps"), tripKey = null)
+            listOf(now - up + down, now + down, now).forEach { a ->
+                GeoTrail.add(Location("gps").apply { altitude = a; bearing = 38f; speed = 10f }, tripKey = NOW)
+            }
         }
     }
 

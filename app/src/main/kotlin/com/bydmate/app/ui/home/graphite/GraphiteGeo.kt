@@ -1,7 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
 import android.location.Location
-import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.drawText
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +44,8 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /* ---------------------------------------------------------------- «Geography» (owner, 2026-12-01) */
 
@@ -55,34 +55,52 @@ private const val MOVING_MPS = 1.5f
 /** A fix older than this counts as lost (the dot goes grey). */
 private const val FIX_STALE_MS = 30_000L
 
-/** The climb is the altitude now against the one about this long ago. */
-internal const val CLIMB_WINDOW_MS = 5 * 60_000L
+/** GPS altitude jitters by several metres: a change counts once it passes this. */
+internal const val CLIMB_DEAD_BAND_M = 10.0
 
 /**
- * Altitude samples of the last minutes and the last trusted heading, process-wide so leaving the home
- * keeps them. Fed by the card from TrackingService's GPS fixes (every 2 s / 8 m).
+ * Metres up and down in the trip so far, from GPS altitudes; [refM] is the altitude the next change is measured from.
+ * Standing, the reference follows the altitude without counting: a parked GPS drifts.
+ */
+internal data class Climb(val upM: Double = 0.0, val downM: Double = 0.0, val refM: Double? = null) {
+    fun after(altM: Double, moving: Boolean): Climb {
+        val ref = refM ?: return copy(refM = altM)
+        val d = altM - ref
+        return when {
+            !moving -> copy(refM = altM)
+            d >= CLIMB_DEAD_BAND_M -> copy(upM = upM + d, refM = altM)
+            d <= -CLIMB_DEAD_BAND_M -> copy(downM = downM - d, refM = altM)
+            else -> this
+        }
+    }
+}
+
+/**
+ * The last trusted heading and the trip's climb, process-wide so leaving the home keeps them. Fed by [LiveTrip] from
+ * TrackingService's GPS fixes (every 2 s / 8 m), whatever is on screen; a new trip ([tripKey]) starts the climb over.
  */
 internal object GeoTrail {
-    private val samples = ArrayDeque<Pair<Long, Double>>()
-    var lastBearing: Float? = null
-        private set
+    private var heading: Float? = null
+    private var tripKey: Long? = null
+    private val climb = MutableStateFlow<Climb?>(null)
 
     @Synchronized
-    fun add(location: Location, nowMs: Long = SystemClock.elapsedRealtime()) {
-        if (location.hasAltitude()) {
-            samples.addLast(nowMs to location.altitude)
-            while (samples.size > 1 && nowMs - samples[1].first >= CLIMB_WINDOW_MS) samples.removeFirst()
+    fun add(location: Location, tripKey: Long?) {
+        val moving = location.hasBearing() && location.hasSpeed() && location.speed >= MOVING_MPS
+        if (moving) heading = location.bearing
+        if (tripKey != this.tripKey) {
+            this.tripKey = tripKey
+            climb.value = tripKey?.let { Climb() }
         }
-        if (location.hasBearing() && location.hasSpeed() && location.speed >= MOVING_MPS) lastBearing = location.bearing
+        if (location.hasAltitude()) climb.value = climb.value?.after(location.altitude, moving)
     }
 
-    /** Metres gained (+) or lost (−) over the last [CLIMB_WINDOW_MS]; null until that much is known. */
+    /** The heading while moving last, null before the first. */
     @Synchronized
-    fun climb(nowMs: Long = SystemClock.elapsedRealtime()): Double? {
-        val first = samples.firstOrNull() ?: return null
-        if (nowMs - first.first < CLIMB_WINDOW_MS * 9 / 10) return null
-        return samples.last().second - first.second
-    }
+    fun lastHeading(): Float? = heading
+
+    /** The open trip's climb; null with no trip open. */
+    fun climbs(): StateFlow<Climb?> = climb
 }
 
 /** Which of the eight directions [bearing] (0 = north, clockwise) points to: 0 = N … 7 = NW. */
@@ -123,11 +141,11 @@ private val DIRECTIONS = intArrayOf(
 internal fun LocationPane() {
     val p = LocalGr.current
     val location by TrackingService.lastLocation.collectAsStateWithLifecycle()
-    LaunchedEffect(location) { location?.let { GeoTrail.add(it) } }
+    val climb by GeoTrail.climbs().collectAsStateWithLifecycle()
     val loc = location
     val fresh = loc != null && LocalGrClock.current() - loc.time < FIX_STALE_MS
     val moving = loc?.let { it.hasBearing() && it.hasSpeed() && it.speed >= MOVING_MPS } == true
-    val bearing = if (moving) loc?.bearing else GeoTrail.lastBearing
+    val bearing = if (moving) loc?.bearing else GeoTrail.lastHeading()
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier.width(px(COMPASS_COL)).fillMaxHeight(),
@@ -144,7 +162,7 @@ internal fun LocationPane() {
                 Modifier.align(Alignment.Center).fillMaxWidth().height(px(LOCATION_STACK)),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                AltitudeBlock(loc)
+                AltitudeBlock(loc, climb)
                 // 2 px further in than the altitude: 34 from the divider, as the card's 34 on the right.
                 CoordinatesBlock(loc, fresh, Modifier.padding(start = px(2)).offset(y = px(TILE_DROP)))
             }
@@ -184,8 +202,9 @@ private fun LabelRow(icon: Int, tint: Color, text: String, modifier: Modifier = 
 }
 
 @Composable
-private fun AltitudeBlock(loc: Location?) {
+private fun AltitudeBlock(loc: Location?, climb: Climb?) {
     val p = LocalGr.current
+    val m = stringResource(R.string.home_gr_geo_m)
     Column {
         LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, stringResource(R.string.home_gr_geo_altitude))
         Row(verticalAlignment = Alignment.Bottom) {
@@ -200,6 +219,16 @@ private fun AltitudeBlock(loc: Location?) {
                 style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
                 modifier = Modifier.padding(start = px(10), bottom = px(16)),
             )
+        }
+        // The trip's metres up and down (owner, 2026-12-17), as the 1.0.x climb line: green up, blue down; no
+        // thousands separator, as the altitude.
+        climb?.let { c ->
+            val text = buildAnnotatedString {
+                withStyle(SpanStyle(color = p.electric)) { append("↑ ${c.upM.roundToInt()} $m") }
+                append("   ")
+                withStyle(SpanStyle(color = p.cold)) { append("↓ ${c.downM.roundToInt()} $m") }
+            }
+            Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary))
         }
     }
 }

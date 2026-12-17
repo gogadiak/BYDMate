@@ -75,6 +75,10 @@ object LiveTrip {
         if (tracker.state != restored.state || restored.migrated) store.save(tracker.state)
         var lastPublishMs = System.currentTimeMillis()
         var lastSaveMs = lastPublishMs
+        // The heading and the trip's climb follow every GPS fix, whatever is on screen.
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            TrackingService.lastLocation.collect { loc -> loc?.let { GeoTrail.add(it, _state.value.open?.startMs) } }
+        }
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             val ticks = flow { while (true) { emit(Unit); delay(TICK_MS) } }
             beats(TrackingService.lastData, TrackingService.sessionStartedAt, ticks)
