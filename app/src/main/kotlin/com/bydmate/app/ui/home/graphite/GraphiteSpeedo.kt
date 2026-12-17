@@ -44,23 +44,23 @@ internal fun speedoFraction(kmh: Int?): Float = ((kmh ?: 0).toFloat() / SPEEDO_M
 
 private const val MPS_TO_KMH = 3.6f
 
-/** The speedometer box, mockup px: where the mountains stood, clear of the altitude's «m» and the climb line. */
-internal const val SPEEDO_W = 170f
-internal const val SPEEDO_H = 132f
+/** The speedometer's box, mockup px: as wide as the rose was, in the Location tab's left column. */
+internal const val SPEEDO_W = 240f
+internal const val SPEEDO_H = 196f
 
 /** The arc: 240° open at the bottom, as a car's speedometer; [R] its radius, [STROKE] its width, mockup px. */
 private const val SWEEP = 240f
 private const val START = 150f
-private const val R = 76f
-private const val STROKE = 10f
-private const val DOTS = 25
-private const val DOT_D = 8f
+private const val R = 106f
+private const val STROKE = 12f
+private const val DOTS = 31
+private const val DOT_D = 10f
 
 /** The digits sit this far above the arc's centre, so «km/h» under them stays in the opening. */
 private const val DIGITS_LIFT = 10f
 
 /**
- * The GPS speed inside a 240° arc: the digits ([GrType.ACCENT], white) and «km/h» under them in the arc's opening; the
+ * The GPS speed inside a 240° arc: the digits ([GrType.HERO], white as the altitude) and «km/h» under them in the arc's opening; the
  * arc fills green → yellow → red as the engine's rpm scale, as a bar or as dots after Settings › Appearance › Scales.
  */
 @Composable
@@ -95,18 +95,18 @@ internal fun Speedometer(kmh: Int?, modifier: Modifier) {
             }
         }
         Column(
-            Modifier.align(Alignment.TopCenter).padding(top = px(STROKE / 2 + R - GrType.ACCENT / 2 - DIGITS_LIFT)),
+            Modifier.align(Alignment.TopCenter).padding(top = px(STROKE / 2 + R - GrType.HERO / 2 - DIGITS_LIFT)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 kmh?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, p.textPrimary),
-                modifier = Modifier.cssLine(GrType.ACCENT),
+                style = grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary),
+                modifier = Modifier.cssLine(GrType.HERO),
             )
             Text(
                 lang.words.kmh, maxLines = 1, softWrap = false,
-                style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.textSecondary, tnum = false),
-                modifier = Modifier.cssLine(22f),
+                style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false),
+                modifier = Modifier.cssLine(32f),
             )
         }
     }

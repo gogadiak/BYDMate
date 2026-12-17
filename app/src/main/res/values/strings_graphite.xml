@@ -83,14 +83,6 @@
     <string name="home_gr_geo_no_fix">Нет сигнала GPS</string>
     <string name="home_gr_geo_m">м</string>
     <string name="home_gr_geo_standing">на месте</string>
-    <string name="home_gr_dir_n">Север</string>
-    <string name="home_gr_dir_ne">Северо-восток</string>
-    <string name="home_gr_dir_e">Восток</string>
-    <string name="home_gr_dir_se">Юго-восток</string>
-    <string name="home_gr_dir_s">Юг</string>
-    <string name="home_gr_dir_sw">Юго-запад</string>
-    <string name="home_gr_dir_w">Запад</string>
-    <string name="home_gr_dir_nw">Северо-запад</string>
     <string name="home_gr_cmp_n">С</string>
     <string name="home_gr_cmp_e">В</string>
     <string name="home_gr_cmp_s">Ю</string>
@@ -127,7 +119,6 @@
     <string name="home_gr_cl_seats">Сиденья</string>
     <string name="home_gr_cl_fan">Вентилятор</string>
     <string name="home_gr_cl_wiper">Сервис дворников</string>
-    <string name="home_gr_geo_parked">Стоим</string>
     <string name="home_gr_bat_minmax_cap">мин / макс</string>
     <string name="home_gr_kmh">км/ч</string>
     <string name="home_gr_per100">/100</string>

@@ -83,14 +83,6 @@
     <string name="home_gr_geo_no_fix">No GPS fix</string>
     <string name="home_gr_geo_m">m</string>
     <string name="home_gr_geo_standing">standing</string>
-    <string name="home_gr_dir_n">North</string>
-    <string name="home_gr_dir_ne">Northeast</string>
-    <string name="home_gr_dir_e">East</string>
-    <string name="home_gr_dir_se">Southeast</string>
-    <string name="home_gr_dir_s">South</string>
-    <string name="home_gr_dir_sw">Southwest</string>
-    <string name="home_gr_dir_w">West</string>
-    <string name="home_gr_dir_nw">Northwest</string>
     <string name="home_gr_cmp_n">N</string>
     <string name="home_gr_cmp_e">E</string>
     <string name="home_gr_cmp_s">S</string>
@@ -127,7 +119,6 @@
     <string name="home_gr_cl_seats">Seats</string>
     <string name="home_gr_cl_fan">Fan</string>
     <string name="home_gr_cl_wiper">Wiper service</string>
-    <string name="home_gr_geo_parked">Standing</string>
     <string name="home_gr_bat_minmax_cap">min / max</string>
     <string name="home_gr_kmh">km/h</string>
     <string name="home_gr_per100">/100</string>
