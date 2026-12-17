@@ -82,10 +82,9 @@ class GraphiteLocaleTest {
 
     @Test fun pm25InEnglish() {
         assertEquals(
-            listOf(Pm25Side("Inside", 12, "excellent", Tone.ELECTRIC), Pm25Side("Outside", 35, "good", Tone.ELECTRIC)),
+            listOf(Pm25Side("Inside", 12, AqiGrade.MODERATE), Pm25Side("Outside", 35, AqiGrade.MODERATE)),
             pm25Sides(Pm25(inside = 12, outside = 35, levelIn = 1, levelOut = 2), GrLang.EN),
         )
-        assertEquals("poor" to Tone.HEAT, pm25Quality(5, GrLang.EN))
     }
 
     @Test fun footerUnits() {

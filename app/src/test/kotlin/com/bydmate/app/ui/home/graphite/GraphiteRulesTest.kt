@@ -60,28 +60,27 @@ class GraphiteRulesTest {
         assertEquals(30, litresFromPercent(50, 60.0))
         assertNull(litresFromPercent(null, 60.0))
     }
-    @Test fun pm25QualityByLevel() {
-        assertEquals("отлично" to Tone.ELECTRIC, pm25Quality(1))
-        assertEquals("хорошо" to Tone.ELECTRIC, pm25Quality(2))
-        assertEquals("средне" to Tone.FUEL, pm25Quality(3))
-        listOf(4, 5, 6).forEach { assertEquals("плохо" to Tone.HEAT, pm25Quality(it)) }
-        assertNull(pm25Quality(null))
-        assertNull(pm25Quality(0))
-        assertNull(pm25Quality(7))
+    @Test fun `PM2,5 grades by US AQI in whole µg per m3`() {
+        val bounds = listOf(0, 9, 10, 35, 36, 55, 56, 125, 126, 225, 226, 900)
+        assertEquals(
+            listOf(AqiGrade.GOOD, AqiGrade.GOOD, AqiGrade.MODERATE, AqiGrade.MODERATE, AqiGrade.SENSITIVE, AqiGrade.SENSITIVE,
+                AqiGrade.UNHEALTHY, AqiGrade.UNHEALTHY, AqiGrade.VERY_UNHEALTHY, AqiGrade.VERY_UNHEALTHY,
+                AqiGrade.HAZARDOUS, AqiGrade.HAZARDOUS),
+            bounds.map { AqiGrade.of(it) },
+        )
     }
-    @Test fun pm25SidesNeedLevelAndValue() {
+
+    @Test fun `a PM2,5 side needs the sensor's level and a value; its grade comes from the value`() {
         assertNull(pm25Sides(null))
         assertNull(pm25Sides(Pm25(inside = null, outside = null, levelIn = 1, levelOut = 2)))
         assertNull(pm25Sides(Pm25(inside = 12, outside = 35, levelIn = 0, levelOut = null)))
+        // The car calls 156 µg/m³ level 2; by US AQI it is very unhealthy.
         assertEquals(
-            listOf(Pm25Side("Салон", 12, "отлично", Tone.ELECTRIC), Pm25Side("Снаружи", 35, "хорошо", Tone.ELECTRIC)),
-            pm25Sides(Pm25(inside = 12, outside = 35, levelIn = 1, levelOut = 2)),
-        )
-        assertEquals(
-            listOf(Pm25Side("Снаружи", 80, "плохо", Tone.HEAT)),
-            pm25Sides(Pm25(inside = 12, outside = 80, levelIn = null, levelOut = 4)),
+            listOf(Pm25Side("Салон", 156, AqiGrade.VERY_UNHEALTHY), Pm25Side("Снаружи", 48, AqiGrade.SENSITIVE)),
+            pm25Sides(Pm25(inside = 156, outside = 48, levelIn = 2, levelOut = 1)),
         )
     }
+
     @Test fun footerValues() {
         assertEquals("97 %", sohText(96.6f))
         assertEquals("13,8", voltageText(13.84))

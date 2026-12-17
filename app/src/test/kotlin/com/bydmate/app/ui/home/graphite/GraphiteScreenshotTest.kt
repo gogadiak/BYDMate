@@ -197,7 +197,7 @@ class GraphiteScreenshotTest {
             trip = if (x) TripCardModel(TripCardMode.CURRENT, 1_050.5, 792, 0, 131.8, 60.0, 0.0, 0.0)
             else TripCardModel(TripCardMode.CURRENT, 12.4, 27, 3, 2.1, 0.6, 0.0, 0.0),
             soh = if (x) 100f else 99f,
-            pmSides = listOf(Pm25Side(w.outside, if (x) 188 else 48, "", Tone.FUEL), Pm25Side(w.cabin, if (x) 156 else 27, "", Tone.ELECTRIC)),
+            pmSides = listOf(Pm25Side(w.outside, if (x) 188 else 48, AqiGrade.of(if (x) 188 else 48)), Pm25Side(w.cabin, if (x) 156 else 8, AqiGrade.of(if (x) 156 else 8))),
             tankL = 83.0,
             power = if (x) GrPowertrain(MotorTemps(inverterFront = 105, motorFront = -15, inverterRear = 105, motorRear = -15), coolantC = 108)
             else GrPowertrain(MotorTemps(inverterFront = -2, motorFront = -1, inverterRear = 0, motorRear = -4), coolantC = 58),
