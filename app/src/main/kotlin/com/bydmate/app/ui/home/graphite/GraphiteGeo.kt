@@ -134,8 +134,8 @@ private val DIRECTIONS = intArrayOf(
 
 /**
  * «Location» tab (owner, 2026-12-09): a compass rose with the heading's needle (red to it, blue
- * behind) and the direction under it (owner, 2026-12-10); beside it the altitude (the hero) over a faint ridge,
- * the coordinates and the GPS state.
+ * behind) and the direction under it (owner, 2026-12-10); beside it the altitude (the hero) with the trip's climb,
+ * the GPS speed in a speedometer, the coordinates and the GPS state.
  */
 @Composable
 internal fun LocationPane() {
@@ -156,8 +156,8 @@ internal fun LocationPane() {
         }
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = px(32))) {
-            // The ridges as in 1.0.4–1.0.7 (owner, 2.0.1): lower than 2.0.0's, so the «m» stays clear.
-            Mountains(Modifier.align(Alignment.TopEnd).padding(top = px(4)).size(px(200), px(92)))
+            // The GPS speed where the ridges stood (owner, 2026-12-17), clear of the altitude's «m».
+            Speedometer(gpsKmh(loc, fresh), Modifier.align(Alignment.TopEnd).padding(top = px(4)).size(px(SPEEDO_W), px(SPEEDO_H)))
             Column(
                 Modifier.align(Alignment.Center).fillMaxWidth().height(px(LOCATION_STACK)),
                 verticalArrangement = Arrangement.SpaceBetween,
