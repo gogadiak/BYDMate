@@ -97,3 +97,10 @@ internal fun GrPalette.pmTone(t: Tone): Color = when (t) {
 /** Outside on its thermometer; at +3 °C and below (the road may ice) never greener than plain blue. */
 internal fun outsideColor(p: GrPalette, c: Int?): Color =
     if (c != null && c <= ICE_RISK_C && thermoTone(ThermoScale.OUTSIDE, c) > -0.5f) p.cold else p.thermoColor(ThermoScale.OUTSIDE, c)
+
+
+/** Below this the compressor's draw is the sensor's noise, kW. */
+private const val COMPRESSOR_ON_KW = 0.1
+
+/** The A/C compressor runs (owner, 2026-12-17: a snowflake by the cabin temperature): its draw, not the A/C button. */
+internal fun compressorRunning(kw: Double?): Boolean = kw != null && kw > COMPRESSOR_ON_KW

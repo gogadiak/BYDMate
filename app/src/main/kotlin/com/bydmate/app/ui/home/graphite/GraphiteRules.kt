@@ -103,9 +103,3 @@ internal const val LIVE_FRESH_MS = 90_000L
 /** The car answers ([connected]) and the last snapshot is recent; 0 = never got one. */
 internal fun isOnline(connected: Boolean, lastDataAtMs: Long, nowMs: Long): Boolean =
     connected && lastDataAtMs > 0L && nowMs - lastDataAtMs <= LIVE_FRESH_MS
-
-/** Below this the compressor's draw is the sensor's noise, kW. */
-private const val COMPRESSOR_ON_KW = 0.1
-
-/** The A/C compressor runs (owner, 2026-12-17: a snowflake by the cabin temperature): its draw, not the A/C button. */
-internal fun compressorRunning(kw: Double?): Boolean = kw != null && kw > COMPRESSOR_ON_KW
