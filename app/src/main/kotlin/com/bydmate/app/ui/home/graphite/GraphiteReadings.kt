@@ -5,37 +5,37 @@ import kotlin.math.roundToInt
 
 /* The battery and air readings as the cards print them: PM2.5 grades, SOH, voltage, insulation. */
 
-/** A palette accent named without the palette, so a rule can pick it in a unit test. */
-internal enum class Tone { ELECTRIC, FUEL, HEAT }
+/**
+ * The US AQI grades of PM2.5 by µg/m³ (EPA 2024; after bolatbekb 5.0.1.5): up to 9 good, 35 moderate, 55 unhealthy
+ * for sensitive groups, 125 unhealthy, 225 very unhealthy, above that hazardous. The sensor gives whole µg/m³.
+ */
+internal enum class AqiGrade(val upTo: Int) {
+    GOOD(9), MODERATE(35), SENSITIVE(55), UNHEALTHY(125), VERY_UNHEALTHY(225), HAZARDOUS(Int.MAX_VALUE);
 
-/** PM2.5 grade 1..6 (the SDK's levels) to its word and colour; null outside the grades. */
-internal fun pm25Quality(level: Int?, lang: GrLang = GrLang.RU): Pair<String, Tone>? {
-    val words = lang.words.pm25
-    return when (level) {
-        1 -> words[0] to Tone.ELECTRIC
-        2 -> words[1] to Tone.ELECTRIC
-        3 -> words[2] to Tone.FUEL
-        4, 5, 6 -> words[3] to Tone.HEAT
-        else -> null
+    companion object {
+        fun of(ugm3: Int): AqiGrade = entries.first { ugm3 <= it.upTo }
     }
 }
 
-internal data class Pm25Side(val label: String, val value: Int, val quality: String, val tone: Tone)
+internal data class Pm25Side(val label: String, val value: Int, val grade: AqiGrade)
 
-/** The sides of the PM2.5 line, cabin first; a side needs a value and a grade. Null when none. */
+/**
+ * The sides of the PM2.5 line, cabin first. A side shows when the car's sensor serves it (its level 1..6) and gives a
+ * value; the grade is the value's by US AQI, not the car's level. Null when none.
+ */
 internal fun pm25Sides(pm: Pm25?, lang: GrLang = GrLang.RU): List<Pm25Side>? {
     if (pm == null) return null
     val sides = listOfNotNull(
-        pm25Side(lang.words.cabin, pm.inside, pm.levelIn, lang),
-        pm25Side(lang.words.outside, pm.outside, pm.levelOut, lang),
+        pm25Side(lang.words.cabin, pm.inside, pm.levelIn),
+        pm25Side(lang.words.outside, pm.outside, pm.levelOut),
     )
     return sides.ifEmpty { null }
 }
 
-private fun pm25Side(label: String, value: Int?, level: Int?, lang: GrLang): Pm25Side? {
-    val (word, tone) = pm25Quality(level, lang) ?: return null
-    return Pm25Side(label, value ?: return null, word, tone)
-}
+private val SENSOR_LEVELS = 1..6
+
+private fun pm25Side(label: String, value: Int?, level: Int?): Pm25Side? =
+    if (value != null && level in SENSOR_LEVELS) Pm25Side(label, value, AqiGrade.of(value)) else null
 
 internal fun sohText(soh: Float): String = "${soh.roundToInt()} %"
 

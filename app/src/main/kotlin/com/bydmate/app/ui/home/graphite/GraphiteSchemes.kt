@@ -202,35 +202,36 @@ val GrOnyx = GrPalette(
 /**
  * Suede (owner, 2026-12-17, from a photo of the Leopard 5's suede trim): the one light scheme. A warm grey screen in
  * the trim's mid tone (#979289), cards a step lighter, near-black figures and darker greys for captions; green, orange,
- * red and blue deepened so they read on a light ground — and the thermometer's olive between green and orange (the
- * coolant at 105–110 °C) with them. Edges: a light top rim and a faint dark outline.
+ * red and blue deepened to 4.5:1 on the cards (bolatbekb's light schemes, 5.0.1.5; LightSchemeContrastTest), the
+ * thermometer's olive between green and orange (the coolant at 105–110 °C) with them. Edges: a light top rim and a
+ * faint dark outline.
  */
 val GrSuede = GrPalette(
     bg = Color(0xFF8F8A82), // Фон экрана: средний тон замши, чуть темнее
     bgGlow = Color(0xFF99948C),
-    cardTop = Color(0xFFB0ABA3), // Карточка: светлый тон замши
-    cardBottom = Color(0xFFA7A29A),
+    cardTop = Color(0xFFC0BBB3), // Карточка: светлый тон замши
+    cardBottom = Color(0xFFB8B3AB),
     cardEdge = Color(0x1F000000),
     cardEdgeTop = Color(0x40FFFFFF),
     cardInnerGlow = Color(0x00000000),
     cardOuterGlow = Color(0x33000000),
     divider = Color(0x24000000),
     track = Color(0x2B000000), // Пустая часть шкал
-    chip = Color(0xFFA19C94),
+    chip = Color(0xFFBAB5AD),
     chipEdge = Color(0x1F000000),
-    inset = Color(0xFF9C978F),
+    inset = Color(0xFFB0ABA3),
     insetEdge = Color(0x26000000),
-    tabActive = Color(0xFFBDB8B0),
+    tabActive = Color(0xFFCCC7BF),
     tabActiveEdge = Color(0x1F000000),
     textPrimary = Color(0xFF1C1A17), // почти чёрный
     textSecondary = Color(0xFF3F3B35),
     textTertiary = Color(0xFF615C55),
-    electric = Color(0xFF17683F), // зелёный, темнее для светлого фона
-    fuel = Color(0xFFA14708),
-    fuelDeep = Color(0xFF82390A),
-    heat = Color(0xFFA32E24),
-    cold = Color(0xFF1A55A3),
-    coldDeep = Color(0xFF143F7A),
+    electric = Color(0xFF114F30), // зелёный: 4.5:1 на карточке
+    fuel = Color(0xFF733205),
+    fuelDeep = Color(0xFF5E2904),
+    heat = Color(0xFF80241C),
+    cold = Color(0xFF144483),
+    coldDeep = Color(0xFF0F3466),
     progressStart = Color(0xFF3F3B35),
     progressEnd = Color(0xFF1C1A17),
     playTop = Color(0xFF2E2B27), // Тёмная кнопка на светлом

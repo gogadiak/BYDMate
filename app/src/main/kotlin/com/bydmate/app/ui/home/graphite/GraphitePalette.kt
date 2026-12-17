@@ -1,6 +1,7 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /** Photo colour grading applied to the car photo. */
 data class PhotoLook(val saturation: Float, val brightness: Float, val contrast: Float)
@@ -55,6 +56,9 @@ data class GrPalette(
     /** The title over the shaded photo; null = as on a card. A light scheme sets it: its dark text vanishes on the photo. */
     val onPhoto: Color? = null,
 )
+
+/** A light scheme: dark figures on light cards (Suede). */
+val GrPalette.isLight: Boolean get() = textPrimary.luminance() < 0.5f
 
 /** The colour of selection and progress: the scheme's accent, else the electric colour. */
 val GrPalette.highlight: Color get() = accent ?: electric

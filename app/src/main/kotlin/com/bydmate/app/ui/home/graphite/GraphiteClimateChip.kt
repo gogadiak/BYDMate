@@ -33,7 +33,7 @@ internal fun TopBar(data: HomeData, pm25: List<Pm25Side>?, online: Boolean, modi
 /**
  * In the middle of the top bar: «Темп.» outside · cabin (a blue snowflake after it while the A/C compressor runs),
  * then «PM2.5» outside · cabin. A tree marks outside, a car the cabin. Outside at +3° and below is blue (ice);
- * PM2.5 takes its grade's colour.
+ * PM2.5 takes its US AQI grade's colour.
  */
 @Composable
 internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifier) {
@@ -66,9 +66,9 @@ internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifi
                 Spacer(Modifier.width(px(22)))
             }
             ClimateLabel("PM2.5")
-            pmOut?.let { ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grInt(it.value, lang), p.pmTone(it.tone)) }
+            pmOut?.let { ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grInt(it.value, lang), p.aqiColor(it.grade)) }
             if (pmOut != null && pmIn != null) Spacer(Modifier.width(px(18)))
-            pmIn?.let { ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grInt(it.value, lang), p.pmTone(it.tone)) }
+            pmIn?.let { ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grInt(it.value, lang), p.aqiColor(it.grade)) }
         }
     }
 }
@@ -87,12 +87,31 @@ private fun ClimateValue(icon: Int, tint: Color, value: String, color: Color) {
     Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, 500, color = color))
 }
 
-/** A PM2.5 grade's colour. */
-internal fun GrPalette.pmTone(t: Tone): Color = when (t) {
-    Tone.ELECTRIC -> electric
-    Tone.FUEL -> fuel
-    Tone.HEAT -> heat
-}
+/**
+ * A US AQI grade's colour, in the AQI order green · yellow · orange · red · purple · maroon (bolatbekb 5.0.1.5): bright on
+ * the dark schemes; on a light one a dark set that reads at 4.5:1 on its cards (LightSchemeContrastTest).
+ */
+internal fun GrPalette.aqiColor(g: AqiGrade): Color = Color(
+    if (isLight) {
+        when (g) {
+            AqiGrade.GOOD -> 0xFF124F28
+            AqiGrade.MODERATE -> 0xFF5C4000
+            AqiGrade.SENSITIVE -> 0xFF753000
+            AqiGrade.UNHEALTHY -> 0xFF861B1B
+            AqiGrade.VERY_UNHEALTHY -> 0xFF5E307B
+            AqiGrade.HAZARDOUS -> 0xFF821C3F
+        }
+    } else {
+        when (g) {
+            AqiGrade.GOOD -> 0xFF6FD08C
+            AqiGrade.MODERATE -> 0xFFF2C94C
+            AqiGrade.SENSITIVE -> 0xFFF2994A
+            AqiGrade.UNHEALTHY -> 0xFFF0605D
+            AqiGrade.VERY_UNHEALTHY -> 0xFFBE8CE6
+            AqiGrade.HAZARDOUS -> 0xFFD9788F
+        }
+    },
+)
 
 /** Outside on its thermometer; at +3 °C and below (the road may ice) never greener than plain blue. */
 internal fun outsideColor(p: GrPalette, c: Int?): Color =

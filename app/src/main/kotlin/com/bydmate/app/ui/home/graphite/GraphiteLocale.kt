@@ -61,8 +61,6 @@ internal data class GrWords(
     val acAuto: String,
     val climate: String,
     val ice: String,
-    /** PM2.5 grades: excellent, good, fair, poor. */
-    val pm25: List<String>,
     val cabin: String,
     val outside: String,
     val onTheRoad: String,
@@ -90,7 +88,6 @@ private val WORDS_RU = GrWords(
     km = "км", kwh = "кВт·ч", litre = "л", kmh = "км/ч", rpm = "об/мин", kohm = "кОм", mohm = "МОм",
     powerOn = "Включен", powerOff = "Выключен", engineRunning = "Двигатель заведён",
     acAuto = "Авто", climate = "Климат", ice = "Гололёд",
-    pm25 = listOf("отлично", "хорошо", "средне", "плохо"),
     cabin = "Салон", outside = "Снаружи",
     onTheRoad = "в пути", parked = "стоянка", onDriveSuffix = "в пути", onParkSuffix = "на стоянке",
     materials = listOf(
@@ -113,7 +110,6 @@ private val WORDS_EN = GrWords(
     km = "km", kwh = "kWh", litre = "L", kmh = "km/h", rpm = "rpm", kohm = "kΩ", mohm = "MΩ",
     powerOn = "On", powerOff = "Off", engineRunning = "Engine running",
     acAuto = "Auto", climate = "Climate", ice = "Ice risk",
-    pm25 = listOf("excellent", "good", "moderate", "poor"),
     cabin = "Inside", outside = "Outside",
     onTheRoad = "on the road", parked = "parked", onDriveSuffix = "on the road", onParkSuffix = "parked",
     materials = listOf(

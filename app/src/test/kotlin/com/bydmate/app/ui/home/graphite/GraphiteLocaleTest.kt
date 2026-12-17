@@ -119,7 +119,7 @@ class GraphiteLocaleTest {
                 grDate(d, lang), grDuration(72, lang), powerChip(2, lang), powerChip(0, lang), engineChip(1, lang),
                 cabinNote(true, true, 22, lang), cabinNote(false, true, 22, lang), outsideNote(0, lang),
                 insulationText(3_500, lang), insulationText(12_000, lang),
-            ) + (1..4).mapNotNull { pm25Quality(it, lang)?.first } +
+            ) +
                 GrMaterial.entries.map { it.title(lang) } + GrRelief.entries.map { it.title(lang) } +
                 tripCells(TripCardModel.EMPTY, true, Color.White, lang).flatMap { listOf(it.value, it.label) } +
                 lang.words.let { listOf(it.km, it.kwh, it.litre, it.kmh, it.rpm, it.cabin, it.outside) }
