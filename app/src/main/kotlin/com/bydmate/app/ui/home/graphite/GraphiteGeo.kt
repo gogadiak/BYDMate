@@ -103,26 +103,39 @@ internal object GeoTrail {
     fun climbs(): StateFlow<Climb?> = climb
 }
 
-/** The rose is drawn on a 240 grid; beside the altitude it stands [ROSE] mockup px (owner, 2026-12-17). */
+/** Which of the eight directions [bearing] (0 = north, clockwise) points to: 0 = N … 7 = NW. */
+internal fun compassPoint(bearing: Float): Int = (((bearing % 360f + 360f) % 360f + 22.5f) / 45f).toInt() % 8
+
+/** The compass's side and the column it stands in, mockup px. */
 private const val COMPASS = 240f
-private const val ROSE = 168f
+private const val COMPASS_COL = 280f
 
-/** The speedometer's column, left of the divider (where the rose stood until 2026-12-17). */
-private const val SPEEDO_COL = 280f
-
-/** The coordinates' text line. */
+/** The direction under the rose: a grey tile 248 wide (16 clear of the column's sides), 12 + 39 + 12. */
 private const val MOTION_LINE = 39f
 private const val TILE_PAD = 12f
-
-/** The coordinates' tile hangs this far below the stack (owner, 2026-12-10). */
-private const val TILE_DROP = 8f
-
-/** The right column's height: the altitude and the rose on top, the coordinates' tile at the bottom (as in 2.0.1). */
-private const val LOCATION_STACK = 303f
+private const val DIR_TILE_W = COMPASS_COL - 32f
+private const val DIR_TILE = TILE_PAD + MOTION_LINE + TILE_PAD
 
 /**
- * «Location» tab (owner, 2026-12-17): the GPS speed in a speedometer on the left; beside it the altitude (the hero)
- * with the trip's climb and a smaller heading-up rose to its right, the coordinates and the GPS state under them.
+ * Both tiles hang this far below the stack (owner, 2026-12-10): the direction's tile starts 8 under the
+ * rose, and the coordinates' tile ends level with it, their text lines on one line 4 above the stack's end.
+ */
+private const val TILE_DROP = 8f
+
+/** The compass column's stack: rose and the direction's tile. The right column spans the same height, so
+ * the altitude starts level with the rose and the coordinates sit on the direction's line (owner, 2.0.1). */
+private const val LOCATION_STACK = COMPASS + DIR_TILE
+
+/** Names of [compassPoint]'s eight directions. */
+private val DIRECTIONS = intArrayOf(
+    R.string.home_gr_dir_n, R.string.home_gr_dir_ne, R.string.home_gr_dir_e, R.string.home_gr_dir_se,
+    R.string.home_gr_dir_s, R.string.home_gr_dir_sw, R.string.home_gr_dir_w, R.string.home_gr_dir_nw,
+)
+
+/**
+ * «Location» tab (owner, 2026-12-09): a compass rose with the heading's needle (red to it, blue
+ * behind) and the direction under it (owner, 2026-12-10); beside it the altitude (the hero) over a faint ridge,
+ * the coordinates and the GPS state.
  */
 @Composable
 internal fun LocationPane() {
@@ -134,24 +147,47 @@ internal fun LocationPane() {
     val moving = loc?.let { it.hasBearing() && it.hasSpeed() && it.speed >= MOVING_MPS } == true
     val bearing = if (moving) loc?.bearing else GeoTrail.lastHeading()
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.width(px(SPEEDO_COL)).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            Speedometer(gpsKmh(loc, fresh), Modifier.size(px(SPEEDO_W), px(SPEEDO_H)))
+        Column(
+            Modifier.width(px(COMPASS_COL)).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            CompassRose(bearing, Modifier.size(px(COMPASS)))
+            Direction(moving, bearing, Modifier.offset(y = px(TILE_DROP)))
         }
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = px(32))) {
+            // The ridges as in 1.0.4–1.0.7 (owner, 2.0.1): lower than 2.0.0's, so the «m» stays clear.
+            Mountains(Modifier.align(Alignment.TopEnd).padding(top = px(4)).size(px(200), px(92)))
             Column(
                 Modifier.align(Alignment.Center).fillMaxWidth().height(px(LOCATION_STACK)),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row {
-                    AltitudeBlock(loc, climb, Modifier.weight(1f))
-                    Spacer(Modifier.width(px(16)))
-                    CompassRose(bearing, ROSE, Modifier.size(px(ROSE)))
-                }
+                AltitudeBlock(loc, climb)
                 // 2 px further in than the altitude: 34 from the divider, as the card's 34 on the right.
                 CoordinatesBlock(loc, fresh, Modifier.padding(start = px(2)).offset(y = px(TILE_DROP)))
             }
         }
+    }
+}
+
+/**
+ * The direction in a grey tile (owner, 2026-12-10): moving, the green arrow and the heading in white;
+ * standing, the P and the last heading in grey; «Standing» while no heading is known.
+ */
+@Composable
+private fun Direction(moving: Boolean, bearing: Float?, modifier: Modifier) {
+    val p = LocalGr.current
+    Row(
+        modifier.width(px(DIR_TILE_W)).height(px(DIR_TILE)).grTile(p.textSecondary, grey = true).padding(horizontal = px(TILE_PAD)),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GrIcon(if (moving) R.drawable.gr_ic_navigation else R.drawable.gr_ic_parking, 24f, if (moving) p.electric else p.textSecondary)
+        Spacer(Modifier.width(px(10)))
+        FitText(
+            stringResource(if (bearing != null) DIRECTIONS[compassPoint(bearing)] else R.string.home_gr_geo_parked),
+            grStyle(GrType.LABEL, GrType.W_LABEL, color = if (moving) p.textPrimary else p.textSecondary, tnum = false),
+            GrType.LABEL, 22f, Modifier.weight(1f, fill = false).cssLine(MOTION_LINE), lineBox = true,
+        )
     }
 }
 
@@ -166,10 +202,10 @@ private fun LabelRow(icon: Int, tint: Color, text: String, modifier: Modifier = 
 }
 
 @Composable
-private fun AltitudeBlock(loc: Location?, climb: Climb?, modifier: Modifier) {
+private fun AltitudeBlock(loc: Location?, climb: Climb?) {
     val p = LocalGr.current
     val m = stringResource(R.string.home_gr_geo_m)
-    Column(modifier) {
+    Column {
         LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, stringResource(R.string.home_gr_geo_altitude))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -192,8 +228,7 @@ private fun AltitudeBlock(loc: Location?, climb: Climb?, modifier: Modifier) {
                 append("   ")
                 withStyle(SpanStyle(color = p.cold)) { append("↓ ${c.downM.roundToInt()} $m") }
             }
-            // Shrinks to the room left of the rose (four-digit climbs).
-            FitText(text, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary), GrType.LABEL, 22f, Modifier)
+            Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary))
         }
     }
 }
@@ -235,21 +270,20 @@ private fun CoordinatesBlock(loc: Location?, fresh: Boolean, modifier: Modifier)
 }
 
 /**
- * The rose ([side] square, drawn on a 240 grid): a dial with no fill of its own (owner, 2.0.1), 5° ticks (every 30° longer, N red), an eight-point star, the
+ * The rose (240 × 240): a dial with no fill of its own (owner, 2.0.1), 5° ticks (every 30° longer, N red), an eight-point star, the
  * letters, and the needle with a hub. Heading up (owner, 2.0.10): the needle stands still, red up to where the car goes, blue
  * behind, and the dial turns by [bearing] under it, its letters upright. No bearing: north up, no needle.
  */
 @Composable
-private fun CompassRose(bearing: Float?, side: Float, modifier: Modifier) {
+private fun CompassRose(bearing: Float?, modifier: Modifier) {
     val p = LocalGr.current
     val measurer = rememberTextMeasurer()
     val letters = listOf(
         stringResource(R.string.home_gr_cmp_n), stringResource(R.string.home_gr_cmp_e),
         stringResource(R.string.home_gr_cmp_s), stringResource(R.string.home_gr_cmp_w),
     )
-    // The letters keep their share of the dial at any [side].
-    val north = grStyle(28f * side / COMPASS, 600, color = p.heat, tnum = false)
-    val other = grStyle(26f * side / COMPASS, 600, color = p.textSecondary, tnum = false)
+    val north = grStyle(28f, 600, color = p.heat, tnum = false)
+    val other = grStyle(26f, 600, color = p.textSecondary, tnum = false)
     val layouts = remember(letters, p, GraphiteLookState.font) {
         letters.mapIndexed { i, l -> measurer.measure(l, if (i == 0) north else other) }
     }
