@@ -52,6 +52,8 @@ data class GrPalette(
     val dotMeters: Boolean = false,
     /** The «Расход» chart as lines with a fading fill instead of columns; set from [GrChart], not by a scheme. */
     val lineCharts: Boolean = false,
+    /** The title over the shaded photo; null = as on a card. A light scheme sets it: its dark text vanishes on the photo. */
+    val onPhoto: Color? = null,
 )
 
 /** The colour of selection and progress: the scheme's accent, else the electric colour. */

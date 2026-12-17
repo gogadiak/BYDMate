@@ -241,4 +241,5 @@ val GrSuede = GrPalette(
     look = PhotoLook(0.9f, 1.0f, 1.02f),
     edgeStyle = false,
     dimOpacity = 0.70f,
+    onPhoto = Color(0xFFF1EEE8),
 )

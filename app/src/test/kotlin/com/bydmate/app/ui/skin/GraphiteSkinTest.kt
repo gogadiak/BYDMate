@@ -18,6 +18,7 @@ import com.bydmate.app.ui.theme.SkinPalette
 import com.bydmate.app.ui.theme.SkinState
 import com.bydmate.app.ui.theme.Skins
 import io.mockk.mockk
+import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,10 +47,12 @@ class GraphiteSkinTest {
             assertEquals(s.name, 19, p.all().size)
             // the author's screens fill with these tokens: every one is a solid colour
             p.all().forEachIndexed { i, c -> assertEquals("${s.name} token $i", 1f, c.alpha) }
+            // Light text on a dark card, or dark text on a light one (Suede): either way well apart, and the
+            // secondary text a step nearer the card than the primary.
             val text = p.textPrimary.luminance()
             val card = p.cardSurface.luminance()
-            assertTrue("${s.name}: text $text over card $card", text > card + 0.3f)
-            assertTrue("${s.name}: secondary text is darker than primary", p.textSecondary.luminance() < text)
+            assertTrue("${s.name}: text $text over card $card", abs(text - card) > 0.3f)
+            assertTrue("${s.name}: secondary text is quieter than primary", abs(p.textSecondary.luminance() - card) < abs(text - card))
             assertTrue("${s.name}: borders show on the card", p.cardBorder != p.cardSurface)
         }
     }
