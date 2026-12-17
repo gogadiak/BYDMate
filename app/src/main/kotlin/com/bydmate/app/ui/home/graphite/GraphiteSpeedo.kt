@@ -86,9 +86,10 @@ internal fun Speedometer(kmh: Int?, modifier: Modifier) {
                 val line = Stroke(STROKE * k, cap = StrokeCap.Round)
                 drawArc(p.track, START, SWEEP, false, tl, box, style = line)
                 if (frac > 0f) {
-                    // The sweep gradient starts at 3 o'clock: turned to the arc's start, its stops run along the arc.
+                    // The sweep gradient starts at 3 o'clock: turned to the arc's start, its colours at 0°, 120° and 240°
+                    // run along the 240° arc; green again at 360° keeps the round cap before the start green.
                     rotate(START, c) {
-                        val brush = Brush.sweepGradient(*stops.map { (t, col) -> t * SWEEP / 360f to col }.toTypedArray(), center = c)
+                        val brush = Brush.sweepGradient(stops.map { it.second } + stops.first().second, center = c)
                         drawArc(brush, 0f, SWEEP * frac, false, tl, box, style = line)
                     }
                 }
