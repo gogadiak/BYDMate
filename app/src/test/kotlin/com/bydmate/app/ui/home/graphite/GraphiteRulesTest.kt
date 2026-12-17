@@ -141,4 +141,8 @@ class GraphiteRulesTest {
             }
         }
     }
+
+    @Test fun `the compressor counts as running above 0,1 kW, not on sensor noise`() {
+        assertEquals(listOf(false, false, false, true), listOf(null, 0.0, 0.08, 1.4).map { compressorRunning(it) })
+    }
 }
