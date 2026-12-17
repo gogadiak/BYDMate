@@ -108,4 +108,4 @@ internal fun isOnline(connected: Boolean, lastDataAtMs: Long, nowMs: Long): Bool
 private const val COMPRESSOR_ON_KW = 0.1
 
 /** The A/C compressor runs (owner, 2026-12-17: a snowflake by the cabin temperature): its draw, not the A/C button. */
-internal fun compressorRunning(kw: Double?): Boolean = false
+internal fun compressorRunning(kw: Double?): Boolean = kw != null && kw > COMPRESSOR_ON_KW

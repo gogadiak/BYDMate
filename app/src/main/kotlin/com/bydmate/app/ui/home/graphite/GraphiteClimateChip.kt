@@ -31,8 +31,9 @@ internal fun TopBar(data: HomeData, pm25: List<Pm25Side>?, online: Boolean, modi
 
 
 /**
- * In the middle of the top bar: «Темп.» outside · cabin, then «PM2.5» outside · cabin. A tree marks
- * outside, a car the cabin. Outside at +3° and below is blue (ice); PM2.5 takes its grade's colour.
+ * In the middle of the top bar: «Темп.» outside · cabin (a blue snowflake after it while the A/C compressor runs),
+ * then «PM2.5» outside · cabin. A tree marks outside, a car the cabin. Outside at +3° and below is blue (ice);
+ * PM2.5 takes its grade's colour.
  */
 @Composable
 internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifier) {
@@ -52,6 +53,11 @@ internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifi
             ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grDeg(outside, lang), outsideColor(p, outside))
             Spacer(Modifier.width(px(18)))
             ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grDeg(inside, lang), p.thermoColor(ThermoScale.CABIN, inside))
+            // The compressor at work (owner, 2026-12-17): a snowflake after the cabin; nothing while it rests.
+            if (compressorRunning(data.compressorKw)) {
+                Spacer(Modifier.width(px(10)))
+                GrIcon(R.drawable.gr_ic_snow, 26f, p.cold)
+            }
         }
         if (pmOut != null || pmIn != null) {
             if (outside != null || inside != null) {

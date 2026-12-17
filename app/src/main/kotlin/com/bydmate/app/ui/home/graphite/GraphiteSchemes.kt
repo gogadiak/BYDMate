@@ -202,7 +202,8 @@ val GrOnyx = GrPalette(
 /**
  * Suede (owner, 2026-12-17, from a photo of the Leopard 5's suede trim): the one light scheme. A warm grey screen in
  * the trim's mid tone (#979289), cards a step lighter, near-black figures and darker greys for captions; green, orange,
- * red and blue deepened so they read on a light ground. Edges: a light top rim and a faint dark outline.
+ * red and blue deepened so they read on a light ground — and the thermometer's olive between green and orange (the
+ * coolant at 105–110 °C) with them. Edges: a light top rim and a faint dark outline.
  */
 val GrSuede = GrPalette(
     bg = Color(0xFF8F8A82), // Фон экрана: средний тон замши, чуть темнее
@@ -224,12 +225,12 @@ val GrSuede = GrPalette(
     textPrimary = Color(0xFF1C1A17), // почти чёрный
     textSecondary = Color(0xFF3F3B35),
     textTertiary = Color(0xFF615C55),
-    electric = Color(0xFF1E7A4C), // зелёный, темнее для светлого фона
-    fuel = Color(0xFFB4520E),
-    fuelDeep = Color(0xFF94420A),
-    heat = Color(0xFFB3352A),
-    cold = Color(0xFF1F5EB5),
-    coldDeep = Color(0xFF184A8F),
+    electric = Color(0xFF17683F), // зелёный, темнее для светлого фона
+    fuel = Color(0xFFA14708),
+    fuelDeep = Color(0xFF82390A),
+    heat = Color(0xFFA32E24),
+    cold = Color(0xFF1A55A3),
+    coldDeep = Color(0xFF143F7A),
     progressStart = Color(0xFF3F3B35),
     progressEnd = Color(0xFF1C1A17),
     playTop = Color(0xFF2E2B27), // Тёмная кнопка на светлом

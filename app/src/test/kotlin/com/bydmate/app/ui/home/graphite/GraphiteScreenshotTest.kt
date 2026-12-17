@@ -174,7 +174,7 @@ class GraphiteScreenshotTest {
                 socPercent = if (x) 100 else 70, fuelPercent = if (x) 100 else 68,
                 evRangeKm = if (x) 230 else 70, fuelRangeKm = if (x) 820 else 785,
                 totalRangeKm = if (x) 1_050 else 855,
-                insideTemp = -3, outsideTemp = -6, batteryTemp = if (x) -15 else -2, speedKmh = 0, powerKw = if (charging) -6.6 else 0.0,
+                insideTemp = -3, outsideTemp = -6, compressorKw = if (x) 2.4 else null, batteryTemp = if (x) -15 else -2, speedKmh = 0, powerKw = if (charging) -6.6 else 0.0,
                 odometerKm = if (x) 213_972 else 13_972,
                 driveMode = "HEV", driveProfile = "NORMAL", driveProfiles = emptyList(), frontShare = null,
                 periodCost = "", periodKm = "", weekPer100 = emptyList(), events = emptyList(), currency = "₸",
