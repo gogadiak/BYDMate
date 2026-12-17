@@ -70,7 +70,7 @@ class GraphiteRulesTest {
         )
     }
 
-    @Test fun `a PM2,5 side needs the sensor's level and a value; its grade comes from the value`() {
+    @Test fun `a PM2,5 side needs the sensor's level and a value, its grade comes from the value`() {
         assertNull(pm25Sides(null))
         assertNull(pm25Sides(Pm25(inside = null, outside = null, levelIn = 1, levelOut = 2)))
         assertNull(pm25Sides(Pm25(inside = 12, outside = 35, levelIn = 0, levelOut = null)))
