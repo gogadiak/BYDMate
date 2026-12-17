@@ -93,6 +93,15 @@ class GraphiteScreenshotTest {
         GraphiteLookState.selectMaterial(app, m0)
     }
 
+    /** Suede, the light scheme (owner, 2026-12-17): both tabs, extreme values, RU and EN. */
+    @Test fun suede() {
+        GraphiteLookState.selectScheme(app, GrScheme.SUEDE)
+        tabs(false); shoot("suede_1_ru", GrLang.RU)
+        tabs(true); shoot("suede_2_ru", GrLang.RU)
+        tabs(false); extreme = true; shoot("suede_1_extreme_en", GrLang.EN); extreme = false
+        GraphiteLookState.selectScheme(app, GrScheme.DARK)
+    }
+
     /** Onyx preview (owner, 2026-12-16): both tabs, extreme values, RU and EN. */
     @Test fun onyxPreview() {
         GraphiteLookState.selectScheme(app, GrScheme.ONYX)

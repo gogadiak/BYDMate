@@ -198,3 +198,47 @@ val GrOnyx = GrPalette(
     accent = Color(0xFF4F85F5), // синий выбора и прогресса
     iconTiles = true,
 )
+
+/**
+ * Suede (owner, 2026-12-17, from a photo of the Leopard 5's suede trim): the one light scheme. A warm grey screen in
+ * the trim's mid tone (#979289), cards a step lighter, near-black figures and darker greys for captions; green, orange,
+ * red and blue deepened so they read on a light ground. Edges: a light top rim and a faint dark outline.
+ */
+val GrSuede = GrPalette(
+    bg = Color(0xFF8F8A82), // Фон экрана: средний тон замши, чуть темнее
+    bgGlow = Color(0xFF99948C),
+    cardTop = Color(0xFFB0ABA3), // Карточка: светлый тон замши
+    cardBottom = Color(0xFFA7A29A),
+    cardEdge = Color(0x1F000000),
+    cardEdgeTop = Color(0x40FFFFFF),
+    cardInnerGlow = Color(0x00000000),
+    cardOuterGlow = Color(0x33000000),
+    divider = Color(0x24000000),
+    track = Color(0x2B000000), // Пустая часть шкал
+    chip = Color(0xFFA19C94),
+    chipEdge = Color(0x1F000000),
+    inset = Color(0xFF9C978F),
+    insetEdge = Color(0x26000000),
+    tabActive = Color(0xFFBDB8B0),
+    tabActiveEdge = Color(0x1F000000),
+    textPrimary = Color(0xFF1C1A17), // почти чёрный
+    textSecondary = Color(0xFF3F3B35),
+    textTertiary = Color(0xFF615C55),
+    electric = Color(0xFF1E7A4C), // зелёный, темнее для светлого фона
+    fuel = Color(0xFFB4520E),
+    fuelDeep = Color(0xFF94420A),
+    heat = Color(0xFFB3352A),
+    cold = Color(0xFF1F5EB5),
+    coldDeep = Color(0xFF184A8F),
+    progressStart = Color(0xFF3F3B35),
+    progressEnd = Color(0xFF1C1A17),
+    playTop = Color(0xFF2E2B27), // Тёмная кнопка на светлом
+    playBottom = Color(0xFF1C1A17),
+    photoTint = Color(0xFFE9E3DA),
+    photoShade = Color(0xA81C1A17),
+    photoShadeBottom = Color(0xD91C1A17),
+    spotify = Color(0xFF1DB954),
+    look = PhotoLook(0.9f, 1.0f, 1.02f),
+    edgeStyle = false,
+    dimOpacity = 0.70f,
+)

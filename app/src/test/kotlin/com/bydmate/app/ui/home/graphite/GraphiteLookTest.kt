@@ -8,16 +8,17 @@ import org.junit.Test
 class GraphiteLookTest {
     @Test fun schemeIdsRoundTrip() {
         for (s in GrScheme.entries) assertSame(s, GrScheme.fromId(s.id))
-        assertEquals(listOf("soft", "dark", "edge", "mocha", "grey", "silver", "diak", "onyx"), GrScheme.entries.map { it.id })
+        assertEquals(listOf("soft", "dark", "edge", "mocha", "grey", "silver", "diak", "onyx", "suede"), GrScheme.entries.map { it.id })
     }
 
     @Test fun schemeTitlesAndPalettes() {
-        assertEquals(listOf("Soft", "Dark", "Edge", "Mocha", "Grey", "Silver", "DIAK", "Onyx"), GrScheme.entries.map { it.title })
+        assertEquals(listOf("Soft", "Dark", "Edge", "Mocha", "Grey", "Silver", "DIAK", "Onyx", "Suede"), GrScheme.entries.map { it.title })
         assertSame(GrSoft, GrScheme.SOFT.palette)
         assertSame(GrDark, GrScheme.DARK.palette)
         assertSame(GrEdge, GrScheme.EDGE.palette)
         assertSame(GrMocha, GrScheme.MOCHA.palette)
         assertSame(GrOnyx, GrScheme.ONYX.palette)
+        assertSame(GrSuede, GrScheme.SUEDE.palette)
     }
 
     @Test fun everySchemeShowsPastBarsAt70Percent() {
