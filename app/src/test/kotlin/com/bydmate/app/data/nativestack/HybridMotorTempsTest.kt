@@ -1,7 +1,7 @@
 package com.bydmate.app.data.nativestack
 
 import com.bydmate.app.data.push.FidPushApplier
-import com.bydmate.app.data.remote.DiParsData
+import com.bydmate.app.data.remote.diParsData
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -60,7 +60,7 @@ class HybridMotorTempsTest {
     fun `once DM40 is latched an EV push cannot put the garbage back between polls`() {
         HybridMotorTemps.pick(evGarbage + ("motorTempFrontDm40" to 41), remember = true)
 
-        assertNull(FidPushApplier.apply(DiParsData(motorTempFront = 41), "motorTempFront", 50, 50.0))
+        assertNull(FidPushApplier.apply(diParsData().copy(motorTempFront = 41), "motorTempFront", 50, 50.0))
     }
 
     @Test

@@ -504,6 +504,6 @@ class LiveTripTrackerTest {
 
     @Test
     fun `a fuel counter at zero is a start, so the live trip counts litres from it`() {
-        assertEquals(0.0, TripCounters.of(DiParsData(fuelTotalL = 0.0)).fuelL)
+        assertEquals(0.0, TripCounters.of(diParsData().copy(fuelTotalL = 0.0)).fuelL)
     }
 }
