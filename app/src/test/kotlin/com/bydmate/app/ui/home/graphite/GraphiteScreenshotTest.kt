@@ -63,6 +63,8 @@ class GraphiteScreenshotTest {
     @Test fun normalFirstTabsRu() { tabs(false); shoot("home_1_ru", GrLang.RU) }
     @Test fun normalSecondTabsRu() { tabs(true); shoot("home_2_ru", GrLang.RU) }
     @Test fun chargingEn() { tabs(false); charging = true; shoot("home_charging_en", GrLang.EN) }
+    /** The daily 12 V minimum warns: the footer's 12 V in red (Settings › «Батарея»). */
+    @Test fun v12LowRu() { tabs(false); v12Low = true; shoot("home_v12_low_ru", GrLang.RU) }
 
     /** The other three schemes on the first tabs. */
     @Test fun schemesEn() {
@@ -134,6 +136,7 @@ class GraphiteScreenshotTest {
 
     private var extreme = false
     private var charging = false
+    private var v12Low = false
 
     private fun shoot(name: String, lang: GrLang) {
         if (GraphiteLookState.scheme !in GrScheme.entries) GraphiteLookState.selectScheme(app, GrScheme.DARK)
@@ -152,7 +155,7 @@ class GraphiteScreenshotTest {
         activity.setContent {
             CompositionLocalProvider(LocalClimatePreview provides climate, LocalGrClock provides { NOW }) {
                 Box(Modifier.size(1280.dp, 604.dp)) {
-                    GraphiteScreen(lang, state(lang), online = true, music, NoControls, onPeriod = {}, onWeatherTick = {})
+                    GraphiteScreen(lang, state(lang).copy(v12Low = v12Low), online = true, music, NoControls, onPeriod = {}, onWeatherTick = {})
                 }
             }
         }

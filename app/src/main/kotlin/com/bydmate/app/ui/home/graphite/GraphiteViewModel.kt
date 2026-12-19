@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.bydmate.app.data.autoservice.AdbOnDeviceClient
 import com.bydmate.app.data.autoservice.Pm25
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -57,11 +59,22 @@ class GraphiteViewModel @Inject constructor(
     private val motorTemps: MotorTempsReader,
     private val coolant: CoolantReader,
     private val weatherRepo: com.bydmate.app.data.weather.WeatherRepository,
+    batteryDao: com.bydmate.app.data.local.dao.BatterySnapshotDao,
     myCar: com.bydmate.app.fork.mycar.MyCarSettings,
     @ApplicationContext ctx: Context,
 ) : ViewModel() {
     /** The user's car name (Settings › My car) over the photo card; blank shows nothing. */
     val carName: StateFlow<String> = myCar.carName
+
+    private val v12LowFlow: StateFlow<Boolean> = batteryDao.getAll()
+        .map { com.bydmate.app.ui.battery.v12History(it).alert != null }
+        .catch { emit(false) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** The daily 12 V minimum under 12.5 V on 3 of the last 5 days (Settings › «Батарея» shows the days). */
+    @androidx.compose.runtime.Composable
+    fun v12Low(): Boolean = v12LowFlow.collectAsStateWithLifecycle().value
 
     /** The home's forecast (Open-Meteo); null until the first one arrives. */
     val weather: StateFlow<com.bydmate.app.data.weather.WeatherForecast?> = weatherRepo.forecast

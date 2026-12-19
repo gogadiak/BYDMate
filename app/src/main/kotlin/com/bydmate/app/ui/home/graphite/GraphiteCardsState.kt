@@ -45,6 +45,8 @@ internal data class GraphiteCardsState(
     val weather: WeatherForecast?,
     /** The driver's usual consumption (kWh and litres per 100 km), the mark on the trip's bars; null = not known yet. */
     val tripAvg: TripAverages = TripAverages(null, null),
+    /** The daily 12 V minimum was under 12.5 V on 3 of the last 5 days: the footer's 12 V turns red. */
+    val v12Low: Boolean = false,
 )
 
 /** The «Total range» card (owner, 2026-12-09: split from «Battery & Fuel»). */
@@ -92,7 +94,7 @@ internal fun GraphiteCards(
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(px(GAP))) {
             Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(GAP))) {
                 TotalRangeCard(data, Modifier.fillMaxWidth().height(px(TOTAL_RANGE_H)))
-                BatteryFuelCard(data, s.soh, s.tankL, s.capacityKwh, Modifier.fillMaxWidth().weight(1f))
+                BatteryFuelCard(data, s.soh, s.tankL, s.capacityKwh, s.v12Low, Modifier.fillMaxWidth().weight(1f))
                 MediaCompactCard(music, controls, Modifier.fillMaxWidth().height(px(MUSIC_CARD_H)))
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(GAP))) {

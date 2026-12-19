@@ -79,7 +79,7 @@ private const val SQRT_HALF = 0.70710677f
  * SOH · 12 V · insulation at the bottom. The dials grow with the card (the column's stretching one).
  */
 @Composable
-internal fun BatteryFuelCard(data: HomeData, sohPercent: Float?, tankL: Double?, capacityKwh: Double?, modifier: Modifier) {
+internal fun BatteryFuelCard(data: HomeData, sohPercent: Float?, tankL: Double?, capacityKwh: Double?, v12Low: Boolean, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val w = lang.words
@@ -116,7 +116,7 @@ internal fun BatteryFuelCard(data: HomeData, sohPercent: Float?, tankL: Double?,
                         )
                     }
                 }
-                HealthRow(data, sohPercent, Modifier.padding(top = px(12)).fillMaxWidth().height(px(64)).grTile(p.textSecondary, grey = true))
+                HealthRow(data, sohPercent, v12Low, Modifier.padding(top = px(12)).fillMaxWidth().height(px(64)).grTile(p.textSecondary, grey = true))
             }
         }
     }
@@ -234,22 +234,27 @@ private fun percentText(percent: Int?, p: GrPalette): AnnotatedString = buildAnn
     }
 }
 
-/** SOH · 12 V · insulation in the grey tile (owner, 2026-12-10): names grey, values white, centred 40 apart; what the car does not report is left out. */
+/**
+ * SOH · 12 V · insulation in the grey tile (owner, 2026-12-10): names grey, values white, centred 40 apart; what the car
+ * does not report is left out. The 12 V value turns red while the daily minimum warns ([v12Low], Settings › «Батарея»).
+ */
 @Composable
-private fun HealthRow(data: HomeData, sohPercent: Float?, modifier: Modifier) {
+private fun HealthRow(data: HomeData, sohPercent: Float?, v12Low: Boolean, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val cells = buildList {
-        sohPercent?.takeIf { it.isFinite() }?.let { add("SOH" to sohText(it)) }
-        data.voltage12v?.takeIf { it.isFinite() }?.let { add(stringResource(R.string.home_gr_footer_12v) to voltageText(it, lang)) }
-        data.insulationKohm?.let { add(stringResource(R.string.home_gr_footer_insulation) to insulationText(it, lang)) }
+        sohPercent?.takeIf { it.isFinite() }?.let { add(Triple("SOH", sohText(it), p.textPrimary)) }
+        data.voltage12v?.takeIf { it.isFinite() }?.let {
+            add(Triple(stringResource(R.string.home_gr_footer_12v), voltageText(it, lang), if (v12Low) p.heat else p.textPrimary))
+        }
+        data.insulationKohm?.let { add(Triple(stringResource(R.string.home_gr_footer_insulation), insulationText(it, lang), p.textPrimary)) }
     }
     if (cells.isEmpty()) return
     val text = buildAnnotatedString {
-        cells.forEachIndexed { i, (name, value) ->
+        cells.forEachIndexed { i, (name, value, color) ->
             if (i > 0) withStyle(SpanStyle(letterSpacing = fs(HEALTH_GAP - SPACE_W))) { append(" ") }
             append("$name ")
-            withStyle(SpanStyle(color = p.textPrimary, fontWeight = FontWeight(GrType.W_SMALL))) { append(value) }
+            withStyle(SpanStyle(color = color, fontWeight = FontWeight(GrType.W_SMALL))) { append(value) }
         }
     }
     Box(modifier, contentAlignment = Alignment.Center) {

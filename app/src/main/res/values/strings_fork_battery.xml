@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › «Батарея» (AndyShaman 5.1.0's battery cells and 12 V trend, in BYD Friend's own section). -->
+<resources>
+    <string name="battery_section_title">Батарея</string>
+    <string name="battery_cells_title">Ячейки батареи</string>
+    <string name="battery_cells_open">Открыть ячейки</string>
+    <string name="battery_cells_live_desc">Напряжение каждой ячейки прямо сейчас</string>
+    <string name="battery_cells_none_title">Замеров ещё нет</string>
+    <string name="battery_cells_none_desc" formatted="false">Приложение само снимает ячейки до двух раз в день: машина на P, не заряжается, SoC 20–80 %</string>
+    <string name="battery_cells_last">Последний замер · %1$s · SoC %2$s</string>
+    <string name="battery_cells_spread">Разброс %1$d мВ</string>
+    <string name="battery_cells_extremes">мин %1$d мВ · №%2$d   макс %3$d мВ · №%4$d</string>
+    <string name="battery_dynamics_title">Динамика по дням</string>
+    <string name="battery_dynamics_laggard">Ячейка №%1$d ниже медианы в %2$d из %3$d замеров, в среднем %4$d мВ</string>
+    <string name="battery_v12_title">12 В и здоровье</string>
+    <string name="battery_v12_chart">Минимум 12 В за день</string>
+    <string name="battery_v12_none">Данных пока нет: минимум записывается каждый день при включении машины</string>
+    <string name="battery_v12_ok">В норме: минимум последнего дня %1$s В</string>
+    <string name="battery_v12_alert">%1$d из %2$d последних дней ниже 12,5 В: проверьте 12-вольтовую батарею</string>
+    <string name="battery_soh">Здоровье по BMS (SoH): %1$s %%</string>
+    <string name="battery_verdict_ok">В норме</string>
+    <string name="battery_verdict_warn">Под наблюдением</string>
+    <string name="battery_verdict_crit">Большой разброс</string>
+    <string name="battery_verdict_laggard">Ячейка №%1$d отстаёт</string>
+    <string name="battery_verdict_charging">Идёт зарядка: оценки нет</string>
+    <string name="battery_verdict_driving">В движении: оценки нет</string>
+    <string name="battery_verdict_current">Большой ток: оценки нет</string>
+    <string name="battery_verdict_soc" formatted="false">SoC вне 20–80 %: оценки нет</string>
+    <string name="battery_window_collecting">Собираю данные с BMS… %1$d ячеек</string>
+    <string name="battery_window_unavailable">Поток ячеек недоступен: прошивка его не отдаёт или помощник не запущен</string>
+    <string name="battery_window_min">Мин</string>
+    <string name="battery_window_max">Макс</string>
+    <string name="battery_window_median">Медиана</string>
+    <string name="battery_window_spread">Разброс</string>
+    <string name="battery_window_temps">Датчики температуры: %1$d…%2$d °C</string>
+    <string name="battery_mv">%1$d мВ</string>
+    <string name="battery_close">Закрыть</string>
+</resources>
