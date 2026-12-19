@@ -179,7 +179,8 @@ class NativeParsReader @Inject constructor(
                 "chgConn=${raw("chargerConnectState")} chgInd=${raw("chargeConnectIndicator")} " +
                 "split=${splitText(decoded)}" +
                 if (hybrid) " fuel=${hybridRaw(pairs, "fuelPercent")} hev=${hybridRaw(pairs, "mileageHevKm")} " +
-                    "rpm=${hybridRaw(pairs, "engineRpm")}" else ""
+                    "rpm=${hybridRaw(pairs, "engineRpm")} " +
+                    "dm40=${HybridMotorTemps.EV_FIELDS.joinToString("/") { hybridRaw(pairs, it + "Dm40") }}" else ""
         )
     }
 
@@ -294,6 +295,7 @@ class NativeParsReader @Inject constructor(
         val hvVoltage = ranged("hvVoltage")
         val hvCurrent = field<Double>("hvCurrent")
         val batteryPowerW = FieldGuards.batteryPowerW(hvVoltage, hvCurrent)
+        val motorTemps = HybridMotorTemps.pick(decoded, rememberSticky)
 
         // Indirect rain detection: with rain-sensing auto-wipers enabled the wiper
         // relay only fires when the sensor sees water. In manual wiper mode rain is
@@ -337,7 +339,7 @@ class NativeParsReader @Inject constructor(
             chargingStatus      = chargingStatus,  // derived from chargeGunState + bmsState (see above)
             batteryCapacityKwh  = batteryCapacityKwh,
             totalElecConsumption = field<Double>("totalElecConsumption"),
-            batteryRemainKwh    = field<Double>("batteryRemainKwh"),
+            batteryRemainKwh    = field<Double>("batteryRemainKwh")?.let { FieldGuards.double("batteryRemainKwh", it) },
             voltage12v          = voltage12v,
             maxCellVoltage      = maxCellVoltage,
             minCellVoltage      = minCellVoltage,
@@ -403,11 +405,12 @@ class NativeParsReader @Inject constructor(
             bmsState            = bmsState,
             insulationKohm      = ranged("insulationKohm"),
             // -40 is the scale floor the firmware reports for a motor/inverter the car does not
-            // have (#186: FWD Song Plus showed -40 for the rear pair); treat it as absent.
-            motorTempFront      = ranged("motorTempFront"),
-            motorTempRear       = ranged("motorTempRear"),
-            inverterTempFront   = ranged("inverterTempFront"),
-            inverterTempRear    = ranged("inverterTempRear"),
+            // have (#186: FWD Song Plus showed -40 for the rear pair); treat it as absent. DM 4.0/5.0
+            // hybrids take all four from the _DM40_464 fids (#536).
+            motorTempFront      = motorTemps["motorTempFront"],
+            motorTempRear       = motorTemps["motorTempRear"],
+            inverterTempFront   = motorTemps["inverterTempFront"],
+            inverterTempRear    = motorTemps["inverterTempRear"],
             hvVoltage           = hvVoltage,
             hvCurrent           = hvCurrent,
             batteryPowerW       = batteryPowerW,

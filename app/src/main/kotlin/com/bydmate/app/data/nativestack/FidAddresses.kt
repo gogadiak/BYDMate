@@ -36,6 +36,7 @@ object FidAddresses {
         table = FidResolver.constants(FidMap.all)
         hybrid = FidResolver.constants(FidMap.hybrid)
         HvCurrent.reset()
+        HybridMotorTemps.reset()
     }
 
     fun of(field: String): FidAddress = table.address(field)
