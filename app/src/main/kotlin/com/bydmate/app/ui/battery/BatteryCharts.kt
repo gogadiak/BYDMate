@@ -72,8 +72,12 @@ internal fun V12Chart(days: List<DailyV12Point>, modifier: Modifier = Modifier) 
         points.forEachIndexed { i, p ->
             drawCircle(if (days[i].minV < DailyBatteryRules.V12_HEALTHY_V) low else ok, DOT_DP.dp.toPx(), p)
         }
+        // The first date under its dot, the last one ending at the edge, so neither is cut.
         listOf(0, days.lastIndex).distinct().forEach { i ->
-            label(measurer, days[i].dayKey.substring(DAY_KEY_DAY).reversedDate(), Offset(points[i].x - AXIS_DP.dp.toPx() / 2, plot + LABEL_GAP_DP.dp.toPx()), label)
+            val text = days[i].dayKey.substring(DAY_KEY_DAY).reversedDate()
+            val w = measurer.measure(text, label).size.width
+            val x = (points[i].x - w / 2f).coerceIn(0f, size.width - w)
+            label(measurer, text, Offset(x, plot + LABEL_GAP_DP.dp.toPx()), label)
         }
     }
 }

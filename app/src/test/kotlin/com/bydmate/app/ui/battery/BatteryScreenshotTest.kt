@@ -59,7 +59,7 @@ class BatteryScreenshotTest {
 
     private val v12 = V12History(
         days = (0 until 30).map { i ->
-            DailyV12Point("2027-01-%02d".format(i + 1), if (i >= 25 && i % 2 == 1) 12.6 else if (i >= 25) 12.3 else 12.6 + (i % 3) * 0.05)
+            DailyV12Point("2027-01-%02d".format(i + 1), if (i >= 25 && i % 2 == 0) 12.3 else if (i >= 25) 12.6 else 12.6 + (i % 3) * 0.05)
         },
         alert = V12TrendAlert(lowDays = 3, windowDays = 5, latestMinV = 12.3),
         soh = 98.0,

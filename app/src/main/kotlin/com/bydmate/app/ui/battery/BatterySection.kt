@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,7 +57,7 @@ internal fun BatterySectionContent(cells: CellHistory, v12: V12History, onOpen: 
         }
         SettingDivider()
         SettingActionRow(
-            title = stringResource(R.string.battery_cells_open),
+            title = stringResource(R.string.battery_cells_live_title),
             description = stringResource(R.string.battery_cells_live_desc),
             buttonLabel = stringResource(R.string.battery_cells_open),
             onClick = onOpen,
@@ -99,7 +100,7 @@ private fun LastReading(cells: CellHistory) {
         Text(
             stringResource(
                 R.string.battery_cells_last,
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last.timestamp)),
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, LocalConfiguration.current.locales[0]).format(Date(last.timestamp)),
                 last.soc?.let { "$it %" } ?: "—",
             ),
             color = TextSecondary, fontSize = 13.sp,

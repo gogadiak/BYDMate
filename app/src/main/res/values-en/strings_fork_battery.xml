@@ -2,13 +2,14 @@
 <resources>
     <string name="battery_section_title">Battery</string>
     <string name="battery_cells_title">Battery cells</string>
-    <string name="battery_cells_open">Open cells</string>
+    <string name="battery_cells_open">Open</string>
+    <string name="battery_cells_live_title">Live cells</string>
     <string name="battery_cells_live_desc">Every cell\'s voltage right now</string>
     <string name="battery_cells_none_title">No readings yet</string>
     <string name="battery_cells_none_desc" formatted="false">The app reads the cells up to twice a day by itself: car in P, not charging, SoC 20–80 %</string>
     <string name="battery_cells_last">Last reading · %1$s · SoC %2$s</string>
     <string name="battery_cells_spread">Spread %1$d mV</string>
-    <string name="battery_cells_extremes">min %1$d mV · #%2$d   max %3$d mV · #%4$d</string>
+    <string name="battery_cells_extremes">min %1$d mV (#%2$d) · max %3$d mV (#%4$d)</string>
     <string name="battery_dynamics_title">Day by day</string>
     <string name="battery_dynamics_laggard">Cell #%1$d below the median in %2$d of %3$d readings, %4$d mV on average</string>
     <string name="battery_v12_title">12 V and health</string>

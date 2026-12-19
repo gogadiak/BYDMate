@@ -3,13 +3,14 @@
 <resources>
     <string name="battery_section_title">Батарея</string>
     <string name="battery_cells_title">Ячейки батареи</string>
-    <string name="battery_cells_open">Открыть ячейки</string>
+    <string name="battery_cells_open">Открыть</string>
+    <string name="battery_cells_live_title">Ячейки в реальном времени</string>
     <string name="battery_cells_live_desc">Напряжение каждой ячейки прямо сейчас</string>
     <string name="battery_cells_none_title">Замеров ещё нет</string>
     <string name="battery_cells_none_desc" formatted="false">Приложение само снимает ячейки до двух раз в день: машина на P, не заряжается, SoC 20–80 %</string>
     <string name="battery_cells_last">Последний замер · %1$s · SoC %2$s</string>
     <string name="battery_cells_spread">Разброс %1$d мВ</string>
-    <string name="battery_cells_extremes">мин %1$d мВ · №%2$d   макс %3$d мВ · №%4$d</string>
+    <string name="battery_cells_extremes">мин %1$d мВ (№%2$d) · макс %3$d мВ (№%4$d)</string>
     <string name="battery_dynamics_title">Динамика по дням</string>
     <string name="battery_dynamics_laggard">Ячейка №%1$d ниже медианы в %2$d из %3$d замеров, в среднем %4$d мВ</string>
     <string name="battery_v12_title">12 В и здоровье</string>
