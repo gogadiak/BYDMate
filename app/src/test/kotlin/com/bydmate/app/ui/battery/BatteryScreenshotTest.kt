@@ -22,6 +22,7 @@ import com.bydmate.app.domain.battery.DailyV12Point
 import com.bydmate.app.domain.battery.PersistentLaggard
 import com.bydmate.app.domain.battery.V12TrendAlert
 import com.bydmate.app.ui.theme.CardSurface
+import com.bydmate.app.ui.theme.WithAppFontScale
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -74,6 +75,15 @@ class BatteryScreenshotTest {
     @Test fun windowLive() = shoot("battery_cells_live_ru", 1280, 604) {
         val evaluation = CellAnalyzer.evaluate(cells, soc = 54, speedKmh = 0.0, currentA = -1.2, isCharging = false, batTempMinC = 18)
         BatteryCellsPanel(LiveCells(CellsPhase.LIVE, cells.toList(), listOf(18, 19, 19, 20, 21, 20), evaluation), onClose = {})
+    }
+
+    /** The Leopard 5's real pack (owner's photo, 2.1.2): 176 cells, at the app's font scale 1.3 too. */
+    @Test fun windowLeopard5() {
+        val pack = IntArray(176) { 3409 + (it * 5) % 8 }
+        val evaluation = CellAnalyzer.evaluate(pack, soc = 54, speedKmh = 0.0, currentA = -1.2, isCharging = false, batTempMinC = 18)
+        val live = LiveCells(CellsPhase.LIVE, pack.toList(), listOf(18, 19, 20), evaluation)
+        shoot("battery_cells_176_ru", 1280, 604) { BatteryCellsPanel(live, onClose = {}) }
+        shoot("battery_cells_176_scale_ru", 1280, 604) { WithAppFontScale(1.3f) { BatteryCellsPanel(live, onClose = {}) } }
     }
 
     @Test fun windowCollecting() = shoot("battery_cells_collecting_ru", 1280, 604) {

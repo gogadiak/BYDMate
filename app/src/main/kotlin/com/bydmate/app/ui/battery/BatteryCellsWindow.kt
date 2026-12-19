@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.CardDefaults
@@ -25,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -66,7 +65,9 @@ internal fun BatteryCellsPanel(live: LiveCells, onClose: () -> Unit) {
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = CardSurface),
         border = BorderStroke(1.dp, CardBorder),
-        modifier = Modifier.systemBarsPadding().widthIn(max = WINDOW_MAX).fillMaxWidth().padding(24.dp),
+        // Live, the card takes the screen's height and the grid shares it out: every cell shows, nothing scrolls.
+        modifier = Modifier.systemBarsPadding().widthIn(max = WINDOW_MAX).fillMaxWidth()
+            .then(if (live.phase == CellsPhase.LIVE) Modifier.fillMaxHeight() else Modifier).padding(24.dp),
     ) {
         Column(Modifier.padding(start = 22.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -78,7 +79,7 @@ internal fun BatteryCellsPanel(live: LiveCells, onClose: () -> Unit) {
                     Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.battery_close), tint = TextSecondary)
                 }
             }
-            Box(Modifier.heightIn(max = BODY_MAX).padding(end = 10.dp)) { Body(live) }
+            Box(Modifier.weight(1f, fill = false).padding(end = 10.dp)) { Body(live) }
         }
     }
 }
@@ -96,9 +97,9 @@ private fun Body(live: LiveCells) {
     }
     // A sensor no frame has reported is left out of the range.
     val temps = live.tempsC.filter { it != CellStreamProtocol.TEMP_MISSING }
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         live.evaluation?.let { Stats(it) }
-        Tiles(live.cellsMv, live.evaluation?.tileLevels.orEmpty())
+        Tiles(live.cellsMv, live.evaluation?.tileLevels.orEmpty(), Modifier.weight(1f))
         if (temps.isNotEmpty()) {
             Text(stringResource(R.string.battery_window_temps, temps.min(), temps.max()), color = TextSecondary, fontSize = 13.sp)
         }
@@ -123,30 +124,40 @@ private fun Stat(name: String, value: String) {
     }
 }
 
-/** [PER_ROW] tiles a row; a cell no frame reported yet (0 mV) shows a dash. */
+/**
+ * The whole pack in at most [MAX_ROWS] rows of at least [MIN_PER_ROW] tiles (the Leopard 5's 176 cells: 8 of 22), the
+ * rows sharing the height so a font scale cannot push one off the card; a cell no frame reported yet shows a dash.
+ */
 @Composable
-private fun Tiles(cellsMv: List<Int>, levels: List<CellTileLevel>) {
-    Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-        cellsMv.chunked(PER_ROW).forEachIndexed { row, chunk ->
-            Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+private fun Tiles(cellsMv: List<Int>, levels: List<CellTileLevel>, modifier: Modifier) {
+    val perRow = maxOf(MIN_PER_ROW, (cellsMv.size + MAX_ROWS - 1) / MAX_ROWS)
+    val rows = cellsMv.chunked(perRow)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+        rows.forEachIndexed { row, chunk ->
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
                 chunk.forEachIndexed { k, mv ->
-                    val i = row * PER_ROW + k
-                    Tile(i + 1, mv, tileColor(levels.getOrNull(i)), Modifier.weight(1f))
+                    val i = row * perRow + k
+                    Tile(i + 1, mv, tileColor(levels.getOrNull(i)), Modifier.weight(1f).fillMaxHeight())
                 }
-                repeat(PER_ROW - chunk.size) { Spacer(Modifier.weight(1f)) }
+                repeat(perRow - chunk.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+        // A small pack keeps the tile size of a full one.
+        repeat(MAX_ROWS - rows.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
 @Composable
 private fun Tile(number: Int, mv: Int, color: Color?, modifier: Modifier) {
+    // Sized in dp, not sp: the tile is a fixed share of the card, and a font scale would overflow it.
+    val (small, value) = with(LocalDensity.current) { TILE_NUMBER.toSp() to TILE_VALUE.toSp() }
     Column(
-        modifier.background(color?.copy(alpha = 0.16f) ?: CardSurfaceElevated, RoundedCornerShape(6.dp)).padding(vertical = 4.dp),
+        modifier.background(color?.copy(alpha = 0.16f) ?: CardSurfaceElevated, RoundedCornerShape(6.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Text("$number", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center)
-        Text(if (mv > 0) "$mv" else "—", color = color ?: TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text("$number", color = TextMuted, fontSize = small, textAlign = TextAlign.Center, maxLines = 1)
+        Text(if (mv > 0) "$mv" else "—", color = color ?: TextPrimary, fontSize = value, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -177,7 +188,8 @@ private fun verdictColor(e: PackEvaluation): Color = when (e.verdict) {
 }
 
 private val WINDOW_MAX = 1200.dp
-/** The window fits the car's 604 dp screen with its frame. */
-private val BODY_MAX = 440.dp
 private val TILE_GAP = 4.dp
-private const val PER_ROW = 16
+private val TILE_NUMBER = 10.dp
+private val TILE_VALUE = 14.dp
+private const val MIN_PER_ROW = 16
+private const val MAX_ROWS = 8
