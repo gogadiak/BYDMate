@@ -113,6 +113,8 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var appStrings: com.bydmate.app.util.AppStrings
     @Inject lateinit var vehicleKindMonitor: com.bydmate.app.data.nativestack.VehicleKindMonitor
     @Inject lateinit var counterSnapshotWriter: com.bydmate.app.data.trips.CounterSnapshotWriter
+    @Inject lateinit var dailyBatteryRecorder: com.bydmate.app.data.repository.DailyBatteryRecorder
+    @Inject lateinit var cellSnapshotCoordinator: com.bydmate.app.data.repository.CellSnapshotCoordinator
     @Inject lateinit var lastStateDao: com.bydmate.app.data.local.dao.LastStateDao
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -1201,6 +1203,10 @@ class TrackingService : Service(), LocationListener {
                     lastDataAtMs = System.currentTimeMillis()
                     lastSample = sample
                     beltProbeLog.onSnapshot(data)
+                    // Daily 12 V / SoH row and the automatic cell snapshots: both decide cheaply on the
+                    // tick and do their Room and daemon work off it. Ticks run only with the car on.
+                    runCatching { dailyBatteryRecorder.onSample(data) }.onFailure { Log.w(TAG, "daily battery row failed", it) }
+                    runCatching { cellSnapshotCoordinator.onLiveSample(data) }.onFailure { Log.w(TAG, "cell snapshot tick failed", it) }
                     // Cache for AutoserviceChargingDetector — avoids extra parsReader.fetch() inside runCatchUp.
                     autoserviceDetector.onSample(data)
                     // Roll the charge-start anchor forward while driving/parked so a

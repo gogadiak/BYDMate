@@ -315,6 +315,10 @@ fun main(args: Array<String>) {
                 HelperBinderProtocol.TX_OFF_WIPER_ARM ->
                     com.bydmate.app.helper.offreport.handleOffWiperTransact(data, reply)
 
+                HelperBinderProtocol.TX_CELL_STREAM_LISTEN,
+                HelperBinderProtocol.TX_CELL_STREAM_SNAPSHOT ->
+                    com.bydmate.app.helper.cells.handleCellStreamTransact(code, data, reply)
+
                 HelperBinderProtocol.TX_CREATE_VIRTUAL_DISPLAY -> {
                     var logFlags = 0; var logWidth = 0; var logHeight = 0
                     runCatching {

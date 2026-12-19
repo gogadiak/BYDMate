@@ -1,9 +1,10 @@
-package com.bydmate.app.data.local.database
+package com.bydmate.app.data.local.database.migration
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.di.AppModule
 import com.bydmate.app.domain.battery.CellBlobCodec
 import org.junit.Assert.assertArrayEquals

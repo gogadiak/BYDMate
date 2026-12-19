@@ -1,7 +1,8 @@
-package com.bydmate.app.data.local.database
+package com.bydmate.app.data.local.database.migration
 
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.di.AppModule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,9 +14,9 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
-class Migration21to22Test {
+class Migration20to21Test {
 
-    private val dbName = "migration-test-21-22.db"
+    private val dbName = "migration-test-20-21.db"
 
     @get:Rule
     val helper: MigrationTestHelper = MigrationTestHelper(
@@ -24,25 +25,22 @@ class Migration21to22Test {
     )
 
     @Test
-    fun `21 to 22 adds the outside temperature of the open trip`() {
-        helper.createDatabase(dbName, 21).use { old ->
-            old.execSQL(
-                "INSERT INTO last_state (id, ts, open_trip_id, trip_start_ts, trip_start_soc, energydata_available) " +
-                    "VALUES (1, 2000, 1000, 1000, 80, 0)"
-            )
+    fun `20 to 21 adds the odometer at trip start and finish`() {
+        helper.createDatabase(dbName, 20).use { old ->
+            old.execSQL("INSERT INTO trips (start_ts, end_ts, distance_km) VALUES (1000, 2000, 50.5)")
         }
 
         val migrated = helper.runMigrationsAndValidate(
-            dbName, 22, true,
-            AppModule.MIGRATION_21_22,
+            dbName, 21, true,
+            AppModule.MIGRATION_20_21,
         )
 
-        // A trip left open by the previous version survives with the temperature unknown.
-        migrated.query("SELECT open_trip_id, trip_start_soc, trip_start_exterior_temp FROM last_state").use { c ->
+        // The trips written before the migration survive it with the odometer unknown.
+        migrated.query("SELECT distance_km, odometer_start_km, odometer_end_km FROM trips").use { c ->
             assertEquals(1, c.count)
             c.moveToFirst()
-            assertEquals(1000L, c.getLong(0))
-            assertEquals(80, c.getInt(1))
+            assertEquals(50.5, c.getDouble(0), 1e-9)
+            assertTrue(c.isNull(1))
             assertTrue(c.isNull(2))
         }
         migrated.close()

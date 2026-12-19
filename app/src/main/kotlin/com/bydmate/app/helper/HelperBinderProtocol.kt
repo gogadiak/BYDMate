@@ -632,6 +632,29 @@ object HelperBinderProtocol {
      */
     val TX_OFF_WIPER_ARM: Int = IBinder.FIRST_CALL_TRANSACTION + 74  // 75
 
+    // 76..78 are upstream's verbs (diag extras, HU metrics, top procs), kept free for them.
+
+    /**
+     * Starts or stops the read-only per-cell battery stream in the daemon (helper/cells, AndyShaman
+     * 5.1.0): one listener on the GB device (dev 1039) for fid 0x9900001F, never a write. The daemon
+     * drops the listener by itself after 30 s without a listen or snapshot call from the app.
+     *
+     * Request: [int enable (1/0)]
+     * Reply:   [int status (0 = ok, 1 = unsupported on this firmware, -1 = failed), String detail]
+     * An old daemon without this handler makes transact return false → the client returns null.
+     */
+    val TX_CELL_STREAM_LISTEN: Int = IBinder.FIRST_CALL_TRANSACTION + 78  // 79
+
+    /**
+     * The cells assembled so far by [TX_CELL_STREAM_LISTEN]'s listener; also the app's heartbeat for
+     * the daemon's watchdog. Declared counts of 0 or 255 make the daemon infer the sizes from the frames.
+     *
+     * Request: [int declaredCellCount, int declaredTempCount]
+     * Reply:   [int status (0 = ok, -1 = failed), int framesReceived, long updatedAtElapsedMs,
+     *           int[] cellsMv, int[] tempsC, int voltageFrames, long voltageUpdatedAtElapsedMs]
+     */
+    val TX_CELL_STREAM_SNAPSHOT: Int = IBinder.FIRST_CALL_TRANSACTION + 79  // 80
+
     /** TX_SET_AUTO_VOICE outcomes: called; no such method on this firmware; the audio service or
      *  the call threw. */
     const val AUTO_VOICE_APPLIED = 0

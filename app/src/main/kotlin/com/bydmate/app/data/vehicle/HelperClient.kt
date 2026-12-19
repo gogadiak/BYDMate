@@ -12,6 +12,10 @@ import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.helper.HelperBinderHolder
 import com.bydmate.app.helper.DisplayDevice
+import com.bydmate.app.helper.cells.CellListenResult
+import com.bydmate.app.helper.cells.CellStreamSnapshot
+import com.bydmate.app.helper.cells.readCellListenReply
+import com.bydmate.app.helper.cells.readCellStreamSnapshot
 import com.bydmate.app.helper.HelperBinderProtocol
 import com.bydmate.app.helper.dtc.DtcScanStatus
 import com.bydmate.app.helper.dtc.FirmwareStatus
@@ -575,6 +579,12 @@ interface HelperClient {
      * know the verb.
      */
     suspend fun offWiperArm(armed: Boolean): Boolean = false
+
+    /** Starts or stops the daemon's read-only per-cell stream (TX_CELL_STREAM_LISTEN); null when unreachable or too old. */
+    suspend fun cellStreamListen(enable: Boolean): CellListenResult? = null
+
+    /** The cells the daemon's stream assembled so far (TX_CELL_STREAM_SNAPSHOT); each call keeps the stream alive. */
+    suspend fun cellStreamSnapshot(declaredCellCount: Int = 0, declaredTempCount: Int = 0): CellStreamSnapshot? = null
 }
 
 @Singleton
@@ -1281,6 +1291,20 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
             },
         ) { reply -> reply.dataAvail() >= 4 && reply.readInt() == 0 } ?: false
     }
+
+    override suspend fun cellStreamListen(enable: Boolean): CellListenResult? =
+        transactParsed(HelperBinderProtocol.TX_CELL_STREAM_LISTEN, { it.writeInt(if (enable) 1 else 0) }) { reply ->
+            readCellListenReply(reply)
+        }.also { Log.i(TAG, "cellStreamListen enable=$enable -> ${it?.status} ${it?.detail.orEmpty()}") }
+
+    override suspend fun cellStreamSnapshot(declaredCellCount: Int, declaredTempCount: Int): CellStreamSnapshot? =
+        transactParsed(
+            HelperBinderProtocol.TX_CELL_STREAM_SNAPSHOT,
+            { p -> p.writeInt(declaredCellCount); p.writeInt(declaredTempCount) },
+        ) { reply ->
+            if (reply.dataAvail() < 4 || reply.readInt() != 0) return@transactParsed null
+            readCellStreamSnapshot(reply)
+        }
 
     private suspend fun transactClusterCover(op: Int, png: ByteArray?): ClusterCoverReply? =
         transactParsed(HelperBinderProtocol.TX_SET_CLUSTER_COVER, { p ->

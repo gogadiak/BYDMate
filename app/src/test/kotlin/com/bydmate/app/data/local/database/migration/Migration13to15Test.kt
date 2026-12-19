@@ -1,7 +1,8 @@
-package com.bydmate.app.data.local.database
+package com.bydmate.app.data.local.database.migration
 
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.di.AppModule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
