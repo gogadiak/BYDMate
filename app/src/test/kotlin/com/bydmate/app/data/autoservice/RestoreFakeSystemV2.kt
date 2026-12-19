@@ -1,7 +1,7 @@
 package com.bydmate.app.data.autoservice
 
 /** [RestoreFakeSystem] plus the members the ADB restore rework adds to [AdbRestoreSystem]. */
-class RestoreFakeSystemV2 : RestoreFakeSystem() {
+open class RestoreFakeSystemV2 : RestoreFakeSystem() {
     var adbEnabled = 0
     var inProcessResult = true
     /** BYD system properties as they read now; absent key reads as null. */
@@ -22,6 +22,21 @@ class RestoreFakeSystemV2 : RestoreFakeSystem() {
         adbEnabled = value
         return true
     }
+    /** `adb_allowed_connection_time` in ms: Android's default 7 days until written. */
+    var keyTimeoutMs = 604_800_000L
+    var keyTimeoutWriteAccepted = true
+    override fun readAdbAllowedConnectionTime(): Long = keyTimeoutMs
+    override fun writeAdbAllowedConnectionTime(valueMs: Long): Boolean {
+        calls += "key_timeout=$valueMs"
+        if (keyTimeoutWriteAccepted) keyTimeoutMs = valueMs
+        return keyTimeoutWriteAccepted
+    }
+
+    /** What the TLS port does with our key; null = it sends the tcpip request (the default). */
+    var tcpipRefusal: TcpipAttempt? = null
+    override suspend fun restartTcpip(port: Int): TcpipAttempt =
+        tcpipRefusal?.also { calls += "tcpip-refused" } ?: super.restartTcpip(port)
+
     override fun readBydAdbProp(key: String): String? = props[key]
     override fun writeBydAdbProp(key: String, value: String): Boolean {
         calls += "prop $key=$value"

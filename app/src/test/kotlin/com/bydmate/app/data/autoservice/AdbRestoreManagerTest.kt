@@ -118,7 +118,7 @@ class AdbRestoreManagerTest {
             return tlsPort
         }
 
-        override suspend fun restartTcpip(port: Int): String? {
+        override suspend fun restartTcpip(port: Int): TcpipAttempt {
             tcpipCalls++
             tcpipGate?.let {
                 withContext(NonCancellable) { it.await() }
@@ -127,7 +127,7 @@ class AdbRestoreManagerTest {
                 // cancellation that arrived while it was blocked actually surfaces.
                 currentCoroutineContext().ensureActive()
             }
-            return tcpipAnswer
+            return TcpipAttempt.Sent(tcpipAnswer)
         }
 
         override suspend fun classicConnect(): Boolean {

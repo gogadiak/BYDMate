@@ -49,9 +49,9 @@ open class RestoreFakeSystem : AdbRestoreSystem {
         calls += "discover"
         return 39943
     }
-    override suspend fun restartTcpip(port: Int): String? {
+    override suspend fun restartTcpip(port: Int): TcpipAttempt {
         calls += "tcpip"
-        return "restarting in TCP mode port: 5555"
+        return TcpipAttempt.Sent("restarting in TCP mode port: 5555")
     }
     override suspend fun classicConnect(): Boolean {
         val alive = classicAlive()
