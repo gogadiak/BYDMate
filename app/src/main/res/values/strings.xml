@@ -51,6 +51,7 @@
     <string name="settings_adb_restore_status_not_needed">Не требуется: ADB уже работает</string>
     <string name="settings_adb_restore_status_needs_activation">Нужна активация: подключите ADB один раз и перезапустите приложение</string>
     <string name="settings_adb_restore_status_waiting_wifi">Ожидание Wi-Fi</string>
+    <string name="settings_adb_restore_status_auth_rejected">Головное устройство больше не доверяет ключу приложения: выключите и снова включите «Отладку по USB» в настройках разработчика</string>
     <string name="settings_adb_restore_status_needs_dialog">Подтвердите диалог на экране: «Always allow on this network» и ALLOW</string>
     <string name="settings_adb_restore_status_connecting">Восстанавливаем…</string>
     <string name="settings_adb_restore_status_restored">Восстановлено в %1$s</string>
