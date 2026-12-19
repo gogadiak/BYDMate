@@ -30,7 +30,8 @@ data class TripCounters(val odometerKm: Double?, val elecKwh: Double?, val fuelL
         fun of(d: DiParsData) = TripCounters(
             odometerKm = d.mileage?.takeIf { it >= MIN_ODOMETER_KM },
             elecKwh = d.totalElecConsumption?.takeIf { it > 0.0 },
-            fuelL = d.fuelTotalL,
+            // A startup read is 0 before the real lifetime count; the stored trip (TripFuel) bounds its own delta.
+            fuelL = d.fuelTotalL?.takeIf { it > 0.0 },
             hevKm = d.mileageHevKm?.toDouble()?.takeIf { it > 0.0 },
         )
     }

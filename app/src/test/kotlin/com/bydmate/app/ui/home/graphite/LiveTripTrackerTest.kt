@@ -501,9 +501,4 @@ class LiveTripTrackerTest {
         assertNull(l3.finished.single().split)
         assertNull(LiveTripCodec.decode("L1|-|5,6,12.4,,0.6,|E").finished.single().split)
     }
-
-    @Test
-    fun `a fuel counter at zero is a start, so the live trip counts litres from it`() {
-        assertEquals(0.0, TripCounters.of(diParsData().copy(fuelTotalL = 0.0)).fuelL)
-    }
 }
