@@ -544,6 +544,7 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
         return when (outcome.result) {
             WiperServiceChannel.Result.OK -> Result.success(Unit)
             WiperServiceChannel.Result.NO_EFFECT -> Result.failure(VehicleWriteError.Unsupported(action))
+            WiperServiceChannel.Result.BLOCKED -> Result.failure(VehicleWriteError.StateBlocked(action, outcome.verdict))
             WiperServiceChannel.Result.UNREACHABLE ->
                 Result.failure(VehicleWriteError.HelperUnreachable(action, outcome.verdict))
             WiperServiceChannel.Result.UNCONFIRMED ->

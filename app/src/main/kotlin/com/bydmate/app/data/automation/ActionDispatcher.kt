@@ -379,8 +379,9 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             err is VehicleWriteError.NotEquipped -> strings.get(notEquippedText(err.action))
             err is VehicleWriteError.StateBlocked && err.action.startsWith("spoiler_") ->
                 strings.get(spoilerBlockedText(err.details))
+            // The only state that blocks the wipers: auto mode holding the service position (#397).
             err is VehicleWriteError.StateBlocked && err.action.startsWith("wiper_service_") ->
-                strings.get(R.string.wiper_service_only_park)
+                strings.get(R.string.wiper_service_auto_wipers_on)
             err is VehicleWriteError.ReadbackMismatch && err.stuckPanes.isNotEmpty() ->
                 stuckWindowsReason(err.stuckPanes, strings)
             else -> strings.get(writeErrorText(err))

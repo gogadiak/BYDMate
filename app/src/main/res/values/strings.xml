@@ -727,7 +727,7 @@
     <string name="auto_act_wiper_service_up">Дворники: сервисное положение</string>
     <string name="auto_act_wiper_service_park">Дворники: вернуть на место</string>
     <string name="wiper_service_not_equipped">На этой машине нет сервисного положения дворников</string>
-    <string name="wiper_service_only_park">Дворники поднимаются только на P, когда машина стоит</string>
+    <string name="wiper_service_auto_wipers_on">Выключите автоматический режим дворников и попробуйте снова</string>
     <string name="rear_seat_heat_not_equipped">На этой машине нет подогрева задних сидений</string>
     <string name="auto_act_battery_preheat_on">Подогрев батареи: включить</string>
     <string name="auto_act_battery_preheat_off">Подогрев батареи: выключить</string>
