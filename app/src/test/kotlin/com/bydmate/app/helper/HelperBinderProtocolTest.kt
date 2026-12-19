@@ -67,5 +67,7 @@ private val WIRE_NUMBERS: Map<String, Int> by lazy {
         "TX_PRESS_HOME" to 67,
         "TX_TPMS_READ_START" to 68, "TX_TPMS_WRITE_START" to 69, "TX_FW_READ_START" to 70, "TX_DIAG_JOB_STATUS" to 71,
         "TX_SET_CLUSTER_COVER" to 73, "TX_TPMS_PROBE_START" to 74, "TX_OFF_WIPER_ARM" to 75,
+        // 76..78 are upstream's (diag extras, HU metrics, top procs): kept free so their verbs can come over unchanged.
+        "TX_CELL_STREAM_LISTEN" to 79, "TX_CELL_STREAM_SNAPSHOT" to 80,
     )
 }
