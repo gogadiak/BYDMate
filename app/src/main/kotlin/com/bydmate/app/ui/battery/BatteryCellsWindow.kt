@@ -85,19 +85,25 @@ internal fun BatteryCellsPanel(live: LiveCells, onClose: () -> Unit) {
 
 @Composable
 private fun Body(live: LiveCells) {
-    when (live.phase) {
-        CellsPhase.UNAVAILABLE -> Status(stringResource(R.string.battery_window_unavailable))
-        CellsPhase.COLLECTING -> Status(stringResource(R.string.battery_window_collecting, live.cellsMv.count { it > 0 }))
-        CellsPhase.LIVE -> Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            live.evaluation?.let { Stats(it) }
-            Tiles(live.cellsMv, live.evaluation?.tileLevels.orEmpty())
-            temps(live.tempsC)?.let { Text(it, color = TextSecondary, fontSize = 13.sp) }
+    val status = when (live.phase) {
+        CellsPhase.UNAVAILABLE -> stringResource(R.string.battery_window_unavailable)
+        CellsPhase.COLLECTING -> stringResource(R.string.battery_window_collecting, live.cellsMv.count { it > 0 })
+        CellsPhase.LIVE -> null
+    }
+    if (status != null) {
+        Text(status, color = TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(vertical = 24.dp))
+        return
+    }
+    // A sensor no frame has reported is left out of the range.
+    val temps = live.tempsC.filter { it != CellStreamProtocol.TEMP_MISSING }
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        live.evaluation?.let { Stats(it) }
+        Tiles(live.cellsMv, live.evaluation?.tileLevels.orEmpty())
+        if (temps.isNotEmpty()) {
+            Text(stringResource(R.string.battery_window_temps, temps.min(), temps.max()), color = TextSecondary, fontSize = 13.sp)
         }
     }
 }
-
-@Composable
-private fun Status(text: String) = Text(text, color = TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(vertical = 24.dp))
 
 @Composable
 private fun Stats(e: PackEvaluation) {
@@ -149,13 +155,6 @@ private fun tileColor(level: CellTileLevel?): Color? = when (level) {
     CellTileLevel.WARN -> ConsumptionMid
     CellTileLevel.CRIT -> ConsumptionBad
     else -> null
-}
-
-@Composable
-private fun temps(tempsC: List<Int>): String? {
-    val known = tempsC.filter { it != CellStreamProtocol.TEMP_MISSING }
-    if (known.isEmpty()) return null
-    return stringResource(R.string.battery_window_temps, known.min(), known.max())
 }
 
 @Composable
