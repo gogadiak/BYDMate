@@ -57,4 +57,29 @@ class WiperServiceChannelTest {
         assertEquals(WiperServiceChannel.Result.NO_EFFECT, channel(2, 2, 2, 2, 2, 2, 2).raise().result)
         assertEquals(WiperServiceChannel.Result.UNCONFIRMED, channel(2).raise().result)
     }
+
+    /** The service-state reads in order, and the auto-wiper switch as the car reports it (null = read failed). */
+    private fun channelWithAutoWipers(autoWipers: Int?, vararg state: Int?): WiperServiceChannel {
+        states.clear()
+        states.addAll(state.toList())
+        val auto = com.bydmate.app.data.nativestack.FidAddresses.of("autoWipers")
+        return WiperServiceChannel(
+            GuardedWriter { name, value, _ -> writes += name to value; writeOutcome },
+            WiperReader { dev, fid -> if (dev == auto.device && fid == auto.fid) autoWipers else states.removeFirstOrNull() },
+        )
+    }
+
+    // Yuan Plus 26.06 (AndyShaman 5.1.1, #397): with auto wipers on the firmware holds the service position.
+    @Test fun `a raise the auto wipers hold back says so`() = runTest {
+        val outcome = channelWithAutoWipers(1, 2, 2, 2, 2, 2, 2, 2).raise()
+
+        assertEquals(WiperServiceChannel.Result.BLOCKED, outcome.result)
+        assertEquals(WiperServiceChannel.AUTO_WIPERS, outcome.verdict)
+    }
+
+    @Test fun `with auto wipers off, unread, or on a park, a no-effect stays a no-effect`() = runTest {
+        assertEquals(WiperServiceChannel.Result.NO_EFFECT, channelWithAutoWipers(0, 2, 2, 2, 2, 2, 2, 2).raise().result)
+        assertEquals(WiperServiceChannel.Result.NO_EFFECT, channelWithAutoWipers(null, 2, 2, 2, 2, 2, 2, 2).raise().result)
+        assertEquals(WiperServiceChannel.Result.NO_EFFECT, channelWithAutoWipers(1, 1, 1, 1, 1, 1, 1, 1).park().result)
+    }
 }

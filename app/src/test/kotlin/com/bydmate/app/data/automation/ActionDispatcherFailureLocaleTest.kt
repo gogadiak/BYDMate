@@ -166,7 +166,7 @@ class ActionDispatcherFailureLocaleTest {
         val up = ActionDef(command = "雨刮维修模式", displayName = "x", kind = "param")
         val cases = listOf(
             VehicleWriteError.NotEquipped("wiper_service_up") to R.string.wiper_service_not_equipped,
-            VehicleWriteError.StateBlocked("wiper_service_up", "blocked gear=4 speed=0") to R.string.wiper_service_only_park,
+            VehicleWriteError.StateBlocked("wiper_service_up", "auto_wipers") to R.string.wiper_service_auto_wipers_on,
         )
         for ((err, id) in cases) {
             coEvery { vehicleApi.dispatch(any()) } returns Result.failure(err)
