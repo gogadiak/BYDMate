@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 26,
-    "identityHash": "00000000000000000000000000000000",
+    "identityHash": "d1de63ecfec68bff272047fb5b492882",
     "entities": [
       {
         "tableName": "trips",
@@ -1553,7 +1553,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '00000000000000000000000000000000')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd1de63ecfec68bff272047fb5b492882')"
     ]
   }
 }
