@@ -159,7 +159,9 @@ class GraphiteClimateViewModel @Inject constructor(
     /** Reads the state again and again while [active] says so (the tab is on screen). */
     suspend fun poll() {
         while (true) {
-            if (System.currentTimeMillis() >= holdUntil) read()?.let { _state.value = it }
+            // The hold is checked after the read: a tap may land while the car is still answering.
+            val fresh = read()
+            if (fresh != null && System.currentTimeMillis() >= holdUntil) _state.value = fresh
             delay(POLL_MS)
         }
     }
