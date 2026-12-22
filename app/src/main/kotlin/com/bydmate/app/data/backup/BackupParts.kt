@@ -38,7 +38,7 @@ object BackupParts {
     val TABLES_TABLES = listOf(
         "trips", "trip_points", "trip_tombstones",
         "charges", "charge_points",
-        "battery_snapshots", "idle_drains",
+        "battery_snapshots", "cell_snapshots", "counter_snapshots", "idle_drains",
     )
 
     /** Tariff periods travel with the flat tariff keys they mirror, which are settings. */
