@@ -62,13 +62,16 @@ class CounterSnapshotWriter @Inject constructor(
     /**
      * At a service start: the head unit dies with the car, so the ignition_off row is often never
      * written. The last ON tick TripRecorder kept in [LastStateEntity] becomes the end edge of the
-     * trip that ended at power-off, unless a row within [COLD_START_WINDOW_MS] already covers it.
+     * trip that ended at power-off, unless a row within [COLD_START_WINDOW_MS] already covers it. The
+     * trip's own ignition_on row covers it only at the same instant: a trip shorter than the window
+     * still needs its end row (AndyShaman 5.1.1, #492).
      */
     suspend fun onColdStart(state: LastStateEntity?, kind: VehicleKind) {
         if (kind != VehicleKind.HYBRID || state == null) return
         if (state.onFuelTotal == null && state.onMileageHev == null) return
         val ts = state.onTs ?: state.ts
-        if (dao.nearest(ts, COLD_START_WINDOW_MS) != null) return
+        val near = dao.nearest(ts, COLD_START_WINDOW_MS)
+        if (near != null && (near.reason != CounterSnapshotEntity.REASON_IGNITION_ON || near.ts == ts)) return
         dao.insert(
             CounterSnapshotEntity(
                 ts = ts,
