@@ -164,8 +164,9 @@ class GraphiteScreenshotTest {
         // Plain Robolectric rather than the Compose test rule: the home's endless animations (photo
         // drift, pulses) never let that rule call the UI idle.
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        val climate = if (extreme) ClimateState(true, true, listOf(2, 2, 2, 2), 7, true, true)
-        else ClimateState(true, false, if (GraphiteLookState.seats == GrSeats.VENT) listOf(2, 1, null, null) else listOf(2, 1, 0, 0), 3, true, false)
+        val seats = GraphiteLookState.seats
+        val climate = if (extreme) ClimateState(true, true, SeatLevels(seats, listOf(2, 2, 2, 2)), 7, true, true)
+        else ClimateState(true, false, SeatLevels(seats, listOf(2, 1, 0, 0)), 3, true, false)
         activity.setContent {
             CompositionLocalProvider(LocalClimatePreview provides climate, LocalGrClock provides { NOW }) {
                 Box(Modifier.size(1280.dp, 604.dp)) {

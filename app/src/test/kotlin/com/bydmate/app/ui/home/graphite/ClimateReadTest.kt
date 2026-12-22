@@ -61,7 +61,7 @@ class ClimateReadTest {
         car.complete(1L)
         runCurrent()
 
-        assertEquals(SEAT_LEVELS, vm.state.value.seats[0])
+        assertEquals(SEAT_LEVELS, vm.state.value.seats.of(GrSeats.HEAT, 0))
     }
 
     @Test
@@ -70,7 +70,7 @@ class ClimateReadTest {
         coEvery { dispatcher.frontSeatLevel(any(), any(), any()) } returns 2
         val vm = GraphiteClimateViewModel(dispatcher, helper, ctx)
         backgroundScope.launch { vm.poll() }
-        vm.state.first { it.seats[0] == 2 }
+        vm.state.first { it.seats.of(GrSeats.HEAT, 0) == 2 }
 
         GraphiteLookState.selectSeats(ctx, GrSeats.VENT)
         vm.cycleSeat(0)
