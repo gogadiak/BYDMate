@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.bydmate.app.R
 import com.bydmate.app.domain.battery.CellAnalyzer
 import com.bydmate.app.ui.settings.SectionHeader
@@ -41,6 +42,8 @@ import java.util.Locale
 @Composable
 internal fun BatterySection(vm: BatteryViewModel = hiltViewModel()) {
     val ui = vm.ui()
+    // The BMS stream must not outlive the screen: a driver who leaves the app forgets the window.
+    LifecycleStartEffect(vm) { onStopOrDispose { vm.closeWindow() } }
     BatterySectionContent(ui.cells, ui.v12, vm::openWindow)
     ui.live?.let { BatteryCellsWindow(it, vm::closeWindow) }
 }
