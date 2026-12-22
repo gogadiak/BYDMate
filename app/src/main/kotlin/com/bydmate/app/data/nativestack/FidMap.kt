@@ -269,12 +269,6 @@ object FidMap {
         // read on a hybrid: an absent value is the 2046 word and shows as a dash.
         FidEntry("evRangeKm",    1014, 1246765118, 5, Decoder.INT_RANGE_KM,
             symbol = "Statistic.STATISTIC_ELEC_DRIVING_RANGE"),
-        // DM 4.0/5.0 motor and inverter temperatures (#536, see HybridMotorTemps). No symbol on purpose: the
-        // compiled fids match on DiLink 4/5.0/5.1, and a name would let the resolver adopt DiLink 3 stubs.
-        FidEntry("motorTempFrontDm40",    1039, 1178624024, 5, Decoder.INT_RAW),
-        FidEntry("motorTempRearDm40",     1039, 1178624040, 5, Decoder.INT_RAW),
-        FidEntry("inverterTempFrontDm40", 1039, 1178624016, 5, Decoder.INT_RAW),
-        FidEntry("inverterTempRearDm40",  1039, 1178624032, 5, Decoder.INT_RAW),
     )
 
     /** Every READ address the app knows, polled or not. */
