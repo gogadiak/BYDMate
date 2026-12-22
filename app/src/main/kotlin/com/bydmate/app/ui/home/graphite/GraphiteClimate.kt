@@ -327,7 +327,7 @@ internal fun ClimateButtons(
 }
 
 /**
- * Grey captions over the buttons; two of them stand over the two columns. The caption reports 8 px
+ * Grey captions over the buttons: two stand over the two columns, a single one spans both. The caption reports 8 px
  * less than its height, so it reaches 8 px into the gap and sits 8 px over its buttons (CSS margin −8).
  */
 @Composable
@@ -347,9 +347,13 @@ private fun CaptionRow(vararg text: String) {
                 Modifier.weight(1f), lineBox = true,
             )
         }
-        if (text.size == 1) Spacer(Modifier.weight(1f))
     }
 }
+
+/** The fan in the vent seat's 32-unit box: its 24-unit drawing scaled into the waves' place. */
+private const val SEAT_FAN_X = 12.5f
+private const val SEAT_FAN_Y = 3.5f
+private const val SEAT_FAN_K = 0.6f
 
 /** How far a caption reaches into the gap under it, mockup px. */
 private const val CAPTION_PULL = 8f
@@ -398,7 +402,7 @@ private fun SeatButton(level: Int?, i: Int, mode: GrSeats, modifier: Modifier, o
     val l = level ?: 0
     val accent = if (mode == GrSeats.VENT) p.cold else p.fuel
     ClimateButton(l > 0, modifier, onClick.takeIf { seatFamily(mode, i) != null }, accent) { tint ->
-        ClimateIcon(ClimateIcons.SEAT, tint, mirror = i % 2 == 1)
+        ClimateIcon(if (mode == GrSeats.VENT) ClimateIcons.SEAT_VENT else ClimateIcons.SEAT, tint, mirror = i % 2 == 1)
         Spacer(Modifier.width(px(14)))
         Column(verticalArrangement = Arrangement.spacedBy(px(6))) {
             for (dot in SEAT_LEVELS downTo 1) {
@@ -453,7 +457,7 @@ private fun FanKey(sign: String, modifier: Modifier, onClick: () -> Unit) {
 }
 
 /** The tab's pictograms, as the mockup draws them (Tabler-like strokes in a 32 box; the fan in 24). */
-internal enum class ClimateIcons { WHEEL, REAR, SEAT, FAN, WIPER }
+internal enum class ClimateIcons { WHEEL, REAR, SEAT, SEAT_VENT, FAN, WIPER }
 
 /** A wavy heat line, 6 × 10 at its own origin. */
 private const val WAVE = "M3 0.8 q1.6 1.4 0 2.8 q-1.6 1.4 0 2.8 q1.6 1.4 0 2.8"
@@ -518,6 +522,17 @@ private fun DrawScope.drawClimateIcon(icon: ClimateIcons, tint: Color) {
             drawPath(s.headrest, tint, style = stroke(2f))
             drawPath(s.seat, tint, style = stroke(2f))
             waves(listOf(13f, 18f, 23f), 5f, 12f)
+        }
+        // Ventilation: the fan where the heat waves stand, at the strokes' width of the rest.
+        ClimateIcons.SEAT_VENT -> {
+            drawPath(s.headrest, tint, style = stroke(2f))
+            drawPath(s.seat, tint, style = stroke(2f))
+            translate(SEAT_FAN_X, SEAT_FAN_Y) {
+                scale(SEAT_FAN_K, pivot = Offset.Zero) {
+                    drawPath(s.fanHub, tint, style = stroke(1.7f / SEAT_FAN_K))
+                    drawPath(s.fanBlades, tint, style = stroke(1.7f / SEAT_FAN_K))
+                }
+            }
         }
         ClimateIcons.FAN -> {
             drawPath(s.fanHub, tint, style = stroke(1.7f))
