@@ -173,7 +173,7 @@ class DashboardViewModelTest {
     private class StubBatterySnapshotDao : BatterySnapshotDao {
         override fun getAll(): Flow<List<BatterySnapshotEntity>> = flowOf(emptyList())
         override suspend fun insert(snapshot: BatterySnapshotEntity): Long = 0L
-        override suspend fun getLast(): BatterySnapshotEntity? = null
+        override suspend fun getLastSoh(): Double? = null
     }
 
     // --- Fake AutoserviceClient ---

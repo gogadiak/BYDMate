@@ -73,7 +73,7 @@ class CellSnapshotCoordinatorAndRecorderTest {
 
         override fun getAll(): Flow<List<BatterySnapshotEntity>> = snapshotsFlow
 
-        override suspend fun getLast(): BatterySnapshotEntity? = snapshotsFlow.value.firstOrNull()
+        override suspend fun getLastSoh(): Double? = snapshotsFlow.value.firstNotNullOfOrNull { it.sohPercent }
     }
 
     private class FakeDailyBatterySnapshotDao(

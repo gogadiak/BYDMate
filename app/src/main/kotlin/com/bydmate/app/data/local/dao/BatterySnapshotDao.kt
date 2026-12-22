@@ -14,6 +14,7 @@ interface BatterySnapshotDao {
     @Query("SELECT * FROM battery_snapshots ORDER BY timestamp DESC")
     fun getAll(): Flow<List<BatterySnapshotEntity>>
 
-    @Query("SELECT * FROM battery_snapshots ORDER BY timestamp DESC LIMIT 1")
-    suspend fun getLast(): BatterySnapshotEntity?
+    /** The newest plausible SoH: a daily 12 V row may have none (range: DailyBatteryRules.validBmsSoh). */
+    @Query("SELECT soh_percent FROM battery_snapshots WHERE soh_percent BETWEEN 50 AND 100 ORDER BY timestamp DESC LIMIT 1")
+    suspend fun getLastSoh(): Double?
 }

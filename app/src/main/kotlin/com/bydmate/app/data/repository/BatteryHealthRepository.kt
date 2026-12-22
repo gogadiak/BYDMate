@@ -13,7 +13,7 @@ class BatteryHealthRepository @Inject constructor(
     suspend fun insert(snapshot: BatterySnapshotEntity): Long =
         batterySnapshotDao.insert(snapshot)
 
-    suspend fun getLast(): BatterySnapshotEntity? = batterySnapshotDao.getLast()
+    suspend fun getLastSoh(): Double? = batterySnapshotDao.getLastSoh()
 
     /**
      * Calculate usable capacity from a charge session.

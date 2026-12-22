@@ -34,7 +34,7 @@ class BatteryStateRepositoryTest {
     ) : com.bydmate.app.data.local.dao.BatterySnapshotDao {
         override fun getAll(): Flow<List<BatterySnapshotEntity>> = flowOf(emptyList())
         override suspend fun insert(snapshot: BatterySnapshotEntity): Long = 0
-        override suspend fun getLast(): BatterySnapshotEntity? = lastValue
+        override suspend fun getLastSoh(): Double? = lastValue?.sohPercent
     }
 
     private val dao = FakeSettingsDao()

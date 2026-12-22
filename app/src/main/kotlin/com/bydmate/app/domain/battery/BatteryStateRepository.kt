@@ -52,10 +52,9 @@ class BatteryStateRepository @Inject constructor(
         val freshKwh = r.lifetimeKwh?.takeIf { it >= BatteryState.MIN_COUNTER_KWH }
         if (freshKwh != null) settings.setBmsLifetimeKwhLast(freshKwh)
 
-        val sohFromSnapshot = batteryHealth.getLast()?.sohPercent?.toFloat()
         return BatteryState(
             socNow = r.socPercent,
-            sohPercent = r.sohPercent ?: sohFromSnapshot,
+            sohPercent = r.sohPercent ?: batteryHealth.getLastSoh()?.toFloat(),
             lifetimeKm = r.lifetimeMileageKm,
             lifetimeKwh = r.lifetimeKwh,
             autoserviceAvailable = true,

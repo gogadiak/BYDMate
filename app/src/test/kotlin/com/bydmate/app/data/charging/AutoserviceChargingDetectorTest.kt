@@ -96,7 +96,7 @@ class AutoserviceChargingDetectorTest {
         }
         override fun getAll(): Flow<List<com.bydmate.app.data.local.entity.BatterySnapshotEntity>> =
             flowOf(emptyList())
-        override suspend fun getLast(): com.bydmate.app.data.local.entity.BatterySnapshotEntity? = null
+        override suspend fun getLastSoh(): Double? = null
     }
 
     private data class TestSetup(
