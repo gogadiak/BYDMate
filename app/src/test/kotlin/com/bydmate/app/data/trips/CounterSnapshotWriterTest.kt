@@ -108,6 +108,39 @@ class CounterSnapshotWriterTest {
         assertEquals(5_000_000L, rows.single().ts)
     }
 
+    /** The DAO's nearest: the closest row inside the window. */
+    private fun closestDao(rows: MutableList<CounterSnapshotEntity>) {
+        coEvery { dao.nearest(any(), any()) } answers {
+            val ts = firstArg<Long>()
+            rows.filter { kotlin.math.abs(it.ts - ts) <= secondArg<Long>() }.minByOrNull { kotlin.math.abs(it.ts - ts) }
+        }
+        coEvery { dao.insert(any()) } answers { rows.add(firstArg()); 1L }
+    }
+
+    // AndyShaman 5.1.1 R1 F4 (#492): a trip under the 90 s window lost its end row to its own ignition_on row.
+    @Test fun `a 60 s trip still gets its end row, once`() = runTest {
+        val rows = mutableListOf<CounterSnapshotEntity>()
+        closestDao(rows)
+        writer.onTick(tick(powerState = 2, mileage = 1039.2, fuel = 305.0), VehicleKind.HYBRID, 4_940_000L)
+
+        writer.onColdStart(lastState, VehicleKind.HYBRID)
+        writer.onColdStart(lastState, VehicleKind.HYBRID)
+
+        val cold = rows.filter { it.reason == CounterSnapshotEntity.REASON_COLD_START }
+        assertEquals(1, cold.size)
+        assertEquals(5_000_000L, cold.single().ts)
+    }
+
+    @Test fun `a trip that ended where it began gets no end row`() = runTest {
+        val rows = mutableListOf<CounterSnapshotEntity>()
+        closestDao(rows)
+        writer.onTick(tick(powerState = 2, mileage = 1040.0, fuel = 305.2), VehicleKind.HYBRID, 5_000_000L)
+
+        writer.onColdStart(lastState, VehicleKind.HYBRID)
+
+        assertEquals(0, rows.count { it.reason == CounterSnapshotEntity.REASON_COLD_START })
+    }
+
     @Test fun `a cold start next to a snapshot with counters writes nothing`() = runTest {
         coEvery { dao.nearest(5_000_000L, 90_000L) } returns CounterSnapshotEntity(
             ts = 5_000_000L - 89_000L, fuelTotal = 305.2, mileageHev = 3850.0, mileageEv = null,
