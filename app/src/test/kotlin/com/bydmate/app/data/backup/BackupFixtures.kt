@@ -51,6 +51,11 @@ internal object BackupFixtures {
         db.execSQL("INSERT INTO charge_points (charge_id, timestamp) VALUES ($id, 2001)")
         db.execSQL("INSERT INTO battery_snapshots (timestamp, soc_start, soc_end, kwh_charged) VALUES (3000, 20, 80, 40.0)")
         db.execSQL("INSERT INTO idle_drains (start_ts) VALUES (4000)")
+        db.execSQL("INSERT INTO counter_snapshots (ts, fuel_total, reason) VALUES (4500, 305.2, '$tag')")
+        db.execSQL(
+            "INSERT INTO cell_snapshots (timestamp, day_key, slot, cell_count, cells_mv_blob, temps_c_blob, min_mv, max_mv, " +
+                "median_mv, delta_mv, min_cell_idx, max_cell_idx, honest) VALUES (4600, '$tag', 'REST', 1, x'E40C', x'', 3300, 3300, 3300, 0, 1, 1, 1)"
+        )
         db.execSQL(
             "INSERT INTO tariff_periods (start_ts, home_rate, dc_rate, ac_loss_pct, dc_loss_pct, trip_rule) " +
                 "VALUES (0, 0.2, 0.7, 10, 5, '$tag')"
