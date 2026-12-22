@@ -3,11 +3,11 @@ package com.bydmate.app.domain.battery
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.bydmate.app.data.autoservice.BatteryReading
 import com.bydmate.app.data.local.database.AppDatabase
 import com.bydmate.app.data.local.entity.BatterySnapshotEntity
 import com.bydmate.app.data.repository.BatteryHealthRepository
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.data.vehicle.BatteryReading
 import com.bydmate.app.data.vehicle.VehicleApi
 import io.mockk.coEvery
 import io.mockk.mockk
