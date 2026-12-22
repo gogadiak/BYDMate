@@ -68,4 +68,29 @@ class StarterTemplatesTest {
         assertTrue(starterTemplates("zh").any { it.name == "低电量ECO" })
         assertTrue(starterTemplates("be").any { it.name == "Эко при низком заряде" })
     }
+
+    // bolatbekb 5.1.1.x: the DRL off after 10 min in P, back on when leaving P; both off until the driver turns them on.
+    @Test fun `the two DRL rules ship disabled, off after 10 parked minutes, on when the gear leaves P`() {
+        for (lang in listOf("ru", "en")) {
+            val (off, on) = drlTemplates(lang)
+            assertFalse(off.enabled)
+            assertFalse(on.enabled)
+            val parked = TriggerDef.listFromJson(off.triggers).single()
+            assertEquals("ParkedMin", parked.param)
+            assertEquals(">=", parked.operator)
+            assertEquals("10", parked.value)
+            val gear = TriggerDef.listFromJson(on.triggers).single()
+            assertEquals("Gear", gear.param)
+            assertEquals("!=", gear.operator)
+            assertEquals("1", gear.value)
+            // A cooldown on the on-rule could swallow the «left P» edge and keep the DRL off for the drive.
+            assertEquals(0, on.cooldownSeconds)
+            for ((rule, command) in listOf(off to "关闭日行灯", on to "打开日行灯")) {
+                val action = ActionDef.listFromJson(rule.actions).single()
+                assertEquals(command, action.command)
+                assertTrue(CommandTranslator.resolve(action.command).isNotEmpty())
+            }
+        }
+        assertEquals("ДХО: выключить на стоянке", drlTemplates("ru").first().name)
+    }
 }
