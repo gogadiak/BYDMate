@@ -148,20 +148,24 @@ class CommandJournalViewModel @Inject constructor(
                 else raw(RearSeatHeat.READ_DEV, addr.stateFid),
             )
         }
-        // Seat ventilation (2.1.3): the front state the vent buttons read, and the rear symbols no write uses yet.
-        for ((name, group) in listOf("водителя" to com.bydmate.app.data.vehicle.SeatGroup.DRIVER_VENT, "пассажира" to com.bydmate.app.data.vehicle.SeatGroup.PASSENGER_VENT)) {
-            val fid = com.bydmate.app.data.vehicle.FrontSeatState.stateFid(catalog, group)
-            out += JournalValue("Обдув $name: fid / значение", fid?.let { "$it / ${raw(com.bydmate.app.data.vehicle.FrontSeatState.READ_DEV, it)}" } ?: "нет в каталоге")
-        }
-        for (symbol in com.bydmate.app.data.vehicle.RearSeatVentProbe.SYMBOLS) {
-            val fid = catalog?.fidOf(symbol)
-            out += JournalValue(symbol.removePrefix("Setting.SET_"), fid?.let { "$it / ${raw(com.bydmate.app.data.vehicle.FrontSeatState.READ_DEV, it)}" } ?: "нет в каталоге")
-        }
+        out += ventLines(catalog)
         val winner = guarded {
             context.getSharedPreferences("seat_channel", Context.MODE_PRIVATE).all.entries.joinToString { "${it.key}=${it.value}" }
         }
         out += JournalValue("Канал передних сидений", winner?.ifEmpty { "—" } ?: "—")
         return out
+    }
+
+    /** Seat ventilation (2.1.3): the front state the vent buttons read, and the rear symbols no write uses yet. */
+    private suspend fun ventLines(catalog: com.bydmate.app.data.nativestack.FidCatalog?): List<JournalValue> {
+        val front = listOf(
+            "Обдув водителя" to com.bydmate.app.data.vehicle.FrontSeatState.stateFid(catalog, com.bydmate.app.data.vehicle.SeatGroup.DRIVER_VENT),
+            "Обдув пассажира" to com.bydmate.app.data.vehicle.FrontSeatState.stateFid(catalog, com.bydmate.app.data.vehicle.SeatGroup.PASSENGER_VENT),
+        )
+        val rear = com.bydmate.app.data.vehicle.RearSeatVentProbe.SYMBOLS.map { it.removePrefix("Setting.SET_") to catalog?.fidOf(it) }
+        return (front + rear).map { (name, fid) ->
+            JournalValue("$name: fid / значение", fid?.let { "$it / ${raw(com.bydmate.app.data.vehicle.FrontSeatState.READ_DEV, it)}" } ?: "нет в каталоге")
+        }
     }
 
     private suspend fun raw(dev: Int, fid: Int): String = guarded { helper.read(dev, fid) }?.toString() ?: "—"

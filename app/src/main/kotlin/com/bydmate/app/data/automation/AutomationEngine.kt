@@ -808,9 +808,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         "TirePressRR" -> data.tirePressRR?.toDouble()
         "DriveMode" -> driveModeCondition.value(data.driveMode, data.driveModeTarget)?.toDouble()
         "WorkMode" -> data.workMode?.toDouble()
-        HybridConditions.EV_HEV -> HybridConditions.evHev(data.workMode)
-        HybridConditions.COOLANT -> coolantC
-        HybridConditions.PARKED_MIN -> parkedClock.minutes(data.gear, data.speed, nowMs())
+        in HybridConditions.PARAMS -> hybridValue(data, param)
         "AutoPark" -> data.autoPark?.toDouble()
         "Rain" -> data.rain?.toDouble()
         "LightLow" -> data.lightLow?.toDouble()
@@ -827,6 +825,12 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         "MaxCellVoltage" -> data.maxCellVoltage
         "RangeKm" -> rangeKm()
         else -> null
+    }
+
+    private fun hybridValue(data: DiParsData, param: String): Double? = when (param) {
+        HybridConditions.EV_HEV -> HybridConditions.evHev(data.workMode)
+        HybridConditions.COOLANT -> coolantC
+        else -> parkedClock.minutes(data.gear, data.speed, nowMs())
     }
 
     // --- Execution ---

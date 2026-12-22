@@ -8,6 +8,7 @@ internal object HybridConditions {
     const val EV_HEV = "EvHev"
     const val COOLANT = "Coolant"
     const val PARKED_MIN = "ParkedMin"
+    val PARAMS = setOf(EV_HEV, COOLANT, PARKED_MIN)
 
     const val EV = 1.0
     const val HEV = 2.0
