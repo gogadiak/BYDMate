@@ -31,7 +31,7 @@ class GraphiteStringsTest {
 
     @Test fun sameKeysAndArgumentsInBothLanguages() {
         val ru = strings("values")
-        assertTrue("the pattern matched nothing", "home_gr_energy_title" in ru)
+        assertTrue("the pattern matched nothing", "home_gr_energy_empty" in ru)
         assertTrue("keys are home_gr_*", ru.keys.all { it.startsWith("home_gr_") })
         for (dir in locales) {
             val tr = strings(dir)
@@ -51,23 +51,15 @@ class GraphiteStringsTest {
 
     @Test @Config(qualifiers = "ru")
     fun russianIsAsBefore() {
-        assertEquals("Расход энергии", ctx.getString(R.string.home_gr_energy_title))
         assertEquals("Нет поездок за период", ctx.getString(R.string.home_gr_energy_empty))
         assertEquals("68% на электротяге", ctx.getString(R.string.home_gr_energy_ev_share, "68"))
         assertEquals("Одометр", ctx.getString(R.string.home_gr_odo_label))
-        assertEquals("До 100%", ctx.getString(R.string.home_gr_footer_to_full))
-        assertEquals("Текущая поездка", ctx.getString(R.string.home_gr_trip_current))
-        assertEquals("Последняя поездка", ctx.getString(R.string.home_gr_trip_last))
         assertEquals("Цвета главной и всего приложения", ctx.getString(R.string.home_gr_set_scheme_desc_app))
     }
 
     @Test @Config(qualifiers = "en")
     fun englishReadsEnglish() {
-        assertEquals("Energy use", ctx.getString(R.string.home_gr_energy_title))
         assertEquals("68% electric", ctx.getString(R.string.home_gr_energy_ev_share, "68"))
-        assertEquals("100% in", ctx.getString(R.string.home_gr_footer_to_full))
-        assertEquals("Current trip", ctx.getString(R.string.home_gr_trip_current))
-        assertEquals("Last trip", ctx.getString(R.string.home_gr_trip_last))
         assertEquals("Day", ctx.getString(R.string.home_gr_period_day))
         assertEquals("Colors of the home and the whole app", ctx.getString(R.string.home_gr_set_scheme_desc_app))
     }

@@ -6,11 +6,8 @@
     <string name="home_gr_range_title">Total range</string>
     <string name="home_gr_battery">Battery</string>
     <string name="home_gr_fuel">Fuel</string>
-    <string name="home_gr_ice">Engine</string>
     <string name="home_gr_footer_12v">12 V</string>
     <string name="home_gr_footer_insulation">Insulation</string>
-    <string name="home_gr_footer_to_full" formatted="false">100% in</string>
-    <string name="home_gr_energy_title">Energy use</string>
     <string name="home_gr_energy_empty">No trips in this period</string>
     <string name="home_gr_energy_ev_share">%1$s%% electric</string>
     <string name="home_gr_period_day">Day</string>
@@ -20,20 +17,12 @@
     <string name="home_gr_no_music">No music</string>
     <string name="home_gr_now_playing">Now playing</string>
     <string name="home_gr_paused">Paused</string>
-    <string name="home_gr_trip_current">Current trip</string>
-    <string name="home_gr_trip_last">Last trip</string>
-    <string name="home_gr_set_font">Font</string>
     <string name="home_gr_set_scheme">Color scheme</string>
     <string name="home_gr_set_scheme_desc_app">Colors of the home and the whole app</string>
     <string name="home_gr_set_material">Material</string>
     <string name="home_gr_set_material_desc">Surface texture of the cards</string>
-    <string name="home_gr_set_relief">Relief</string>
-    <string name="home_gr_set_edges">2.5D edges</string>
-    <string name="home_gr_set_edges_desc">A rounded bevel along the card edges, like 2.5D glass</string>
     <string name="home_gr_temps_title">Temperature</string>
     <string name="home_gr_coolant">Coolant</string>
-    <string name="home_gr_motor_fr">Motor F/R</string>
-    <string name="home_gr_inverter_fr">Inverter F/R</string>
     <string name="home_gr_engine_title">Engine</string>
     <string name="home_gr_engine_running">Running</string>
     <string name="home_gr_engine_off">Off</string>
@@ -49,9 +38,6 @@
     <string name="home_gr_nav_arrival">arrival</string>
     <string name="home_gr_nav_left">left</string>
     <string name="home_gr_nav_time_left">to go</string>
-    <string name="home_gr_tires_title">Tires</string>
-    <string name="home_gr_tires_unit_bar">pressure, bar · °C</string>
-    <string name="home_gr_tires_unit_psi">pressure, psi · °C</string>
     <string name="home_gr_tire_fl">FL</string>
     <string name="home_gr_tire_fr">FR</string>
     <string name="home_gr_tire_rl">RL</string>
@@ -62,8 +48,6 @@
     <string name="home_gr_inverters">Inverters</string>
     <string name="home_gr_front">Front</string>
     <string name="home_gr_rear">Rear</string>
-    <string name="home_gr_bat_minmax">min %1$s · max %2$s</string>
-    <string name="home_gr_trip_fuel">liters</string>
     <string name="home_gr_weather_title">Weather</string>
     <string name="home_gr_weather_feels">feels like %1$s</string>
     <string name="home_gr_weather_wait">Waiting for GPS and internet</string>
@@ -79,10 +63,8 @@
     <string name="home_gr_geo_title">Location</string>
     <string name="home_gr_geo_altitude">Altitude</string>
     <string name="home_gr_geo_coords">Coordinates</string>
-    <string name="home_gr_geo_climb">in 5 min</string>
     <string name="home_gr_geo_no_fix">No GPS fix</string>
     <string name="home_gr_geo_m">m</string>
-    <string name="home_gr_geo_standing">standing</string>
     <string name="home_gr_dir_n">North</string>
     <string name="home_gr_dir_ne">Northeast</string>
     <string name="home_gr_dir_e">East</string>
@@ -99,14 +81,6 @@
     <string name="home_gr_lat_s">%1$s° S</string>
     <string name="home_gr_lon_e">%1$s° E</string>
     <string name="home_gr_lon_w">%1$s° W</string>
-    <string name="home_gr_set_right_bottom">Card under the trip</string>
-    <string name="home_gr_set_right_bottom_desc">Tyre pressures or the weather forecast</string>
-    <string name="home_gr_opt_tires">Tires</string>
-    <string name="home_gr_opt_weather">Weather</string>
-    <string name="home_gr_set_center_bottom">Card under the engine</string>
-    <string name="home_gr_set_center_bottom_desc">Energy use over a period, or altitude, compass and coordinates</string>
-    <string name="home_gr_opt_energy">Energy use</string>
-    <string name="home_gr_opt_geography">Geography</string>
     <string name="home_gr_set_gallery_map">Route in the photo card</string>
     <string name="home_gr_set_gallery_map_desc">While Yandex Navigator runs a route the photo card shows its guidance and a tap opens the navigator. Off: photos only</string>
     <!-- Top bar climate (owner, 2026-12-02) -->
@@ -134,10 +108,8 @@
     <string name="home_gr_cl_wiper">Wiper service</string>
     <string name="home_gr_geo_parked">Standing</string>
     <string name="home_gr_bat_minmax_cap">min / max</string>
-    <string name="home_gr_kmh">km/h</string>
     <string name="home_gr_per100">/100</string>
     <string name="home_gr_tyres_tab">Tyres</string>
-    <string name="home_gr_cl_wiper_p_only">Only in P</string>
     <string name="home_gr_kw">kW</string>
     <string name="home_gr_energy_tab">Energy</string>
     <string name="home_gr_bar">bar</string>

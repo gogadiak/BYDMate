@@ -6,11 +6,8 @@
     <string name="home_gr_range_title">Общий запас хода</string>
     <string name="home_gr_battery">Батарея</string>
     <string name="home_gr_fuel">Бензин</string>
-    <string name="home_gr_ice">ДВС</string>
     <string name="home_gr_footer_12v">12 В</string>
     <string name="home_gr_footer_insulation">Изоляция</string>
-    <string name="home_gr_footer_to_full" formatted="false">До 100%</string>
-    <string name="home_gr_energy_title">Расход энергии</string>
     <string name="home_gr_energy_empty">Нет поездок за период</string>
     <string name="home_gr_energy_ev_share">%1$s%% на электротяге</string>
     <string name="home_gr_period_day">День</string>
@@ -20,20 +17,12 @@
     <string name="home_gr_no_music">Нет музыки</string>
     <string name="home_gr_now_playing">Сейчас играет</string>
     <string name="home_gr_paused">Пауза</string>
-    <string name="home_gr_trip_current">Текущая поездка</string>
-    <string name="home_gr_trip_last">Последняя поездка</string>
-    <string name="home_gr_set_font">Шрифт</string>
     <string name="home_gr_set_scheme">Цветовая схема</string>
     <string name="home_gr_set_scheme_desc_app">Цвета главной и всего приложения</string>
     <string name="home_gr_set_material">Материал</string>
     <string name="home_gr_set_material_desc">Фактура поверхности карточек</string>
-    <string name="home_gr_set_relief">Рельеф</string>
-    <string name="home_gr_set_edges">Края 2.5D</string>
-    <string name="home_gr_set_edges_desc">Скруглённый скос по краю карточек, как у стекла 2.5D</string>
     <string name="home_gr_temps_title">Температура</string>
     <string name="home_gr_coolant">ОЖ</string>
-    <string name="home_gr_motor_fr">Моторы П/З</string>
-    <string name="home_gr_inverter_fr">Инверторы П/З</string>
     <string name="home_gr_engine_title">Двигатель</string>
     <string name="home_gr_engine_running">Работает</string>
     <string name="home_gr_engine_off">Заглушён</string>
@@ -49,9 +38,6 @@
     <string name="home_gr_nav_arrival">прибытие</string>
     <string name="home_gr_nav_left">осталось</string>
     <string name="home_gr_nav_time_left">в пути</string>
-    <string name="home_gr_tires_title">Шины</string>
-    <string name="home_gr_tires_unit_bar">давление, бар · °C</string>
-    <string name="home_gr_tires_unit_psi">давление, psi · °C</string>
     <string name="home_gr_tire_fl">ПЛ</string>
     <string name="home_gr_tire_fr">ПП</string>
     <string name="home_gr_tire_rl">ЗЛ</string>
@@ -62,8 +48,6 @@
     <string name="home_gr_inverters">Инверторы</string>
     <string name="home_gr_front">Перед</string>
     <string name="home_gr_rear">Зад</string>
-    <string name="home_gr_bat_minmax">мин %1$s · макс %2$s</string>
-    <string name="home_gr_trip_fuel">литры</string>
     <string name="home_gr_weather_title">Погода</string>
     <string name="home_gr_weather_feels">ощущается %1$s</string>
     <string name="home_gr_weather_wait">Ждём GPS и интернет</string>
@@ -79,10 +63,8 @@
     <string name="home_gr_geo_title">Местоположение</string>
     <string name="home_gr_geo_altitude">Высота</string>
     <string name="home_gr_geo_coords">Координаты</string>
-    <string name="home_gr_geo_climb">за 5 мин</string>
     <string name="home_gr_geo_no_fix">Нет сигнала GPS</string>
     <string name="home_gr_geo_m">м</string>
-    <string name="home_gr_geo_standing">на месте</string>
     <string name="home_gr_dir_n">Север</string>
     <string name="home_gr_dir_ne">Северо-восток</string>
     <string name="home_gr_dir_e">Восток</string>
@@ -99,14 +81,6 @@
     <string name="home_gr_lat_s">%1$s° ю. ш.</string>
     <string name="home_gr_lon_e">%1$s° в. д.</string>
     <string name="home_gr_lon_w">%1$s° з. д.</string>
-    <string name="home_gr_set_right_bottom">Блок под поездкой</string>
-    <string name="home_gr_set_right_bottom_desc">Давление в шинах или прогноз погоды</string>
-    <string name="home_gr_opt_tires">Шины</string>
-    <string name="home_gr_opt_weather">Погода</string>
-    <string name="home_gr_set_center_bottom">Блок под двигателем</string>
-    <string name="home_gr_set_center_bottom_desc">Расход энергии за период или высота, компас и координаты</string>
-    <string name="home_gr_opt_energy">Расход энергии</string>
-    <string name="home_gr_opt_geography">География</string>
     <string name="home_gr_set_gallery_map">Маршрут в блоке фото</string>
     <string name="home_gr_set_gallery_map_desc">Во время маршрута в Яндекс Навигаторе блок фото показывает подсказки, нажатие открывает навигатор. Выключено — только фото</string>
     <!-- Top bar climate (owner, 2026-12-02) -->
@@ -134,10 +108,8 @@
     <string name="home_gr_cl_wiper">Сервис дворников</string>
     <string name="home_gr_geo_parked">Стоим</string>
     <string name="home_gr_bat_minmax_cap">мин / макс</string>
-    <string name="home_gr_kmh">км/ч</string>
     <string name="home_gr_per100">/100</string>
     <string name="home_gr_tyres_tab">Шины</string>
-    <string name="home_gr_cl_wiper_p_only">Только на P</string>
     <string name="home_gr_kw">кВт</string>
     <string name="home_gr_energy_tab">Расход</string>
     <string name="home_gr_bar">бар</string>
