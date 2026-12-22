@@ -665,6 +665,12 @@
     <string name="auto_param_drl">Дневные ходовые</string>
     <string name="auto_param_turnsignal">Поворотник</string>
     <string name="auto_param_cruise_active">Круиз включён</string>
+    <string name="auto_param_evhev">Режим EV/HEV</string>
+    <string name="auto_param_parkedmin">Стоим (P)</string>
+    <string name="auto_param_coolant">Температура ОЖ</string>
+    <string name="auto_enum_ev">EV</string>
+    <string name="auto_enum_hev">HEV</string>
+    <string name="auto_unit_min">мин</string>
     <!-- action names -->
     <string name="auto_act_vent_windows">Проветривание</string>
     <string name="auto_act_close_all_windows">Закрыть все окна</string>

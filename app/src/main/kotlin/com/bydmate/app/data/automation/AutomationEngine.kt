@@ -57,6 +57,8 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
     @ApplicationContext private val context: Context,
     private val appStrings: AppStrings,
     private val powerOffWiper: PowerOffWiperRule = PowerOffWiperRule(),
+    // The Leopard 5's coolant °C (dev 1006); read only on a tick where a rule asks for it.
+    private val coolant: com.bydmate.app.fork.cells.coolant.CoolantReader = NO_COOLANT,
 ) {
     companion object {
         private const val TAG = "AutomationEngine"
@@ -64,6 +66,10 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         // ADAS ACC/ICC/NOA active mode codes (#383): 3..7 (5 = throttle override).
         private const val CRUISE_ACTIVE_MIN = 3
         private const val CRUISE_ACTIVE_MAX = 7
+        // No coolant reader (tests): the condition has no data.
+        private val NO_COOLANT = object : com.bydmate.app.fork.cells.coolant.CoolantReader {
+            override suspend fun readC(): Int? = null
+        }
         private const val CONFIRM_TIMEOUT_MS = 30_000L
         private const val NOTIF_BASE_ID = 5000
         // Trace `src=` of the edges that do not come from a manual trigger kind.
@@ -195,6 +201,9 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
     private val journal = RuleJournal(ruleLogDao, appStrings, skipLog) { nowMs() }
     // The DriveMode condition value; trusts the target fid once it agreed with dev 1006.
     private val driveModeCondition = DriveModeCondition { Log.i(TAG, it) }
+    // «Стоим (P), мин»; the coolant °C of this tick (null when no rule asks or the read failed).
+    private val parkedClock = ParkedClock()
+    @Volatile private var coolantC: Double? = null
     // Rules already logged as «true at the first check» in this process.
     private val firstCheckLogged: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     // Runs in progress per rule id (a run can wait hours in a pause). An automatic fire is
@@ -353,6 +362,11 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
 
         val rules = ruleDao.getEnabled()
         val now = nowMs()
+        coolantC = if (rules.any { r -> parsedTriggers(r.triggers).any { it.param == HybridConditions.COOLANT } }) {
+            coolant.readC()?.toDouble()
+        } else {
+            null
+        }
 
         val serviceStartWindow = serviceStartWindowOpen()
 
@@ -794,6 +808,9 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         "TirePressRR" -> data.tirePressRR?.toDouble()
         "DriveMode" -> driveModeCondition.value(data.driveMode, data.driveModeTarget)?.toDouble()
         "WorkMode" -> data.workMode?.toDouble()
+        HybridConditions.EV_HEV -> HybridConditions.evHev(data.workMode)
+        HybridConditions.COOLANT -> coolantC
+        HybridConditions.PARKED_MIN -> parkedClock.minutes(data.gear, data.speed, nowMs())
         "AutoPark" -> data.autoPark?.toDouble()
         "Rain" -> data.rain?.toDouble()
         "LightLow" -> data.lightLow?.toDouble()

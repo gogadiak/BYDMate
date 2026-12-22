@@ -80,6 +80,9 @@ val TRIGGER_PARAMS = listOf(
         TriggerParamOption("TurnSignal", "转向灯", R.string.auto_param_turnsignal, R.string.auto_cat_driving, enumValues = listOf("1" to R.string.auto_enum_turn_off, "2" to R.string.auto_enum_turn_left, "4" to R.string.auto_enum_turn_right, "6" to R.string.auto_enum_turn_hazard)),
         // ADAS cruise (ACC/ICC/NOA) active when cruiseMode in 3..7 (#383)
         TriggerParamOption("cruise_active", "巡航开启", R.string.auto_param_cruise_active, R.string.auto_cat_driving, enumValues = listOf("0" to R.string.auto_enum_off, "1" to R.string.auto_enum_on)),
+        // The hybrid (bolatbekb 5.1.1.x): EV or HEV right now, minutes stood in P.
+        TriggerParamOption("EvHev", "EV/HEV模式", R.string.auto_param_evhev, R.string.auto_cat_driving, enumValues = listOf("1" to R.string.auto_enum_ev, "2" to R.string.auto_enum_hev)),
+        TriggerParamOption("ParkedMin", "驻车时长", R.string.auto_param_parkedmin, R.string.auto_cat_driving, R.string.auto_unit_min),
         TriggerParamOption("SOC", "电量百分比", R.string.auto_param_soc, R.string.auto_cat_energy, R.string.auto_unit_percent),
         TriggerParamOption("ChargingStatus", "充电状态", R.string.auto_param_chargingstatus, R.string.auto_cat_energy, enumValues = listOf("0" to R.string.auto_enum_none, "1" to R.string.auto_enum_connected, "2" to R.string.auto_enum_charging)),
         TriggerParamOption("Voltage12V", "蓄电池电压", R.string.auto_param_voltage12v, R.string.auto_cat_energy, R.string.auto_unit_volt),
@@ -90,6 +93,8 @@ val TRIGGER_PARAMS = listOf(
         TriggerParamOption("ExtTemp", "车外温度", R.string.auto_param_exttemp, R.string.auto_cat_temperature, R.string.auto_unit_celsius),
         TriggerParamOption("InsideTemp", "车内温度", R.string.auto_param_insidetemp, R.string.auto_cat_temperature, R.string.auto_unit_celsius),
         TriggerParamOption("AvgBatTemp", "平均电池温度", R.string.auto_param_avgbattemp, R.string.auto_cat_temperature, R.string.auto_unit_celsius),
+        // The Leopard 5's engine coolant (dev 1006, owner-confirmed), read only while a rule asks.
+        TriggerParamOption("Coolant", "冷却液温度", R.string.auto_param_coolant, R.string.auto_cat_temperature, R.string.auto_unit_celsius),
         TriggerParamOption("WindowFL", "主驾车窗打开百分比", R.string.auto_param_windowfl, R.string.auto_cat_body, R.string.auto_unit_percent_open),
         TriggerParamOption("WindowFR", "副驾车窗打开百分比", R.string.auto_param_windowfr, R.string.auto_cat_body, R.string.auto_unit_percent_open),
         TriggerParamOption("WindowRL", "左后车窗打开百分比", R.string.auto_param_windowrl, R.string.auto_cat_body, R.string.auto_unit_percent_open),

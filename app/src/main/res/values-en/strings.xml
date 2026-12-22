@@ -520,6 +520,12 @@
     <string name="auto_param_drl">DRL</string>
     <string name="auto_param_turnsignal">Turn signal</string>
     <string name="auto_param_cruise_active">Cruise control on</string>
+    <string name="auto_param_evhev">EV/HEV mode</string>
+    <string name="auto_param_parkedmin">Parked (P)</string>
+    <string name="auto_param_coolant">Coolant temperature</string>
+    <string name="auto_enum_ev">EV</string>
+    <string name="auto_enum_hev">HEV</string>
+    <string name="auto_unit_min">min</string>
     <!-- action names -->
     <string name="auto_act_vent_windows">Vent Windows</string>
     <string name="auto_act_close_all_windows">Close All Windows</string>

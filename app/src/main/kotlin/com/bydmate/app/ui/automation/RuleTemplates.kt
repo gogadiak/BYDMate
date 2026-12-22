@@ -173,3 +173,42 @@ internal fun powerOffWiperTemplate(lang: String): RuleEntity = RuleEntity(
     )),
     cooldownSeconds = 60,
 )
+
+/**
+ * Two disabled rules for the daytime running lights (bolatbekb 5.1.1.x): off after 10 minutes in P, back on when the
+ * gear leaves P. The pair goes together: the off-rule alone would leave the DRL off for the drive, so its condition
+ * text says so. The on-rule has no cooldown: the engine skips an edge inside a cooldown, and a missed «left P» would
+ * keep the DRL off for the whole trip; an extra «on» is harmless.
+ */
+internal fun drlTemplates(lang: String): List<RuleEntity> = listOf(
+    RuleEntity(
+        name = tName(lang, "驻车时关闭日行灯", "DRL: off when parked", "ДХО: выключить на стоянке"),
+        enabled = false,
+        triggerLogic = "AND",
+        triggers = TriggerDef.listToJson(listOf(
+            TriggerDef(
+                "ParkedMin", "驻车时长", ">=", "$DRL_PARKED_MIN",
+                tName(
+                    lang, "驻车 (P) ≥ $DRL_PARKED_MIN 分钟",
+                    "Parked (P) ≥ $DRL_PARKED_MIN min · enable together with «DRL: on when not parked»",
+                    "Стоим (P) ≥ $DRL_PARKED_MIN мин · включайте в паре с «ДХО: включить вне стоянки»",
+                ),
+            ),
+        )),
+        actions = ActionDef.listToJson(listOf(ActionDef("关闭日行灯", tName(lang, "关闭日行灯", "Turn DRL off", "Выключить ДХО")))),
+        cooldownSeconds = DRL_OFF_COOLDOWN_S,
+    ),
+    RuleEntity(
+        name = tName(lang, "离开驻车时打开日行灯", "DRL: on when not parked", "ДХО: включить вне стоянки"),
+        enabled = false,
+        triggerLogic = "AND",
+        triggers = TriggerDef.listToJson(listOf(
+            TriggerDef("Gear", "档位", "!=", "1", tName(lang, "档位 ≠ P", "Gear ≠ P", "Передача ≠ P")),
+        )),
+        actions = ActionDef.listToJson(listOf(ActionDef("打开日行灯", tName(lang, "打开日行灯", "Turn DRL on", "Включить ДХО")))),
+        cooldownSeconds = 0,
+    ),
+)
+
+private const val DRL_PARKED_MIN = 10
+private const val DRL_OFF_COOLDOWN_S = 600

@@ -1021,6 +1021,12 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             Log.i("AutomationViewModel", "power-off wiper template: added=${ids != null} (limit $MAX_RULES rules)")
             prefs.edit().putBoolean(WIPER_OFF_TEMPLATE_KEY, true).apply()
         }
+        // The two DRL rules (2.1.3) come once to every install, new or old, if they fit under the limit.
+        if (!prefs.getBoolean(DRL_TEMPLATES_KEY, false)) {
+            val ids = RuleInserts.insertAllWithinLimit(ruleDao, drlTemplates(currentLang(context)), MAX_RULES)
+            Log.i("AutomationViewModel", "DRL templates: added=${ids != null} (limit $MAX_RULES rules)")
+            prefs.edit().putBoolean(DRL_TEMPLATES_KEY, true).apply()
+        }
         upgradeWinterStart(ruleDao, currentLang(context))
     }
 }
@@ -1070,3 +1076,4 @@ internal fun isSampleFresh(sample: TimedSnapshot, serviceRunning: Boolean, nowEl
 
 /** Set once the power-off wiper template was offered (1.0.6), on fresh and older installs alike. */
 private const val WIPER_OFF_TEMPLATE_KEY = "templates_wiper_off_inserted"
+private const val DRL_TEMPLATES_KEY = "templates_drl_inserted"
