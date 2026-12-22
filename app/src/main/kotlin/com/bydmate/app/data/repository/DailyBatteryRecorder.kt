@@ -8,15 +8,13 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.domain.battery.DailyBatteryRules
 import com.bydmate.app.domain.battery.V12NoiseFilter
+import com.bydmate.app.util.CalendarPeriods
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.ContinuationInterceptor
@@ -60,7 +58,7 @@ class DailyBatteryRecorder internal constructor(
     /** Called on the poll tick; cheap unless the day's row has to change. */
     fun onSample(data: DiParsData, nowMs: Long = System.currentTimeMillis()) {
         val confirmed = filter.accept(data.voltage12v)
-        val key = dayKeyOf(nowMs)
+        val key = CalendarPeriods.dayKey(nowMs)
         synchronized(lock) {
             if (key != dayKey) {
                 dayKey = key
@@ -129,8 +127,6 @@ class DailyBatteryRecorder internal constructor(
         runCatching { vehicleApi.readBatterySnapshot()?.sohPercent?.toDouble() }
             .getOrNull()
             ?.let(DailyBatteryRules::validBmsSoh)
-
-    private fun dayKeyOf(ms: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ms))
 
     private fun dayBounds(ms: Long): Pair<Long, Long> {
         val cal = Calendar.getInstance().apply {

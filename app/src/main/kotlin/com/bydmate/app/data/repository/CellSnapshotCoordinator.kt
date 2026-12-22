@@ -16,6 +16,7 @@ import com.bydmate.app.helper.cells.CellListenResult
 import com.bydmate.app.helper.cells.CellPackValidator
 import com.bydmate.app.helper.cells.CellStreamProtocol
 import com.bydmate.app.helper.cells.CellStreamSnapshot
+import com.bydmate.app.util.CalendarPeriods
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,9 +33,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.ContinuationInterceptor
@@ -141,7 +139,7 @@ class CellSnapshotCoordinator @Suppress("LongParameterList") internal constructo
     fun onLiveSample(data: DiParsData) {
         lastSample = data
         val elapsed = clock()
-        val day = dayKeyOf(wallClock())
+        val day = CalendarPeriods.dayKey(wallClock())
         val sample = sampleOf(data, elapsed, day)
         // Every tick, the window open or a capture running included: a drive in between must
         // restart the WARM rest hold.
@@ -306,7 +304,7 @@ class CellSnapshotCoordinator @Suppress("LongParameterList") internal constructo
         // The last poll tick can predate a drive-off or a plug-in: the conditions are read now.
         val data = freshConditionReader() ?: return
         val now = wallClock()
-        val day = dayKeyOf(now)
+        val day = CalendarPeriods.dayKey(now)
         val elapsed = clock()
         val aborted = synchronized(scheduler) { scheduler.shouldAbortCapture(sampleOf(data, elapsed, day)) }
         if (aborted) {
@@ -383,8 +381,6 @@ class CellSnapshotCoordinator @Suppress("LongParameterList") internal constructo
 
         /** A plugged-in gun, the physical signal. */
         fun isCharging(data: DiParsData): Boolean = data.chargeGunState?.let { it in 2..5 } == true
-
-        private fun dayKeyOf(ms: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ms))
 
         private fun sampleOf(data: DiParsData, elapsedMs: Long, dayKey: String) = AutoSnapshotSample(
             elapsedMs = elapsedMs,

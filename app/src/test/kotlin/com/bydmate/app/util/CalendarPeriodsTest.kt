@@ -24,6 +24,12 @@ class CalendarPeriodsTest {
     }
 
     @Test
+    fun `dayKey names the day of its own zone`() {
+        assertEquals("2024-01-07", CalendarPeriods.dayKey(ts(2024, 1, 7, 23, 59), zone))
+        assertEquals("2024-01-08", CalendarPeriods.dayKey(ts(2024, 1, 8), zone))
+    }
+
+    @Test
     fun `startOfWeek - Sunday night belongs to the week that started the previous Monday`() {
         // 2024-01-01 is a Monday; 2024-01-07 is the Sunday closing that same week.
         val nowMs = ts(2024, 1, 7, 23, 59)

@@ -8,9 +8,7 @@ import com.bydmate.app.domain.battery.DailyBatteryRules
 import com.bydmate.app.domain.battery.DailyV12Point
 import com.bydmate.app.domain.battery.PersistentLaggard
 import com.bydmate.app.domain.battery.V12TrendAlert
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.bydmate.app.util.CalendarPeriods
 
 /** One bar of the daily dynamics: the cell spread of one honest snapshot. */
 data class CellDay(val timestamp: Long, val deltaMv: Int)
@@ -43,7 +41,7 @@ internal fun v12History(rows: List<BatterySnapshotEntity>, days: Int = TREND_DAY
     val byTime = rows.sortedBy { it.timestamp }
     val points = byTime
         .filter { it.chargeId == null && it.kwhCharged == 0.0 }
-        .mapNotNull { row -> row.voltage12v?.let { DailyV12Point(dayKey(row.timestamp), it) } }
+        .mapNotNull { row -> row.voltage12v?.let { DailyV12Point(CalendarPeriods.dayKey(row.timestamp), it) } }
         .takeLast(days)
     return V12History(
         days = points,
@@ -51,8 +49,6 @@ internal fun v12History(rows: List<BatterySnapshotEntity>, days: Int = TREND_DAY
         soh = byTime.asReversed().firstNotNullOfOrNull { DailyBatteryRules.validBmsSoh(it.sohPercent) },
     )
 }
-
-private fun dayKey(ms: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ms))
 
 /** A month of daily minimums on the chart. */
 private const val TREND_DAYS = 30

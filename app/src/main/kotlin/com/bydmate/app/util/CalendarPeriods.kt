@@ -13,6 +13,10 @@ import java.util.TimeZone
  */
 object CalendarPeriods {
 
+    /** The calendar day of [ms] as yyyy-MM-dd: the key of the once-a-day battery records. */
+    fun dayKey(ms: Long, zone: TimeZone = TimeZone.getDefault()): String =
+        Instant.ofEpochMilli(ms).atZone(zone.toZoneId()).toLocalDate().toString()
+
     /** Start of the current calendar week (Monday 00:00:00.000), independent of locale. */
     fun startOfWeek(nowMs: Long, zone: TimeZone = TimeZone.getDefault()): Long {
         val zoneId = zone.toZoneId()
