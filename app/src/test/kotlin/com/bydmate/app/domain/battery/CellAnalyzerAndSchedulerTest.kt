@@ -159,13 +159,6 @@ class CellAnalyzerAndSchedulerTest {
         assertEquals(PackVerdictKind.PERSISTENT_LAGGARD, eval.verdict)
         assertNotNull(eval.topLaggard)
         assertEquals(3, eval.topLaggard?.cellIndex1Based)
-
-        val series = CellAnalyzer.cellHistorySeries(3, historyNewestFirst.reversed())
-        assertEquals(4, series.size)
-        assertEquals(100L, series.first().timestamp)
-        assertEquals(400L, series.last().timestamp)
-        assertEquals(3292, series.last().voltageMv)
-        assertEquals(-18, series.last().deviationMv)
     }
 
     @Test

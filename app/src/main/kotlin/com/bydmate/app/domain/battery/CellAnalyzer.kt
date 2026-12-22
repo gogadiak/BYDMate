@@ -28,9 +28,6 @@ data class PersistentLaggard(
     val avgDeviationMv: Int,
 )
 
-/** One cell in one honest snapshot: its voltage and its distance from that snapshot's median. */
-data class CellHistoryPoint(val timestamp: Long, val voltageMv: Int, val deviationMv: Int)
-
 data class PackEvaluation(
     val honestConditions: Boolean,
     val verdict: PackVerdictKind,
@@ -177,14 +174,6 @@ object CellAnalyzer {
             }
             .sortedWith(compareByDescending<PersistentLaggard> { it.timesLow }.thenBy { it.avgDeviationMv })
     }
-
-    /** One cell across the given snapshots, in their order; snapshots without that cell are skipped. */
-    fun cellHistorySeries(cellIndex1Based: Int, history: List<HonestCellRecord>): List<CellHistoryPoint> =
-        history.mapNotNull { record ->
-            val mv = record.cellsMv.getOrNull(cellIndex1Based - 1)?.takeIf { it > 0 } ?: return@mapNotNull null
-            val medianMv = median(record.cellsMv.filter { it > 0 }.toIntArray())
-            CellHistoryPoint(record.timestamp, mv, mv - medianMv)
-        }
 
     /** Why the moment is not honest, or null when it is. Unknown speed and current do not block. */
     private fun conditionVerdict(soc: Int?, speedKmh: Double?, currentA: Double?, isCharging: Boolean): PackVerdictKind? =

@@ -47,12 +47,6 @@ class CellSnapshotCoordinatorAndRecorderTest {
             return inserted.size.toLong()
         }
 
-        override suspend fun getRecent(limit: Int): List<CellSnapshotEntity> =
-            inserted.sortedByDescending { it.timestamp }.take(limit)
-
-        override suspend fun getRecentHonest(limit: Int): List<CellSnapshotEntity> =
-            inserted.filter { it.honest }.sortedByDescending { it.timestamp }.take(limit)
-
         override suspend fun getForDay(dayKey: String): List<CellSnapshotEntity> =
             inserted.filter { it.dayKey == dayKey }.sortedBy { it.timestamp }
 
@@ -104,9 +98,6 @@ class CellSnapshotCoordinatorAndRecorderTest {
                 }
             }
         }
-
-        override suspend fun getRecentWith12v(limit: Int): List<BatterySnapshotEntity> =
-            batteryDao.snapshotsFlow.value.filter { it.voltage12v != null }.take(limit)
     }
 
     private class FakeVehicleApi(private val reading: BatteryReading? = null) : VehicleApi {

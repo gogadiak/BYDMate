@@ -24,7 +24,4 @@ interface DailyBatterySnapshotDao {
             "odometer_km = :odometerKm, ext_temp = :extTemp WHERE id = :id"
     )
     suspend fun updateDaily(id: Long, voltage12v: Double?, sohPercent: Double?, odometerKm: Double?, extTemp: Int?)
-
-    @Query("SELECT * FROM battery_snapshots WHERE voltage_12v IS NOT NULL ORDER BY timestamp DESC LIMIT :limit")
-    suspend fun getRecentWith12v(limit: Int): List<BatterySnapshotEntity>
 }
