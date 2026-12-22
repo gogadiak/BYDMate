@@ -114,7 +114,7 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
 
     @Suppress("CyclomaticComplexMethod") // one early route per command family
     override suspend fun dispatch(commandString: String): Result<Unit> {
-        // Rear seat heat (#327): write + readback as one unit, like the seat sequence below.
+        // Rear seat heat (#327) and ventilation: write + readback as one unit, like the seat sequence below.
         CommandTranslator.resolveRearSeatHeat(commandString)?.let { cmd ->
             return withContext(NonCancellable) { rearSeatHeat(cmd) }
         }
@@ -553,13 +553,13 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
     }
 
     /**
-     * Rear seat heat through its channel (#327), as the Result dispatch returns. Like the HUD
+     * Rear seat heat (#327) or ventilation through its channel, as the Result dispatch returns. Like the HUD
      * verdict row: dev = 1001 when the set was written (0 = nothing written), readback = the
      * last state read, error = "verdict=<label>" (also on success).
      */
     private suspend fun rearSeatHeat(cmd: RearSeatCommand): Result<Unit> {
-        val action = RearSeatHeat.actionName(cmd.seat)
-        val outcome = rearSeatHeatChannel.actuate(cmd.seat, cmd.level)
+        val action = RearSeatHeat.actionName(cmd.seat, cmd.function)
+        val outcome = rearSeatHeatChannel.actuate(cmd.seat, cmd.level, cmd.function)
         val entry = allowlist.find(action)
         logWrite(
             action, if (outcome.written) entry?.dev ?: -1 else 0, entry?.writeFid ?: -1, RearSeatHeat.writeValue(cmd.level),

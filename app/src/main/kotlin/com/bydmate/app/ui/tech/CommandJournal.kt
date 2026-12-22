@@ -109,8 +109,7 @@ class CommandJournalViewModel @Inject constructor(
                     live = live(),
                     trace = ChannelTrace.snapshot().map { l -> "${time.format(Date(l.ts))}  ${l.text}" },
                     writes = guarded { writeLog.getLatest(WRITES) }.orEmpty().map { w ->
-                        "${time.format(Date(w.ts))}  ${w.actionName} = ${w.requested}  прочитано ${w.readback ?: "—"}  " +
-                            (if (w.status == 0) "OK" else "ошибка") + (w.error?.let { e -> "  $e" } ?: "")
+                        "${time.format(Date(w.ts))}  ${w.actionName} = ${w.requested}  " + writeResult(w.status, w.readback, w.error)
                     },
                     trips = guarded { trips.getRecent(TRIPS).first() }.orEmpty().map { t ->
                         "${time.format(Date(t.startTs))}  ${num(t.distanceKm)} км  на бензине ${num(t.hevKm)} км  " +
@@ -156,17 +155,28 @@ class CommandJournalViewModel @Inject constructor(
         return out
     }
 
-    /** Seat ventilation (2.1.3): the front state the vent buttons read, and the rear symbols no write uses yet. */
+    /** Seat ventilation (2.1.3): the state fids the vent buttons read, front and rear. */
     private suspend fun ventLines(catalog: com.bydmate.app.data.nativestack.FidCatalog?): List<JournalValue> {
         val front = listOf(
             "Обдув водителя" to com.bydmate.app.data.vehicle.FrontSeatState.stateFid(catalog, com.bydmate.app.data.vehicle.SeatGroup.DRIVER_VENT),
             "Обдув пассажира" to com.bydmate.app.data.vehicle.FrontSeatState.stateFid(catalog, com.bydmate.app.data.vehicle.SeatGroup.PASSENGER_VENT),
         )
-        val rear = com.bydmate.app.data.vehicle.RearSeatVentProbe.SYMBOLS.map { it.removePrefix("Setting.SET_") to catalog?.fidOf(it) }
+        val rear = RearSeat.entries.map {
+            "Обдув заднего ${if (it == RearSeat.LEFT) "левого" else "правого"}" to
+                RearSeatHeat.addresses(catalog, it, com.bydmate.app.data.vehicle.RearSeatFunction.VENT)?.stateFid
+        }
         return (front + rear).map { (name, fid) ->
             JournalValue("$name: fid / значение", fid?.let { "$it / ${raw(com.bydmate.app.data.vehicle.FrontSeatState.READ_DEV, it)}" } ?: "нет в каталоге")
         }
     }
+
+    /**
+     * The audit row's end. The write path logs every write twice: a pending row (status −2, «attempt») right before
+     * it is sent, then its result — the pending row is no error (owner's photos, 2.1.3, read it as one).
+     */
+    private fun writeResult(status: Int, readback: Int?, error: String?): String =
+        if (status == PENDING) "отправлено"
+        else "прочитано ${readback ?: "—"}  " + (if (status == 0) "OK" else "ошибка") + (error?.let { "  $it" } ?: "")
 
     private suspend fun raw(dev: Int, fid: Int): String = guarded { helper.read(dev, fid) }?.toString() ?: "—"
 
@@ -186,6 +196,7 @@ class CommandJournalViewModel @Inject constructor(
         const val DEFROST_FID = 1128267825
         const val WRITES = 30
         const val TRIPS = 5
+        const val PENDING = -2
     }
 }
 

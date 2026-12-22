@@ -692,7 +692,11 @@ class WriteAllowlistTest {
     // ── Rear seat heat (#327): dev=1001 candidates, no dev=1023 write ─────────
     @Test fun `rear seat heat entries are unvalidated dev 1001 candidates`() {
         val allowlist = WriteAllowlist.loadProduction { "{}" }
-        for ((name, fid) in listOf("rear_left_seat_heat" to 1125122091, "rear_right_seat_heat" to 1125122099)) {
+        val rear = listOf(
+            "rear_left_seat_heat" to 1125122091, "rear_right_seat_heat" to 1125122099,
+            "rear_left_seat_vent" to 1125122088, "rear_right_seat_vent" to 1125122096,
+        )
+        for ((name, fid) in rear) {
             val e = allowlist.find(name)
             assertNotNull(name, e)
             assertEquals(name, 1001, e!!.dev)
@@ -706,7 +710,7 @@ class WriteAllowlistTest {
 
     @Test fun `nothing writes the rear seat fids on dev 1023`() {
         val allowlist = WriteAllowlist.loadProduction { "{}" }
-        val fids = setOf(1125122091, 1125122099, 1214251019, 1214251027)
+        val fids = setOf(1125122091, 1125122099, 1214251019, 1214251027, 1125122088, 1125122096, 1214251016, 1214251024)
         assertTrue(allowlist.allEntries().none { it.dev == 1023 && it.writeFid in fids })
         assertTrue(WriteAllowlist.isBanned(1023, 1125122091))
     }

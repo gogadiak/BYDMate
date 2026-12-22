@@ -485,6 +485,10 @@ class WriteAllowlist(private val map: Map<String, WriteEntry>) {
             // [RearSeatHeatChannel] resolves it from the car's catalog and reads it back itself.
             WriteEntry("rear_left_seat_heat",  1001, 1125122091, null, 1, 3, "seats", false, "byd-sdk setSeatHeatingState seat 3 (#327)"),
             WriteEntry("rear_right_seat_heat", 1001, 1125122099, null, 1, 3, "seats", false, "byd-sdk setSeatHeatingState seat 4 (#327)"),
+            // Rear seat ventilation — SET_REAR_*_SEAT_VENTILATING_STATE_SET, the same 1=off, 2=lvl1, 3=lvl2 as the
+            // heat; fids from the Leopard 5's catalog (owner's «Журнал», 2026-12-22), read back like the heat.
+            WriteEntry("rear_left_seat_vent",  1001, 1125122088, null, 1, 3, "seats", false, "leopard5-catalog-2026-12-22"),
+            WriteEntry("rear_right_seat_vent", 1001, 1125122096, null, 1, 3, "seats", false, "leopard5-catalog-2026-12-22"),
             // Sunshade half-open (3) and stop (4) on the live-validated open/close fid (#362).
             // BYDAutoBodyworkDevice.voiceCtlSunshadePanel accepts 1..4 with the same voice
             // constants as the sunroof fid, where 3/4 are live-validated. Stock voice sends only

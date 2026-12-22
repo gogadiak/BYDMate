@@ -29,7 +29,7 @@ data class LevelValue(val family: LevelFamily, val value: Int)
  * The command strings are the ones the fixed tiles stored, so old rules open as a row unchanged.
  * [pickerBefore] is the catalog entry (command or toggle target) the picker tile goes before;
  * null puts it at the end of its category. [rearSeat] marks a rear seat family: the catalog offers
- * it only on a car that reports that seat's heat.
+ * it only on a car that reports that seat's heat (the Leopard 5's heated rear seats also ventilate).
  */
 enum class LevelFamily @Suppress("LongParameterList") constructor( // one catalog row per family
     private val prefix: String,
@@ -54,6 +54,8 @@ enum class LevelFamily @Suppress("LongParameterList") constructor( // one catalo
     SEAT_VENT_PASSENGER("副驾座椅通风", "档", 0..5, 1, 3, "", R.string.auto_level_seat_vent_passenger, R.string.auto_level_tile_seat_vent_passenger, R.string.auto_cat_seats, true, ActionDispatcher.TOGGLE_SEAT_VENT_PASSENGER),
     SEAT_HEAT_REAR_LEFT("后左座椅加热", "档", 0..2, 1, 1, "", R.string.auto_level_seat_heat_rear_left, R.string.auto_level_tile_seat_heat_rear_left, R.string.auto_cat_seats, true, rearSeat = RearSeat.LEFT),
     SEAT_HEAT_REAR_RIGHT("后右座椅加热", "档", 0..2, 1, 1, "", R.string.auto_level_seat_heat_rear_right, R.string.auto_level_tile_seat_heat_rear_right, R.string.auto_cat_seats, true, rearSeat = RearSeat.RIGHT),
+    SEAT_VENT_REAR_LEFT("后左座椅通风", "档", 0..2, 1, 1, "", R.string.auto_level_seat_vent_rear_left, R.string.auto_level_tile_seat_vent_rear_left, R.string.auto_cat_seats, true, rearSeat = RearSeat.LEFT),
+    SEAT_VENT_REAR_RIGHT("后右座椅通风", "档", 0..2, 1, 1, "", R.string.auto_level_seat_vent_rear_right, R.string.auto_level_tile_seat_vent_rear_right, R.string.auto_cat_seats, true, rearSeat = RearSeat.RIGHT),
     WINDOW_DRIVER("主驾打开", "", 0..100, 10, 50, PERCENT, R.string.auto_level_window_driver, R.string.auto_level_tile_window_driver, R.string.auto_cat_windows, pickerBefore = "主驾半开"),
     WINDOW_PASSENGER("副驾打开", "", 0..100, 10, 50, PERCENT, R.string.auto_level_window_passenger, R.string.auto_level_tile_window_passenger, R.string.auto_cat_windows, pickerBefore = "主驾半开"),
     WINDOW_REAR_LEFT("后左打开", "", 0..100, 10, 50, PERCENT, R.string.auto_level_window_rear_left, R.string.auto_level_tile_window_rear_left, R.string.auto_cat_windows, pickerBefore = "主驾半开"),
@@ -82,7 +84,7 @@ enum class LevelFamily @Suppress("LongParameterList") constructor( // one catalo
             TEMPERATURE, STEERING_HEAT -> Icons.Outlined.Thermostat
             FAN -> Icons.Outlined.Air
             SEAT_HEAT_DRIVER, SEAT_HEAT_PASSENGER, SEAT_VENT_DRIVER, SEAT_VENT_PASSENGER,
-            SEAT_HEAT_REAR_LEFT, SEAT_HEAT_REAR_RIGHT -> Icons.Outlined.AirlineSeatReclineNormal
+            SEAT_HEAT_REAR_LEFT, SEAT_HEAT_REAR_RIGHT, SEAT_VENT_REAR_LEFT, SEAT_VENT_REAR_RIGHT -> Icons.Outlined.AirlineSeatReclineNormal
             WINDOW_DRIVER, WINDOW_PASSENGER, WINDOW_REAR_LEFT, WINDOW_REAR_RIGHT -> Icons.Outlined.Window
             FRIDGE_COOL -> Icons.Outlined.AcUnit
             FRIDGE_HEAT -> Icons.Outlined.Kitchen

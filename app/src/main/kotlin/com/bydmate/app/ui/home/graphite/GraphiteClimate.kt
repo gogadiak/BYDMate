@@ -63,6 +63,7 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.vehicle.ChannelTrace
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.RearSeat
+import com.bydmate.app.data.vehicle.RearSeatFunction
 import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.service.TrackingService
@@ -103,8 +104,7 @@ internal const val FAN_MIN = 1
 internal const val FAN_MAX = 7
 
 /**
- * The command family of seat [i] (driver, passenger, rear left, rear right) in [mode]; null = no such command (rear
- * ventilation: no write exists yet, the button stays off).
+ * The command family of seat [i] (driver, passenger, rear left, rear right) in [mode]; null = no such seat.
  */
 internal fun seatFamily(mode: GrSeats, i: Int): LevelFamily? = when (mode) {
     GrSeats.HEAT -> HEAT_FAMILIES.getOrNull(i)
@@ -115,7 +115,10 @@ private val HEAT_FAMILIES = listOf(
     LevelFamily.SEAT_HEAT_DRIVER, LevelFamily.SEAT_HEAT_PASSENGER,
     LevelFamily.SEAT_HEAT_REAR_LEFT, LevelFamily.SEAT_HEAT_REAR_RIGHT,
 )
-private val VENT_FAMILIES = listOf(LevelFamily.SEAT_VENT_DRIVER, LevelFamily.SEAT_VENT_PASSENGER)
+private val VENT_FAMILIES = listOf(
+    LevelFamily.SEAT_VENT_DRIVER, LevelFamily.SEAT_VENT_PASSENGER,
+    LevelFamily.SEAT_VENT_REAR_LEFT, LevelFamily.SEAT_VENT_REAR_RIGHT,
+)
 
 /** The next seat level a tap gives: off → 1 → 2 → off. */
 internal fun nextSeatLevel(level: Int?): Int = when (level ?: 0) {
@@ -166,6 +169,7 @@ class GraphiteClimateViewModel @Inject constructor(
         val live = TrackingService.lastData.value
         val catalog = FidCatalogManager.readCachedCatalog(context)
         val vent = GraphiteLookState.seats == GrSeats.VENT
+        val rearFunction = if (vent) RearSeatFunction.VENT else RearSeatFunction.HEAT
         ClimateState(
             wheel = helper.read(WriteAllowlist.STEERING_HEAT_STATE_DEV, WriteAllowlist.STEERING_HEAT_STATE_FID)?.toInt()?.let { onOff(it, on = 2, off = 1) },
             // The catalog may not name it (owner, 2.0.2: the button stayed grey with the heat on), so
@@ -175,8 +179,8 @@ class GraphiteClimateViewModel @Inject constructor(
             seats = listOf(
                 dispatcher.frontSeatLevel(driver = true, vent, live)?.coerceIn(0, SEAT_LEVELS),
                 dispatcher.frontSeatLevel(driver = false, vent, live)?.coerceIn(0, SEAT_LEVELS),
-                if (vent) null else rearSeat(catalog, RearSeat.LEFT),
-                if (vent) null else rearSeat(catalog, RearSeat.RIGHT),
+                rearSeat(catalog, RearSeat.LEFT, rearFunction),
+                rearSeat(catalog, RearSeat.RIGHT, rearFunction),
             ),
             fan = live?.fanLevel?.takeIf { it in FAN_MIN..FAN_MAX },
             climateOn = live?.acStatus?.let { it == 1 },
@@ -189,8 +193,8 @@ class GraphiteClimateViewModel @Inject constructor(
         null
     }
 
-    private suspend fun rearSeat(catalog: com.bydmate.app.data.nativestack.FidCatalog?, seat: RearSeat): Int? {
-        val fid = RearSeatHeat.addresses(catalog, seat)?.stateFid ?: return null
+    private suspend fun rearSeat(catalog: com.bydmate.app.data.nativestack.FidCatalog?, seat: RearSeat, function: RearSeatFunction): Int? {
+        val fid = RearSeatHeat.addresses(catalog, seat, function)?.stateFid ?: return null
         // The Setting state reads the written value: 1 off, 2 level 1, 3 level 2.
         return helper.read(RearSeatHeat.READ_DEV, fid)?.toInt()?.takeIf { it in 1..SEAT_LEVELS + 1 }?.minus(1)
     }

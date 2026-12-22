@@ -38,16 +38,6 @@ internal object FrontSeatState {
     }
 }
 
-/**
- * Rear seat ventilation: no write exists in any build yet, so only its catalog symbols are kept and the
- * «Журнал» shows their fids and values for a photo (owner, 2026-12-22: the Leopard 5 has it).
- */
-internal object RearSeatVentProbe {
-    val SYMBOLS: List<String> = RearSeat.entries.flatMap {
-        listOf("Setting.SET_REAR_${it.name}_SEAT_VENTILATING_STATE", "Setting.SET_REAR_${it.name}_SEAT_VENTILATING_STATE_SET")
-    }
-}
-
 /** Status-classified single write, supplied by VehicleApiImpl.doWriteOutcome. */
 fun interface SeatWriter {
     suspend fun write(actionName: String, value: Int): WriteOutcome

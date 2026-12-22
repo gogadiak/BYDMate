@@ -590,6 +590,7 @@
     <string name="wiper_service_not_equipped">This car has no wiper service position</string>
     <string name="wiper_service_auto_wipers_on">Turn off auto wipers and try again</string>
     <string name="rear_seat_heat_not_equipped">This car has no rear seat heating</string>
+    <string name="rear_seat_vent_not_equipped">This car has no rear seat ventilation</string>
     <string name="auto_act_battery_preheat_on">Battery warm-up: on</string>
     <string name="auto_act_battery_preheat_off">Battery warm-up: off</string>
     <string name="battery_preheat_not_equipped">This car has no battery warm-up</string>
@@ -634,6 +635,8 @@
     <string name="auto_level_seat_vent_passenger">Passenger seat ventilation</string>
     <string name="auto_level_seat_heat_rear_left">Rear left seat heating</string>
     <string name="auto_level_seat_heat_rear_right">Rear right seat heating</string>
+    <string name="auto_level_seat_vent_rear_left">Rear left seat ventilation</string>
+    <string name="auto_level_seat_vent_rear_right">Rear right seat ventilation</string>
     <string name="auto_level_window_driver">Driver window</string>
     <string name="auto_level_window_passenger">Passenger window</string>
     <string name="auto_level_window_rear_left">Rear left window</string>
@@ -649,6 +652,8 @@
     <string name="auto_level_tile_seat_vent_passenger">Passenger seat ventilation: level 1–5 or off</string>
     <string name="auto_level_tile_seat_heat_rear_left">Rear left seat heating: level 1–2 or off</string>
     <string name="auto_level_tile_seat_heat_rear_right">Rear right seat heating: level 1–2 or off</string>
+    <string name="auto_level_tile_seat_vent_rear_left">Rear left seat ventilation: level 1–2 or off</string>
+    <string name="auto_level_tile_seat_vent_rear_right">Rear right seat ventilation: level 1–2 or off</string>
     <string name="auto_level_tile_window_driver">Driver window: position 0–100 %</string>
     <string name="auto_level_tile_window_passenger">Passenger window: position 0–100 %</string>
     <string name="auto_level_tile_window_rear_left">Rear left window: position 0–100 %</string>

@@ -451,7 +451,8 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             action.startsWith("hud_") -> R.string.hud_not_equipped
             action.startsWith("spoiler_") -> R.string.spoiler_not_equipped
             action.startsWith("wiper_service_") -> R.string.wiper_service_not_equipped
-            action in RearSeatHeat.ACTIONS -> R.string.rear_seat_heat_not_equipped
+            action in RearSeatHeat.ACTIONS ->
+                if (action.endsWith("_vent")) R.string.rear_seat_vent_not_equipped else R.string.rear_seat_heat_not_equipped
             action.startsWith("steering_heat_level_") -> R.string.steering_heat_level_not_equipped
             else -> R.string.steering_heat_not_equipped
         }

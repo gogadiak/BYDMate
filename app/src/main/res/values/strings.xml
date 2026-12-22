@@ -735,6 +735,7 @@
     <string name="wiper_service_not_equipped">На этой машине нет сервисного положения дворников</string>
     <string name="wiper_service_auto_wipers_on">Выключите автоматический режим дворников и попробуйте снова</string>
     <string name="rear_seat_heat_not_equipped">На этой машине нет подогрева задних сидений</string>
+    <string name="rear_seat_vent_not_equipped">На этой машине нет вентиляции задних сидений</string>
     <string name="auto_act_battery_preheat_on">Подогрев батареи: включить</string>
     <string name="auto_act_battery_preheat_off">Подогрев батареи: выключить</string>
     <string name="battery_preheat_not_equipped">На этой машине нет подогрева батареи</string>
@@ -779,6 +780,8 @@
     <string name="auto_level_seat_vent_passenger">Вентиляция сиденья пассажира</string>
     <string name="auto_level_seat_heat_rear_left">Подогрев заднего левого сиденья</string>
     <string name="auto_level_seat_heat_rear_right">Подогрев заднего правого сиденья</string>
+    <string name="auto_level_seat_vent_rear_left">Вентиляция заднего левого сиденья</string>
+    <string name="auto_level_seat_vent_rear_right">Вентиляция заднего правого сиденья</string>
     <string name="auto_level_window_driver">Окно водителя</string>
     <string name="auto_level_window_passenger">Окно пассажира</string>
     <string name="auto_level_window_rear_left">Заднее левое окно</string>
@@ -794,6 +797,8 @@
     <string name="auto_level_tile_seat_vent_passenger">Вентиляция сиденья пассажира: уровень 1–5 или выкл</string>
     <string name="auto_level_tile_seat_heat_rear_left">Подогрев заднего левого сиденья: уровень 1–2 или выкл</string>
     <string name="auto_level_tile_seat_heat_rear_right">Подогрев заднего правого сиденья: уровень 1–2 или выкл</string>
+    <string name="auto_level_tile_seat_vent_rear_left">Вентиляция заднего левого сиденья: уровень 1–2 или выкл</string>
+    <string name="auto_level_tile_seat_vent_rear_right">Вентиляция заднего правого сиденья: уровень 1–2 или выкл</string>
     <string name="auto_level_tile_window_driver">Окно водителя: положение 0–100 %</string>
     <string name="auto_level_tile_window_passenger">Окно пассажира: положение 0–100 %</string>
     <string name="auto_level_tile_window_rear_left">Заднее левое окно: положение 0–100 %</string>

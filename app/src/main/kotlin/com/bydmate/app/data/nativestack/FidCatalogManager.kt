@@ -268,14 +268,13 @@ class FidCatalogManager @Inject constructor(
         /**
          * Every symbol this app looks up by name: READ entries with the hybrid set, the WRITE symbols the dump
          * prints, the ADAS states the push channel confirms, the cluster music card's write fids, the rear seat
-         * heat symbols and the battery current probe's candidates. A flat-only dump is mapped onto exactly these.
+         * heat and ventilation symbols and the battery current probe's candidates. A flat-only dump is mapped onto exactly these.
          */
         fun wantedSymbols(): Set<String> = (
             (FidMap.all + FidMap.hybrid).mapNotNull { it.symbol } + WriteFidSymbols.byFid.values +
                 PushStateTrace.ADAS_STATES.map { it.symbol } + com.bydmate.app.media.ClusterMusicFids.SYMBOLS +
                 com.bydmate.app.data.vehicle.RearSeatHeat.SYMBOLS +
                 com.bydmate.app.data.vehicle.FrontSeatState.SYMBOLS +
-                com.bydmate.app.data.vehicle.RearSeatVentProbe.SYMBOLS +
                 BatteryCurrentProbe.SYMBOLS
         ).toSortedSet()
 

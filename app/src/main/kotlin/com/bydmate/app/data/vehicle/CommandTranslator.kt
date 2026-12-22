@@ -358,15 +358,17 @@ object CommandTranslator {
     fun resolveSeat(commandString: String): SeatCommand? =
         parseSeatLevel(commandString, SEAT_PREFIXES, 5)?.let { (group, lvl) -> SeatCommand(group, lvl) }
 
-    private val REAR_SEAT_HEAT_PREFIXES: Map<String, RearSeat> = mapOf(
-        "后左座椅加热" to RearSeat.LEFT,
-        "后右座椅加热" to RearSeat.RIGHT,
+    private val REAR_SEAT_PREFIXES: Map<String, Pair<RearSeat, RearSeatFunction>> = mapOf(
+        "后左座椅加热" to (RearSeat.LEFT to RearSeatFunction.HEAT),
+        "后右座椅加热" to (RearSeat.RIGHT to RearSeatFunction.HEAT),
+        "后左座椅通风" to (RearSeat.LEFT to RearSeatFunction.VENT),
+        "后右座椅通风" to (RearSeat.RIGHT to RearSeatFunction.VENT),
     )
 
-    /** Parse a rear seat heat command (#327) into (seat, level), or null if not one. */
+    /** Parse a rear seat heat (#327) or ventilation command into (seat, level, function), or null if not one. */
     fun resolveRearSeatHeat(commandString: String): RearSeatCommand? =
-        parseSeatLevel(commandString, REAR_SEAT_HEAT_PREFIXES, RearSeatHeat.MAX_LEVEL)
-            ?.let { (seat, lvl) -> RearSeatCommand(seat, lvl) }
+        parseSeatLevel(commandString, REAR_SEAT_PREFIXES, RearSeatHeat.MAX_LEVEL)
+            ?.let { (key, lvl) -> RearSeatCommand(key.first, lvl, key.second) }
 
     private val SEAT_LEVEL_REGEX = Regex("""(\d)档""")
 
