@@ -201,8 +201,10 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
     private val journal = RuleJournal(ruleLogDao, appStrings, skipLog) { nowMs() }
     // The DriveMode condition value; trusts the target fid once it agreed with dev 1006.
     private val driveModeCondition = DriveModeCondition { Log.i(TAG, it) }
-    // «Стоим (P), мин»; the coolant °C of this tick (null when no rule asks or the read failed).
+    // «Стоим (P), мин», counted every tick: a rule switched on mid-stop must not inherit an older one.
     private val parkedClock = ParkedClock()
+    @Volatile private var parkedMin: Double? = null
+    // The coolant °C of this tick (null when no rule asks or the read failed).
     @Volatile private var coolantC: Double? = null
     // Rules already logged as «true at the first check» in this process.
     private val firstCheckLogged: MutableSet<Long> = ConcurrentHashMap.newKeySet()
@@ -362,6 +364,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
 
         val rules = ruleDao.getEnabled()
         val now = nowMs()
+        parkedMin = parkedClock.minutes(data.gear, data.speed, now)
         coolantC = if (rules.any { r -> parsedTriggers(r.triggers).any { it.param == HybridConditions.COOLANT } }) {
             coolant.readC()?.toDouble()
         } else {
@@ -830,7 +833,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
     private fun hybridValue(data: DiParsData, param: String): Double? = when (param) {
         HybridConditions.EV_HEV -> HybridConditions.evHev(data.workMode)
         HybridConditions.COOLANT -> coolantC
-        else -> parkedClock.minutes(data.gear, data.speed, nowMs())
+        else -> parkedMin
     }
 
     // --- Execution ---
