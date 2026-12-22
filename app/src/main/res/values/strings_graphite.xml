@@ -125,6 +125,11 @@
     <string name="home_gr_cl_wheel">Руль</string>
     <string name="home_gr_cl_glass">Стекло</string>
     <string name="home_gr_cl_seats">Сиденья</string>
+    <string name="home_gr_cl_seats_vent">Обдув сидений</string>
+    <string name="home_gr_set_seats">Сиденья на «Климате»</string>
+    <string name="home_gr_set_seats_desc">Кнопки сидений на карточке «Климат» включают обогрев или обдув (синим)</string>
+    <string name="home_gr_set_seats_heat">Обогрев</string>
+    <string name="home_gr_set_seats_vent">Обдув</string>
     <string name="home_gr_cl_fan">Вентилятор</string>
     <string name="home_gr_cl_wiper">Сервис дворников</string>
     <string name="home_gr_geo_parked">Стоим</string>

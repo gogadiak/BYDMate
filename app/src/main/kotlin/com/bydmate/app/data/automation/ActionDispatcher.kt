@@ -25,7 +25,7 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.vehicle.BatchReadItem
 import com.bydmate.app.data.vehicle.CommandTranslator
 import com.bydmate.app.data.vehicle.DriveMode
-import com.bydmate.app.data.vehicle.FrontSeatHeatState
+import com.bydmate.app.data.vehicle.FrontSeatState
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.SPOILER_ANTI_PINCH
@@ -865,36 +865,39 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         TOGGLE_LOCKS -> live?.lockFL
         TOGGLE_HAZARD -> live?.turnSignal
         TOGGLE_CLIMATE -> live?.acStatus
-        TOGGLE_SEAT_HEAT_DRIVER -> seatHeatToggleState(SeatGroup.DRIVER_HEAT, live?.seatHeatDriver)
-        TOGGLE_SEAT_HEAT_PASSENGER -> seatHeatToggleState(SeatGroup.PASSENGER_HEAT, live?.seatHeatPassenger)
-        TOGGLE_SEAT_VENT_DRIVER -> live?.seatVentDriver
-        TOGGLE_SEAT_VENT_PASSENGER -> live?.seatVentPassenger
+        TOGGLE_SEAT_HEAT_DRIVER -> seatToggleState(SeatGroup.DRIVER_HEAT, live?.seatHeatDriver)
+        TOGGLE_SEAT_HEAT_PASSENGER -> seatToggleState(SeatGroup.PASSENGER_HEAT, live?.seatHeatPassenger)
+        TOGGLE_SEAT_VENT_DRIVER -> seatToggleState(SeatGroup.DRIVER_VENT, live?.seatVentDriver)
+        TOGGLE_SEAT_VENT_PASSENGER -> seatToggleState(SeatGroup.PASSENGER_VENT, live?.seatVentPassenger)
         TOGGLE_STEERING_HEAT -> helper.read(WriteAllowlist.STEERING_HEAT_STATE_DEV, WriteAllowlist.STEERING_HEAT_STATE_FID)?.toInt()
         else -> null
     }
 
     /**
-     * The front seat's heat level now (0 off, 1.. on) as the toggles read it, for the home's climate
-     * buttons (BYD Friend 2.0.0); null when the car does not say.
+     * The front seat's heat or ventilation level now (0 off, 1.. on) as the toggles read it, for the home's
+     * climate buttons (BYD Friend 2.0.0, ventilation 2.1.3); null when the car does not say.
      */
-    suspend fun frontSeatHeatLevel(driver: Boolean, live: DiParsData?): Int? =
-        if (driver) seatHeatToggleState(SeatGroup.DRIVER_HEAT, live?.seatHeatDriver)
-        else seatHeatToggleState(SeatGroup.PASSENGER_HEAT, live?.seatHeatPassenger)
+    suspend fun frontSeatLevel(driver: Boolean, vent: Boolean, live: DiParsData?): Int? = when {
+        driver && vent -> seatToggleState(SeatGroup.DRIVER_VENT, live?.seatVentDriver)
+        driver -> seatToggleState(SeatGroup.DRIVER_HEAT, live?.seatHeatDriver)
+        vent -> seatToggleState(SeatGroup.PASSENGER_VENT, live?.seatVentPassenger)
+        else -> seatToggleState(SeatGroup.PASSENGER_HEAT, live?.seatHeatPassenger)
+    }
 
     /**
-     * Front seat heat state for toggle (#441): on FALLBACK cars dev=1000 snapshot fields stay 0,
+     * Front seat state for toggle (#441): on FALLBACK cars dev=1000 snapshot fields stay 0,
      * so read the platform dev=1023 state fid (1=off, 2..6=on -> 0 / 1..5). If the read fails or
      * the platform is unknown, fall back to [snapshotValue]. PRIMARY cars read [snapshotValue] only.
      */
-    private suspend fun seatHeatToggleState(group: SeatGroup, snapshotValue: Int?): Int? {
+    private suspend fun seatToggleState(group: SeatGroup, snapshotValue: Int?): Int? {
         val winner = runCatching {
             SeatChannelStorePrefs(context.getSharedPreferences("seat_channel", Context.MODE_PRIVATE)).winner()
         }.getOrDefault(SeatChannel.UNKNOWN)
         if (winner != SeatChannel.FALLBACK) return snapshotValue
-        val fid = FrontSeatHeatState.stateFid(FidCatalogManager.readCachedCatalog(context), group)
+        val fid = FrontSeatState.stateFid(FidCatalogManager.readCachedCatalog(context), group)
             ?: return snapshotValue
         val state = try {
-            helper.read(FrontSeatHeatState.READ_DEV, fid)?.toInt()?.let(SentinelDecoder::decodeInt)
+            helper.read(FrontSeatState.READ_DEV, fid)?.toInt()?.let(SentinelDecoder::decodeInt)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

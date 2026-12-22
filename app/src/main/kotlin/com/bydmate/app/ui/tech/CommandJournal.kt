@@ -148,6 +148,15 @@ class CommandJournalViewModel @Inject constructor(
                 else raw(RearSeatHeat.READ_DEV, addr.stateFid),
             )
         }
+        // Seat ventilation (2.1.3): the front state the vent buttons read, and the rear symbols no write uses yet.
+        for ((name, group) in listOf("водителя" to com.bydmate.app.data.vehicle.SeatGroup.DRIVER_VENT, "пассажира" to com.bydmate.app.data.vehicle.SeatGroup.PASSENGER_VENT)) {
+            val fid = com.bydmate.app.data.vehicle.FrontSeatState.stateFid(catalog, group)
+            out += JournalValue("Обдув $name: fid / значение", fid?.let { "$it / ${raw(com.bydmate.app.data.vehicle.FrontSeatState.READ_DEV, it)}" } ?: "нет в каталоге")
+        }
+        for (symbol in com.bydmate.app.data.vehicle.RearSeatVentProbe.SYMBOLS) {
+            val fid = catalog?.fidOf(symbol)
+            out += JournalValue(symbol.removePrefix("Setting.SET_"), fid?.let { "$it / ${raw(com.bydmate.app.data.vehicle.FrontSeatState.READ_DEV, it)}" } ?: "нет в каталоге")
+        }
         val winner = guarded {
             context.getSharedPreferences("seat_channel", Context.MODE_PRIVATE).all.entries.joinToString { "${it.key}=${it.value}" }
         }

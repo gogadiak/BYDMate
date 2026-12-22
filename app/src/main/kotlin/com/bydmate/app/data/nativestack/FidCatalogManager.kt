@@ -274,7 +274,8 @@ class FidCatalogManager @Inject constructor(
             (FidMap.all + FidMap.hybrid).mapNotNull { it.symbol } + WriteFidSymbols.byFid.values +
                 PushStateTrace.ADAS_STATES.map { it.symbol } + com.bydmate.app.media.ClusterMusicFids.SYMBOLS +
                 com.bydmate.app.data.vehicle.RearSeatHeat.SYMBOLS +
-                com.bydmate.app.data.vehicle.FrontSeatHeatState.SYMBOLS +
+                com.bydmate.app.data.vehicle.FrontSeatState.SYMBOLS +
+                com.bydmate.app.data.vehicle.RearSeatVentProbe.SYMBOLS +
                 BatteryCurrentProbe.SYMBOLS
         ).toSortedSet()
 

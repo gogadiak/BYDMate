@@ -1076,8 +1076,8 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
      * two-level clamp (#441). Returns null without reading on an unknown platform.
      */
     private suspend fun readFallbackSeatHeatState(group: SeatGroup): Int? {
-        val fid = FrontSeatHeatState.stateFid(rearCatalog(), group) ?: return null
-        return helper.read(FrontSeatHeatState.READ_DEV, fid)?.toInt()?.let(SentinelDecoder::decodeInt)
+        val fid = FrontSeatState.stateFid(rearCatalog(), group) ?: return null
+        return helper.read(FrontSeatState.READ_DEV, fid)?.toInt()?.let(SentinelDecoder::decodeInt)
     }
 
     // ─── Observability hook ────────────────────────────────────────────────────

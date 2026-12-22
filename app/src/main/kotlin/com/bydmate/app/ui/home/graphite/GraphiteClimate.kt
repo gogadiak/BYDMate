@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -101,6 +102,21 @@ internal const val SEAT_LEVELS = 2
 internal const val FAN_MIN = 1
 internal const val FAN_MAX = 7
 
+/**
+ * The command family of seat [i] (driver, passenger, rear left, rear right) in [mode]; null = no such command (rear
+ * ventilation: no write exists yet, the button stays off).
+ */
+internal fun seatFamily(mode: GrSeats, i: Int): LevelFamily? = when (mode) {
+    GrSeats.HEAT -> HEAT_FAMILIES.getOrNull(i)
+    GrSeats.VENT -> VENT_FAMILIES.getOrNull(i)
+}
+
+private val HEAT_FAMILIES = listOf(
+    LevelFamily.SEAT_HEAT_DRIVER, LevelFamily.SEAT_HEAT_PASSENGER,
+    LevelFamily.SEAT_HEAT_REAR_LEFT, LevelFamily.SEAT_HEAT_REAR_RIGHT,
+)
+private val VENT_FAMILIES = listOf(LevelFamily.SEAT_VENT_DRIVER, LevelFamily.SEAT_VENT_PASSENGER)
+
 /** The next seat level a tap gives: off → 1 → 2 → off. */
 internal fun nextSeatLevel(level: Int?): Int = when (level ?: 0) {
     // As the car's own menu (owner, 2.0.3): the first press heats at 2, the second at 1, the third stops.
@@ -149,6 +165,7 @@ class GraphiteClimateViewModel @Inject constructor(
     private suspend fun read(): ClimateState? = try {
         val live = TrackingService.lastData.value
         val catalog = FidCatalogManager.readCachedCatalog(context)
+        val vent = GraphiteLookState.seats == GrSeats.VENT
         ClimateState(
             wheel = helper.read(WriteAllowlist.STEERING_HEAT_STATE_DEV, WriteAllowlist.STEERING_HEAT_STATE_FID)?.toInt()?.let { onOff(it, on = 2, off = 1) },
             // The catalog may not name it (owner, 2.0.2: the button stayed grey with the heat on), so
@@ -156,10 +173,10 @@ class GraphiteClimateViewModel @Inject constructor(
             rearGlass = helper.read(AC_DEV, catalog?.fidOf(REAR_DEFROST_STATE) ?: REAR_DEFROST_STATE_FID)?.toInt()
                 ?.let { onOff(it, on = 1, off = 0) },
             seats = listOf(
-                dispatcher.frontSeatHeatLevel(driver = true, live)?.coerceIn(0, SEAT_LEVELS),
-                dispatcher.frontSeatHeatLevel(driver = false, live)?.coerceIn(0, SEAT_LEVELS),
-                rearSeat(catalog, RearSeat.LEFT),
-                rearSeat(catalog, RearSeat.RIGHT),
+                dispatcher.frontSeatLevel(driver = true, vent, live)?.coerceIn(0, SEAT_LEVELS),
+                dispatcher.frontSeatLevel(driver = false, vent, live)?.coerceIn(0, SEAT_LEVELS),
+                if (vent) null else rearSeat(catalog, RearSeat.LEFT),
+                if (vent) null else rearSeat(catalog, RearSeat.RIGHT),
             ),
             fan = live?.fanLevel?.takeIf { it in FAN_MIN..FAN_MAX },
             climateOn = live?.acStatus?.let { it == 1 },
@@ -188,10 +205,10 @@ class GraphiteClimateViewModel @Inject constructor(
         send(if (on) "关闭后视镜加热" else "后视镜加热") { it.copy(rearGlass = !on) }
     }
 
-    /** Seat [i] (driver, passenger, rear left, rear right) to its next level. */
+    /** Seat [i] (driver, passenger, rear left, rear right) to its next level, heat or ventilation as Settings say. */
     fun cycleSeat(i: Int) {
+        val family = seatFamily(GraphiteLookState.seats, i) ?: return
         val level = nextSeatLevel(_state.value.seats.getOrNull(i))
-        val family = SEAT_FAMILIES[i]
         send(family.command(level)) { s -> s.copy(seats = s.seats.toMutableList().also { it[i] = level }) }
     }
 
@@ -233,11 +250,6 @@ class GraphiteClimateViewModel @Inject constructor(
 
         /** AC_DEFROST_REAR_STATE (0x43400031) from the BYD framework, when the catalog lacks the name. */
         const val REAR_DEFROST_STATE_FID = 1128267825
-
-        val SEAT_FAMILIES = listOf(
-            LevelFamily.SEAT_HEAT_DRIVER, LevelFamily.SEAT_HEAT_PASSENGER,
-            LevelFamily.SEAT_HEAT_REAR_LEFT, LevelFamily.SEAT_HEAT_REAR_RIGHT,
-        )
 
         fun onOff(v: Int, on: Int, off: Int): Boolean? = when (v) {
             on -> true
@@ -292,14 +304,12 @@ internal fun ClimateButtons(
             ClimateButton(s.wheel == true, Modifier.weight(1f), onWheel) { ClimateIcon(ClimateIcons.WHEEL, it) }
             ClimateButton(s.rearGlass == true, Modifier.weight(1f), onGlass) { ClimateIcon(ClimateIcons.REAR, it) }
         }
-        CaptionRow(stringResource(R.string.home_gr_cl_seats))
-        ButtonRow {
-            SeatButton(s.seats[0], mirror = false, Modifier.weight(1f)) { onSeat(0) }
-            SeatButton(s.seats[1], mirror = true, Modifier.weight(1f)) { onSeat(1) }
-        }
-        ButtonRow {
-            SeatButton(s.seats[2], mirror = false, Modifier.weight(1f)) { onSeat(2) }
-            SeatButton(s.seats[3], mirror = true, Modifier.weight(1f)) { onSeat(3) }
+        val mode = GraphiteLookState.seats
+        CaptionRow(stringResource(if (mode == GrSeats.VENT) R.string.home_gr_cl_seats_vent else R.string.home_gr_cl_seats))
+        for (row in 0..1) {
+            ButtonRow {
+                for (i in row * 2..row * 2 + 1) SeatButton(s.seats[i], i, mode, Modifier.weight(1f)) { onSeat(i) }
+            }
         }
         CaptionRow(stringResource(R.string.home_gr_cl_fan))
         FanRow(s.fan.takeIf { s.climateOn != false }, onFan)
@@ -349,30 +359,46 @@ private fun ColumnScope.ButtonRow(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px(16)), content = content)
 }
 
-/** A button: off, the grey tile (owner, 2026-12-10); on, the fuel orange at 16 % with a 2 px rim at 35 %; radius 24 either way. */
+/**
+ * A button: off, the grey tile (owner, 2026-12-10); on, [accent] (the fuel orange; a vent seat's blue) at 16 % with a
+ * 2 px rim at 35 %; radius 24 either way. Without [onClick] (no command) it is the grey tile at reduced strength.
+ */
 @Composable
-private fun ClimateButton(on: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable RowScope.(Color) -> Unit) {
+private fun ClimateButton(
+    on: Boolean,
+    modifier: Modifier,
+    onClick: (() -> Unit)?,
+    accent: Color = LocalGr.current.fuel,
+    content: @Composable RowScope.(Color) -> Unit,
+) {
     val p = LocalGr.current
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(px(GR_TILE_R))
     Row(
         modifier.fillMaxHeight()
             .then(
-                if (on) Modifier.clip(shape).background(p.fuel.copy(alpha = 0.16f)).border(px(2), p.fuel.copy(alpha = 0.35f), shape)
+                if (on) Modifier.clip(shape).background(accent.copy(alpha = 0.16f)).border(px(2), accent.copy(alpha = 0.35f), shape)
                 else Modifier.grTile(p.textSecondary, grey = true),
             )
-            .clickable(interactionSource = source, indication = null, onClick = onClick),
+            .then(onClick?.let { Modifier.clickable(interactionSource = source, indication = null, onClick = it) } ?: Modifier.alpha(DISABLED_ALPHA)),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-    ) { content(if (on) p.fuel else p.textSecondary) }
+    ) { content(if (on) accent else p.textSecondary) }
 }
 
-/** A seat: its pictogram (the right seats mirrored) and two level dots, the lit ones in orange. */
+/** How strong a button without a command is drawn. */
+private const val DISABLED_ALPHA = 0.4f
+
+/**
+ * Seat [i]: its pictogram (the right seats mirrored) and two level dots, lit in orange for heat, blue for ventilation;
+ * a seat with no command in [mode] takes no tap.
+ */
 @Composable
-private fun SeatButton(level: Int?, mirror: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun SeatButton(level: Int?, i: Int, mode: GrSeats, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalGr.current
     val l = level ?: 0
-    ClimateButton(l > 0, modifier, onClick) { tint ->
-        ClimateIcon(ClimateIcons.SEAT, tint, mirror)
+    val accent = if (mode == GrSeats.VENT) p.cold else p.fuel
+    ClimateButton(l > 0, modifier, onClick.takeIf { seatFamily(mode, i) != null }, accent) { tint ->
+        ClimateIcon(ClimateIcons.SEAT, tint, mirror = i % 2 == 1)
         Spacer(Modifier.width(px(14)))
         Column(verticalArrangement = Arrangement.spacedBy(px(6))) {
             for (dot in SEAT_LEVELS downTo 1) {
@@ -380,8 +406,8 @@ private fun SeatButton(level: Int?, mirror: Boolean, modifier: Modifier, onClick
                 Box(
                     Modifier.size(px(8)).clip(CircleShape).background(
                         when {
-                            lit -> p.fuel
-                            l > 0 -> p.fuel.copy(alpha = 0.3f)
+                            lit -> accent
+                            l > 0 -> accent.copy(alpha = 0.3f)
                             else -> p.track
                         },
                     ),

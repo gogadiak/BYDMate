@@ -10,15 +10,19 @@ import java.util.concurrent.atomic.AtomicLong
 enum class SeatGroup { DRIVER_HEAT, DRIVER_VENT, PASSENGER_HEAT, PASSENGER_VENT }
 
 /**
- * dev=1023 read-side state fids for front seat heating on the fallback channel (#441).
- * Values: 1 = off, 2 = low, 3 = high (2..6 = on). Only known CanFD and non-CanFD fids
- * resolve; Toyota variants or a missing catalog resolve to null (unknown platform).
+ * dev=1023 read-side state fids for the front seats on the fallback channel (#441).
+ * Values: 1 = off, 2 = low, 3 = high (2..6 = on). Heat resolves only at known CanFD and non-CanFD fids
+ * (Toyota variants or a missing catalog resolve to null: unknown platform), because the two-level clamp
+ * writes after reading it. Ventilation is only ever read (the home's vent buttons, 2.1.3), so it takes
+ * the fid the car's own catalog names.
  */
-internal object FrontSeatHeatState {
+internal object FrontSeatState {
     const val READ_DEV = 1023
     const val DRIVER_SYMBOL = "Setting.SET_DRIVER_SEAT_HEATING_STATE"
     const val PASSENGER_SYMBOL = "Setting.SET_PASSENGER_SEAT_HEATING_STATE"
-    val SYMBOLS: List<String> = listOf(DRIVER_SYMBOL, PASSENGER_SYMBOL)
+    private const val DRIVER_VENT_SYMBOL = "Setting.SET_DRIVER_SEAT_VENTILATING_STATE"
+    private const val PASSENGER_VENT_SYMBOL = "Setting.SET_PASSENGER_SEAT_VENTILATING_STATE"
+    val SYMBOLS: List<String> = listOf(DRIVER_SYMBOL, PASSENGER_SYMBOL, DRIVER_VENT_SYMBOL, PASSENGER_VENT_SYMBOL)
 
     private val KNOWN_DRIVER_FIDS = setOf(1335885835, 1335885851)
     private val KNOWN_PASSENGER_FIDS = setOf(1335885843, 1335885859)
@@ -28,8 +32,19 @@ internal object FrontSeatHeatState {
         return when (group) {
             SeatGroup.DRIVER_HEAT -> catalog.fidOf(DRIVER_SYMBOL)?.takeIf { it in KNOWN_DRIVER_FIDS }
             SeatGroup.PASSENGER_HEAT -> catalog.fidOf(PASSENGER_SYMBOL)?.takeIf { it in KNOWN_PASSENGER_FIDS }
-            SeatGroup.DRIVER_VENT, SeatGroup.PASSENGER_VENT -> null
+            SeatGroup.DRIVER_VENT -> catalog.fidOf(DRIVER_VENT_SYMBOL)
+            SeatGroup.PASSENGER_VENT -> catalog.fidOf(PASSENGER_VENT_SYMBOL)
         }
+    }
+}
+
+/**
+ * Rear seat ventilation: no write exists in any build yet, so only its catalog symbols are kept and the
+ * «Журнал» shows their fids and values for a photo (owner, 2026-12-22: the Leopard 5 has it).
+ */
+internal object RearSeatVentProbe {
+    val SYMBOLS: List<String> = RearSeat.entries.flatMap {
+        listOf("Setting.SET_REAR_${it.name}_SEAT_VENTILATING_STATE", "Setting.SET_REAR_${it.name}_SEAT_VENTILATING_STATE_SET")
     }
 }
 

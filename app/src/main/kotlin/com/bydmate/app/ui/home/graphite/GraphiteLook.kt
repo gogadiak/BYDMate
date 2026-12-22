@@ -129,6 +129,17 @@ enum class GrChart(val id: String) {
     }
 }
 
+/** What the «Климат» card's seat buttons do (owner, 2026-12-22): heat, or ventilate in blue. */
+enum class GrSeats(val id: String) {
+    HEAT("heat"),
+    VENT("vent"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): GrSeats = entries.firstOrNull { it.id == id } ?: HEAT
+    }
+}
+
 /** Material, relief and 2.5D edges of the cards; the default is the plain look. */
 data class GrLook(
     val material: GrMaterial = GrMaterial.NONE,
@@ -163,6 +174,7 @@ object GraphiteLookState {
     private const val KEY_FONT = "graphite_font"
     private const val KEY_SCALES = "graphite_scales"
     private const val KEY_CHART = "graphite_chart"
+    private const val KEY_SEATS = "graphite_seats"
     private const val KEY_CENTER_BOTTOM = "graphite_center_bottom"
     private const val KEY_GALLERY_MAP = "graphite_gallery_map"
     private const val KEY_TRIP_TAB = "graphite_trip_tab"
@@ -186,6 +198,8 @@ object GraphiteLookState {
     var scales: GrScales by mutableStateOf(GrScales.BARS)
         private set
     var chart: GrChart by mutableStateOf(GrChart.COLUMNS)
+        private set
+    var seats: GrSeats by mutableStateOf(GrSeats.HEAT)
         private set
 
     /** The scheme's palette with the chosen scales and chart, as the home and the cards read it. */
@@ -230,6 +244,7 @@ object GraphiteLookState {
             font = GrFont.INTER
             scales = GrScales.fromId(prefs.getString(KEY_SCALES, null))
             chart = GrChart.fromId(prefs.getString(KEY_CHART, null))
+            seats = GrSeats.fromId(prefs.getString(KEY_SEATS, null))
             centerBottom = GrCenterBottom.fromId(prefs.getString(KEY_CENTER_BOTTOM, null))
             galleryMap = prefs.getBoolean(KEY_GALLERY_MAP, true)
             tripTab = prefs.getInt(KEY_TRIP_TAB, 0).coerceIn(0, 1)
@@ -257,6 +272,11 @@ object GraphiteLookState {
     fun selectChart(context: Context, value: GrChart) {
         chart = value
         prefs(context).edit().putString(KEY_CHART, value.id).apply()
+    }
+
+    fun selectSeats(context: Context, value: GrSeats) {
+        seats = value
+        prefs(context).edit().putString(KEY_SEATS, value.id).apply()
     }
 
     fun selectMaterial(context: Context, value: GrMaterial) {

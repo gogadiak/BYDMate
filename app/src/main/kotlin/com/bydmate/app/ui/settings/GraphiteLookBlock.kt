@@ -15,6 +15,7 @@ import com.bydmate.app.ui.skin.Card
 import com.bydmate.app.ui.skin.RoundedCornerShape
 import com.bydmate.app.ui.home.graphite.GraphiteLookState
 import com.bydmate.app.ui.home.graphite.GrChart
+import com.bydmate.app.ui.home.graphite.GrSeats
 import com.bydmate.app.ui.home.graphite.GrMaterial
 import com.bydmate.app.ui.home.graphite.GrScales
 import com.bydmate.app.ui.home.graphite.GrScheme
@@ -74,6 +75,14 @@ private fun GraphiteLookRows() {
         options = listOf(stringResource(R.string.home_gr_set_chart_columns), stringResource(R.string.home_gr_set_chart_lines)),
         selectedIndex = GrChart.entries.indexOf(GraphiteLookState.chart),
         onSelect = { GraphiteLookState.selectChart(context, GrChart.entries[it]) },
+    )
+    // Owner (2026-12-22): the «Климат» seat buttons heat or ventilate; ventilation lights in blue.
+    SettingChipRow(
+        title = stringResource(R.string.home_gr_set_seats),
+        description = stringResource(R.string.home_gr_set_seats_desc),
+        options = listOf(stringResource(R.string.home_gr_set_seats_heat), stringResource(R.string.home_gr_set_seats_vent)),
+        selectedIndex = GrSeats.entries.indexOf(GraphiteLookState.seats),
+        onSelect = { GraphiteLookState.selectSeats(context, GrSeats.entries[it]) },
     )
     // BYD Friend 2.0.0: the cards with two contents switch them by tabs on the home itself.
     SettingToggleRow(

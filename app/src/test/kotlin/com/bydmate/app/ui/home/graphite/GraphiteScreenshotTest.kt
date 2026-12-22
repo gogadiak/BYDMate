@@ -65,6 +65,20 @@ class GraphiteScreenshotTest {
     @Test fun chargingEn() { tabs(false); charging = true; shoot("home_charging_en", GrLang.EN) }
     /** The daily 12 V minimum warns: the footer's 12 V in red (Settings › «Батарея»). */
     @Test fun v12LowRu() { tabs(false); v12Low = true; shoot("home_v12_low_ru", GrLang.RU) }
+    /** The seat buttons in ventilation (owner, 2026-12-22): the front ones blue, the rear ones without a command. */
+    @Test fun seatsVentRu() {
+        tabs(false)
+        val scheme = GraphiteLookState.scheme
+        GraphiteLookState.selectSeats(app, GrSeats.VENT)
+        try {
+            shoot("home_seats_vent_ru", GrLang.RU)
+            GraphiteLookState.selectScheme(app, GrScheme.SUEDE)
+            shoot("home_seats_vent_suede_ru", GrLang.RU)
+        } finally {
+            GraphiteLookState.selectSeats(app, GrSeats.HEAT)
+            GraphiteLookState.selectScheme(app, scheme)
+        }
+    }
 
     /** The other three schemes on the first tabs. */
     @Test fun schemesEn() {
@@ -151,7 +165,7 @@ class GraphiteScreenshotTest {
         // drift, pulses) never let that rule call the UI idle.
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val climate = if (extreme) ClimateState(true, true, listOf(2, 2, 2, 2), 7, true, true)
-        else ClimateState(true, false, listOf(2, 1, 0, 0), 3, true, false)
+        else ClimateState(true, false, if (GraphiteLookState.seats == GrSeats.VENT) listOf(2, 1, null, null) else listOf(2, 1, 0, 0), 3, true, false)
         activity.setContent {
             CompositionLocalProvider(LocalClimatePreview provides climate, LocalGrClock provides { NOW }) {
                 Box(Modifier.size(1280.dp, 604.dp)) {

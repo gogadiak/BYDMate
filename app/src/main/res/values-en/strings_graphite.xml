@@ -125,6 +125,11 @@
     <string name="home_gr_cl_wheel">Wheel</string>
     <string name="home_gr_cl_glass">Glass</string>
     <string name="home_gr_cl_seats">Seats</string>
+    <string name="home_gr_cl_seats_vent">Seat ventilation</string>
+    <string name="home_gr_set_seats">Seats on «Climate»</string>
+    <string name="home_gr_set_seats_desc">The seat buttons on the «Climate» card heat or ventilate (in blue)</string>
+    <string name="home_gr_set_seats_heat">Heat</string>
+    <string name="home_gr_set_seats_vent">Ventilation</string>
     <string name="home_gr_cl_fan">Fan</string>
     <string name="home_gr_cl_wiper">Wiper service</string>
     <string name="home_gr_geo_parked">Standing</string>
