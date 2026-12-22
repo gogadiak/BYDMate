@@ -27,6 +27,18 @@ internal object RearSeatCatalogs {
     val setMismatch: FidCatalog = FidCatalog.parse(dump(1214251019 to 1214251027, 1125122100 to 1125122099))
 
     const val STATE_LEFT = 1214251019
+
+    /** Leopard 5 (owner's «Журнал», 2026-12-22): heat and ventilation, each its own state and set fid. */
+    val leopard5: FidCatalog = FidCatalog.parse(
+        dump(1214251019 to 1214251027, 1125122091 to 1125122099) + "\n" + """
+            Setting.SET_REAR_LEFT_SEAT_VENTILATING_STATE=1214251016
+            Setting.SET_REAR_RIGHT_SEAT_VENTILATING_STATE=1214251024
+            Setting.SET_REAR_LEFT_SEAT_VENTILATING_STATE_SET=1125122088
+            Setting.SET_REAR_RIGHT_SEAT_VENTILATING_STATE_SET=1125122096
+        """.trimIndent(),
+    )
+
+    const val VENT_STATE_LEFT = 1214251016
 }
 
 class RearSeatHeatTest {
@@ -43,12 +55,25 @@ class RearSeatHeatTest {
         assertNull(RearSeatHeat.addresses(RearSeatCatalogs.setMismatch, RearSeat.LEFT))
     }
 
+    @Test fun `ventilation addresses come from the same catalog, apart from the heat`() {
+        val vent = RearSeatFunction.VENT
+        assertEquals(RearSeatAddresses(1214251016, 1125122088), RearSeatHeat.addresses(RearSeatCatalogs.leopard5, RearSeat.LEFT, vent))
+        assertEquals(RearSeatAddresses(1214251024, 1125122096), RearSeatHeat.addresses(RearSeatCatalogs.leopard5, RearSeat.RIGHT, vent))
+        assertEquals(RearSeatAddresses(1214251019, 1125122091), RearSeatHeat.addresses(RearSeatCatalogs.leopard5, RearSeat.LEFT))
+        assertNull(RearSeatHeat.addresses(RearSeatCatalogs.dl4, RearSeat.LEFT, vent))
+    }
+
     @Test fun `constants and symbols`() {
-        assertEquals(setOf("rear_left_seat_heat", "rear_right_seat_heat"), RearSeatHeat.ACTIONS)
+        assertEquals(
+            setOf("rear_left_seat_heat", "rear_right_seat_heat", "rear_left_seat_vent", "rear_right_seat_vent"),
+            RearSeatHeat.ACTIONS,
+        )
         assertEquals(
             setOf(
                 "Setting.SET_REAR_LEFT_SEAT_HEATING_STATE", "Setting.SET_REAR_RIGHT_SEAT_HEATING_STATE",
                 "Setting.SET_REAR_LEFT_SEAT_HEATING_STATE_SET", "Setting.SET_REAR_RIGHT_SEAT_HEATING_STATE_SET",
+                "Setting.SET_REAR_LEFT_SEAT_VENTILATING_STATE", "Setting.SET_REAR_RIGHT_SEAT_VENTILATING_STATE",
+                "Setting.SET_REAR_LEFT_SEAT_VENTILATING_STATE_SET", "Setting.SET_REAR_RIGHT_SEAT_VENTILATING_STATE_SET",
             ),
             RearSeatHeat.SYMBOLS.toSet(),
         )

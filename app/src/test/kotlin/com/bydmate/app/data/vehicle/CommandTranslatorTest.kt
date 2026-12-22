@@ -379,6 +379,14 @@ class CommandTranslatorTest {
         assertEquals(RearSeatCommand(RearSeat.RIGHT, 0), CommandTranslator.resolveRearSeatHeat("迪加后右座椅加热关闭"))
     }
 
+    @Test fun `rear seat ventilation parses the same way`() {
+        val vent = RearSeatFunction.VENT
+        assertEquals(RearSeatCommand(RearSeat.LEFT, 2, vent), CommandTranslator.resolveRearSeatHeat("后左座椅通风2档"))
+        assertEquals(RearSeatCommand(RearSeat.RIGHT, 0, vent), CommandTranslator.resolveRearSeatHeat("后右座椅通风关闭"))
+        assertNull(CommandTranslator.resolveRearSeatHeat("后左座椅通风3档"))
+        assertNull(CommandTranslator.resolveSeat("后左座椅通风1档"))
+    }
+
     @Test fun `rear seat heat rejects what is not a rear stage`() {
         for (cmd in listOf("后左座椅加热3档", "后左座椅加热0档", "后左座椅加热", "后左打开30", "主驾座椅加热1档")) {
             assertNull(cmd, CommandTranslator.resolveRearSeatHeat(cmd))

@@ -24,9 +24,10 @@ class SeatModeTest {
     }
 
     @Test
-    fun `ventilation drives the front seats, the rear ones have no command yet`() {
+    fun `ventilation drives all four seats too`() {
+        // Owner, 2026-12-22: the rear seats ventilate the same way they heat.
         assertEquals(
-            listOf(LevelFamily.SEAT_VENT_DRIVER, LevelFamily.SEAT_VENT_PASSENGER, null, null),
+            listOf(LevelFamily.SEAT_VENT_DRIVER, LevelFamily.SEAT_VENT_PASSENGER, LevelFamily.SEAT_VENT_REAR_LEFT, LevelFamily.SEAT_VENT_REAR_RIGHT),
             (0..3).map { seatFamily(GrSeats.VENT, it) },
         )
     }

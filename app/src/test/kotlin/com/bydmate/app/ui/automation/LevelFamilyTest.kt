@@ -125,7 +125,7 @@ class LevelFamilyTest {
     )
 
     @Test fun `every non-seat value resolves inside its allowlist range`() {
-        for (f in LevelFamily.entries.filter { it !in seatGroups && !it.name.startsWith("SEAT_HEAT_REAR") }) for (v in f.grid()) {
+        for (f in LevelFamily.entries.filter { it !in seatGroups && it.rearSeat == null }) for (v in f.grid()) {
             val cmd = f.command(v)
             val resolved = CommandTranslator.resolve(cmd)
             assertTrue("$cmd resolves to nothing", resolved.isNotEmpty())
@@ -191,7 +191,7 @@ class LevelFamilyTest {
     }
 
     @Test fun `rear seat heat families and ranges`() {
-        for (name in listOf("SEAT_HEAT_REAR_LEFT", "SEAT_HEAT_REAR_RIGHT")) {
+        for (name in REAR_FAMILIES) {
             val f = rear(name)
             assertTrue("$name missing", f != null)
             assertEquals(name, listOf(0, 2, 1, 1), listOf(f!!.range.first, f.range.last, f.step, f.default))
@@ -208,17 +208,27 @@ class LevelFamilyTest {
         assertNull(LevelFamily.of("后左座椅加热0档"))
     }
 
+    @Test fun `rear seat ventilation commands keep the seat shape`() {
+        val left = rear("SEAT_VENT_REAR_LEFT") ?: return fail("SEAT_VENT_REAR_LEFT missing")
+        assertEquals("后左座椅通风2档", left.command(2))
+        assertEquals(LevelValue(left, 0), LevelFamily.of("后左座椅通风关闭"))
+    }
+
     @Test fun `every rear value reaches the allowlist inside 1 to 3`() {
-        for (name in listOf("SEAT_HEAT_REAR_LEFT", "SEAT_HEAT_REAR_RIGHT")) {
+        for (name in REAR_FAMILIES) {
             val f = rear(name) ?: return fail("$name missing")
             for (v in f.grid()) {
                 val cmd = f.command(v)
                 val rc = CommandTranslator.resolveRearSeatHeat(cmd)
                 assertTrue("$cmd does not resolve", rc != null)
-                val entry = allowlist.find(RearSeatHeat.actionName(rc!!.seat))
+                val entry = allowlist.find(RearSeatHeat.actionName(rc!!.seat, rc.function))
                 assertTrue("$cmd not in allowlist", entry != null)
                 assertTrue("$cmd outside range", RearSeatHeat.writeValue(rc.level) in entry!!.valueMin..entry.valueMax)
             }
         }
+    }
+
+    private companion object {
+        val REAR_FAMILIES = listOf("SEAT_HEAT_REAR_LEFT", "SEAT_HEAT_REAR_RIGHT", "SEAT_VENT_REAR_LEFT", "SEAT_VENT_REAR_RIGHT")
     }
 }

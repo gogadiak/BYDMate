@@ -118,6 +118,10 @@ class FidCatalogManagerTest {
             Setting.SET_REAR_RIGHT_SEAT_HEATING_STATE=1214251027
             Setting.SET_REAR_LEFT_SEAT_HEATING_STATE_SET=1125122091
             Setting.SET_REAR_RIGHT_SEAT_HEATING_STATE_SET=1125122099
+            Setting.SET_REAR_LEFT_SEAT_VENTILATING_STATE=1214251016
+            Setting.SET_REAR_RIGHT_SEAT_VENTILATING_STATE=1214251024
+            Setting.SET_REAR_LEFT_SEAT_VENTILATING_STATE_SET=1125122088
+            Setting.SET_REAR_RIGHT_SEAT_VENTILATING_STATE_SET=1125122096
         """.trimIndent()
         manager(FakeHelper(listOf(DumpFidsResult.Success("$dump\n$rear")))).ensureResolved()
 
@@ -125,7 +129,7 @@ class FidCatalogManagerTest {
         fromFile.ensureResolved()
 
         val catalog = fromFile.catalog!!
-        assertEquals(4, RearSeatHeat.SYMBOLS.size)
+        assertEquals(8, RearSeatHeat.SYMBOLS.size)
         RearSeatHeat.SYMBOLS.forEach { assertTrue(it, catalog.fidOf(it) != null) }
         assertEquals(1125122091, catalog.fidOf("Setting.SET_REAR_LEFT_SEAT_HEATING_STATE_SET"))
     }

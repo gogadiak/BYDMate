@@ -13,13 +13,16 @@ class RearSeatHeatChannelTest {
     private var outcome = WriteOutcome.REAL
 
     /** The state fid answers [before], then [after] in order; the last one repeats. */
-    private fun channel(before: Int?, vararg after: Int?, catalog: FidCatalog? = RearSeatCatalogs.dl4): RearSeatHeatChannel {
+    private fun channel(
+        before: Int?, vararg after: Int?,
+        catalog: FidCatalog? = RearSeatCatalogs.dl4, stateFid: Int = RearSeatCatalogs.STATE_LEFT,
+    ): RearSeatHeatChannel {
         val answers = listOf(before) + after.toList()
         reads = 0
         return RearSeatHeatChannel(
             SeatWriter { name, value -> writes += name to value; outcome },
             RearSeatReader { fid ->
-                assertEquals(RearSeatCatalogs.STATE_LEFT, fid)
+                assertEquals(stateFid, fid)
                 answers[minOf(reads++, answers.size - 1)]
             },
             { catalog },
@@ -34,6 +37,15 @@ class RearSeatHeatChannelTest {
         assertEquals(RearSeatHeatChannel.Result.OK, channel(3, 2).left(1))
         assertEquals(RearSeatHeatChannel.Result.OK, channel(2, 1).left(0))
         assertEquals(listOf(3, 2, 1).map { "rear_left_seat_heat" to it }, writes)
+    }
+
+    @Test fun `ventilation cycles the same way through its own fids`() = runTest {
+        // Owner, 2026-12-22: the rear vent works like the heat — off, 2, 1, off.
+        fun vent() = channel(1, 3, catalog = RearSeatCatalogs.leopard5, stateFid = RearSeatCatalogs.VENT_STATE_LEFT)
+        assertEquals(RearSeatHeatChannel.Result.OK, vent().actuate(RearSeat.LEFT, 2, RearSeatFunction.VENT).result)
+        assertEquals(listOf("rear_left_seat_vent" to 3), writes)
+        assertTrue(vent().equipped(RearSeat.LEFT, RearSeatFunction.VENT))
+        assertFalse(channel(1).equipped(RearSeat.LEFT, RearSeatFunction.VENT))
     }
 
     @Test fun `a late state is still OK`() = runTest {
