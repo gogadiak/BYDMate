@@ -36,7 +36,7 @@ class RuleViewModeTest {
 
     @Before fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        prefs.edit().clear().putBoolean("templates_inserted", true).putBoolean("templates_tg_report_inserted", true).putBoolean("templates_wiper_off_inserted", true).commit()
+        prefs.edit().clear().apply { TEMPLATE_PREF_KEYS.forEach { putBoolean(it, true) } }.commit()
     }
 
     @After fun tearDown() { Dispatchers.resetMain() }

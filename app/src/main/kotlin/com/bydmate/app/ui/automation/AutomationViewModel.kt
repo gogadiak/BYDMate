@@ -1077,3 +1077,6 @@ internal fun isSampleFresh(sample: TimedSnapshot, serviceRunning: Boolean, nowEl
 /** Set once the power-off wiper template was offered (1.0.6), on fresh and older installs alike. */
 private const val WIPER_OFF_TEMPLATE_KEY = "templates_wiper_off_inserted"
 private const val DRL_TEMPLATES_KEY = "templates_drl_inserted"
+
+/** Every «template added once» flag; a test that wants no starter rules sets them all. */
+internal val TEMPLATE_PREF_KEYS = listOf("templates_inserted", WIPER_OFF_TEMPLATE_KEY, DRL_TEMPLATES_KEY)

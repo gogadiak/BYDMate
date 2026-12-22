@@ -60,7 +60,7 @@ class AutomationRuleOrderViewModelTest {
     @Before fun setUp() {
         Dispatchers.setMain(testDispatcher)
         ctx.getSharedPreferences("automation", Context.MODE_PRIVATE).edit().clear()
-            .putBoolean("templates_inserted", true).putBoolean("templates_tg_report_inserted", true).putBoolean("templates_wiper_off_inserted", true).commit()
+            .apply { TEMPLATE_PREF_KEYS.forEach { putBoolean(it, true) } }.commit()
     }
 
     @After fun tearDown() { Dispatchers.resetMain() }
