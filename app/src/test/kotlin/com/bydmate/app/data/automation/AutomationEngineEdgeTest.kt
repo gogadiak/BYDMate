@@ -142,6 +142,17 @@ class AutomationEngineEdgeTest {
         coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
     }
 
+    @Test fun `a sensor that wakes up already true, or returns after a gap, does not fire`() = runBlocking {
+        val r = rule(1, listOf(paramTrigger("ExtTemp", "<", "0")))
+        val (engine, ruleDao) = setup { listOf(r) }
+
+        for (t in listOf(null, -5, null, -5)) engine.evaluate(diParsData(exteriorTemp = t), null)
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+
+        for (t in listOf(2, -1)) engine.evaluate(diParsData(exteriorTemp = t), null)  // a real drop below zero
+        coVerify(exactly = 1) { ruleDao.updateLastTriggered(1, any()) }
+    }
+
     @Test fun `service_start AND-rule fires when param warms up on a later tick`() = runBlocking {
         val r = rule(1, listOf(serviceStartTrigger(), paramTrigger("ExtTemp", ">", "22")), logic = "AND")
         val (engine, ruleDao) = setup { listOf(r) }

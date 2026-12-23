@@ -135,12 +135,8 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
     // Test seam: where runs and their journal lines go; a test can run them inline.
     internal var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pendingConfirmations = ConcurrentHashMap<Int, PendingAction>()
-    // Edge triggering: only fire when condition transitions from false→true.
-    // triggersHash detects rule edits, so a saved edit reseeds instead of
-    // comparing the new condition against state of the OLD one — which fired
-    // rules right at save time (issue #51).
-    private data class EvalState(val triggersHash: Int, val matched: Boolean)
-    private val lastEvalResults = ConcurrentHashMap<Long, EvalState>()
+    // Edge triggering: only fire when the condition turns from false to true.
+    private val edges = RuleEdges()
 
     // What the place conditions of each rule answered at the last GPS point (#418).
     private val placeMemory = PlaceMemory(context)
@@ -374,12 +370,12 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         val serviceStartWindow = serviceStartWindowOpen()
 
         // Prune per-rule state for rules that have been deleted (or disabled
-        // and removed from the active set). Without this, `lastEvalResults`,
+        // and removed from the active set). Without this, `edges`,
         // `lastFiredTripByRule` and `lastSeenNetworkAvailableAt` would grow
         // monotonically over the app lifetime as the user creates and removes
         // rules. O(rules) per tick — negligible at typical N (≤ a few dozen).
         val activeIds = rules.mapTo(HashSet()) { it.id }
-        lastEvalResults.keys.retainAll(activeIds)
+        edges.retain(activeIds)
         placeMemory.retain(activeIds)
         lastFiredTripByRule.keys.retainAll(activeIds)
         lastSeenNetworkAvailableAt.keys.retainAll(activeIds)
@@ -455,28 +451,23 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                 // сработал сам по себе"). A front must happen while the rule is able
                 // to act on it.
                 val matchedViaEvent = matchedViaEventTrigger(triggers, perTrigger, rule.triggerLogic)
-                val state = EvalState(triggersHash, matched)
+                val readings = triggers.zip(perTrigger) { t, holds -> if (!holds && isSilent(t, data)) null else holds }
+                val edge = edges.onCheck(rule.id, triggersHash, readings, any = rule.triggerLogic == "OR")
                 val shouldFire = if (matchedViaEvent) {
-                    lastEvalResults[rule.id] = state
                     matched
                 } else if (firstPointOnly) {
                     // #418: the first GPS point only tells where the car already is. A match
                     // that exists only because of it is remembered, not fired.
-                    lastEvalResults[rule.id] = state
                     Log.i(TAG, "rule ${rule.id} '${rule.name}': true at the first GPS point, remembered without firing")
                     AutoTrace.edge(rule.id, EdgeOutcome.SEED_FIRST_CHECK, SRC_POLL)
                     false
                 } else {
-                    val previous = lastEvalResults.put(rule.id, state)
                     // Audit point 1: a condition already true when first seen is only remembered.
-                    if (previous == null && matched && firstCheckLogged.add(rule.id)) {
+                    if (edge == RuleEdges.Edge.SEED && firstCheckLogged.add(rule.id)) {
                         Log.i(TAG, "rule ${rule.id} '${rule.name}': already true at first check, remembered without firing")
                         AutoTrace.edge(rule.id, EdgeOutcome.SEED_FIRST_CHECK, SRC_POLL)
                     }
-                    // null = first observation, hash mismatch = rule just edited —
-                    // either way seed only, do not fire on a synthetic transition.
-                    previous != null && previous.triggersHash == triggersHash &&
-                        !previous.matched && matched
+                    edge == RuleEdges.Edge.RISE
                 }
                 if (!shouldFire) continue
 
@@ -944,9 +935,13 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         }
     }
 
+    /** The car gives no value for this param condition now. */
+    private fun isSilent(trigger: TriggerDef, data: DiParsData): Boolean =
+        trigger.kind == "param" && getParamValue(data, trigger.param) == null
+
     /** A param condition the car gave no value for is false, whatever it compares: say which. */
     private fun logMissingData(rule: RuleEntity, triggers: List<TriggerDef>, data: DiParsData) {
-        val missing = triggers.filter { it.kind == "param" && getParamValue(data, it.param) == null }
+        val missing = triggers.filter { isSilent(it, data) }
         if (missing.isNotEmpty()) logSkip(rule, "no data", missing.joinToString(",") { it.param })
     }
 
