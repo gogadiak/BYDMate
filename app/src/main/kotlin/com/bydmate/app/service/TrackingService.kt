@@ -162,18 +162,8 @@ class TrackingService : Service(), LocationListener {
     // mode and omits the field entirely (v2.5.10 regression). A separate
     // counter throttles autoservice reads to once every
     // GUN_STATE_POLL_EVERY_N_TICKS ticks (~15 s at the 3-s base interval).
-    // observedChargingPowerKwAbs carries the peak |power| seen during the
-    // session so AC/DC classification doesn't have to fall back to the
-    // kwh/hours heuristic for short sessions.
     private val gunEdgeDetector = com.bydmate.app.data.charging.GunStateEdgeDetector()
-    // Power accumulator + lock. We guard read/compare/write so that the main
-    // poll loop (peak update) cannot interleave with the edge-coroutine's
-    // read-and-reset; otherwise a peak written between read and reset would
-    // be silently dropped, and AC/DC classification would fall back to the
-    // kwh/hours heuristic. Lock is held for microseconds — main loop is not
-    // meaningfully blocked.
-    private val powerLock = Any()
-    private var observedChargingPowerKwAbs: Double = 0.0
+    private val chargingPowerPeak = com.bydmate.app.data.charging.ChargingPowerPeak()
     private var pollTickCount: Long = 0
     // Gates buildNotification()/nm.notify() below to actual rendered-text
     // changes instead of firing on every poll tick (buildNotification()
@@ -1225,17 +1215,7 @@ class TrackingService : Service(), LocationListener {
                         }
                     }
 
-                    // Power accumulator for AC/DC classification. Power is
-                    // negative while energy flows IN; we keep the peak |power| seen
-                    // during the session and hand it to runCatchUp on the disconnect
-                    // edge so short sessions don't fall back to the kwh/hours
-                    // heuristic.
-                    if ((data.power ?: 0.0) < 0.0) {
-                        val abs = -(data.power ?: 0.0)
-                        synchronized(powerLock) {
-                            if (abs > observedChargingPowerKwAbs) observedChargingPowerKwAbs = abs
-                        }
-                    }
+                    chargingPowerPeak.onSample(data.power, data.chargeGunState)
 
                     // Live end-of-charging via autoservice gun state. Throttled to
                     // every Nth tick because each Binder/ADB round-trip is heavy.
@@ -1436,11 +1416,7 @@ class TrackingService : Service(), LocationListener {
             val gun = data.chargeGunState
             val edge = gunEdgeDetector.onSample(gun)
             if (!edge) return
-            val powerForClassify = synchronized(powerLock) {
-                val v = observedChargingPowerKwAbs.takeIf { it > 0.0 }
-                observedChargingPowerKwAbs = 0.0
-                v
-            }
+            val powerForClassify = chargingPowerPeak.takePeakKw()
             try {
                 val outcome = autoserviceDetector.runCatchUp(observedKwAbs = powerForClassify)
                 catchUpResolved = outcome.outcome.isResolved()
