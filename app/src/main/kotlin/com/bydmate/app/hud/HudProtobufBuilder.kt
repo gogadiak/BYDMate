@@ -22,18 +22,17 @@ object HudProtobufBuilder {
      *  draw "现在" there (#294) and take the same floor for a known 1..10 m. */
     const val MIN_DISTANCE_METERS = 11
 
+    /** The f28 code the glass draws nothing for. */
+    private const val NO_ARROW = 99
+
     /** GAODE maneuver -> f28, the animated chevron the glass draws natively.
      *  Real enum (byd-hud `GMapsDirectManeuverMap.nativeFor`, field-tested donor):
      *  1=left, 2=right, 3=slight left, 5=slight right, 7=U-turn left, 8=U-turn right,
      *  11=straight, 99=blank. Values outside the enum render as a phantom left chevron,
-     *  so anything without a glyph (roundabouts, destination, waypoints) is sent as 99.
-     *  The earlier discope-derived table used a different, wrong enum: it sent 1 for the
-     *  destination and 0 for roundabouts, which the glass drew as an animated left turn
-     *  (issue #94). */
+     *  so anything without a glyph (roundabouts, destination, waypoints) is sent as [NO_ARROW],
+     *  and so is no maneuver at all: a raw 0, sent for roundabouts once, was drawn as an animated
+     *  left turn (#94; owner, 2026-12-23: left arrows on right turns). */
     fun gaodeToF28(gaode: Int): Int = when (gaode) {
-        // No maneuver known (expired or unmapped): raw 0 clears the arrow on the glass
-        // (donor buildNew). Mapping it to "straight" left a passed turn hanging there.
-        0 -> 0
         1 -> 1
         2 -> 2
         3 -> 3
@@ -45,12 +44,12 @@ object HudProtobufBuilder {
         10 -> 8
         // Straight, solid and dotted.
         11, 12 -> 11
-        // Roundabout family (13 enter, 24 exit, 25..34 per-exit, 35..44 left-hand traffic):
-        // no glyph exists, direction is carried by the per-exit f8 icon instead.
-        in 13..44 -> 99
-        // Destination, waypoint, ferry, toll, tunnel, unknown: blank, never a phantom arrow.
-        else -> 99
+        // No maneuver; the roundabouts (their exit is on the f8 icon); destination, waypoint, ferry, toll, tunnel.
+        else -> NO_ARROW
     }
+
+    /** f28 of a frame: a camera takes the arrow's place ([suppressArrow]). */
+    fun arrow(gaode: Int, suppressArrow: Boolean): Int = if (suppressArrow) NO_ARROW else gaodeToF28(gaode)
 
     fun buildFrame(
         maneuverGaode: Int,
@@ -76,8 +75,7 @@ object HudProtobufBuilder {
         if (speedLimit > 0) writeVarintField(inner, 11, speedLimit.toLong())
         writeVarintField(inner, 16, 2L)
         if (etaString != null) writeBytesField(inner, 26, etaString.toByteArray(Charsets.UTF_8))
-        // Camera takeover (donor): f28=0 keeps the HUD from drawing a stale arrow.
-        writeVarintField(inner, 28, if (suppressArrow) 0L else gaodeToF28(maneuverGaode).toLong())
+        writeVarintField(inner, 28, arrow(maneuverGaode, suppressArrow).toLong())
         writeFixed64Field(inner, 33, progress(distanceMeters, totalDistMeters).toRawBits())
         return wrap(inner.toByteArray())
     }

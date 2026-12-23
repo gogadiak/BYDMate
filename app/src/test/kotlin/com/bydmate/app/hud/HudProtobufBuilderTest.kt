@@ -157,14 +157,14 @@ class HudProtobufBuilderTest {
         assertEquals(99, HudProtobufBuilder.gaodeToF28(999))  // unknown code
     }
 
-    @Test fun `no maneuver clears the arrow instead of drawing straight`() {
-        assertEquals(0, HudProtobufBuilder.gaodeToF28(0))
+    @Test fun `no maneuver is the blank arrow, not the 0 the glass draws as a left turn`() {
+        assertEquals(99, HudProtobufBuilder.gaodeToF28(0))
         val f = unwrap(HudProtobufBuilder.buildFrame(
             maneuverGaode = 0, distanceMeters = 250, road = "A",
             etaString = null, totalDistMeters = 0, speedLimit = 60,
             maneuverIconPng = null, speedSignPng = null,
         ))
-        assertEquals(0L, (f[28]!![0] as Long))
+        assertEquals(99L, (f[28]!![0] as Long))
         assertNull(f[8])
         assertEquals(60L, (f[11]!![0] as Long))
     }
@@ -229,14 +229,14 @@ class HudProtobufBuilderTest {
         assertEquals(11L, f9(11))
     }
 
-    @Test fun `suppress arrow zeroes f28 only`() {
+    @Test fun `a camera blanks the arrow only`() {
         val f = unwrap(HudProtobufBuilder.buildFrame(
             maneuverGaode = 2, distanceMeters = 100, road = "x",
             etaString = null, totalDistMeters = 0, speedLimit = 0,
             maneuverIconPng = byteArrayOf(1), speedSignPng = null,
             suppressArrow = true,
         ))
-        assertEquals(0L, (f[28]!![0] as Long))
+        assertEquals(99L, (f[28]!![0] as Long))
         assertEquals(100L, (f[9]!![0] as Long))
         assertTrue((f[8]!![0] as ByteArray).contentEquals(byteArrayOf(1)))
     }

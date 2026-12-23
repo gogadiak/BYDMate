@@ -128,7 +128,7 @@ class HudPushLoop(
         journal.append(
             maneuverGaode = s.maneuverGaode,
             distanceMeters = s.distanceMeters,
-            f28 = if (suppressArrow) 0 else HudProtobufBuilder.gaodeToF28(s.maneuverGaode),
+            f28 = HudProtobufBuilder.arrow(s.maneuverGaode, suppressArrow),
             amapIcon = if (amapBroadcasting) HudAmapBroadcaster.gaodeToAmapIcon(s.maneuverGaode) else null,
             roundaboutNum = if (amapBroadcasting && s.maneuverGaode in 25..34) s.maneuverGaode - 24 else null,
             suppressArrow = suppressArrow,

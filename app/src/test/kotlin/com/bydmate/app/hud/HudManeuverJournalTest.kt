@@ -99,7 +99,7 @@ class HudManeuverJournalTest {
 
         val lines = journal().lines()
         assertEquals(2, lines.size)
-        assertTrue(lines[1].endsWith("f28=0 amap=off suppress=true src=a11y raw=\"desc:x\""))
+        assertTrue(lines[1].endsWith("f28=99 amap=off suppress=true src=a11y raw=\"desc:x\""))
     }
 
     @Test fun `a new guidance session re-records its first maneuver`() {
@@ -128,6 +128,6 @@ class HudManeuverJournalTest {
         val lines = journal().lines()
         assertEquals(2, lines.size)
         assertTrue(lines[0], lines[0].endsWith("gaode=2 dist=250m f28=2 amap=off suppress=false src=a11y raw=\"desc:Поверните направо\""))
-        assertTrue(lines[1], lines[1].endsWith("gaode=0 dist=800m f28=0 amap=off suppress=false src=none raw=\"\""))
+        assertTrue(lines[1], lines[1].endsWith("gaode=0 dist=800m f28=99 amap=off suppress=false src=none raw=\"\""))
     }
 }
