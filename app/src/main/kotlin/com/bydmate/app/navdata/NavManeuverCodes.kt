@@ -31,7 +31,7 @@ object NavManeuverCodes {
         if (text == null || text.isBlank()) return 0
         if (text == ">>>") return GAODE_STRAIGHT
         // NBSP via explicit escape: a literal NBSP is invisible and gets lost in copy/transcription
-        val lower = text.lowercase().trim().replace('\u00A0', ' ')
+        val lower = firstTurn(text.lowercase().trim().replace('\u00A0', ' '))
 
         val exitNum = ROUNDABOUT_EXIT_RE.find(lower)?.groupValues?.get(1)?.toIntOrNull()
         // AutoNavi CCW_N_EXIT = 24+N (right-hand traffic); flat 24 only when the
@@ -289,6 +289,15 @@ object NavManeuverCodes {
 
     private val EN_LEFT = bounded("left")
     private val EN_RIGHT = bounded("right")
+
+    /** [lower] up to its second side: «направо, затем налево» and «направо на Левый берег» are right turns.
+     *  The tables look a phrase up anywhere in the text and ask for left first. */
+    private fun firstTurn(lower: String): String {
+        val left = (RU_LEFT.find(lower) ?: EN_LEFT.find(lower))?.range?.first ?: return lower
+        val right = (RU_RIGHT.find(lower) ?: EN_RIGHT.find(lower))?.range?.first ?: return lower
+        return lower.substring(0, maxOf(left, right))
+    }
+
     private val EN_SLIGHT = bounded(
         "slight|slightly|bear|keep|fork|veer|exit left|exit right|exit to|exit_left|exit_right|take_left|take_right",
     )
@@ -376,7 +385,7 @@ object NavManeuverCodes {
      *  Used by the rich notification path only (fromA11yDescription stays byte-identical). */
     fun richPhraseGaode(text: String?): Int {
         if (text.isNullOrBlank()) return 0
-        val norm = text.lowercase().trim().replace('\u00A0', ' ').replace(WHITESPACE, " ")
+        val norm = firstTurn(text.lowercase().trim().replace('\u00A0', ' ').replace(WHITESPACE, " "))
         for ((phrase, code) in RU_PHRASES) if (phrase in norm) return code
         return firstWordMatch(RICH_WORD_BOUNDARY_RES, norm) ?: 0
     }
@@ -479,7 +488,7 @@ object NavManeuverCodes {
     fun matchedPhrase(text: String?): String? {
         if (text.isNullOrBlank()) return null
         if (text == ">>>") return text
-        val norm = text.lowercase().trim().replace(' ', ' ').replace(WHITESPACE, " ")
+        val norm = firstTurn(text.lowercase().trim().replace(' ', ' ').replace(WHITESPACE, " "))
         ROUNDABOUT_EXIT_RE.find(norm)?.let { return it.value }
         RU_PHRASES.keys.firstOrNull { it in norm }?.let { return it }
         A11Y_ONLY_PHRASES.firstOrNull { it in norm }?.let { return it }

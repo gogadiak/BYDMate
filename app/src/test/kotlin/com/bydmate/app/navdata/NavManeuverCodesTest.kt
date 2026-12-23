@@ -124,6 +124,18 @@ class NavManeuverCodesTest {
         assertEquals(0, NavManeuverCodes.richPhraseGaode(""))
     }
 
+    @Test fun `of two sides in one text the first is the turn`() {
+        for (read in listOf(NavManeuverCodes::fromA11yDescription, NavManeuverCodes::richPhraseGaode)) {
+            assertEquals(2, read("Поверните направо, затем налево"))
+            assertEquals(1, read("Поверните налево, затем направо"))
+            assertEquals(4, read("Держитесь правее, затем поверните налево"))
+            assertEquals(2, read("Направо на улицу Левый берег"))
+            assertEquals(10, read("Развернитесь направо, затем налево"))
+        }
+        assertEquals("поверните направо", NavManeuverCodes.matchedPhrase("Поверните направо, затем налево"))
+        assertEquals(2, gaode("Turn right, then left"))
+    }
+
     @Test fun `rich phrase gaode donor word-boundary semantics`() {
         // Donor maps a bare word-boundary "съезд" to UNKNOWN deliberately - it must stop
         // the scan before "паром"/"кольцо" can match.
