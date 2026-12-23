@@ -293,9 +293,8 @@ object NavManeuverCodes {
     /** [lower] up to its second side: «направо, затем налево» and «направо на Левый берег» are right turns.
      *  The tables look a phrase up anywhere in the text and ask for left first. */
     private fun firstTurn(lower: String): String {
-        val left = (RU_LEFT.find(lower) ?: EN_LEFT.find(lower))?.range?.first ?: return lower
-        val right = (RU_RIGHT.find(lower) ?: EN_RIGHT.find(lower))?.range?.first ?: return lower
-        return lower.substring(0, maxOf(left, right))
+        val sides = listOfNotNull(RU_LEFT.find(lower) ?: EN_LEFT.find(lower), RU_RIGHT.find(lower) ?: EN_RIGHT.find(lower))
+        return if (sides.size == 2) lower.substring(0, sides.maxOf { it.range.first }) else lower
     }
 
     private val EN_SLIGHT = bounded(

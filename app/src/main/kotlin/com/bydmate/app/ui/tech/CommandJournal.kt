@@ -43,6 +43,8 @@ import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.RearSeat
 import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.WriteAllowlist
+import com.bydmate.app.hud.HudController
+import com.bydmate.app.hud.HudManeuverJournal
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.skin.Card // fork: skin
 import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
@@ -70,7 +72,7 @@ import kotlinx.coroutines.launch
 /*
  * Temporary «Журнал» (BYD Friend 2.0.2, to be removed once the wiper exit and the trip fuel are
  * understood): raw values the car reports now, what the climate buttons, wipers and rear seats
- * sent and read back, the last writes and the fuel counters of the last trips. Read only.
+ * sent and read back, the arrows sent to the glass, the last writes and the fuel counters of the last trips. Read only.
  */
 
 /** One «name — value» line of the live block. */
@@ -82,6 +84,7 @@ data class JournalState(
     val trace: List<String> = emptyList(),
     val writes: List<String> = emptyList(),
     val trips: List<String> = emptyList(),
+    val arrows: List<String> = emptyList(),
 )
 
 @HiltViewModel
@@ -89,6 +92,7 @@ class CommandJournalViewModel @Inject constructor(
     private val writeLog: VehicleWriteLogDao,
     private val trips: TripDao,
     private val helper: HelperClient,
+    private val hud: HudController,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val _state = MutableStateFlow(JournalState())
@@ -115,9 +119,18 @@ class CommandJournalViewModel @Inject constructor(
                         "${time.format(Date(t.startTs))}  ${num(t.distanceKm)} км  на бензине ${num(t.hevKm)} км  " +
                             "счётчик топлива ${num(t.fuelTotalStart)} → ${num(t.fuelTotalEnd)}  литры ${num(t.fuelLiters)}"
                     },
+                    // The newest first: where each arrow of the glass was read and what was sent (owner, 2026-12-23).
+                    arrows = listOf(hudLine()) + HudManeuverJournal(context.getSharedPreferences(HudController.PREFS_NAME, Context.MODE_PRIVATE)).lines().asReversed(),
                 )
             }
         }
+    }
+
+    /** The output as a whole: a glass that froze is told from frames that stopped. */
+    private fun hudLine(): String {
+        val d = hud.counters() ?: return "HUD выключен"
+        val ago = if (d.lastFrameTs == 0L) "—" else "${(System.currentTimeMillis() - d.lastFrameTs) / MS_PER_S} с назад"
+        return "способ ${hud.mode()}, ${hud.status.value}, кадров ${d.framesSent}, последний $ago, rc=${d.lastRc}, ошибок ${d.nonZeroRcCount}"
     }
 
     private suspend fun live(): List<JournalValue> {
@@ -197,6 +210,7 @@ class CommandJournalViewModel @Inject constructor(
         const val WRITES = 30
         const val TRIPS = 5
         const val PENDING = -2
+        const val MS_PER_S = 1_000L
     }
 }
 
@@ -239,6 +253,8 @@ fun CommandJournalWindow(viewModel: CommandJournalViewModel) {
                         }
                         Section("Кнопки, дворники, задние сиденья")
                         Lines(state.trace)
+                        Section("Стрелки на стекле (HUD)")
+                        Lines(state.arrows)
                         Section("Последние поездки")
                         Lines(state.trips)
                         Section("Команды машине")

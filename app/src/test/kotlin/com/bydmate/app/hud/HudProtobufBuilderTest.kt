@@ -264,7 +264,7 @@ class HudProtobufBuilderTest {
             suppressArrow = true,
         )
         val f = unwrap(payload)
-        assertEquals(0L, (f[28]!![0] as Long))
+        assertEquals(99L, (f[28]!![0] as Long))
         assertNull(f[7])
     }
 

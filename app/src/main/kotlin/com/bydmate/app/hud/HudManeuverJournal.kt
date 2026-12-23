@@ -6,7 +6,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Persistent ring of the maneuvers that actually left the app, printed in the diagnostic dump.
+ * Persistent ring of the maneuvers that actually left the app, shown in «Журнал (временный)».
  *
  * On a roundabout the glass draws a left-turn animation (#94) even though both channels look
  * correct in code, so a field log has to say what each channel carried at that moment: the
@@ -56,7 +56,7 @@ class HudManeuverJournal(
         prefs.getString(KEY_JOURNAL, "").orEmpty().lines().filter { it.isNotBlank() }
 
     companion object {
-        const val MAX_ENTRIES = 20
+        const val MAX_ENTRIES = 40
         private const val KEY_JOURNAL = "maneuver_journal"
         private const val TS_FORMAT = "yyyy-MM-dd HH:mm:ss"
     }
