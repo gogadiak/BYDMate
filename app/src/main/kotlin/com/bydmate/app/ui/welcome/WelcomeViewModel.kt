@@ -2,7 +2,9 @@ package com.bydmate.app.ui.welcome
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.bydmate.app.R
 import com.bydmate.app.data.autoservice.AdbOnDeviceClient
@@ -15,12 +17,12 @@ import com.bydmate.app.util.appLocalizedContext
 import com.bydmate.app.util.applyAppLanguage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class WelcomeUiState(
     val step: Int = 1,
@@ -46,6 +48,9 @@ class WelcomeViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(WelcomeUiState(language = localePreferences.getLanguage() ?: "ru"))
     val uiState: StateFlow<WelcomeUiState> = _uiState.asStateFlow()
+
+    @Composable
+    fun ui(): WelcomeUiState = uiState.collectAsStateWithLifecycle().value
 
     /** Applies the language right away so the following wizard steps render in it. */
     fun setLanguage(lang: String) {

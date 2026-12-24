@@ -1,5 +1,7 @@
 package com.bydmate.app.ui.home.graphite
 
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.words
 import java.time.LocalDate
 import java.util.Locale
 
@@ -51,7 +53,7 @@ internal fun grDuration(minutes: Int, lang: GrLang = GrLang.RU): String {
 
 internal fun grDate(now: LocalDate, lang: GrLang = GrLang.RU): String {
     val w = lang.words
-    return w.date(w.dateWeekdays[now.dayOfWeek.value - 1], now.dayOfMonth, w.months[now.monthValue - 1], now.year)
+    return w.date(w.weekdays[now.dayOfWeek.value - 1], now.dayOfMonth, w.months[now.monthValue - 1], now.year)
 }
 
 /** Digits and colons only, the same in every language. */

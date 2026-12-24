@@ -15,9 +15,6 @@
     <string name="home_gr_period_month">Месяц</string>
     <string name="home_gr_media_title">Медиа</string>
     <string name="home_gr_no_music">Нет музыки</string>
-    <string name="home_gr_now_playing">Сейчас играет</string>
-    <string name="home_gr_paused">Пауза</string>
-    <string name="home_gr_set_scheme">Цветовая схема</string>
     <string name="home_gr_set_material">Материал</string>
     <string name="home_gr_temps_title">Температура</string>
     <string name="home_gr_coolant">ОЖ</string>
@@ -67,7 +64,6 @@
     <string name="home_gr_lat_s">%1$s° ю. ш.</string>
     <string name="home_gr_lon_e">%1$s° в. д.</string>
     <string name="home_gr_lon_w">%1$s° з. д.</string>
-    <string name="home_gr_set_gallery_map">Маршрут в блоке фото</string>
     <!-- Top bar climate (owner, 2026-12-02) -->
     <string name="home_gr_bar_temp">Темп.</string>
     <!-- Odometer table (owner, 2026-12-02) -->
@@ -85,7 +81,7 @@
     <string name="home_gr_cl_glass">Стекло</string>
     <string name="home_gr_cl_seats">Сиденья</string>
     <string name="home_gr_cl_seats_vent">Обдув сидений</string>
-    <string name="home_gr_set_seats">Кнопки сидений</string>
+    <string name="home_gr_set_seats">Сиденья</string>
     <string name="home_gr_set_seats_heat">Обогрев</string>
     <string name="home_gr_set_seats_vent">Обдув</string>
     <string name="home_gr_cl_fan">Вентилятор</string>
@@ -100,7 +96,10 @@
     <string name="home_gr_set_scales">Шкалы</string>
     <string name="home_gr_set_scales_bars">Полосы</string>
     <string name="home_gr_set_scales_dots">Точки</string>
-    <string name="home_gr_set_chart">График расхода</string>
+    <string name="home_gr_set_chart">График</string>
     <string name="home_gr_set_chart_columns">Столбики</string>
     <string name="home_gr_set_chart_lines">Линии</string>
+    <string name="home_gr_set_gallery">Фото</string>
+    <string name="home_gr_set_gallery_photos">Только фото</string>
+    <string name="home_gr_set_gallery_route">С маршрутом</string>
 </resources>

@@ -366,7 +366,7 @@ class WriteAllowlist(private val map: Map<String, WriteEntry>) {
          * not this 1=on/2=off status enum, so verifying a level-2 command against "expect 1"
          * would manufacture a contradiction on a healthy Leopard 3. The passenger status
          * fids (711983112 / 711983116) are unvalidated on a live car and stay out until a
-         * field dump shows them alive (they are sampled by SeatsDiagnostics). A group with
+         * field dump shows them alive. A group with
          * no entry here reads back as null = inconclusive, which never moves the winner —
          * the driver vertical alone decides the channel, and the winner is channel-wide.
          */

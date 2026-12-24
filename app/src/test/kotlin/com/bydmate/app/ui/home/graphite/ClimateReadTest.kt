@@ -6,6 +6,8 @@ import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.DispatchResult
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.ui.automation.LevelFamily
+import com.bydmate.app.ui.design.GrSeats
+import com.bydmate.app.ui.design.GraphiteLookState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk

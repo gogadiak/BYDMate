@@ -1,14 +1,15 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -28,15 +28,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.withStyle
 import com.bydmate.app.R
+import com.bydmate.app.ui.design.FitText
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.InsetBox
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.fs
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.px
+import com.bydmate.app.ui.design.touchMarginVertical
+import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
-import com.bydmate.app.ui.home.common.fs
-import com.bydmate.app.ui.home.common.px
 import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- «Расход энергии» */

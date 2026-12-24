@@ -5,7 +5,6 @@ import android.text.format.DateUtils
 import com.bydmate.app.R
 import com.bydmate.app.data.tpms.TpmsPhase
 import com.bydmate.app.data.tpms.TpmsUiState
-import com.bydmate.app.ui.home.graphite.TyrePressureUnit
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,7 +32,6 @@ data class TyreWindowState(
     val tyreTempFR: Int? = null,
     val tyreTempRL: Int? = null,
     val tyreTempRR: Int? = null,
-    val pressureUnit: TyrePressureUnit.Unit = TyrePressureUnit.Unit.BAR,
 ) {
     /** «Проверить доступ» has the write's gates: P, a running service, no tyre job. */
     val canProbeTyres: Boolean

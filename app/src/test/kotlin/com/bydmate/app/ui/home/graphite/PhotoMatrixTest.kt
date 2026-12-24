@@ -1,6 +1,7 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.ui.graphics.Color
+import com.bydmate.app.ui.design.PhotoLook
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

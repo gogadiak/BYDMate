@@ -216,7 +216,7 @@ object FidMap {
         // device these symbols belong to, and the one the push listener registers on.
         FidEntry("bsdLeft",             1038, 1098907664,   5, Decoder.INT_ENUM, symbol = "Adas.ADAS_RIGHT_RADAR_LCA_WARNINGLEFT"),
         FidEntry("bsdRight",            1038, 1098907666,   5, Decoder.INT_ENUM, symbol = "Adas.ADAS_RIGHT_RADAR_LCA_WARNINGRIGHT"),
-        // Seat diagnostics block of the dump (SeatsDiagnostics). Read-only candidates;
+        // Seat addresses seen in the field dumps. Read-only candidates;
         // the levels the poll loop already reads stay in [entries] and are shared.
         FidEntry("seatVentStatusDriver", 1000, 702545928,   5, Decoder.INT_RAW, symbol = "Ac.AC_MAIN_DRIVE_SEAT_VENTILATING_STATUS"),
         FidEntry("seatHeatStatusDriver", 1000, 702545932,   5, Decoder.INT_RAW, symbol = "Ac.AC_MAIN_DRIVE_SEAT_HEATING_STATUS"),

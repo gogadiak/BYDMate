@@ -26,13 +26,22 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import com.bydmate.app.ui.home.common.LocalMockupExtra
-import com.bydmate.app.ui.home.common.px
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.GrPalette
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.LocalMockupExtra
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.px
+import com.bydmate.app.ui.design.words
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- «Расход энергии» chart */
+
+/** Past columns (owner, 2026-11-17: at 35–42 % they were dim in the car). */
+private const val PAST_BAR_ALPHA = 0.7f
 
 /** The Energy card receives the whole row's extra height (tall screens, 0..232 mockup px); the chart takes all of it. */
 private const val CHART_SHARE = 1f
@@ -64,8 +73,7 @@ internal fun EnergyChart(series: EnergySeries?, hasFuelTank: Boolean, fill: Bool
         if (grow.value < total) grow.animateTo(total.toFloat(), tween(total, easing = LinearEasing))
     }
     // The labels are measured when the cache builds (new series, size, scheme or language), not per frame.
-    val font = GraphiteLookState.font
-    val chart = remember(series, hasFuelTank, p, lang, font, measurer, grow) {
+    val chart = remember(series, hasFuelTank, p, lang, measurer, grow) {
         Modifier.drawWithCache {
             if (series == null) return@drawWithCache onDrawBehind {}
             val frame = EnergyFrame(series, hasFuelTank, px(1).toPx(), size.width, size.height)
@@ -234,7 +242,7 @@ private class EnergyChartContent(
             addRoundRect(RoundRect(x * u, (base - 2 - h) * u, (x + w) * u, (base - 2) * u,
                 CornerRadius(rr), CornerRadius(rr), CornerRadius.Zero, CornerRadius.Zero))
         }
-        bars.add(ChartBar(path, color, if (i == s.current) 1f else p.dimOpacity, i))
+        bars.add(ChartBar(path, color, if (i == s.current) 1f else PAST_BAR_ALPHA, i))
     }
 
     /** Up to 12 buckets each is labelled, past that every third and the last; the current one bold. */

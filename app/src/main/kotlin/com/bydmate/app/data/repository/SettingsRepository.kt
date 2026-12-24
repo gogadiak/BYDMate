@@ -6,10 +6,10 @@ import com.bydmate.app.data.local.dao.SettingsDao
 import com.bydmate.app.data.local.entity.SettingEntity
 import com.bydmate.app.data.trips.TripAutoResetMode
 import com.bydmate.app.data.trips.TripResetState
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 // Russian numeric keyboards emit "71,8" — bare toDoubleOrNull() returns null
 // on the comma and we fall back to the default. That made ABRP / Charges /
@@ -26,7 +26,6 @@ open class SettingsRepository @Inject constructor(
         const val KEY_BATTERY_CAPACITY = "battery_capacity_kwh"
         const val KEY_HOME_TARIFF = "home_tariff"
         const val KEY_DC_TARIFF = "dc_tariff"
-        const val KEY_PRESSURE_UNIT = "pressure_unit" // "bar" or "psi"
         const val KEY_CURRENCY = "currency" // "BYN", "RUB", "USD", "EUR", "CNY"
         const val KEY_TRIP_COST_TARIFF = "trip_cost_tariff" // "home", "dc", or numeric
         const val KEY_LAST_ENERGYDATA_IMPORT_TS = "last_energydata_import_ts"
@@ -108,7 +107,6 @@ open class SettingsRepository @Inject constructor(
         const val DEFAULT_TANK_CAPACITY_L = "83"
         const val DEFAULT_HOME_TARIFF = "0.20"
         const val DEFAULT_DC_TARIFF = "0.73"
-        const val DEFAULT_PRESSURE_UNIT = "bar"
         const val DEFAULT_CURRENCY = "BYN"
 
         val CURRENCIES = listOf(

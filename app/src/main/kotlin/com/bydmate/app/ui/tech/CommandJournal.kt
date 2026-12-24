@@ -1,40 +1,23 @@
 package com.bydmate.app.ui.tech
 
 import android.content.Context
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.bydmate.app.R
 import com.bydmate.app.data.local.dao.TripDao
 import com.bydmate.app.data.local.dao.VehicleWriteLogDao
 import com.bydmate.app.data.nativestack.FidCatalogManager
@@ -47,15 +30,12 @@ import com.bydmate.app.hud.HudController
 import com.bydmate.app.hud.HudManeuverJournal
 import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.skin.Card // fork: skin
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.theme.CardBorder
-import com.bydmate.app.ui.theme.CardSurface
-import com.bydmate.app.ui.theme.ScaledDialogContent
-import com.bydmate.app.ui.theme.TextMuted
-import com.bydmate.app.ui.theme.TextPrimary
-import com.bydmate.app.ui.theme.TextSecondary
+import com.bydmate.app.ui.design.GrIconButton
+import com.bydmate.app.ui.design.GrNote
+import com.bydmate.app.ui.design.GrSection
+import com.bydmate.app.ui.design.GrWindow
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.px
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.SimpleDateFormat
@@ -219,65 +199,31 @@ class CommandJournalViewModel @Inject constructor(
 fun CommandJournalWindow(viewModel: CommandJournalViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (!state.open) return
-    Dialog(onDismissRequest = viewModel::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        ScaledDialogContent {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = CardSurface),
-                border = BorderStroke(1.dp, CardBorder),
-                modifier = Modifier.systemBarsPadding().widthIn(max = 1200.dp).fillMaxWidth().padding(24.dp),
-            ) {
-                Column(Modifier.padding(start = 22.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)) {
-                    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Журнал (временный)", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(
-                            "сфотографируйте и пришлите", color = TextMuted, fontSize = 12.sp, maxLines = 1,
-                            modifier = Modifier.padding(start = 14.dp).weight(1f),
-                        )
-                        IconButton(onClick = viewModel::refresh, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Обновить", tint = TextSecondary)
-                        }
-                        IconButton(onClick = viewModel::close, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Закрыть", tint = TextSecondary)
-                        }
-                    }
-                    Column(
-                        Modifier.heightIn(max = 470.dp).verticalScroll(rememberScrollState()).padding(end = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Section("Сейчас")
-                        state.live.forEach { v ->
-                            Row {
-                                Text(v.name, color = TextSecondary, fontSize = 13.sp, modifier = Modifier.width(380.dp))
-                                Text(v.value, color = TextPrimary, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-                            }
-                        }
-                        Section("Кнопки, дворники, задние сиденья")
-                        Lines(state.trace)
-                        Section("Стрелки на стекле (HUD)")
-                        Lines(state.arrows)
-                        Section("Последние поездки")
-                        Lines(state.trips)
-                        Section("Команды машине")
-                        Lines(state.writes)
-                    }
+    GrWindow(
+        R.drawable.gr_ic_clock, "Журнал", viewModel::close,
+        aside = {
+            GrNote("сфотографируйте и пришлите", maxLines = 1)
+            GrIconButton(Icons.Outlined.Refresh, "Обновить", viewModel::refresh, Modifier.size(px(100), px(72)))
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(px(4))) {
+            GrSection("Сейчас")
+            state.live.forEach { v ->
+                Row {
+                    GrNote(v.name, Modifier.width(px(760)))
+                    GrNote(v.value, color = LocalGr.current.textPrimary)
                 }
             }
+            Lines("Кнопки, дворники, задние сиденья", state.trace)
+            Lines("Стрелки на стекле (HUD)", state.arrows)
+            Lines("Последние поездки", state.trips)
+            Lines("Команды машине", state.writes)
         }
     }
 }
 
 @Composable
-private fun Section(title: String) {
-    Spacer(Modifier.height(8.dp))
-    Text(title, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-}
-
-@Composable
-private fun Lines(lines: List<String>) {
-    if (lines.isEmpty()) {
-        Text("пусто", color = TextMuted, fontSize = 12.sp)
-        return
-    }
-    lines.forEach { Text(it, color = TextSecondary, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
+private fun Lines(title: String, lines: List<String>) {
+    GrSection(title, Modifier.padding(top = px(20)))
+    lines.ifEmpty { listOf("пусто") }.forEach { GrNote(it, color = LocalGr.current.textSecondary) }
 }

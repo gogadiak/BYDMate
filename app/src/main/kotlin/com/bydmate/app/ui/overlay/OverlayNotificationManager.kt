@@ -22,13 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.bydmate.app.data.local.LocalePreferences
-import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.CardBorder
-import com.bydmate.app.ui.theme.CardSurface
-import com.bydmate.app.ui.theme.TextPrimary
-import com.bydmate.app.ui.theme.TextSecondary
-import com.bydmate.app.ui.theme.WithAppFontScale
+import com.bydmate.app.ui.design.AccentGreen
+import com.bydmate.app.ui.design.CardBorder
+import com.bydmate.app.ui.design.CardSurface
+import com.bydmate.app.ui.design.FixedTextSize
+import com.bydmate.app.ui.design.TextPrimary
+import com.bydmate.app.ui.design.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -95,9 +94,8 @@ object OverlayNotificationManager {
             }
         }
 
-        val fontScale = LocalePreferences(context).getFontScale()
         composeView.setContent {
-            WithAppFontScale(fontScale) {
+            FixedTextSize {
                 Row(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)

@@ -1,28 +1,21 @@
 package com.bydmate.app.ui.automation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
-import com.bydmate.app.ui.components.AppAlertDialog
-import com.bydmate.app.ui.skin.FilterChip // fork: skin
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import com.bydmate.app.ui.skin.OutlinedTextField // fork: skin
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,44 +24,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.data.local.entity.ActionDef
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.ui.components.AppAlertDialog
+import com.bydmate.app.ui.components.TextButton
+import com.bydmate.app.ui.components.appFieldColors
+import com.bydmate.app.ui.components.appTile
+import com.bydmate.app.ui.design.*
 
 // --- Shared Composables ---
 
-@Composable
-internal fun AutoChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        modifier = modifier,
-        label = { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = AccentGreen,
-            selectedLabelColor = NavyDark,
-            containerColor = CardSurface,
-            labelColor = TextSecondary
-        ),
-        shape = RoundedCornerShape(8.dp),
-        border = FilterChipDefaults.filterChipBorder(
-            borderColor = Color.Transparent,
-            selectedBorderColor = Color.Transparent,
-            enabled = true, selected = selected
-        )
-    )
-}
+/** The smallest side of anything pressed, dp. */
+internal val MIN_TOUCH = 48.dp
 
 @Composable
 internal fun SectionHeader(text: String) {
     Text(
         text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextSecondary,
-        letterSpacing = 1.2.sp,
         modifier = Modifier.padding(bottom = 10.dp)
     )
 }
@@ -103,8 +79,7 @@ internal fun NotificationActionControls(
 
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -113,7 +88,7 @@ internal fun NotificationActionControls(
         Icon(
             imageVector = Icons.Outlined.Notifications,
             contentDescription = null,
-            tint = AccentTeal,
+            tint = AccentGreen,
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(6.dp))
@@ -149,26 +124,11 @@ private fun NotificationEditDialog(
     var bodyText by rememberSaveable { mutableStateOf(initialText) }
     val canSave = titleText.trim().isNotBlank() && titleText.trim().length <= 40
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = TextPrimary,
-        unfocusedTextColor = TextPrimary,
-        focusedBorderColor = AccentGreen,
-        unfocusedBorderColor = CardBorder,
-        focusedLabelColor = AccentGreen,
-        unfocusedLabelColor = TextSecondary,
-        cursorColor = AccentGreen
-    )
+    val fieldColors = appFieldColors()
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
-        title = {
-            Text(
-                text = stringResource(R.string.automation_action_notification),
-                color = TextPrimary,
-                fontSize = 16.sp
-            )
-        },
+        title = stringResource(R.string.automation_action_notification),
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(

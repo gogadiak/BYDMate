@@ -3,16 +3,12 @@ package com.bydmate.app.ui.tech
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-/** The «Датчики колёс» window wherever it is hosted; shown while [TyreIdsViewModel.open]. */
+/** The «Датчики колёс» window wherever it is hosted; shown while it is open. */
 @Composable
 fun TyreWindow(viewModel: TyreIdsViewModel = hiltViewModel()) {
-    val open by viewModel.open.collectAsStateWithLifecycle()
-    val state by viewModel.window.collectAsStateWithLifecycle()
-    if (!open) return
     TyreIdsDialog(
-        state = state,
+        state = viewModel.ui() ?: return,
         actions = TyreIdsActions(
             onTake = viewModel::takeFromCar,
             onSave = viewModel::editSet,

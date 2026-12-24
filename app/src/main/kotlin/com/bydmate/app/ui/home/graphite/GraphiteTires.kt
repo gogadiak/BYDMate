@@ -1,32 +1,36 @@
 package com.bydmate.app.ui.home.graphite
 
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
+import com.bydmate.app.ui.design.CAR_H
+import com.bydmate.app.ui.design.CAR_READING_X
+import com.bydmate.app.ui.design.CAR_READING_Y
+import com.bydmate.app.ui.design.CAR_W
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.drawCar
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
-import com.bydmate.app.ui.home.common.fs
-import com.bydmate.app.ui.home.common.px
 
 /* ---------------------------------------------------------------- «Tires» (owner, 2026-11-30) */
 
@@ -36,13 +40,6 @@ internal const val TYRE_WARN_KPA = 210
 /** Which tyres are low, by wheel (FL, FR, RL, RR); a silent sensor is not. */
 internal fun lowTyres(kpa: List<Int?>): BooleanArray =
     BooleanArray(4) { i -> kpa.getOrNull(i)?.let { it in 1 until TYRE_WARN_KPA } == true }
-
-/** Pressure in the chosen unit: bar with one decimal, psi whole; a dash when silent. */
-internal fun tyrePressureText(kpa: Int?, unit: TyrePressureUnit.Unit, lang: GrLang): String {
-    if (kpa == null || kpa <= 0) return "—"
-    val v = TyrePressureUnit.convert(kpa / 100.0, unit)
-    return if (unit == TyrePressureUnit.Unit.PSI) grInt(kotlin.math.round(v).toInt(), lang) else grDec(v, 1, lang)
-}
 
 /**
  * «Tyres» tab (owner, 2026-12-09): the car from above, each tyre's reading inside the body by its
@@ -66,7 +63,7 @@ internal fun TyresPane(data: HomeData) {
             val k = minOf(w / CAR_W, h / CAR_H)
             val ox = (w - CAR_W * k) / 2
             val oy = (h - CAR_H * k) / 2
-            Canvas(Modifier.fillMaxSize()) { drawCar(low) }
+            Canvas(Modifier.fillMaxSize()) { drawCar(low.map { if (it) TYRE_LOW else null }) }
             for (i in 0 until 4) {
                 val left = i % 2 == 0
                 val kpa = data.tyreKpa.getOrNull(i)
@@ -75,7 +72,7 @@ internal fun TyresPane(data: HomeData) {
                         Text(labels[i], maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
                         Text(
                             tyreBarText(kpa, lang), maxLines = 1, softWrap = false,
-                            style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low[i]) p.tyreLow else p.textPrimary),
+                            style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low[i]) TYRE_LOW else p.textPrimary),
                         )
                         Text(grDeg(data.tyreC.getOrNull(i), lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
                     }
@@ -106,10 +103,8 @@ internal fun TyresPane(data: HomeData) {
 /** Pressure in bar to two decimals («2.40»), a dash when the sensor is silent. */
 internal fun tyreBarText(kpa: Int?, lang: GrLang): String = if (kpa == null || kpa <= 0) "—" else grDec(kpa / 100.0, 2, lang)
 
-private val TYRE_LOW = Color(0xFFF5B83D)
-
-/** A low tyre's figure and the tab's dot: amber, on a light scheme its own orange, dark enough to read. */
-internal val GrPalette.tyreLow: Color get() = if (isLight) fuel else TYRE_LOW
+/** A low tyre's figure and the tab's dot. */
+internal val TYRE_LOW = Color(0xFFF5B83D)
 
 /** What a tap on the «Шины» card does; null (the screenshot test, previews): nothing. */
 internal val LocalOpenTyres = staticCompositionLocalOf<(() -> Unit)?> { null }

@@ -2,12 +2,6 @@
 <resources>
     <string name="app_name">BYD Friend</string>
     <string name="settings_language_title">Language</string>
-    <string name="settings_font_scale_title">Text size</string>
-    <string name="settings_font_scale_normal">Normal</string>
-    <string name="settings_font_scale_large">Large</string>
-    <string name="settings_font_scale_xlarge">Extra large</string>
-    <string name="settings_title">Settings</string>
-    <string name="settings_rail_sections_label">Sections</string>
     <!-- Settings: Display section (cluster projection) -->
     <string name="cluster_a11y_description">Intercepts steering-wheel buttons to project navigation onto the instrument cluster. Enabled manually, works only when the feature is on.</string>
     <!-- Steering-wheel button names (cluster trigger picker) -->
@@ -30,15 +24,14 @@
     <string name="learn_button_again">Again</string>
     <string name="learn_button_cancel">Cancel</string>
     <!-- Volume knob on the steering wheel: play/pause instead of audio-source switch -->
-    <string name="settings_cluster_music_card_title">Track on the cluster</string>
-    <string name="settings_cluster_music_card_desc">Title and artist from Yandex Music, Spotify and others</string>
+    <string name="settings_cluster_music_card_title">Track</string>
+    <string name="settings_cluster_music_card_desc">On the cluster</string>
 
     <!-- ADB restore after reboot (firmwares 2606+) -->
-    <string name="settings_adb_restore_title">Restore ADB after a reboot</string>
-    <string name="settings_adb_restore_desc">If the car control stops after a reboot</string>
-    <string name="settings_adb_restore_help_title">How ADB restore works</string>
+    <string name="settings_adb_restore_title">ADB restore</string>
+    <string name="settings_adb_restore_help_title">ADB restore</string>
     <string name="settings_adb_restore_help_body">On newer DiLink firmwares (since summer 2026) the ADB port closes at every reboot, and BYD Friend loses access to the car control features.\n\nThe app can bring ADB back up through the wireless debugging built into Android. For that:\n\n1. Wi-Fi in the car must be on and connected to a network: your home one, a phone hotspot or any other. Without Wi-Fi, Android does not allow wireless debugging to be enabled, that is a system limitation.\n\n2. After a long stop Android shows the “Allow wireless debugging on this network?” window again. Tick “Always allow on this network” and press ALLOW: car control comes back in 10–30 seconds. Android 12 cannot remember this answer across reboots, there is nothing to change in the settings.\n\n3. Once, while ADB still works, the app grants itself the system permission it needs. If the status line shows “Activation needed”, connect ADB the usual way and restart the app.\n\nIf ADB on your firmware works after a reboot anyway, there is no need to turn this on: the status line will show “Not needed”.</string>
-    <string name="settings_adb_restore_status_not_needed">Not needed: ADB already works</string>
+    <string name="settings_adb_restore_status_not_needed">Not needed, ADB works</string>
     <string name="settings_adb_restore_status_needs_activation">Activation needed: connect ADB once and restart the app</string>
     <string name="settings_adb_restore_status_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="settings_adb_restore_status_auth_rejected">The head unit no longer trusts the app\'s key: turn USB debugging off and on again in Developer options</string>
@@ -53,23 +46,14 @@
     <string name="adb_verdict_no_access">No ADB access</string>
     <string name="adb_verdict_helper_down">Helper did not start</string>
     <string name="adb_verdict_checking">Checking ADB…</string>
-    <string name="adb_verdict_link_how">How to enable</string>
-    <string name="adb_verdict_link_more">Details</string>
-    <string name="adb_dialog_not_enabled_title">ADB is off</string>
     <string name="adb_dialog_not_enabled_body">Without ADB, live data, car control, split screen, the instrument cluster and the steering wheel button do not work. Trip history is available.</string>
     <string name="adb_enable_step_1">1. Turn on ADB following the guide: BYDMate on GitHub, section “Enable ADB”</string>
     <string name="adb_enable_step_2">2. Return to BYD Friend and tap “Check”</string>
-    <string name="adb_dialog_off_after_reboot_title">ADB turned off after reboot</string>
     <string name="adb_dialog_off_after_reboot_body">On this firmware ADB turns off at every reboot. BYD Friend can turn it back on by itself, Wi-Fi is required.</string>
     <string name="adb_dialog_off_after_reboot_body_unsupported">On this firmware ADB turns off at every reboot. Turn it on again following the guide on GitHub, section “Enable ADB”.</string>
-    <string name="adb_dialog_no_access_title">No ADB access</string>
     <string name="adb_dialog_no_access_body">Confirm the prompt on the screen or reconnect ADB, then tap “Check”.</string>
-    <string name="adb_dialog_helper_down_title">BYD Friend helper did not start</string>
     <string name="adb_dialog_helper_down_body">ADB works, but the helper does not respond. Turn on log recording (Settings, “Service &amp; Data”, “Record logs”), wait a minute, stop it and send the file to the developer.</string>
-    <string name="adb_dialog_close">Close</string>
     <string name="adb_dialog_check">Check</string>
-    <string name="adb_dialog_enable_restore">Enable restore</string>
-    <string name="adb_dialog_open_diagnostics">Open diagnostics</string>
     <string name="welcome_adb_title">Car access via ADB</string>
     <string name="welcome_adb_intro">Without ADB the app shows only trip history. Turn on ADB once:</string>
     <string name="welcome_adb_gives">What ADB gives: window and climate control, split screen, instrument cluster, steering wheel button.</string>
@@ -83,26 +67,21 @@
     <string name="welcome_adb_checking">Checking…</string>
     <string name="welcome_adb_check_hint">The check takes a couple of seconds.</string>
     <string name="welcome_adb_instruction_title">ADB lost after a reboot?</string>
-    <string name="welcome_adb_instruction_button">How restore works</string>
     <!-- Car system section: BYD head unit settings, not app settings -->
     <string name="settings_section_places_title">Places</string>
-    <string name="settings_battery_capacity_label">Battery, kWh</string>
-
-    <!-- Settings: Range calculation method (Auto = learned history, Manual = user table) -->
+    <string name="settings_battery_capacity_label">Battery</string>
 
     <!-- Settings: Trips section -->
 
     <string name="settings_cancel_button">Cancel</string>
     <string name="settings_based_on">Based on BYDMate © 2026 AndyShaman (github.com/AndyShaman/BYDMate) · PolyForm Noncommercial 1.0.0 license</string>
-    <string name="settings_autostart_recorded">Last: %1$s</string>
     <string name="settings_autostart_not_recorded">Not recorded yet</string>
     <string name="charges_edit_save_button">Save</string>
-    <string name="automation_tab_title">Automation</string>
     <string name="automation_filter_all">All</string>
     <string name="automation_filter_active">Active</string>
     <string name="automation_filter_disabled">Disabled</string>
     <string name="automation_journal_button">Journal</string>
-    <string name="automation_create_button">+ Create</string>
+    <string name="automation_create_button">Create</string>
     <string name="automation_menu_edit">Edit</string>
     <string name="automation_menu_delete">Delete</string>
     <string name="automation_delete_confirm_title">Delete rule?</string>
@@ -237,7 +216,6 @@
     <string name="places_empty">No places yet. Tap \"+ Add\" to create one.</string>
     <string name="places_row_coords">%1$.5f, %2$.5f · %3$d m</string>
     <string name="places_row_in_use">used in %1$d rules</string>
-    <string name="places_edit_content_description">Edit</string>
     <string name="places_delete_content_description">Delete</string>
     <string name="places_delete_blocked_message">Place is used in %1$d automations. Delete the rules first.</string>
     <string name="place_edit_dialog_title_new">New place</string>
@@ -252,7 +230,7 @@
     <string name="welcome_next_button">Next</string>
     <string name="welcome_autostart_step_title">Autostart on DiLink</string>
     <string name="welcome_autostart_step_description">To make BYD Friend start automatically when the head unit turns on:</string>
-    <string name="welcome_autostart_instruction_1">1. Tap the button on the right</string>
+    <string name="welcome_autostart_instruction_1">1. Tap the button below</string>
     <string name="welcome_autostart_instruction_2">2. Find BYD Friend in the list</string>
     <string name="welcome_autostart_instruction_3">3. The switch must be OFF</string>
     <string name="welcome_autostart_off_note">OFF = autostart ALLOWED. This is a blacklist: apps disabled in it CAN start by themselves.</string>
@@ -262,9 +240,7 @@
     <string name="welcome_autostart_dilink_instruction">Di+ -> Predefined -> Startup tasks</string>
     <string name="welcome_autostart_command_copied_toast">Copied!</string>
     <string name="welcome_autostart_command_explanation">打开应用 = \"open app\" + package name.\nFor two apps separated by semicolon:\n打开应用ru.yandex.yandexnavi;打开应用com.bydmate.app</string>
-    <string name="welcome_system_settings_section_title">System settings</string>
     <string name="welcome_autostart_open_settings_button">Open autostart settings</string>
-    <string name="welcome_autostart_open_settings_error">Could not open DiLink autostart settings. App settings were opened.</string>
     <string name="welcome_loading_default">Loading...</string>
     <string name="welcome_back_button">Back</string>
     <string name="welcome_done_button">Launch BYD Friend</string>
@@ -296,29 +272,20 @@
     <string name="settings_export_in_progress">Exporting...</string>
     <string name="settings_error_with_message">Error: %1$s</string>
 
-    <!-- Common duration formats -->
-
     <!-- Automation confirm overlay buttons -->
     <string name="confirm_overlay_cancel">Cancel</string>
     <string name="confirm_overlay_run">Run</string>
 
-    <!-- AI insight dynamic metric labels -->
-
-    <!-- Local insight engine (offline rules) -->
-
     <!-- Config backup / restore -->
     <!-- %1$s = full file path -->
     <string name="settings_config_restore_confirm_ok">Restore</string>
-    <string name="settings_config_restore_confirm_cancel">Cancel</string>
     <string name="settings_config_restore_pick_title">Choose a backup file</string>
     <string name="settings_config_restore_pick_empty">No export files found in Download</string>
     <!-- Automatic backup (#237) -->
-    <string name="settings_auto_backup_title">Auto-save</string>
     <string name="settings_auto_backup_off">Off</string>
     <string name="settings_auto_backup_daily">Daily</string>
     <string name="settings_auto_backup_weekly">Weekly</string>
     <string name="settings_auto_backup_monthly">Monthly</string>
-    <string name="settings_auto_backup_never">Not done yet</string>
     <string name="settings_auto_backup_last">%1$s · %2$s</string>
     <string name="settings_backup_share">Share</string>
     <string name="settings_backup_close">Close</string>
@@ -653,61 +620,31 @@
     <string name="drive_mode_not_changed">The drive mode did not change</string>
     <string name="drive_mode_failed">Could not change the drive mode</string>
 
-    <!-- Voice control (Phase 0) -->
-
-    <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
-
-
-    <!-- call_contact tool: contacts permission row -->
-
-    <!-- Voice journal: debug screen with the last voice sessions -->
-
-    <!-- TTS: offline synthesis of agent replies (Phase 2) -->
-
-    <!-- TTS: online voices (Wave N) -->
-
-    <!-- TTS: keys for online voices (Wave N) -->
-
-    <!-- Voice tuning: speed/liveliness sliders + preview (local voices only) -->
-
-    <!-- Agent identity: name + persona + gender -->
-
-    <!-- Voice agent (Phase 1) -->
-
-    <!-- Voice agent (Wave J): multi-provider LLM connections -->
-
     <!-- Wave J: AI connections -->
     <string name="settings_places_inline_hint">A point is added from the map or from the car\'s current position</string>
-
-    <!-- Donation dialog + support card -->
 
     <!-- HUD navigation -->
     <string name="settings_section_car">Car</string>
     <string name="settings_section_hud">HUD &amp; cluster</string>
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_section_app">App</string>
-    <string name="settings_open">Open</string>
-    <string name="settings_journal_title">Journal (temporary)</string>
-    <string name="settings_journal_desc">For a photo to the developer</string>
+    <string name="settings_journal_title">Journal</string>
+    <string name="settings_journal_desc">For the developer</string>
     <string name="settings_backup_title">Backup</string>
-    <string name="settings_backup_desc">Trips, charging, settings, automations</string>
     <string name="settings_backup_save">Save</string>
     <string name="settings_backup_restore">Restore</string>
     <string name="settings_autostart_title">Autostart</string>
-    <string name="settings_hud_title">Navigation on the HUD</string>
-    <string name="settings_hud_cluster_title">Show on the cluster</string>
-    <string name="settings_hud_cluster_desc">Arrow, metres and street in the navigation card</string>
-    <string name="settings_hud_status_off">Yandex Navigator hints on the glass</string>
-    <string name="settings_hud_speed_sign_title">Speed limit sign</string>
-    <string name="settings_hud_speed_sign_desc">Red sign under the arrow on the glass</string>
-    <string name="settings_hud_status_unsupported">HUD output is unavailable on this car</string>
+    <string name="settings_hud_title">HUD</string>
+    <string name="settings_hud_cluster_title">Cluster</string>
+    <string name="settings_hud_cluster_desc">Arrow, street</string>
+    <string name="settings_hud_status_off">Off</string>
+    <string name="settings_hud_speed_sign_title">Speed sign</string>
+    <string name="settings_hud_speed_sign_desc">On the glass</string>
+    <string name="settings_hud_status_unsupported">Not available</string>
     <string name="settings_hud_status_connecting">Connecting…</string>
     <string name="settings_hud_status_on">Working</string>
-    <string name="settings_hud_status_bind_failed">No connection to the HUD</string>
-    <string name="settings_hud_status_cluster_only">This car has no HUD: hints go to the stock navigation card on the cluster</string>
+    <string name="settings_hud_status_bind_failed">No link</string>
+    <string name="settings_hud_status_cluster_only">Cluster only</string>
     <!-- Blind-spot cameras -->
-    <string name="settings_secret_show">Show key</string>
-    <string name="settings_secret_hide">Hide key</string>
 
     <string name="navigate_maps_shortcut_failed">Maps did not accept the route: add a «Home» or «Work» Place in BYD Friend</string>
     <!-- Widget button icons -->
@@ -778,7 +715,6 @@
     <string name="automation_import_nav_go">starts the route right away</string>
     <string name="automation_import_nav_maps">in Yandex Maps</string>
     <string name="automation_import_minimize">then minimize</string>
-    <string name="help_badge_content_description">Hint</string>
 
     <!-- Automation step failure reasons (ActionDispatcher, window readback) -->
     <string name="dispatch_sentry_invalid_state">Invalid sentry mode state</string>
@@ -954,9 +890,6 @@
     <string name="auto_ui_test_park">Not run: this rule works only when parked. Shift to P.</string>
     <string name="auto_ui_confirm_rule">Rule «%1$s»</string>
     <string name="auto_ui_confirm_countdown">Cancels in %1$d s</string>
-    <!-- DM-i hybrid (#184) -->
-
-    <!-- Tyre-sensor ID window (CONTEXT.md «Номера датчиков колёс») -->
 
     <!-- Overlay permission screen fallback (#454) -->
     <string name="overlay_permission_screen_unavailable">This firmware has no “Draw over other apps” permission screen</string>
@@ -972,20 +905,16 @@
     <string name="auto_ui_phrase_bt_disconnected">Bluetooth: «%1$s» disconnected</string>
     <string name="auto_ui_miss_bt_device">Choose a Bluetooth device in condition %1$d</string>
     <!-- Steering key that hides / brings back the app (owner, 2026-12-01) -->
-    <string name="settings_app_toggle_title">Steering key: hide / show</string>
-    <string name="settings_app_toggle_desc">Hides BYD Friend and brings it back</string>
-    <string name="settings_app_toggle_assigned">Assigned: %1$s</string>
-    <string name="settings_app_toggle_assign">Assign</string>
-    <string name="settings_app_toggle_change">Change</string>
+    <string name="settings_app_toggle_title">Steering key</string>
+    <string name="settings_app_toggle_desc">Not assigned</string>
     <string name="settings_app_toggle_reset">Reset</string>
     <string name="settings_app_toggle_occupied">This key already runs an automation</string>
-    <string name="settings_app_toggle_a11y_off">BYDMate accessibility service is off: the key will not work</string>
+    <string name="settings_app_toggle_a11y_off">Service is off</string>
     <string name="automation_key_is_app_toggle">This key hides and shows the app (Settings › Display)</string>
     <!-- Tyre sensors (upstream TyreIdsDialog, 1.0.7) -->
     <string name="tech_dtc_no_diag_service">Not available: this car\'s firmware has no diagnostic service</string>
     <string name="tech_dtc_read_only_firmware">On this firmware, BYDMate can only read codes and sensors; erasing and writing are not allowed</string>
     <string name="tech_value_deg">%1$d°</string>
-    <string name="trip_detail_close">Close</string>
     <string name="tyre_after_hint">A tile turns green once the unit hears the sensor.</string>
     <string name="tyre_back">Back</string>
     <string name="tyre_bad_id">Exactly 8 characters: digits and letters A–F.</string>
@@ -1082,29 +1011,17 @@
     <string name="tech_dtc_today">today %1$s</string>
     <string name="tech_value_tyre_pressure">%1$.2f bar</string>
     <string name="tech_value_tyre_pressure_psi">%1$d psi</string>
-    <string name="settings_tyre_sensors_title">Tyre sensors</string>
-    <string name="settings_tyre_sensors_desc">Winter and summer sets</string>
+    <string name="settings_tyre_sensors_title">Tyres</string>
     <!-- BYD Friend 2.0.0: diagnostics (from AndyShaman/BYDMate) -->
     <string name="tech_dtc_only_on_p">Scanning only in P</string>
     <string name="tech_dtc_scanning">Scanning…</string>
     <string name="tech_dtc_progress">Checking modules: %1$d of %2$d…</string>
-    <string name="tech_dtc_none_found">No module faults found</string>
     <string name="tech_dtc_unavailable">Not available on this car</string>
     <string name="tech_dtc_failed">Could not check. Please try again</string>
     <string name="tech_dtc_kind_now">now</string>
     <string name="tech_dtc_kind_old">old</string>
     <string name="tech_dtc_kind_pending">pending</string>
     <string name="tech_dtc_note">Scanning changes nothing in the car. Erasing clears only the modules\' fault memory.</string>
-    <string name="tech_dtc_block_adas">driver assist (ADAS)</string>
-    <string name="tech_dtc_block_brakes">IPB brakes</string>
-    <string name="tech_dtc_block_steering">steering (EPS)</string>
-    <string name="tech_dtc_block_airbag">airbags</string>
-    <string name="tech_dtc_block_radar">front radar</string>
-    <string name="tech_dtc_block_bms">battery (BMS)</string>
-    <string name="tech_dtc_block_charger">charger (OBC)</string>
-    <string name="tech_dtc_block_ure">powertrain</string>
-    <string name="tech_dtc_block_body">body module 0x%1$X</string>
-    <string name="tech_dtc_block_unknown">module 0x%1$X</string>
     <string name="tech_dtc_full_adas">Driver assistance controller (ADAS)</string>
     <string name="tech_dtc_full_brakes">IPB brakes (Bosch)</string>
     <string name="tech_dtc_full_steering">Electric power steering (EPS)</string>
@@ -1147,19 +1064,7 @@
         <item quantity="one">Could not read the codes of %1$d module</item>
         <item quantity="other">Could not read the codes of %1$d modules</item>
     </plurals>
-    <plurals name="tech_dtc_unread_partial">
-        <item quantity="one">%1$d module did not send its list, its codes are not shown here</item>
-        <item quantity="other">%1$d modules did not send their lists, their codes are not shown here</item>
-    </plurals>
     <string name="tech_dtc_key_hint">The car did not see the key: this happens after a remote start. If the code goes away when the key is near, nothing is broken.</string>
-    <plurals name="tech_dtc_codes">
-        <item quantity="one">%1$d code</item>
-        <item quantity="other">%1$d codes</item>
-    </plurals>
-    <plurals name="tech_dtc_more_codes">
-        <item quantity="one">%1$d more code did not fit, all of them are in the “Diagnostics” window</item>
-        <item quantity="other">%1$d more codes did not fit, all of them are in the “Diagnostics” window</item>
-    </plurals>
     <string name="diag_title">Diagnostics</string>
     <string name="diag_close">Close</string>
     <string name="diag_scanning_sub">Scanning…</string>
@@ -1173,7 +1078,6 @@
     <string name="diag_old_sub">were there before, the module remembers them</string>
     <string name="diag_none_now">No faults now</string>
     <string name="diag_none_old">No old faults</string>
-    <string name="diag_erase_block">Erase ›</string>
     <string name="diag_no_description">No description</string>
     <string name="diag_src_model">from the BYD manual for this model</string>
     <string name="diag_src_similar">from similar BYD models</string>
@@ -1181,21 +1085,20 @@
     <string name="diag_only_p">Scan and erase work only in P</string>
     <string name="diag_not_p">Not in P: scanning and erasing are off</string>
     <string name="diag_erase_title_block">Erase the faults of «%1$s»?</string>
-    <string name="settings_update_idle">Updates over the car\'s internet</string>
     <string name="settings_update_checking">Checking…</string>
-    <string name="settings_update_latest">The latest version is installed</string>
-    <string name="settings_update_found">Version %1$s is out · %2$d MB</string>
-    <string name="settings_update_loading">Downloading %1$s</string>
-    <string name="settings_update_ready">Version %1$s is downloaded</string>
-    <string name="settings_update_park">Version %1$s is downloaded. Install it in P</string>
-    <string name="settings_update_failed">It did not work (%1$s). Check the internet</string>
+    <string name="settings_update_latest">Up to date</string>
+    <string name="settings_update_found">Get %1$s · %2$d MB</string>
+    <string name="settings_update_ready">Install %1$s</string>
+    <string name="settings_update_park">Install %1$s in P</string>
+    <string name="settings_update_failed">Failed: %1$s</string>
     <string name="settings_update_check">Check</string>
-    <string name="settings_update_get">Update</string>
-    <string name="settings_update_install">Install</string>
     <string name="settings_diag_title">Faults</string>
-    <string name="settings_diag_desc">Read and erase</string>
     <plurals name="diag_codes">
         <item quantity="one">%d code</item>
         <item quantity="other">%d codes</item>
     </plurals>
+    <string name="settings_section_service">Service</string>
+    <string name="settings_section_batteries">Batteries</string>
+    <string name="settings_cells_title">Cells</string>
+    <string name="settings_update_title">Update</string>
 </resources>

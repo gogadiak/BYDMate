@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="battery_cells_title">Battery cells</string>
-    <string name="battery_cells_live_desc">Every cell\'s voltage</string>
     <string name="battery_cells_none_desc" formatted="false">The app reads the cells up to twice a day by itself: car in P, not charging, SoC 20–80 %</string>
-    <string name="battery_cells_spread">Cells, spread %1$d mV</string>
+    <string name="battery_cells_spread">Cell spread</string>
     <string name="battery_v12_title">12 V battery</string>
-    <string name="battery_v12_last">12 V battery, %1$s V</string>
     <string name="battery_v12_weak">Weak</string>
     <string name="battery_v12_none">No data yet: the minimum is recorded every day the car is switched on</string>
-    <string name="battery_soh">Battery health %1$s %%</string>
     <string name="battery_verdict_ok">Fine</string>
     <string name="battery_verdict_warn">Worth watching</string>
     <string name="battery_verdict_crit">Large spread</string>
@@ -23,7 +20,7 @@
     <string name="battery_window_max">Max</string>
     <string name="battery_window_median">Median</string>
     <string name="battery_window_spread">Spread</string>
-    <string name="battery_window_temps">Temperature sensors: %1$d…%2$d °C</string>
-    <string name="battery_mv">%1$d mV</string>
-    <string name="battery_close">Close</string>
+    <string name="battery_window_temps">Temperature sensors</string>
+    <string name="battery_unit_mv">mV</string>
+    <string name="battery_unit_v">V</string>
 </resources>

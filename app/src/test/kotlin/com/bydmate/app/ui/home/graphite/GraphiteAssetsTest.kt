@@ -19,13 +19,8 @@ class GraphiteAssetsTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    private val icons = listOf(
-        "car", "route", "plug", "flow", "battery", "fuel", "engine", "power", "gauge",
-        "bolt", "leaf", "tree", "seat", "therm", "fan", "note",
-        "play", "pause", "prev", "next", "shuffle", "heart",
-        "volume", "wheel",
-        "chip", "globe", "pin", "outside", "shield", "motor",
-    )
+    /** Every pictogram the app ships. */
+    private val icons = R.drawable::class.java.fields.map { it.name }.filter { it.startsWith("gr_ic_") }
     private val photos = listOf("canyon", "lake", "forest", "pass", "coast", "river", "snow", "dunes", "green", "sunset")
 
     private fun photoId(n: String) =
@@ -50,15 +45,15 @@ class GraphiteAssetsTest {
 
     @Test
     fun iconsInflate() {
-        assertEquals(30, icons.size)
+        assertTrue(icons.isNotEmpty())
         val density = ctx.resources.displayMetrics.density
         for (n in icons) {
-            val id = ctx.resources.getIdentifier("gr_ic_$n", "drawable", ctx.packageName)
-            assertTrue("missing gr_ic_$n", id != 0)
+            val id = ctx.resources.getIdentifier(n, "drawable", ctx.packageName)
+            assertTrue("missing $n", id != 0)
             val d = AppCompatResources.getDrawable(ctx, id)
-            assertTrue("gr_ic_$n is not a VectorDrawable", d is VectorDrawable)
-            assertEquals("gr_ic_$n width", Math.round(24 * density), d!!.intrinsicWidth)
-            assertEquals("gr_ic_$n height", Math.round(24 * density), d.intrinsicHeight)
+            assertTrue("$n is not a VectorDrawable", d is VectorDrawable)
+            assertEquals("$n width", Math.round(24 * density), d!!.intrinsicWidth)
+            assertEquals("$n height", Math.round(24 * density), d.intrinsicHeight)
         }
     }
 

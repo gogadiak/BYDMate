@@ -1,53 +1,39 @@
 package com.bydmate.app.ui.automation
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.minimumInteractiveComponentSize
-import com.bydmate.app.util.appLocalizedContext
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.runtime.compositionLocalOf
-import com.bydmate.app.data.vehicle.RearSeat
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.ui.platform.LocalContext
-import com.bydmate.app.ui.components.AppAlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import com.bydmate.app.ui.skin.HorizontalDivider // fork: skin
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,21 +41,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.DialogProperties
 import com.bydmate.app.R
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.data.local.entity.TriggerDef
+import com.bydmate.app.data.vehicle.RearSeat
+import com.bydmate.app.ui.components.AppAlertDialog
+import com.bydmate.app.ui.components.TextButton
+import com.bydmate.app.ui.components.appTile
+import com.bydmate.app.ui.design.*
+import com.bydmate.app.ui.design.GR_GAP
+import com.bydmate.app.ui.design.GR_TILE_R
+import com.bydmate.app.ui.design.GrBody
+import com.bydmate.app.ui.design.GrButton
+import com.bydmate.app.ui.design.GrOption
+import com.bydmate.app.ui.design.GrWindow
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.grCard
+import com.bydmate.app.ui.design.highlight
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.openOverlayPermissionOrToast
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.util.appLocalizedContext
 
 // --- Catalog Dropdown (with category headers) ---
 
@@ -115,9 +114,7 @@ internal fun CatalogDropdown(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FIELD_HEIGHT)
-                .clip(FIELD_SHAPE)
-                .background(CardSurface)
-                .border(if (highlight) 1.5.dp else 1.dp, if (highlight) AccentOrange else CardBorder, FIELD_SHAPE)
+                .appTile(needs = highlight)
                 .clickable { expanded = true }
                 .padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +131,7 @@ internal fun CatalogDropdown(
             onDismissRequest = { expanded = false },
             modifier = Modifier.fillMaxHeight(0.6f)
         ) {
-            ScaledDialogContent {
+            FixedTextSize {
                 var lastCat = ""
                 items.forEachIndexed { idx, item ->
                     val cat = categories[idx]
@@ -170,7 +167,7 @@ internal fun CatalogDropdown(
 // --- «Добавить действие» ---
 
 /** One tile of the action picker: its label and the action it adds. */
-private class PickerTile(val label: String, val needsOverlay: Boolean = false, val make: (Context) -> ActionDef)
+internal class PickerTile(val label: String, val needsOverlay: Boolean = false, val make: (Context) -> ActionDef)
 
 private class PickerSection(val name: String, val tiles: List<PickerTile>)
 
@@ -258,8 +255,7 @@ internal fun AddActionButton(
     if (showOverlayPrompt) {
         AppAlertDialog(
             onDismissRequest = { showOverlayPrompt = false },
-            containerColor = CardSurface,
-            title = { Text(stringResource(R.string.automation_overlay_permission_title), color = TextPrimary, fontSize = 18.sp) },
+            title = stringResource(R.string.automation_overlay_permission_title),
             text = {
                 Text(
                     stringResource(R.string.automation_overlay_permission_text),
@@ -284,25 +280,11 @@ internal fun AddActionButton(
     }
 }
 
-/** «+ Добавить условие / действие»: a 48dp row across the column with a plus. */
+/** «+ Добавить условие / действие»: a row across the column with a plus. */
 @Composable
 private fun AddRowButton(label: String, highlight: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = MIN_TOUCH)
-            .clip(FIELD_SHAPE)
-            .border(if (highlight) 1.5.dp else 1.dp, if (highlight) AccentOrange else CardBorder, FIELD_SHAPE)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val color = if (highlight) AccentOrange else TextSecondary
-        Icon(Icons.Outlined.Add, null, tint = color, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(label, fontSize = EDITOR_TEXT, color = color)
-    }
+    val p = LocalGr.current
+    GrButton(Icons.Outlined.Add, label, onClick, modifier.fillMaxWidth().height(MIN_TOUCH), on = highlight, accent = if (highlight) p.fuel else p.highlight)
 }
 
 /**
@@ -310,84 +292,28 @@ private fun AddRowButton(label: String, highlight: Boolean, modifier: Modifier =
  * A tap on a tile adds the action and closes the window; it opens on the section used last.
  */
 @Composable
-private fun ActionPickerDialog(onPick: (PickerTile) -> Unit, onDismiss: () -> Unit) {
+internal fun ActionPickerDialog(onPick: (PickerTile) -> Unit, onDismiss: () -> Unit) {
     val sections = pickerSections()
     var section by remember { mutableStateOf(ActionPickerMemory.section.coerceIn(0, sections.lastIndex)) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ScaledDialogContent {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .fillMaxHeight(0.85f)
-                    .background(NavyMid, RoundedCornerShape(16.dp))
-                    .border(1.5.dp, CardBorder, RoundedCornerShape(16.dp))
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.auto_ui_add_action_title), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary, modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(MIN_TOUCH)) {
-                        Icon(Icons.Outlined.Close, stringResource(R.string.automation_cancel_button), tint = TextSecondary)
-                    }
+    GrWindow(R.drawable.gr_ic_bolt, stringResource(R.string.auto_ui_add_action_title), onDismiss) {
+        val gap = Arrangement.spacedBy(px(GR_GAP))
+        Row(Modifier.fillMaxHeight(), Arrangement.spacedBy(px(28))) {
+            LazyColumn(Modifier.width(px(560)).fillMaxHeight(), verticalArrangement = gap) {
+                itemsIndexed(sections) { i, s ->
+                    GrOption(s.name, i == section, {
+                        section = i
+                        ActionPickerMemory.section = i
+                    }, Modifier.fillMaxWidth().height(px(PICKER_ROW)))
                 }
-                HorizontalDivider(color = CardBorder)
-                Row(Modifier.weight(1f)) {
-                    LazyColumn(
-                        modifier = Modifier.width(240.dp).fillMaxHeight(),
-                        contentPadding = PaddingValues(8.dp),
-                    ) {
-                        itemsIndexed(sections) { i, s ->
-                            val selected = i == section
-                            Text(
-                                s.name, fontSize = EDITOR_TEXT,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) AccentGreen else TextPrimary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = MIN_TOUCH)
-                                    .clip(FIELD_SHAPE)
-                                    .background(if (selected) AccentGreen.copy(alpha = 0.12f) else Color.Transparent)
-                                    .selectable(selected = selected, role = Role.Tab) {
-                                        section = i
-                                        ActionPickerMemory.section = i
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                            )
-                        }
-                    }
-                    Box(Modifier.fillMaxHeight().width(1.dp).background(CardBorder))
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(sections[section].tiles) { tile ->
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 56.dp)
-                                    .clip(FIELD_SHAPE)
-                                    .background(CardSurface)
-                                    .border(1.dp, CardBorder, FIELD_SHAPE)
-                                    .clickable { onPick(tile) }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                Text(tile.label, fontSize = EDITOR_TEXT, color = TextPrimary)
-                            }
-                        }
-                    }
-                }
+            }
+            LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = gap, verticalArrangement = gap) {
+                items(sections[section].tiles) { GrOption(it.label, false, { onPick(it) }, Modifier.height(px(PICKER_ROW))) }
             }
         }
     }
 }
+
+private const val PICKER_ROW = 104
 
 // --- «Добавить условие» ---
 
@@ -406,7 +332,7 @@ internal fun AddTriggerButton(
             menuExpanded = true
         }
         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-            ScaledDialogContent {
+            FixedTextSize {
                 fun add(t: TriggerDef) {
                     menuExpanded = false
                     onAdd(t)
@@ -473,18 +399,12 @@ internal const val MESSAGE_SHOW_MS = 4_000L
 /** A short note at the bottom of the screen: info icon and one or two lines of text. */
 @Composable
 internal fun MessagePill(text: String, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(24.dp)
+    val p = LocalGr.current
     Row(
-        modifier = modifier
-            .padding(24.dp)
-            .widthIn(max = 720.dp)
-            .background(CardSurfaceElevated, shape)
-            .border(1.dp, CardBorder, shape)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.padding(px(48)).widthIn(max = px(1440)).grCard(p, GR_TILE_R).padding(horizontal = px(40), vertical = px(24)),
+        Arrangement.spacedBy(px(24)), Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Info, null, tint = AccentOrange, modifier = Modifier.size(22.dp))
-        Text(text, fontSize = 16.sp, lineHeight = 22.sp, color = TextPrimary)
+        Icon(Icons.Outlined.Info, contentDescription = null, tint = p.fuel, modifier = Modifier.size(px(44)))
+        GrBody(text)
     }
 }

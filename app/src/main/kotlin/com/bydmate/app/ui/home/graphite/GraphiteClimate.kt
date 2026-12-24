@@ -6,7 +6,6 @@ import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +57,6 @@ import com.bydmate.app.R
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.nativestack.FidCatalogManager
-import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.vehicle.ChannelTrace
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.data.vehicle.RearSeat
@@ -67,8 +65,16 @@ import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.automation.LevelFamily
-import com.bydmate.app.ui.home.common.fs
-import com.bydmate.app.ui.home.common.px
+import com.bydmate.app.ui.design.FitText
+import com.bydmate.app.ui.design.GrSeats
+import com.bydmate.app.ui.design.GrTile
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.GraphiteLookState
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.fs
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.grTile
+import com.bydmate.app.ui.design.px
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -308,10 +314,11 @@ internal fun ClimateButtons(
     onWiper: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(px(16))) {
+        val warm = LocalGr.current.fuel
         CaptionRow(stringResource(R.string.home_gr_cl_wheel), stringResource(R.string.home_gr_cl_glass))
         ButtonRow {
-            ClimateButton(s.wheel == true, Modifier.weight(1f), onWheel) { ClimateIcon(ClimateIcons.WHEEL, it) }
-            ClimateButton(s.rearGlass == true, Modifier.weight(1f), onGlass) { ClimateIcon(ClimateIcons.REAR, it) }
+            GrTile(s.wheel == true, onWheel, Modifier.weight(1f).fillMaxHeight(), accent = warm) { ClimateIcon(ClimateIcons.WHEEL, it) }
+            GrTile(s.rearGlass == true, onGlass, Modifier.weight(1f).fillMaxHeight(), accent = warm) { ClimateIcon(ClimateIcons.REAR, it) }
         }
         val mode = GraphiteLookState.seats
         CaptionRow(stringResource(if (mode == GrSeats.VENT) R.string.home_gr_cl_seats_vent else R.string.home_gr_cl_seats))
@@ -323,7 +330,7 @@ internal fun ClimateButtons(
         CaptionRow(stringResource(R.string.home_gr_cl_fan))
         FanRow(s.fan.takeIf { s.climateOn != false }, onFan)
         ButtonRow {
-            ClimateButton(s.wiperService == true, Modifier.weight(1f), onWiper) { tint ->
+            GrTile(s.wiperService == true, onWiper, Modifier.weight(1f).fillMaxHeight(), accent = warm) { tint ->
                 ClimateIcon(ClimateIcons.WIPER, tint)
                 Spacer(Modifier.width(px(14)))
                 FitText(
@@ -372,39 +379,13 @@ private fun ColumnScope.ButtonRow(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(px(16)), content = content)
 }
 
-/**
- * A button: off, the grey tile (owner, 2026-12-10); on, [accent] (the fuel orange; a vent seat's blue) at 16 % with a
- * 2 px rim at 35 %; radius 24 either way.
- */
-@Composable
-private fun ClimateButton(
-    on: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-    accent: Color = LocalGr.current.fuel,
-    content: @Composable RowScope.(Color) -> Unit,
-) {
-    val p = LocalGr.current
-    val source = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(px(GR_TILE_R))
-    Row(
-        modifier.fillMaxHeight()
-            .then(
-                if (on) Modifier.clip(shape).background(accent.copy(alpha = 0.16f)).border(px(2), accent.copy(alpha = 0.35f), shape)
-                else Modifier.grTile(p.textSecondary, grey = true),
-            )
-            .clickable(interactionSource = source, indication = null, onClick = onClick),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-    ) { content(if (on) accent else p.textSecondary) }
-}
-
 /** Seat [i]: its pictogram (the right seats mirrored) and two level dots, lit in orange for heat, blue for ventilation. */
 @Composable
 private fun SeatButton(level: Int?, i: Int, mode: GrSeats, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalGr.current
     val l = level ?: 0
     val accent = if (mode == GrSeats.VENT) p.cold else p.fuel
-    ClimateButton(l > 0, modifier, onClick, accent) { tint ->
+    GrTile(l > 0, onClick, modifier.fillMaxHeight(), accent = accent) { tint ->
         ClimateIcon(if (mode == GrSeats.VENT) ClimateIcons.SEAT_VENT else ClimateIcons.SEAT, tint, mirror = i % 2 == 1)
         Spacer(Modifier.width(px(14)))
         Column(verticalArrangement = Arrangement.spacedBy(px(6))) {

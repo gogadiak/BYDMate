@@ -8,7 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import com.bydmate.app.ui.home.common.px
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.px
 
 /*
  * Scales as rows of dots (owner, 2026-12-16, after Device Status+), chosen in Settings › Appearance

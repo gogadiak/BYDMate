@@ -1,0 +1,107 @@
+package com.bydmate.app.ui.design
+
+import android.graphics.BlurMaskFilter
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+
+/** The card radius of the mockup (SPEC §5), in mockup px: 17 dp. */
+internal const val GR_CARD_RADIUS = 34f
+
+/**
+ * The card surface (SPEC §5): a CardTop→CardBottom gradient under the material's texture ([LocalGrMaterial]), a 1 px
+ * CardEdge contour and a CardEdgeTop top highlight drawn over the content (so they stay on top of a photo), clipped to
+ * [radius], with a `0 24 48 −12` CardOuterGlow shadow. A [photo] card (the gallery) is covered by its picture: no texture.
+ *
+ * Remembered per key: a fresh drawWithCache lambda on every call would make an unequal modifier, so each recomposition
+ * (the live cards recompose about once a second) would rebuild paints, paths and brushes.
+ */
+@Composable
+fun Modifier.grCard(p: GrPalette, radius: Float = GR_CARD_RADIUS, photo: Boolean = false): Modifier {
+    val material = if (photo) GrMaterial.NONE else LocalGrMaterial.current
+    return this then remember(p, radius, material) {
+        cardShadow(p, radius).clip(RoundedCornerShape(px(radius))).then(cardSurface(p, radius, material))
+    }
+}
+
+private fun cardShadow(p: GrPalette, radius: Float): Modifier = Modifier.drawWithCache {
+    val u = px(1).toPx()
+    val spread = 12 * u
+    val shadow = blurPaint(p.cardOuterGlow, 48 * u)
+    val rect = Rect(Offset.Zero, size).deflate(spread).translate(0f, 24 * u)
+    val r = (px(radius).toPx() - spread).coerceAtLeast(0f)
+    onDrawBehind { drawNativeRoundRect(rect, r, shadow) }
+}
+
+private fun cardSurface(p: GrPalette, radius: Float, material: GrMaterial): Modifier = Modifier.drawWithCache {
+    val u = px(1).toPx()
+    val r = px(radius).toPx()
+    val fill = Brush.verticalGradient(listOf(p.cardTop, p.cardBottom))
+    val texture = materialBrush(material)
+    val topRim = topHighlightPath(size, r, u)
+    onDrawWithContent {
+        drawRect(fill)
+        texture?.let { drawRect(it) }
+        drawContent()
+        drawRoundRect(
+            p.cardEdge, topLeft = Offset(u / 2, u / 2), size = Size(size.width - u, size.height - u),
+            cornerRadius = CornerRadius(r - u / 2), style = Stroke(u),
+        )
+        drawPath(topRim, p.cardEdgeTop)
+    }
+}
+
+/* ---------------------------------------------------------------- blur helpers */
+
+/** A native paint whose shape is blurred like a CSS shadow / glow with blur [cssBlur] (device px). */
+internal fun blurPaint(color: Color, cssBlur: Float): android.graphics.Paint =
+    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color.toArgb()
+        // CSS blur B is a Gaussian with sigma B/2; BlurMaskFilter radius r has sigma 0.57735·r + 0.5.
+        val radius = ((cssBlur / 2f - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
+        maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
+    }
+
+internal fun DrawScope.drawNativeRoundRect(r: Rect, radius: Float, paint: android.graphics.Paint) {
+    drawIntoCanvas { it.nativeCanvas.drawRoundRect(r.left, r.top, r.right, r.bottom, radius, radius, paint) }
+}
+
+private fun roundRectPath(rect: Rect, radius: Float): Path =
+    Path().apply { addRoundRect(RoundRect(rect, CornerRadius(radius.coerceAtLeast(0f)))) }
+
+/** CSS `inset 0 1px 0 color`: the 1 px band along the top that the box shifted down uncovers. */
+internal fun topHighlightPath(size: Size, radius: Float, u: Float): Path {
+    val box = roundRectPath(Rect(Offset.Zero, size), radius)
+    val shifted = roundRectPath(Rect(Offset(0f, u), size), radius)
+    return Path().apply { op(box, shifted, PathOperation.Difference) }
+}
+
+/** A rounded [fill] with a 1 px [edge] along its top. Not clipped, so a glow inside may spill. Used by chips and the lit menu key. */
+@Composable
+internal fun Modifier.grPill(fill: Color, edge: Color, radius: Float): Modifier = this then remember(fill, edge, radius) {
+    Modifier.drawWithCache {
+        val r = px(radius).toPx()
+        val highlight = topHighlightPath(size, r, px(1).toPx())
+        onDrawBehind {
+            drawRoundRect(fill, cornerRadius = CornerRadius(r))
+            drawPath(highlight, edge)
+        }
+    }
+}

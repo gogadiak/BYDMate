@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
+import com.bydmate.app.ui.design.fitFontSize
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

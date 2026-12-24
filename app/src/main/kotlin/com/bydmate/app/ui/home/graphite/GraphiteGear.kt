@@ -4,7 +4,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.bydmate.app.ui.home.common.fs
+import com.bydmate.app.ui.design.GrPalette
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.grStyle
 
 /* ---------------------------------------------------------------- the gear letter (owner, 2026-12-01) */
 

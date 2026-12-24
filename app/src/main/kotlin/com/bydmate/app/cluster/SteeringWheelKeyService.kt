@@ -330,7 +330,7 @@ class SteeringWheelKeyService : AccessibilityService() {
         var isConnected: Boolean = false
             private set
 
-        /** Live service instance for on-demand window reads (NaviScreenReader). Set on
+        /** Live service instance for on-demand window reads. Set on
          *  connect, cleared on unbind/destroy - callers must handle null. */
         @Volatile
         var instance: SteeringWheelKeyService? = null
@@ -342,7 +342,18 @@ class SteeringWheelKeyService : AccessibilityService() {
          * the settings learn dialog; cleared by the service on CAPTURE or by the dialog on dismiss.
          */
         @Volatile
-        var learnMode: Boolean = false
+        private var learnMode: Boolean = false
+
+        /** Starts or ends learning, with nothing captured yet: a reopened dialog cannot latch a stale key. */
+        fun learn(on: Boolean) {
+            capturedKey.value = null
+            learnMode = on
+        }
+
+        /** Waits for one more key after a capture the dialog cannot take; the last one stays for its companions. */
+        fun learnAnother() {
+            learnMode = true
+        }
 
         /** Result of a learn-mode key press; the settings dialog (same process) collects this.
          *  [companions]: other keycodes the same press sent (see isLearnCompanion). */

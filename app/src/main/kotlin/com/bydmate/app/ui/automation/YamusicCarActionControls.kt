@@ -2,7 +2,6 @@ package com.bydmate.app.ui.automation
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,17 +12,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import com.bydmate.app.ui.skin.RoundedCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import com.bydmate.app.ui.skin.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import com.bydmate.app.ui.skin.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import com.bydmate.app.ui.skin.Text
-import com.bydmate.app.ui.skin.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,21 +38,23 @@ import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.fork.automation.YAMUSIC_CAR_COMMANDS
 import com.bydmate.app.fork.automation.YAMUSIC_CAR_KIND
 import com.bydmate.app.fork.automation.YamusicCarId
-import com.bydmate.app.fork.automation.yamusicCarCommand
 import com.bydmate.app.fork.automation.YamusicCarPayload
 import com.bydmate.app.fork.automation.isYamusicCarPlaylistKind
 import com.bydmate.app.fork.automation.isYamusicCarStationId
 import com.bydmate.app.fork.automation.isYamusicCarUid
+import com.bydmate.app.fork.automation.yamusicCarCommand
 import com.bydmate.app.fork.automation.yamusicCarLine
 import com.bydmate.app.fork.automation.yamusicCarUriFromPayload
 import com.bydmate.app.ui.components.AppAlertDialog
-import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.CardBorder
-import com.bydmate.app.ui.theme.CardSurface
-import com.bydmate.app.ui.theme.ScaledDialogContent
-import com.bydmate.app.ui.theme.TextMuted
-import com.bydmate.app.ui.theme.TextPrimary
-import com.bydmate.app.ui.theme.TextSecondary
+import com.bydmate.app.ui.components.TextButton
+import com.bydmate.app.ui.components.appCheckboxColors
+import com.bydmate.app.ui.components.appFieldColors
+import com.bydmate.app.ui.components.appTile
+import com.bydmate.app.ui.design.AccentGreen
+import com.bydmate.app.ui.design.FixedTextSize
+import com.bydmate.app.ui.design.TextMuted
+import com.bydmate.app.ui.design.TextPrimary
+import com.bydmate.app.ui.design.TextSecondary
 
 // Fork: the editor of the «Я.Музыка Car» action (kind `yamusic_car`).
 
@@ -92,8 +89,7 @@ internal fun YamusicCarActionControls(
 
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -132,22 +128,11 @@ private fun YamusicCarEditDialog(
     val command = yamusicCarCommand(draft.command)
     val canSave = yamusicCarUriFromPayload(draft.toPayload()) != null
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = TextPrimary,
-        unfocusedTextColor = TextPrimary,
-        focusedBorderColor = AccentGreen,
-        unfocusedBorderColor = CardBorder,
-        focusedLabelColor = AccentGreen,
-        unfocusedLabelColor = TextSecondary,
-        cursorColor = AccentGreen,
-        errorBorderColor = Color(0xFFEF4444),
-        errorLabelColor = Color(0xFFEF4444),
-    )
+    val fieldColors = appFieldColors()
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
-        title = { Text(stringResource(R.string.yamusic_car_name), color = TextPrimary, fontSize = 16.sp) },
+        title = stringResource(R.string.yamusic_car_name),
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.yamusic_car_field_command), fontSize = 14.sp, color = TextSecondary)
@@ -160,13 +145,12 @@ private fun YamusicCarEditDialog(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(CardSurface, RoundedCornerShape(6.dp))
-                            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+                            .appTile()
                             .clickable { dropdownExpanded = true }
                             .padding(10.dp, 8.dp),
                     )
                     DropdownMenu(expanded = dropdownExpanded, onDismissRequest = { dropdownExpanded = false }) {
-                        ScaledDialogContent {
+                        FixedTextSize {
                             YAMUSIC_CAR_COMMANDS.forEach { c ->
                                 DropdownMenuItem(
                                     text = { Text(stringResource(c.nameRes), fontSize = 16.sp) },
@@ -236,11 +220,7 @@ private fun YamusicCarEditDialog(
                         Checkbox(
                             checked = draft.show,
                             onCheckedChange = { draft = draft.copy(show = it) },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = AccentGreen,
-                                uncheckedColor = CardBorder,
-                                checkmarkColor = TextPrimary,
-                            ),
+                            colors = appCheckboxColors(),
                         )
                         Text(stringResource(R.string.yamusic_car_field_show), fontSize = 16.sp, color = TextPrimary)
                     }

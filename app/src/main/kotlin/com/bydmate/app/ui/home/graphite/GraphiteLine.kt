@@ -3,7 +3,7 @@ package com.bydmate.app.ui.home.graphite
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
-import com.bydmate.app.ui.home.common.px
+import com.bydmate.app.ui.design.px
 
 /**
  * One line set the way the mockup's CSS sets it: the text keeps its natural line (grStyle's 1.2) and

@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bydmate.app.data.autoservice.AdbVerdict
 import com.bydmate.app.data.autoservice.AdbVerdictMonitor
-import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.local.dao.IdleDrainDao
 import com.bydmate.app.data.local.dao.TariffPeriodDao
+import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.nativestack.VehicleKind
 import com.bydmate.app.data.nativestack.VehicleKindMonitor
 import com.bydmate.app.data.repository.SettingsRepository
@@ -28,6 +28,8 @@ import com.bydmate.app.service.TrackingService
 import com.bydmate.app.util.CalendarPeriods
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Calendar
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,8 +40,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.Calendar
-import javax.inject.Inject
 
 /**
  * UI state for the Dashboard screen.
@@ -133,10 +133,6 @@ internal fun hybridPeriodTotals(trips: List<TripEntity>): HybridPeriodTotals {
         }),
     )
 }
-
-/** Litres per 100 km over [km], the km of the trips that know their litres; null without litres or km. */
-internal fun periodLitersPer100(liters: Double?, km: Double?): Double? =
-    if (liters != null && km != null && km > 0.0) liters / km * 100.0 else null
 
 @HiltViewModel
 @Suppress("LongParameterList") // Hilt-injected dependencies

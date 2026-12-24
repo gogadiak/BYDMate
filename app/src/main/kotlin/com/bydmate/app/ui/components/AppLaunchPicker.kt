@@ -12,13 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
-import com.bydmate.app.ui.skin.Checkbox // fork: skin
-import androidx.compose.material3.CheckboxDefaults
-import com.bydmate.app.ui.skin.OutlinedTextField // fork: skin
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,12 +29,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bydmate.app.R
-import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.CardBorder
-import com.bydmate.app.ui.theme.CardSurface
-import com.bydmate.app.ui.theme.TextMuted
-import com.bydmate.app.ui.theme.TextPrimary
-import com.bydmate.app.ui.theme.TextSecondary
+import com.bydmate.app.ui.design.AccentGreen
+import com.bydmate.app.ui.design.TextMuted
+import com.bydmate.app.ui.design.TextPrimary
+import com.bydmate.app.ui.design.TextSecondary
 
 data class InstalledApp(val packageName: String, val label: String)
 
@@ -68,20 +63,11 @@ fun AppLaunchPickerDialog(
         else base.filter { it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
     }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = TextPrimary,
-        unfocusedTextColor = TextPrimary,
-        focusedBorderColor = AccentGreen,
-        unfocusedBorderColor = CardBorder,
-        focusedLabelColor = AccentGreen,
-        unfocusedLabelColor = TextSecondary,
-        cursorColor = AccentGreen,
-    )
+    val fieldColors = appFieldColors()
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
-        title = { Text(stringResource(R.string.applauncher_title), color = TextPrimary, fontSize = 16.sp) },
+        title = stringResource(R.string.applauncher_title),
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
@@ -110,11 +96,7 @@ fun AppLaunchPickerDialog(
                                 minimize = it
                                 onMinimizeChanged?.invoke(it)
                             },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = AccentGreen,
-                                uncheckedColor = CardBorder,
-                                checkmarkColor = TextPrimary,
-                            ),
+                            colors = appCheckboxColors(),
                         )
                         Text(stringResource(R.string.applauncher_minimize_label), fontSize = 13.sp, color = TextPrimary)
                     }

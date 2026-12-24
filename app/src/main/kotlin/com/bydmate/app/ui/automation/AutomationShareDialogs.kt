@@ -1,27 +1,25 @@
 package com.bydmate.app.ui.automation
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
-import com.bydmate.app.ui.skin.Checkbox // fork: skin
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import com.bydmate.app.ui.skin.OutlinedButton // fork: skin
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,52 +29,42 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bydmate.app.R
 import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.ui.components.AppAlertDialog
+import com.bydmate.app.ui.components.TextButton
+import com.bydmate.app.ui.components.appCheckboxColors
+import com.bydmate.app.ui.components.appTile
+import com.bydmate.app.ui.design.AccentBlue
+import com.bydmate.app.ui.design.AccentGreen
+import com.bydmate.app.ui.design.AccentOrange
+import com.bydmate.app.ui.design.FileTile
+import com.bydmate.app.ui.design.FixedTextSize
+import com.bydmate.app.ui.design.GR_BUTTON_H
+import com.bydmate.app.ui.design.GR_GAP
+import com.bydmate.app.ui.design.GrBody
+import com.bydmate.app.ui.design.GrOption
+import com.bydmate.app.ui.design.GrQuestion
+import com.bydmate.app.ui.design.GrWindow
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.QUESTION_W
+import com.bydmate.app.ui.design.SocRed
+import com.bydmate.app.ui.design.TextMuted
+import com.bydmate.app.ui.design.TextPrimary
+import com.bydmate.app.ui.design.TextSecondary
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.places.PlacesInlineContent
-import com.bydmate.app.ui.theme.AccentBlue
-import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.AccentOrange
-import com.bydmate.app.ui.theme.AccentTeal
-import com.bydmate.app.ui.theme.CardBorder
-import com.bydmate.app.ui.theme.CardSurfaceElevated
-import com.bydmate.app.ui.theme.NavyDark
-import com.bydmate.app.ui.theme.ScaledDialogContent
-import com.bydmate.app.ui.theme.SocRed
-import com.bydmate.app.ui.theme.TextMuted
-import com.bydmate.app.ui.theme.TextPrimary
-import com.bydmate.app.ui.theme.TextSecondary
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 /** «Места» from the Automation header: the list that used to live in Settings. */
 @Composable
 internal fun PlacesDialog(onDismiss: () -> Unit) {
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = CardSurfaceElevated,
-        title = { Text(stringResource(R.string.settings_section_places_title), color = TextPrimary) },
-        text = {
-            // PlacesInlineContent is a plain Column, so the dialog scrolls it as a whole.
-            Column(modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-                PlacesInlineContent()
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.settings_backup_close), color = TextSecondary)
-            }
-        },
-    )
+    GrWindow(R.drawable.gr_ic_pin, stringResource(R.string.settings_section_places_title), onDismiss, QUESTION_W) { PlacesInlineContent() }
 }
 
 /**
@@ -85,24 +73,10 @@ internal fun PlacesDialog(onDismiss: () -> Unit) {
  */
 @Composable
 internal fun ShareNoteDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = CardSurfaceElevated,
-        title = { Text(stringResource(R.string.automation_share_button), color = TextPrimary) },
-        text = {
-            Text(stringResource(R.string.automation_share_note), color = TextSecondary, fontSize = 14.sp, lineHeight = 18.sp)
-        },
-        confirmButton = {
-            TextButton(onClick = onContinue) {
-                Text(stringResource(R.string.automation_share_continue), color = AccentGreen)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.automation_cancel_button), color = TextSecondary)
-            }
-        },
-    )
+    GrQuestion(
+        R.drawable.gr_ic_bolt, stringResource(R.string.automation_share_button), Icons.Outlined.Share, stringResource(R.string.automation_share_continue),
+        onContinue, onDismiss,
+    ) { GrBody(stringResource(R.string.automation_share_note)) }
 }
 
 /**
@@ -112,21 +86,13 @@ internal fun ShareNoteDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
  */
 @Composable
 internal fun RuleDeletedDialog(onSaveAsNew: () -> Unit, onClose: () -> Unit, onDismiss: () -> Unit) {
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = CardSurfaceElevated,
-        text = { Text(stringResource(R.string.automation_rule_deleted), color = TextPrimary, fontSize = 14.sp) },
-        confirmButton = {
-            TextButton(onClick = onSaveAsNew) {
-                Text(stringResource(R.string.automation_rule_deleted_save_new), color = AccentGreen)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onClose) {
-                Text(stringResource(R.string.settings_backup_close), color = TextSecondary)
-            }
-        },
-    )
+    GrWindow(R.drawable.gr_ic_bolt, stringResource(R.string.automation_rule_deleted), onDismiss, QUESTION_W) {
+        Row(Modifier.height(px(GR_BUTTON_H)), Arrangement.spacedBy(px(GR_GAP))) {
+            val button = Modifier.weight(1f).fillMaxHeight()
+            GrOption(stringResource(R.string.settings_backup_close), false, onClose, button)
+            GrOption(stringResource(R.string.automation_rule_deleted_save_new), true, onSaveAsNew, button)
+        }
+    }
 }
 
 /** Import step 1: `bydmate_rule_*.json` in Download, newest first, with the date. */
@@ -137,41 +103,16 @@ internal fun ImportPickDialog(
     onPick: (File) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val dateFormat = remember(locale) { SimpleDateFormat("d MMM HH:mm", locale) }
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = CardSurfaceElevated,
-        title = { Text(stringResource(R.string.automation_import_pick_title), color = TextPrimary) },
-        text = {
-            Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                if (files.isEmpty()) {
-                    Text(stringResource(R.string.automation_import_pick_empty), color = TextSecondary, fontSize = 14.sp)
-                }
-                files.forEach { file ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(file) }
-                            .padding(horizontal = 4.dp, vertical = 8.dp)
-                    ) {
-                        Text(file.name, color = TextPrimary, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
-                        Text(dateFormat.format(Date(file.lastModified())), color = TextSecondary, fontSize = 14.sp)
-                    }
-                }
-                if (error != null) {
-                    Text(error, color = SocRed, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.automation_cancel_button), color = TextSecondary)
-            }
-        },
-    )
+    GrWindow(R.drawable.gr_ic_bolt, stringResource(R.string.automation_import_pick_title), onDismiss, QUESTION_W) {
+        if (files.isEmpty()) GrBody(stringResource(R.string.automation_import_pick_empty), color = LocalGr.current.textSecondary)
+        Column(Modifier.heightIn(max = px(FILES_H)).verticalScroll(rememberScrollState()), Arrangement.spacedBy(px(GR_GAP))) {
+            files.forEach { FileTile(it) { onPick(it) } }
+        }
+        if (error != null) GrBody(error, Modifier.padding(top = px(16)), LocalGr.current.heat)
+    }
 }
+
+private const val FILES_H = 800
 
 /**
  * Import step 2: the rule as it will be added. Every row is built from what will run
@@ -203,8 +144,7 @@ internal fun ImportPreviewDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurfaceElevated,
-        title = { Text(stringResource(R.string.automation_import_preview_title), color = TextPrimary) },
+        title = stringResource(R.string.automation_import_preview_title),
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
@@ -215,7 +155,7 @@ internal fun ImportPreviewDialog(
                     color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, CardBorder, RoundedCornerShape(8.dp))
+                        .appTile()
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 )
                 Text(stringResource(R.string.automation_import_conditions), color = TextPrimary, fontSize = 14.sp,
@@ -227,14 +167,14 @@ internal fun ImportPreviewDialog(
                         color = AccentBlue,
                         fontSize = 14.sp,
                         modifier = Modifier
-                            .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
+                            .appTile()
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
                 Text(stringResource(R.string.automation_import_actions), color = TextPrimary, fontSize = 14.sp,
                     fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                 preview.actions.forEach { line ->
-                    Text(line, color = AccentTeal, fontSize = 14.sp)
+                    Text(line, color = AccentGreen, fontSize = 14.sp)
                 }
                 Text(preview.flags, color = TextSecondary, fontSize = 14.sp,
                     modifier = Modifier.padding(top = 4.dp))
@@ -261,7 +201,7 @@ internal fun ImportPreviewDialog(
                         }
                         unresolvedCalls.forEach { index ->
                             UnresolvedRow(text = stringResource(R.string.automation_import_contact_missing)) {
-                                OutlinedButton(onClick = { contactFor = index }, enabled = idle, shape = RoundedCornerShape(8.dp)) {
+                                TextButton(onClick = { contactFor = index }, enabled = idle) {
                                     Text(stringResource(R.string.automation_import_pick_contact) + " ▾", color = TextPrimary, fontSize = 14.sp)
                                 }
                             }
@@ -287,11 +227,7 @@ internal fun ImportPreviewDialog(
                         checked = draft.enableNow,
                         onCheckedChange = { onEnableNowChange(it) },
                         enabled = canEnable && idle,
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = AccentGreen,
-                            uncheckedColor = TextMuted,
-                            checkmarkColor = NavyDark
-                        )
+                        colors = appCheckboxColors()
                     )
                     Spacer(Modifier.width(4.dp))
                     Column(modifier = Modifier.padding(top = 12.dp)) {
@@ -307,14 +243,7 @@ internal fun ImportPreviewDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = idle,
-                colors = ButtonDefaults.textButtonColors(containerColor = AccentGreen, contentColor = NavyDark),
-                shape = RoundedCornerShape(8.dp),
-            ) {
-                Text(stringResource(R.string.automation_import_add), fontWeight = FontWeight.SemiBold)
-            }
+            TextButton(onConfirm, enabled = idle) { Text(stringResource(R.string.automation_import_add), color = AccentGreen, fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = idle) {
@@ -351,11 +280,11 @@ private fun UnresolvedRow(text: String, button: @Composable () -> Unit) {
 private fun PlacePickButton(places: List<PlaceEntity>, enabled: Boolean, onPick: (PlaceEntity) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }, enabled = enabled, shape = RoundedCornerShape(8.dp)) {
+        TextButton(onClick = { expanded = true }, enabled = enabled) {
             Text(stringResource(R.string.automation_import_pick_place) + " ▾", color = TextPrimary, fontSize = 14.sp)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ScaledDialogContent {
+            FixedTextSize {
                 if (places.isEmpty()) {
                     DropdownMenuItem(
                         text = {
@@ -372,7 +301,7 @@ private fun PlacePickButton(places: List<PlaceEntity>, enabled: Boolean, onPick:
                                 Text(place.name, fontSize = 14.sp)
                                 Text(
                                     String.format(Locale.US, "%.5f, %.5f", place.lat, place.lon),
-                                    fontSize = 14.sp, color = TextSecondary, fontFamily = FontFamily.Monospace,
+                                    fontSize = 14.sp, color = TextSecondary,
                                 )
                             }
                         },

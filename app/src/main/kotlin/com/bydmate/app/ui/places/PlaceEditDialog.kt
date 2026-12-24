@@ -1,21 +1,17 @@
 package com.bydmate.app.ui.places
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import com.bydmate.app.ui.skin.Card // fork: skin
-import androidx.compose.material3.CardDefaults
-import com.bydmate.app.ui.skin.OutlinedTextField // fork: skin
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,25 +23,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import android.widget.Toast
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
 import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.data.repository.parseNumericSetting
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.CardBorder
-import com.bydmate.app.ui.theme.CardSurface
-import com.bydmate.app.ui.theme.TextMuted
-import com.bydmate.app.ui.theme.TextPrimary
-import com.bydmate.app.ui.theme.TextSecondary
+import com.bydmate.app.ui.design.GR_BUTTON_H
+import com.bydmate.app.ui.design.GR_TILE_R
+import com.bydmate.app.ui.design.GrField
+import com.bydmate.app.ui.design.GrOption
+import com.bydmate.app.ui.design.GrWindow
+import com.bydmate.app.ui.design.px
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -53,7 +44,6 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
-import com.bydmate.app.ui.theme.ScaledDialogContent
 
 /**
  * Parse a coordinate the user sees. The text fields are seeded/updated with the device-locale
@@ -130,133 +120,47 @@ fun PlaceEditDialog(
     val effLon = parseCoordinate(lonText) ?: fbLon
     val effR = radiusText.toIntOrNull()?.coerceIn(20, 500) ?: 50
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = TextPrimary,
-        unfocusedTextColor = TextPrimary,
-        focusedBorderColor = AccentGreen,
-        unfocusedBorderColor = CardBorder,
-        focusedLabelColor = AccentGreen,
-        unfocusedLabelColor = TextSecondary,
-        cursorColor = AccentGreen
-    )
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnClickOutside = false),
-    ) {
-        ScaledDialogContent {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CardSurface),
-                modifier = Modifier.fillMaxWidth(0.9f),
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = if (initial == null) stringResource(R.string.place_edit_dialog_title_new) else stringResource(R.string.place_edit_dialog_title_edit),
-                        color = TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // Name field
-                        OutlinedTextField(
-                            value = nameText,
-                            onValueChange = { if (it.length <= 40) nameText = it },
-                            label = { Text(stringResource(R.string.place_edit_name_label)) },
-                            singleLine = true,
-                            isError = nameText.isNotEmpty() && !nameValid,
-                            shape = RoundedCornerShape(8.dp),
-                            colors = fieldColors
-                        )
-
-                        // Map picker — tap to set coordinates
-                        PlacePickerMap(
-                            lat = effLat,
-                            lon = effLon,
-                            radiusM = effR,
-                            onPick = { lat, lon ->
-                                latText = "%.6f".format(lat)
-                                lonText = "%.6f".format(lon)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-
-                        // Lat / Lon fields side by side
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = latText,
-                                onValueChange = { latText = it },
-                                label = { Text(stringResource(R.string.place_edit_lat_label)) },
-                                singleLine = true,
-                                isError = latText.isNotEmpty() && !latValid,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                shape = RoundedCornerShape(8.dp),
-                                colors = fieldColors,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = lonText,
-                                onValueChange = { lonText = it },
-                                label = { Text(stringResource(R.string.place_edit_lon_label)) },
-                                singleLine = true,
-                                isError = lonText.isNotEmpty() && !lonValid,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                shape = RoundedCornerShape(8.dp),
-                                colors = fieldColors,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        // Radius field
-                        OutlinedTextField(
-                            value = radiusText,
-                            onValueChange = { radiusText = it },
-                            label = { Text(stringResource(R.string.place_edit_radius_label)) },
-                            singleLine = true,
-                            isError = radiusText.isNotEmpty() && !radiusValid,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = fieldColors
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Buttons
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.settings_cancel_button), color = TextSecondary)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(
-                            onClick = {
-                                if (canSave) {
-                                    val raw = radiusText.toInt()
-                                    if (raw < 20) {
-                                        Toast.makeText(context, context.getString(R.string.place_edit_error_min_radius), Toast.LENGTH_SHORT).show()
-                                    }
-                                    val radius = raw.coerceIn(20, 500)
-                                    onSave(initial?.id, nameText.trim(), latValue!!, lonValue!!, radius)
-                                }
-                            },
-                            enabled = canSave
-                        ) {
-                            Text(stringResource(R.string.charges_edit_save_button), color = if (canSave) AccentGreen else TextMuted)
-                        }
-                    }
-                }
+    val title = stringResource(if (initial == null) R.string.place_edit_dialog_title_new else R.string.place_edit_dialog_title_edit)
+    GrWindow(R.drawable.gr_ic_pin, title, onDismiss, dismissOutside = false) {
+        Row(Modifier.fillMaxHeight(), Arrangement.spacedBy(px(28))) {
+            // A tap on the map sets the point.
+            PlacePickerMap(
+                effLat, effLon, effR,
+                onPick = { lat, lon ->
+                    latText = "%.6f".format(lat)
+                    lonText = "%.6f".format(lon)
+                },
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(px(GR_TILE_R))),
+            )
+            Column(Modifier.width(px(FIELDS_W)).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(px(20))) {
+                val field = Modifier.fillMaxWidth()
+                val number = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                GrField(
+                    nameText, { if (it.length <= NAME_MAX) nameText = it }, field, stringResource(R.string.place_edit_name_label),
+                    bad = nameText.isNotEmpty() && !nameValid,
+                )
+                GrField(latText, { latText = it }, field, stringResource(R.string.place_edit_lat_label), bad = latText.isNotEmpty() && !latValid, number)
+                GrField(lonText, { lonText = it }, field, stringResource(R.string.place_edit_lon_label), bad = lonText.isNotEmpty() && !lonValid, number)
+                GrField(
+                    radiusText, { radiusText = it }, field, stringResource(R.string.place_edit_radius_label), bad = radiusText.isNotEmpty() && !radiusValid,
+                    KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                GrOption(
+                    stringResource(R.string.charges_edit_save_button), true,
+                    {
+                        val raw = radiusText.toInt()
+                        if (raw < 20) Toast.makeText(context, context.getString(R.string.place_edit_error_min_radius), Toast.LENGTH_SHORT).show()
+                        onSave(initial?.id, nameText.trim(), latValue!!, lonValue!!, raw.coerceIn(20, 500))
+                    },
+                    Modifier.fillMaxWidth().height(px(GR_BUTTON_H)), canSave,
+                )
             }
         }
     }
 }
+
+private const val FIELDS_W = 760
+private const val NAME_MAX = 40
 
 @Composable
 private fun PlacePickerMap(
@@ -264,7 +168,7 @@ private fun PlacePickerMap(
     lon: Double,
     radiusM: Int,
     onPick: (Double, Double) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier,
 ) {
     val context = LocalContext.current
     val mapView = remember {

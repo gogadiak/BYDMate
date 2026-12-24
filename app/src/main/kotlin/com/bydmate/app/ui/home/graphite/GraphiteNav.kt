@@ -39,12 +39,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.bydmate.app.R
 import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.navdata.NavPackages
-import com.bydmate.app.ui.home.common.fs
-import com.bydmate.app.ui.home.common.px
-import kotlinx.coroutines.delay
+import com.bydmate.app.ui.design.CardHeader
+import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.InsetBox
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.fs
+import com.bydmate.app.ui.design.grCard
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.px
+import com.bydmate.app.ui.design.words
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /* ---------------------------------------------------------------- «Yandex Navigator» (owner, 2026-11-30) */
 

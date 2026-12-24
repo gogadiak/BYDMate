@@ -1,6 +1,8 @@
 package com.bydmate.app.ui.home.graphite
 
 import com.bydmate.app.fork.range.usableCapacityKwh
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.words
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -44,21 +46,6 @@ internal fun visibleTicks(lefts: List<Float>, widths: List<Float>, minGap: Float
     }
     kept += last
     return kept
-}
-
-internal enum class TempKind(val min: Int, val max: Int) {
-    OUTSIDE(-30, 50), CABIN(0, 35), BATTERY(-10, 44)
-}
-
-internal fun tempFraction(kind: TempKind, c: Int): Float =
-    ((c - kind.min).toFloat() / (kind.max - kind.min)).coerceIn(0f, 1f)
-
-internal fun outsideNote(c: Int?, lang: GrLang = GrLang.RU): String? = if (c != null && c <= 3) lang.words.ice else null
-
-internal fun cabinNote(acAuto: Boolean?, acOn: Boolean?, acTemp: Int?, lang: GrLang = GrLang.RU): String? {
-    if (acOn != true || acTemp == null) return null
-    val t = grDec(acTemp.toDouble(), lang = lang) + "°"
-    return (if (acAuto == true) lang.words.acAuto else lang.words.climate) + " · $t"
 }
 
 /** «Ready» stays as the car shows it. */

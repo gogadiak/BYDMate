@@ -2,20 +2,21 @@ package com.bydmate.app.ui.automation
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.database.sqlite.SQLiteException
-import android.content.Intent
 import android.os.Environment
 import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.runtime.Composable
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.bydmate.app.BuildConfig
 import com.bydmate.app.R
-import com.bydmate.app.util.AppStrings
-import com.bydmate.app.util.appLocalizedContext
+import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.PowerStateRuleMigration
 import com.bydmate.app.data.automation.RuleDraftValidator
@@ -35,17 +36,21 @@ import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.local.entity.RuleLogEntity
 import com.bydmate.app.data.local.entity.TriggerDef
-import com.bydmate.app.data.repository.PlaceRepository
-import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.loop.TimedSnapshot
 import com.bydmate.app.data.remote.DiParsData
+import com.bydmate.app.data.repository.PlaceRepository
+import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.vehicle.RearSeat
 import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.overlay.OverlayNotificationManager
+import com.bydmate.app.util.AppStrings
+import com.bydmate.app.util.appLocalizedContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.io.IOException
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -60,9 +65,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.File
-import java.io.IOException
-import javax.inject.Inject
 
 enum class RuleFilter { ALL, ENABLED, DISABLED }
 
@@ -200,6 +202,10 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
 
     private val _uiState = MutableStateFlow(AutomationUiState(viewMode = RuleViewMode.read(RuleViewMode.prefs(context))))
     val uiState: StateFlow<AutomationUiState> = _uiState.asStateFlow()
+
+    /** The state as the page reads it, live. */
+    @Composable
+    fun ui(): AutomationUiState = uiState.collectAsStateWithLifecycle().value
 
     // Test seams: tests point these at a temp dir, a test dispatcher, the telemetry and a
     // recorded share sheet (FileProvider caches its roots per process, so a real one leaks

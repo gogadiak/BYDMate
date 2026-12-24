@@ -1,39 +1,47 @@
 package com.bydmate.app.ui.home.graphite
 
-import androidx.compose.runtime.getValue
-import kotlin.math.roundToInt
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.bydmate.app.R
-import com.bydmate.app.ui.home.common.fs
-import com.bydmate.app.ui.home.common.px
+import com.bydmate.app.ui.design.FitText
+import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.fs
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.grTile
+import com.bydmate.app.ui.design.px
+import com.bydmate.app.ui.design.words
+import kotlin.math.roundToInt
 
 enum class TripCardMode { CURRENT, LAST, EMPTY }
 
@@ -268,43 +276,4 @@ internal fun tripTotals(m: TripCardModel, hasFuelTank: Boolean, lang: GrLang = G
         kwh = num(sum(m.driveKwh, m.parkKwh)),
         litres = if (hasFuelTank) num(sum(m.driveL, m.parkL)) else none,
     )
-}
-
-internal data class TripCell(val value: String, val label: String, val color: Color)
-
-/**
- * The four trip cells, always all four so the card never looks empty before the first trip: time and
- * energy «в пути» and «стоянка». No data reads «0»; a value a real trip does not have (the stop of a
- * recorded trip) reads «—».
- */
-internal fun tripCells(
-    m: TripCardModel, hasFuelTank: Boolean, primary: Color, lang: GrLang = GrLang.RU,
-): List<TripCell> {
-    val w = lang.words
-    val empty = m.mode == TripCardMode.EMPTY
-    fun time(min: Int?) = if (min != null || empty) grDuration(min ?: 0, lang) else "—"
-    return listOf(
-        TripCell(time(m.driveMinutes), w.onTheRoad, primary),
-        TripCell(time(m.parkMinutes), w.parked, primary),
-        energyCell(m, park = false, hasFuelTank, lang).let { TripCell(it.first, it.second, primary) },
-        energyCell(m, park = true, hasFuelTank, lang).let { TripCell(it.first, it.second, primary) },
-    )
-}
-
-/** «kWh · l» of one bucket; a value the trip lacks reads «—» (zero on the empty card), both lacking one «—». */
-private fun energyCell(
-    m: TripCardModel, park: Boolean, hasFuelTank: Boolean, lang: GrLang,
-): Pair<String, String> {
-    val w = lang.words
-    val empty = m.mode == TripCardMode.EMPTY
-    val kwh = if (park) m.parkKwh else m.driveKwh
-    val litres = if (park) m.parkL else m.driveL
-    val suffix = if (park) w.onParkSuffix else w.onDriveSuffix
-    val none = if (empty) "0" else "—"
-    fun num(v: Double?) = v?.let { grDec(it.coerceAtLeast(0.0), lang = lang) } ?: none
-    val label = if (hasFuelTank) "${w.kwh} · ${w.litre} $suffix" else "${w.kwh} $suffix"
-    val value = if (hasFuelTank) "${num(kwh)} · ${num(litres)}" else num(kwh)
-    // nothing known at all reads one dash, not «— · —»
-    val allUnknown = !empty && kwh == null && (litres == null || !hasFuelTank)
-    return (if (allUnknown) "—" else value) to label
 }

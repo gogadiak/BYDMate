@@ -1,39 +1,42 @@
 package com.bydmate.app.ui.settings
 
 import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import android.content.Intent
+import com.bydmate.app.R
+import com.bydmate.app.data.autoservice.AdbVerdict
 import com.bydmate.app.data.backup.AutoBackupPeriod
 import com.bydmate.app.data.backup.AutoBackupRunner
 import com.bydmate.app.data.backup.AutoBackupScheduler
-import com.bydmate.app.data.backup.BackupPart
 import com.bydmate.app.data.backup.BackupManager
+import com.bydmate.app.data.backup.BackupPart
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.util.applyAppLanguage
+import com.bydmate.app.service.BootReceiver
 import com.bydmate.app.util.AppStrings
-import com.bydmate.app.R
+import com.bydmate.app.util.applyAppLanguage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import com.bydmate.app.service.BootReceiver
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import javax.inject.Inject
 
 /** A finished manual save (#238): the file in Download. */
 data class SavedBackup(val file: File)
@@ -71,24 +74,19 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
 ) : ViewModel() {
 
     /** ADB control-channel verdict for the line under the ADB-restore toggle. */
-    val adbVerdict: StateFlow<com.bydmate.app.data.autoservice.AdbVerdict?> = adbVerdictMonitor.verdict
-    val adbChecking: StateFlow<Boolean> = adbVerdictMonitor.checking
+    /** What is wrong with ADB (null: nothing, or not known yet) and whether a check runs. */
+    @Composable
+    internal fun adb(): Pair<AdbVerdict?, Boolean> =
+        adbVerdictMonitor.verdict.collectAsStateWithLifecycle().value.takeIf { it != AdbVerdict.OK } to adbVerdictMonitor.checking.collectAsStateWithLifecycle().value
 
     fun recheckAdb() = adbVerdictMonitor.recheck("settings")
 
     fun enableAdbRestore() = adbVerdictMonitor.enableRestoreAndRecheck()
 
     private val _appLanguage = MutableStateFlow(localePreferences.getLanguage() ?: "ru")
-    val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
 
-    private val _fontScale = MutableStateFlow(localePreferences.getFontScale())
-    val fontScale: StateFlow<Float> = _fontScale.asStateFlow()
-
-    /** MainActivity listens to the same prefs file and re-provides the density on change. */
-    fun setFontScale(scale: Float) {
-        localePreferences.setFontScale(scale)
-        _fontScale.value = scale
-    }
+    @Composable
+    internal fun language(): String = _appLanguage.collectAsStateWithLifecycle().value
 
     fun setAppLanguage(lang: String) {
         applyAppLanguage(appContext, localePreferences, lang)
@@ -97,6 +95,10 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
 
     private val _uiState = MutableStateFlow(SettingsUiState(appVersion = getVersion()))
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    /** The state as the board reads it, live. */
+    @Composable
+    fun ui(): SettingsUiState = uiState.collectAsStateWithLifecycle().value
 
     private fun getVersion(): String = try {
         appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName ?: "?"

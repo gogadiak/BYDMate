@@ -2,49 +2,33 @@
 
 package com.bydmate.app.ui.tech
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
 import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material3.ButtonDefaults
-import com.bydmate.app.ui.skin.Card // fork: skin
-import androidx.compose.material3.CardDefaults
-import com.bydmate.app.ui.skin.Checkbox // fork: skin
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import com.bydmate.app.ui.skin.OutlinedButton // fork: skin
-import com.bydmate.app.ui.skin.Text // fork: skin
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,14 +39,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -70,21 +49,12 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.bydmate.app.R
-import com.bydmate.app.ui.home.graphite.TyrePressureUnit
 import com.bydmate.app.data.tpms.TpmsError
 import com.bydmate.app.data.tpms.TpmsPhase
 import com.bydmate.app.data.tpms.TpmsProbe
@@ -100,19 +70,29 @@ import com.bydmate.app.data.tpms.tyreHex
 import com.bydmate.app.helper.dtc.TpmsStatus
 import com.bydmate.app.helper.dtc.TpmsVerdict
 import com.bydmate.app.helper.dtc.TpmsWire
-import com.bydmate.app.ui.theme.AccentBlue
-import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.CardBorder
-import com.bydmate.app.ui.theme.CardSurface
-import com.bydmate.app.ui.theme.CardSurfaceElevated
-import com.bydmate.app.ui.theme.NavyDark
-import com.bydmate.app.ui.theme.NavyMid
-import com.bydmate.app.ui.theme.ScaledDialogContent
-import com.bydmate.app.ui.theme.SocRed
-import com.bydmate.app.ui.theme.SocYellow
-import com.bydmate.app.ui.theme.TextMuted
-import com.bydmate.app.ui.theme.TextPrimary
-import com.bydmate.app.ui.theme.TextSecondary
+import com.bydmate.app.ui.design.CAR_FRONT_AXLE
+import com.bydmate.app.ui.design.CAR_H
+import com.bydmate.app.ui.design.CAR_REAR_AXLE
+import com.bydmate.app.ui.design.CAR_W
+import com.bydmate.app.ui.design.GR_BUTTON_H
+import com.bydmate.app.ui.design.GR_GAP
+import com.bydmate.app.ui.design.GrBlock
+import com.bydmate.app.ui.design.GrBody
+import com.bydmate.app.ui.design.GrButton
+import com.bydmate.app.ui.design.GrField
+import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrNote
+import com.bydmate.app.ui.design.GrOption
+import com.bydmate.app.ui.design.GrSection
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.GrWindow
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.drawCar
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.grTile
+import com.bydmate.app.ui.design.highlight
+import com.bydmate.app.ui.design.px
 import kotlin.math.roundToInt
 
 /** The window's screens, as the states of mock `2026-11-20-tyre-ids-firmware-ui.html`. */
@@ -189,95 +169,64 @@ internal fun TyreIdsDialog(state: TyreWindowState, actions: TyreIdsActions, onDi
     // While the window is open: after an incomplete write the repository reads the block once on a fresh P.
     LaunchedEffect(state.gear, state.serviceRunning, tpms.phase) { actions.onParkAgain() }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    GrWindow(
+        R.drawable.gr_ic_circle_dot, titleText(step, draft, result, tpms.lastWriteComplete, context), onDismiss,
+        aside = {
+            GrNote(
+                when {
+                    tpms.phase == TpmsPhase.READING -> stringResource(R.string.tyre_reading)
+                    tpms.lastReadAt != null -> stringResource(R.string.tyre_read_at, dtcWhen(context, tpms.lastReadAt))
+                    else -> stringResource(R.string.tyre_never_read)
+                },
+                maxLines = 1,
+            )
+        },
     ) {
-        ScaledDialogContent {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = CardSurface),
-                border = BorderStroke(1.dp, CardBorder),
-                modifier = Modifier
-                    .systemBarsPadding()
-                    .imePadding()
-                    .widthIn(max = 1200.dp)
-                    .fillMaxWidth()
-                    .padding(24.dp),
-            ) {
-                Column(modifier = Modifier.padding(start = 22.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)) {
-                    TitleRow(
-                        title = titleText(step, draft, result, tpms.lastWriteComplete, context),
-                        sub = when {
-                            tpms.phase == TpmsPhase.READING -> stringResource(R.string.tyre_reading)
-                            tpms.lastReadAt != null -> stringResource(R.string.tyre_read_at, dtcWhen(context, tpms.lastReadAt))
-                            else -> stringResource(R.string.tyre_never_read)
-                        },
-                        onDismiss = onDismiss,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(22.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                            .heightIn(max = BODY_HEIGHT)
-                            .padding(end = 10.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(LEFT_WEIGHT).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                            LeftSide(ctx, step, draft, result,
-                                onSwap = { a, b ->
-                                    draft?.let { d ->
-                                        val t = d.target.toMutableList()
-                                        t[a] = t[b].also { t[b] = t[a] }
-                                        actions.onStep("drag swap ${WHEEL_KEYS[a]}<->${WHEEL_KEYS[b]} target=${t.joinToString(",") { it ?: "-" }}")
-                                        draft = d.copy(target = t)
-                                    }
-                                },
-                                onHold = { wheel ->
-                                    draft = TyreDraft(List(TpmsWire.DIDS.size) { null }, null, wheel)
-                                    go(TyreStep.ONE, "hold wheel=${WHEEL_KEYS[wheel]}")
-                                },
-                            )
+        Row(
+            Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = px(BODY_HEIGHT)),
+            horizontalArrangement = Arrangement.spacedBy(px(40)),
+        ) {
+            Column(modifier = Modifier.weight(LEFT_WEIGHT).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                LeftSide(ctx, step, draft, result,
+                    onSwap = { a, b ->
+                        draft?.let { d ->
+                            val t = d.target.toMutableList()
+                            t[a] = t[b].also { t[b] = t[a] }
+                            actions.onStep("drag swap ${WHEEL_KEYS[a]}<->${WHEEL_KEYS[b]} target=${t.joinToString(",") { it ?: "-" }}")
+                            draft = d.copy(target = t)
                         }
-                        Column(modifier = Modifier.weight(1f - LEFT_WEIGHT).fillMaxHeight()) {
-                            RightSide(
-                                ctx, step, draft, agreed, result, writing,
-                                RightCallbacks(
-                                    onDraft = { draft = it },
-                                    onGo = go,
-                                    onAgree = {
-                                        agreed = it
-                                        actions.onStep("confirm1 agreed=$it")
-                                    },
-                                    onConfirmed = { d ->
-                                        writeFrom = last
-                                        go(TyreStep.RESULT, "confirm2 write undo=${d.undo} plan=${planText(ctx.current, d.target)}")
-                                        if (d.undo) actions.onUndo(ctx.current) else actions.onWrite(d.target, d.set, d.wheel, ctx.current)
-                                    },
-                                    onUndo = {
-                                        val (undoDraft, undoAgreed) = undoStart(ctx.before)
-                                        draft = undoDraft
-                                        agreed = undoAgreed
-                                        go(TyreStep.CONFIRM1, "undo tap agreed=$undoAgreed")
-                                    },
-                                    onResetAgree = { agreed = false },
-                                ),
-                            )
-                        }
-                    }
-                }
+                    },
+                    onHold = { wheel ->
+                        draft = TyreDraft(List(TpmsWire.DIDS.size) { null }, null, wheel)
+                        go(TyreStep.ONE, "hold wheel=${WHEEL_KEYS[wheel]}")
+                    },
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun TitleRow(title: String, sub: String, onDismiss: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-        Text(title, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(sub, color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(start = 14.dp).weight(1f))
-        IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.trip_detail_close), tint = TextSecondary)
+            Column(modifier = Modifier.weight(1f - LEFT_WEIGHT).fillMaxHeight()) {
+                RightSide(
+                    ctx, step, draft, agreed, result, writing,
+                    RightCallbacks(
+                        onDraft = { draft = it },
+                        onGo = go,
+                        onAgree = {
+                            agreed = it
+                            actions.onStep("confirm1 agreed=$it")
+                        },
+                        onConfirmed = { d ->
+                            writeFrom = last
+                            go(TyreStep.RESULT, "confirm2 write undo=${d.undo} plan=${planText(ctx.current, d.target)}")
+                            if (d.undo) actions.onUndo(ctx.current) else actions.onWrite(d.target, d.set, d.wheel, ctx.current)
+                        },
+                        onUndo = {
+                            val (undoDraft, undoAgreed) = undoStart(ctx.before)
+                            draft = undoDraft
+                            agreed = undoAgreed
+                            go(TyreStep.CONFIRM1, "undo tap agreed=$undoAgreed")
+                        },
+                        onResetAgree = { agreed = false },
+                    ),
+                )
+            }
         }
     }
 }
@@ -325,7 +274,7 @@ private fun LeftSide(
         draft.set == TyreSetName.SUMMER -> R.string.tyre_hd_plan_summer
         else -> R.string.tyre_hd_one
     }
-    TyreHeader(stringResource(header))
+    GrSection(stringResource(header))
     when {
         step == TyreStep.VIEW || draft == null -> ViewCar(ctx, onHold)
         step == TyreStep.RESULT && result != null -> ResultCar(result)
@@ -337,7 +286,7 @@ private fun LeftSide(
             HintBanner(stringResource(R.string.tyre_hint_hold))
         step == TyreStep.PLAN -> HintBanner(stringResource(R.string.tyre_hint_drag))
         step == TyreStep.RESULT && result != null ->
-            Text(stringResource(R.string.tyre_after_hint), color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            GrNote(stringResource(R.string.tyre_after_hint), Modifier.padding(top = px(12)))
         else -> Unit
     }
 }
@@ -351,19 +300,18 @@ private fun ViewCar(ctx: TyreCtx, onHold: (Int) -> Unit) {
     val deviates = TechPanelVisuals.tyreDeviates(pressures)
     val wheels = TyreWheelStatuses.of(TpmsRepository.slots(s.tpms.lastRead), s.tpms.lastRead?.dtcBefore)
     val canHold = ctx.block == null
+    val p = LocalGr.current
     var pressed by remember { mutableStateOf<Int?>(null) }
     val latestHold by rememberUpdatedState(onHold)
-    TyreCar(deviates.map { if (it) WheelTint.WARN else WheelTint.NORMAL }) { i ->
+    TyreCar(deviates.map { warn -> p.fuel.takeIf { warn } }) { i ->
         val w = wheels[i]
         val warn = deviates[i] || w.heard == false || w.battery == TyreBattery.LOW
-        val bar = when {
-            w.battery == TyreBattery.NOT_REGISTERED -> TextMuted
-            warn -> SocYellow
-            else -> AccentGreen
-        }
         WheelTile(
-            bar = bar,
-            outline = if (pressed == i) AccentBlue else null,
+            when {
+                pressed == i -> p.cold
+                warn && w.battery != TyreBattery.NOT_REGISTERED -> p.fuel
+                else -> null
+            },
             modifier = if (!canHold) Modifier else Modifier.pointerInput(i) {
                 // Hold 0,6 s: a plain tap does nothing, so the write screen never opens by accident.
                 awaitEachGesture {
@@ -382,16 +330,11 @@ private fun ViewCar(ctx: TyreCtx, onHold: (Int) -> Unit) {
                 }
             },
         ) {
-            Text(
-                formatTyrePressure(pressures[i], s.pressureUnit),
-                color = TextPrimary, fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace, maxLines = 1,
-            )
-            Text(
-                temps[i]?.let { stringResource(R.string.tech_value_deg, it) } ?: DASH,
-                color = TextSecondary, fontSize = 14.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace, maxLines = 1,
-            )
-            IdText(w.id?.let(::tyreHex) ?: DASH)
+            Row(horizontalArrangement = Arrangement.spacedBy(px(16)), verticalAlignment = Alignment.CenterVertically) {
+                Text(pressures[i]?.let { stringResource(R.string.tech_value_tyre_pressure, it / KPA_PER_BAR) } ?: DASH, maxLines = 1, style = grStyle(PRESSURE, GrType.W_SMALL, color = if (deviates[i]) p.fuel else p.textPrimary))
+                GrNote(temps[i]?.let { stringResource(R.string.tech_value_deg, it) } ?: DASH, maxLines = 1)
+            }
+            GrBody(w.id?.let(::tyreHex) ?: DASH, color = p.textSecondary, maxLines = 1)
             SensorState(w)
         }
     }
@@ -409,7 +352,8 @@ private fun PlanCar(ctx: TyreCtx, draft: TyreDraft, draggable: Boolean, single: 
     var offset by remember { mutableStateOf(Offset.Zero) }
     var over by remember { mutableStateOf<Int?>(null) }
     val latestSwap by rememberUpdatedState(onSwap)
-    TyreCar(changed.map { if (it) WheelTint.CHANGE else WheelTint.NORMAL }) { i ->
+    val p = LocalGr.current
+    TyreCar(changed.map { write -> p.cold.takeIf { write } }) { i ->
         val lifted = dragging == i
         val status = when {
             single && i != draft.wheel -> R.string.tyre_status_untouched
@@ -418,10 +362,9 @@ private fun PlanCar(ctx: TyreCtx, draft: TyreDraft, draggable: Boolean, single: 
         }
         val blue = status == R.string.tyre_status_will_write
         WheelTile(
-            bar = if (blue) AccentBlue else AccentGreen,
-            outline = when {
-                over == i -> AccentGreen
-                blue -> AccentBlue
+            when {
+                over == i -> p.electric
+                blue -> p.cold
                 else -> null
             },
             modifier = Modifier
@@ -432,7 +375,7 @@ private fun PlanCar(ctx: TyreCtx, draft: TyreDraft, draggable: Boolean, single: 
                         translationX = offset.x
                         translationY = offset.y
                         alpha = LIFT_ALPHA
-                        shadowElevation = 12.dp.toPx()
+                        shadowElevation = px(24).toPx()
                     }
                 }
                 .then(
@@ -465,9 +408,9 @@ private fun PlanCar(ctx: TyreCtx, draft: TyreDraft, draggable: Boolean, single: 
                     },
                 ),
         ) {
-            Text(wheelName(context, i), color = TextSecondary, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1)
-            IdText(shown[i] ?: DASH)
-            Text(stringResource(status), color = if (blue) AccentBlue else TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
+            GrNote(wheelName(context, i), maxLines = 1)
+            GrBody(shown[i] ?: DASH, maxLines = 1)
+            GrNote(stringResource(status), color = if (blue) p.cold else p.caption)
         }
     }
 }
@@ -475,21 +418,22 @@ private fun PlanCar(ctx: TyreCtx, draft: TyreDraft, draggable: Boolean, single: 
 /** «Прочитано из блока после записи»: the read-back per wheel and what the write got there. */
 @Composable
 private fun ResultCar(result: TpmsStatus) {
+    val p = LocalGr.current
     val context = LocalContext.current
-    TyreCar(List(TpmsWire.DIDS.size) { WheelTint.NORMAL }) { i ->
+    TyreCar(TpmsWire.DIDS.map { null }) { i ->
         val did = TpmsWire.DIDS[i]
         val slot = slotOf(result, did)
         val after = TpmsWire.parseSlot(did, slot?.afterUds)
         val text = resultStatusRes(slot?.verdict, after?.heard)
-        val color = when (text) {
-            R.string.tyre_status_not_changed, R.string.tyre_status_in_block -> TextMuted
-            R.string.tyre_status_written -> AccentGreen
-            else -> SocYellow
+        val tint = when (text) {
+            R.string.tyre_status_not_changed, R.string.tyre_status_in_block -> null
+            R.string.tyre_status_written -> p.electric
+            else -> p.fuel
         }
-        WheelTile(bar = if (color == TextMuted) AccentGreen else color, outline = null) {
-            Text(wheelName(context, i), color = TextSecondary, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1)
-            IdText(after?.id?.let(::tyreHex) ?: DASH)
-            Text(stringResource(text), color = color, fontSize = 12.sp, lineHeight = 15.sp)
+        WheelTile(tint) {
+            GrNote(wheelName(context, i), maxLines = 1)
+            GrBody(after?.id?.let(::tyreHex) ?: DASH, maxLines = 1)
+            GrNote(stringResource(text), color = tint ?: p.caption)
         }
     }
 }
@@ -513,25 +457,25 @@ internal fun resultStatusRes(verdict: TpmsVerdict?, heard: Boolean?): Int = when
  * pair lower instead of overlapping.
  */
 @Composable
-private fun TyreCar(tints: List<WheelTint>, tile: @Composable (Int) -> Unit) {
+private fun TyreCar(lit: List<Color?>, tile: @Composable (Int) -> Unit) {
     Layout(
         content = {
-            CarTopImage(tints, BIG_CAR_HEIGHT, leadReach = TILE_SPACE_UNITS)
+            WheelCar(lit, TILE_SPACE)
             repeat(TpmsWire.DIDS.size) { tile(it) }
         },
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = px(12)),
     ) { measurables, constraints ->
         val car = measurables[0].measure(Constraints())
         val centre = constraints.maxWidth / 2
-        val gap = car.width / 2 + TILE_SPACE.roundToPx()
+        val gap = car.width / 2 + px(TILE_SPACE).roundToPx()
         val tileMax = (centre - gap).coerceAtLeast(0)
         val tiles = measurables.drop(1).map { it.measure(Constraints(maxWidth = tileMax)) }
-        val k = car.height / CAR_VIEWPORT_H
-        val frontY = FRONT_LEAD_Y * k
+        val k = car.height / CAR_H
+        val frontY = CAR_FRONT_AXLE * k
         val top = maxOf(0f, tiles[0].height / 2f - frontY, tiles[1].height / 2f - frontY)
         val frontBottom = top + frontY + maxOf(tiles[0].height, tiles[1].height) / 2f
         val rearHalf = maxOf(tiles[2].height, tiles[3].height) / 2f
-        val rearY = maxOf(REAR_LEAD_Y * k + top, frontBottom + TILE_SPACE.toPx() + rearHalf)
+        val rearY = maxOf(CAR_REAR_AXLE * k + top, frontBottom + px(TILE_SPACE).toPx() + rearHalf)
         val height = maxOf(car.height + top, rearY + rearHalf)
         layout(constraints.maxWidth, height.roundToInt()) {
             fun y(axle: Float, h: Int) = (axle - h / 2f).roundToInt()
@@ -544,81 +488,55 @@ private fun TyreCar(tints: List<WheelTint>, tile: @Composable (Int) -> Unit) {
     }
 }
 
+/** The dashboard's contour car at its own size, a line [reach] long from each wheel to its tile; [lit] colours a wheel. */
 @Composable
-private fun WheelTile(bar: Color, outline: Color?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        modifier = modifier
-            .widthIn(min = TILE_MIN_WIDTH)
-            .height(IntrinsicSize.Min)
-            .clip(shape)
-            .background(CardSurfaceElevated)
-            .then(if (outline != null) Modifier.border(2.dp, outline, shape) else Modifier),
-    ) {
-        Box(modifier = Modifier.width(5.dp).fillMaxHeight().background(bar))
-        Column(modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 7.dp), content = content)
+private fun WheelCar(lit: List<Color?>, reach: Int) {
+    val line = LocalGr.current.track
+    Canvas(Modifier.size(px(CAR_W), px(CAR_H))) {
+        val u = size.height / CAR_H
+        for (y in listOf(CAR_FRONT_AXLE, CAR_REAR_AXLE)) {
+            drawLine(line, Offset(0f, y * u), Offset(-reach * u, y * u), 2 * u)
+            drawLine(line, Offset(size.width, y * u), Offset(size.width + reach * u, y * u), 2 * u)
+        }
+        drawCar(lit)
     }
 }
 
+/** A wheel's tile: grey while calm, [tint]ed when it needs a look or changes. */
 @Composable
-private fun IdText(id: String) {
-    Text(
-        id, color = TextPrimary, fontSize = 15.sp, lineHeight = 19.sp, fontFamily = FontFamily.Monospace,
-        letterSpacing = 0.5.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp),
-    )
-}
+private fun WheelTile(tint: Color?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.widthIn(min = px(TILE_MIN_WIDTH)).grTile(tint ?: LocalGr.current.textSecondary, grey = tint == null).padding(horizontal = px(22), vertical = px(14)),
+    Arrangement.spacedBy(px(6)), content = content,
+)
 
-/** «нет сигнала» when the block does not hear the sensor, else the battery: green OK, yellow when low. */
+/** «нет сигнала» when the block does not hear the sensor, else its battery. */
 @Composable
 private fun SensorState(w: TyreWheelStatus) {
+    val p = LocalGr.current
     when {
-        w.id == null -> Unit
-        w.battery == TyreBattery.NOT_REGISTERED ->
-            Text(stringResource(R.string.tyre_not_registered), color = TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
-        w.heard == false -> Text(stringResource(R.string.tyre_no_signal), color = SocYellow, fontSize = 12.sp, lineHeight = 15.sp)
-        w.battery == TyreBattery.UNKNOWN -> Unit
+        w.id == null || (w.heard != false && w.battery == TyreBattery.UNKNOWN) -> Unit
+        w.battery == TyreBattery.NOT_REGISTERED -> GrNote(stringResource(R.string.tyre_not_registered))
+        w.heard == false -> GrNote(stringResource(R.string.tyre_no_signal), color = p.fuel)
         else -> {
             val low = w.battery == TyreBattery.LOW
-            val color = if (low) SocYellow else AccentGreen
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 1.dp)) {
-                BatteryIcon(color)
-                Text(
-                    stringResource(if (low) R.string.tyre_battery_low else R.string.tyre_battery_ok),
-                    color = color, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 5.dp),
-                )
+            val color = if (low) p.fuel else p.electric
+            Row(horizontalArrangement = Arrangement.spacedBy(px(10)), verticalAlignment = Alignment.CenterVertically) {
+                GrIcon(R.drawable.gr_ic_battery, GrType.CAPTION, color)
+                GrNote(stringResource(if (low) R.string.tyre_battery_low else R.string.tyre_battery_ok), color = color, maxLines = 1)
             }
         }
     }
 }
 
-/** The mock's battery: an outline with a cap and a full charge bar, in [color]. */
-@Composable
-private fun BatteryIcon(color: Color) {
-    Canvas(modifier = Modifier.size(width = 20.dp, height = 11.dp)) {
-        val u = size.width / BATTERY_W
-        drawRoundRect(
-            color, Offset(0.75f * u, 0.75f * u), Size(16f * u, 9.5f * u), CornerRadius(2f * u), style = Stroke(1.5f * u),
-        )
-        drawRoundRect(color, Offset(17.5f * u, 3.5f * u), Size(2f * u, 4f * u), CornerRadius(0.5f * u))
-        drawRoundRect(color, Offset(2.75f * u, 2.75f * u), Size(12f * u, 5.5f * u), CornerRadius(1f * u))
-    }
-}
-
 @Composable
 private fun HintBanner(text: String) {
-    val shape = RoundedCornerShape(10.dp)
+    val p = LocalGr.current
     Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .padding(top = 6.dp)
-            .fillMaxWidth()
-            .background(AccentBlue.copy(alpha = HINT_ALPHA), shape)
-            .border(1.dp, AccentBlue, shape)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.padding(top = px(12)).fillMaxWidth().grTile(p.cold).padding(horizontal = px(22), vertical = px(16)),
+        horizontalArrangement = Arrangement.spacedBy(px(16)), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.TouchApp, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(24.dp))
-        Text(text, color = AccentBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp))
+        Icon(Icons.Outlined.TouchApp, contentDescription = null, tint = p.cold, modifier = Modifier.size(px(38)))
+        GrBody(text, color = p.cold)
     }
 }
 
@@ -647,18 +565,16 @@ private fun ColumnScope.RightSide(
         SetsView(ctx, cb)
         return
     }
+    val p = LocalGr.current
     val plan = ctx.plan(draft)
     val back = if (draft.undo) TyreStep.RESULT else if (draft.wheel != null) TyreStep.ONE else TyreStep.PLAN
     when (step) {
         TyreStep.PLAN -> {
             Scroll {
-                TyreHeader(stringResource(R.string.tyre_hd_changes))
+                GrSection(stringResource(R.string.tyre_hd_changes))
                 DiffBox(ctx.current, draft.target, sameText = R.string.tyre_diff_in_block)
-                Text(
-                    stringResource(R.string.tyre_plan_count, (plan as? TyrePlan.Ok)?.entries?.size ?: 0),
-                    color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp),
-                )
-                Text(stringResource(R.string.tyre_plan_note), color = TextMuted, fontSize = 13.sp)
+                GrNote(stringResource(R.string.tyre_plan_count, (plan as? TyrePlan.Ok)?.entries?.size ?: 0), Modifier.padding(top = px(20)))
+                GrNote(stringResource(R.string.tyre_plan_note))
                 PlanProblem(plan)
                 BlockLine(ctx)
             }
@@ -673,30 +589,15 @@ private fun ColumnScope.RightSide(
         TyreStep.ONE -> OneWheel(ctx, draft, plan, cb)
         TyreStep.CONFIRM1 -> {
             Scroll {
-                TyreHeader(stringResource(R.string.tyre_hd_experimental))
-                Column(modifier = Modifier.fillMaxWidth().tyreBox(SocYellow)) {
-                    Text(stringResource(R.string.tyre_exp_text), color = TextPrimary, fontSize = 15.sp, lineHeight = 22.sp)
-                    Text(stringResource(R.string.tyre_exp_log), color = TextMuted, fontSize = 15.sp, lineHeight = 22.sp)
+                GrSection(stringResource(R.string.tyre_hd_experimental))
+                GrBlock(color = p.fuel) {
+                    GrBody(stringResource(R.string.tyre_exp_text))
+                    GrNote(stringResource(R.string.tyre_exp_log))
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .padding(top = 12.dp)
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { cb.onAgree(!agreed) },
-                ) {
-                    Checkbox(
-                        checked = agreed,
-                        onCheckedChange = null,
-                        colors = CheckboxDefaults.colors(checkedColor = AccentGreen, uncheckedColor = TextMuted, checkmarkColor = NavyDark),
-                    )
-                    Text(
-                        stringResource(R.string.tyre_exp_agree), color = TextPrimary, fontSize = 15.sp, lineHeight = 21.sp,
-                        modifier = Modifier.padding(start = 12.dp),
-                    )
-                }
+                GrButton(
+                    if (agreed) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank, stringResource(R.string.tyre_exp_agree),
+                    { cb.onAgree(!agreed) }, Modifier.padding(top = px(GR_GAP)).fillMaxWidth().height(px(GR_BUTTON_H)), on = agreed,
+                )
             }
             Buttons(
                 TyreButtonSpec(stringResource(R.string.tyre_back)) { cb.onGo(back, "confirm1 back") },
@@ -707,7 +608,7 @@ private fun ColumnScope.RightSide(
         }
         TyreStep.CONFIRM2 -> {
             Scroll {
-                TyreHeader(stringResource(R.string.tyre_hd_check))
+                GrSection(stringResource(R.string.tyre_hd_check))
                 DiffBox(ctx.current, draft.target, sameText = R.string.tyre_status_unchanged)
                 PlanProblem(plan)
                 BlockLine(ctx)
@@ -738,25 +639,26 @@ private fun ColumnScope.SetsView(ctx: TyreCtx, cb: RightCallbacks) {
     val anyBad = bad.values.any { it.any { b -> b } }
     val hasRead = TpmsRepository.idsOf(ctx.state.tpms.lastRead).none { it == null }
     Scroll {
-        TyreHeader(stringResource(R.string.tyre_hd_sets))
-        Row(modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
-            Text(stringResource(R.string.tyre_col_place).uppercase(), color = TextMuted, fontSize = 12.sp, modifier = Modifier.width(PLACE_WIDTH))
-            Text(stringResource(R.string.tyre_col_winter).uppercase(), color = TextMuted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.tyre_col_summer).uppercase(), color = TextMuted, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 10.dp))
+        GrSection(stringResource(R.string.tyre_hd_sets))
+        val gap = Arrangement.spacedBy(px(GR_GAP))
+        Row(Modifier.padding(bottom = px(8)), gap) {
+            GrNote(stringResource(R.string.tyre_col_place), Modifier.width(px(PLACE_WIDTH)), maxLines = 1)
+            GrNote(stringResource(R.string.tyre_col_winter), Modifier.weight(1f))
+            GrNote(stringResource(R.string.tyre_col_summer), Modifier.weight(1f))
         }
         for (i in TpmsWire.DIDS.indices) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp)) {
-                Text(placeShort(i), color = TextSecondary, fontSize = 15.sp, modifier = Modifier.width(PLACE_WIDTH))
+            Row(Modifier.padding(bottom = px(10)), gap, Alignment.CenterVertically) {
+                GrBody(placeShort(i), Modifier.width(px(PLACE_WIDTH)), LocalGr.current.textSecondary)
                 IdField(winter[i], bad.getValue(TyreSetName.WINTER)[i], Modifier.weight(1f)) { v ->
                     winter = winter.toMutableList().also { it[i] = v }
                 }
-                IdField(summer[i], bad.getValue(TyreSetName.SUMMER)[i], Modifier.weight(1f).padding(start = 10.dp)) { v ->
+                IdField(summer[i], bad.getValue(TyreSetName.SUMMER)[i], Modifier.weight(1f)) { v ->
                     summer = summer.toMutableList().also { it[i] = v }
                 }
             }
         }
-        if (anyBad) Text(stringResource(R.string.tyre_bad_id), color = SocRed, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+        if (anyBad) GrNote(stringResource(R.string.tyre_bad_id), color = LocalGr.current.heat)
+        Row(Modifier.padding(top = px(10)), gap) {
             for (name in TyreSetName.entries) {
                 TyreButton(
                     TyreButtonSpec(
@@ -778,7 +680,7 @@ private fun ColumnScope.SetsView(ctx: TyreCtx, cb: RightCallbacks) {
             )
         }
         ctx.state.tpms.error?.let { tpmsErrorString(it, ctx.state.tpms.securityWaitMin) }?.let {
-            Text(it, color = SocYellow, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+            GrNote(it, Modifier.padding(top = px(20)), LocalGr.current.fuel)
         }
     }
     val block = ctx.block
@@ -797,15 +699,12 @@ private fun ColumnScope.SetsView(ctx: TyreCtx, cb: RightCallbacks) {
                 }
             },
         )
-        TyreWriteBlock.NOT_L3 -> Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).tyreBox(SocYellow)) {
-            Text(stringResource(R.string.tyre_not_l3_title), color = SocYellow, fontSize = 15.sp, lineHeight = 21.sp)
-            Text(stringResource(R.string.tyre_not_l3_text), color = TextMuted, fontSize = 14.sp, lineHeight = 20.sp)
+        TyreWriteBlock.NOT_L3 -> GrBlock(Modifier.padding(top = px(GR_GAP)), LocalGr.current.fuel) {
+            GrBody(stringResource(R.string.tyre_not_l3_title), color = LocalGr.current.fuel)
+            GrNote(stringResource(R.string.tyre_not_l3_text))
             ProbeAccess(ctx)
         }
-        else -> Text(
-            stringResource(blockText(block)), color = TextMuted, fontSize = 14.sp, lineHeight = 20.sp,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+        else -> GrNote(stringResource(blockText(block)), Modifier.padding(top = px(GR_GAP)))
     }
 }
 
@@ -825,10 +724,7 @@ private fun ProbeAccess(ctx: TyreCtx) {
         tpms.probe == TpmsProbe.NO_SESSION -> R.string.tyre_probe_no_session
         else -> R.string.tyre_probe_hint
     }
-    Text(
-        stringResource(text), color = if (tpms.probe == null || probing) TextMuted else TextSecondary,
-        fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 8.dp),
-    )
+    GrNote(stringResource(text), color = if (tpms.probe == null || probing) LocalGr.current.caption else LocalGr.current.textPrimary)
     Buttons(
         TyreButtonSpec(stringResource(R.string.tyre_probe_button), enabled = s.canProbeTyres) {
             ctx.actions.onStep("probe tap")
@@ -841,23 +737,23 @@ private fun ProbeAccess(ctx: TyreCtx) {
 @Composable
 private fun ColumnScope.OneWheel(ctx: TyreCtx, draft: TyreDraft, plan: TyrePlan, cb: RightCallbacks) {
     val context = LocalContext.current
+    val p = LocalGr.current
     val wheel = draft.wheel ?: 0
     val input = draft.target[wheel].orEmpty()
     val problem = if (TyrePlans.normalize(input) == null) null else planErrorText(plan)
     Scroll {
-        TyreHeader(wheelName(context, wheel).uppercase())
-        Row(modifier = Modifier.fillMaxWidth().tyreBox(CardBorder)) {
-            Text(stringResource(R.string.tyre_now_in_block), color = TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            Text(ctx.current[wheel]?.let(::tyreHex) ?: DASH, color = TextMuted, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
+        GrSection(wheelName(context, wheel))
+        GrBlock {
+            Row {
+                GrBody(stringResource(R.string.tyre_now_in_block), Modifier.weight(1f), p.textSecondary)
+                GrBody(ctx.current[wheel]?.let(::tyreHex) ?: DASH)
+            }
         }
-        TyreHeader(stringResource(R.string.tyre_hd_new_id), Modifier.padding(top = 14.dp))
+        GrSection(stringResource(R.string.tyre_hd_new_id), Modifier.padding(top = px(28)))
         IdField(input, problem != null && problem != R.string.tyre_plan_nothing, Modifier.fillMaxWidth()) { v ->
             cb.onDraft(draft.copy(target = draft.target.toMutableList().also { it[wheel] = v }))
         }
-        Text(
-            stringResource(problem ?: R.string.tyre_id_help),
-            color = if (problem != null) SocRed else TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
-        )
+        GrNote(stringResource(problem ?: R.string.tyre_id_help), Modifier.padding(top = px(12)), if (problem != null) p.heat else p.caption)
         BlockLine(ctx)
     }
     Buttons(
@@ -872,36 +768,32 @@ private fun ColumnScope.OneWheel(ctx: TyreCtx, draft: TyreDraft, plan: TyrePlan,
 /** The write running, then its read-back verdict and «Вернуть как было». */
 @Composable
 private fun ColumnScope.ResultSide(ctx: TyreCtx, result: TpmsStatus?, writing: Boolean, cb: RightCallbacks) {
+    val p = LocalGr.current
     val tpms = ctx.state.tpms
     val errorText = tpms.error?.let { tpmsErrorString(it, tpms.securityWaitMin) }
     Scroll {
         when {
             writing -> {
-                TyreHeader(stringResource(R.string.tyre_hd_writing))
-                Text(stringResource(R.string.tyre_writing), color = TextPrimary, fontSize = 15.sp)
-                LinearProgressIndicator(color = AccentGreen, trackColor = CardBorder, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
+                GrSection(stringResource(R.string.tyre_hd_writing))
+                GrBody(stringResource(R.string.tyre_writing))
+                LinearProgressIndicator(color = p.electric, trackColor = p.track, modifier = Modifier.fillMaxWidth().padding(vertical = px(20)))
             }
             result == null -> {
                 // The start was refused before anything went to the car.
-                TyreHeader(stringResource(R.string.tyre_hd_not_done))
-                Text(errorText ?: stringResource(R.string.tyre_err_failed), color = SocYellow, fontSize = 15.sp)
+                GrSection(stringResource(R.string.tyre_hd_not_done))
+                GrBody(errorText ?: stringResource(R.string.tyre_err_failed), color = p.fuel)
             }
             tpms.lastWriteComplete -> {
-                TyreHeader(stringResource(R.string.tyre_hd_done))
-                Column(modifier = Modifier.fillMaxWidth().tyreBox(CardBorder)) {
-                    Text(stringResource(R.string.tyre_done_ok), color = AccentGreen, fontSize = 15.sp, lineHeight = 22.sp)
-                }
+                GrSection(stringResource(R.string.tyre_hd_done))
+                GrBlock { GrBody(stringResource(R.string.tyre_done_ok), color = p.electric) }
             }
             else -> {
                 // Every ID read back as confirmed, but the job stopped before its end: the stop reason, not «Готово».
                 val reached = tpms.lastWriteTargetReached
-                TyreHeader(stringResource(if (reached) R.string.tyre_title_not_done else R.string.tyre_hd_not_done))
-                Column(modifier = Modifier.fillMaxWidth().tyreBox(SocYellow)) {
-                    Text(
-                        stringResource(if (reached) R.string.tyre_done_stopped else R.string.tyre_done_partial),
-                        color = SocYellow, fontSize = 15.sp, lineHeight = 22.sp,
-                    )
-                    errorText?.let { Text(it, color = TextMuted, fontSize = 14.sp, lineHeight = 20.sp) }
+                GrSection(stringResource(if (reached) R.string.tyre_title_not_done else R.string.tyre_hd_not_done))
+                GrBlock(color = p.fuel) {
+                    GrBody(stringResource(if (reached) R.string.tyre_done_stopped else R.string.tyre_done_partial), color = p.fuel)
+                    errorText?.let { GrNote(it) }
                 }
             }
         }
@@ -921,23 +813,22 @@ private fun ColumnScope.ResultSide(ctx: TyreCtx, result: TpmsStatus?, writing: B
 @Composable
 private fun DiffBox(from: List<Int?>, target: List<String?>, sameText: Int) {
     val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxWidth().tyreBox(CardBorder)) {
+    val p = LocalGr.current
+    GrBlock {
         for (i in TpmsWire.DIDS.indices) {
             val old = from[i]?.let(::tyreHex)
             val new = TyrePlans.normalize(target[i]) ?: old
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-                Text(wheelName(context, i), color = TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(DIFF_NAME_WEIGHT))
-                Row(modifier = Modifier.weight(1f - DIFF_NAME_WEIGHT)) {
-                    if (new == old) {
-                        val same = stringResource(sameText)
-                        Text(
-                            if (sameText == R.string.tyre_diff_in_block) "${old ?: DASH} $same" else same,
-                            color = TextMuted, fontSize = 16.sp, fontFamily = FontFamily.Monospace,
-                        )
-                    } else {
-                        Text(old ?: DASH, color = TextMuted, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
-                        Text(" → ", color = TextMuted, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
-                        Text(new ?: DASH, color = AccentBlue, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GrBody(wheelName(context, i), Modifier.weight(DIFF_NAME_WEIGHT), p.textSecondary)
+                Row(Modifier.weight(1f - DIFF_NAME_WEIGHT)) {
+                    val same = stringResource(sameText)
+                    when {
+                        new != old -> {
+                            GrBody("${old ?: DASH} → ", color = p.caption)
+                            GrBody(new ?: DASH, color = p.cold)
+                        }
+                        sameText == R.string.tyre_diff_in_block -> GrBody("${old ?: DASH} $same", color = p.caption)
+                        else -> GrBody(same, color = p.caption)
                     }
                 }
             }
@@ -948,7 +839,7 @@ private fun DiffBox(from: List<Int?>, target: List<String?>, sameText: Int) {
 @Composable
 private fun PlanProblem(plan: TyrePlan) {
     planErrorText(plan)?.let {
-        Text(stringResource(it), color = SocYellow, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        GrNote(stringResource(it), Modifier.padding(top = px(16)), LocalGr.current.fuel)
     }
 }
 
@@ -956,48 +847,17 @@ private fun PlanProblem(plan: TyrePlan) {
 @Composable
 private fun BlockLine(ctx: TyreCtx) {
     val block = ctx.block ?: return
-    Text(
+    GrNote(
         stringResource(if (block == TyreWriteBlock.NOT_L3) R.string.tyre_not_l3_title else blockText(block)),
-        color = SocYellow, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
+        Modifier.padding(top = px(16)), LocalGr.current.fuel,
     )
 }
 
 @Composable
-private fun IdField(value: String, bad: Boolean, modifier: Modifier, onChange: (String) -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    BasicTextField(
-        value = value,
-        onValueChange = { onChange(it.uppercase().take(ID_INPUT_MAX)) },
-        singleLine = true,
-        textStyle = TextStyle(color = TextPrimary, fontSize = 17.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.5.sp),
-        cursorBrush = SolidColor(AccentGreen),
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Characters,
-            keyboardType = KeyboardType.Ascii,
-            imeAction = ImeAction.Done,
-        ),
-        modifier = modifier,
-        decorationBox = { inner ->
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .background(NavyMid, shape)
-                    .border(1.dp, if (bad) SocRed else CardBorder, shape)
-                    .padding(horizontal = 12.dp),
-            ) { inner() }
-        },
-    )
-}
-
-@Composable
-private fun TyreHeader(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text.uppercase(), color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
-        modifier = modifier.padding(vertical = 6.dp),
-    )
-}
+private fun IdField(value: String, bad: Boolean, modifier: Modifier, onChange: (String) -> Unit) = GrField(
+    value, { onChange(it.uppercase().take(ID_INPUT_MAX)) }, modifier, bad = bad,
+    keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
+)
 
 @Composable
 private fun ColumnScope.Scroll(content: @Composable ColumnScope.() -> Unit) {
@@ -1018,43 +878,16 @@ private fun Buttons(vararg buttons: TyreButtonSpec) = Buttons(buttons.asList())
 
 @Composable
 private fun Buttons(buttons: List<TyreButtonSpec>) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = px(20)), Arrangement.spacedBy(px(GR_GAP))) {
         buttons.forEach { TyreButton(it, Modifier.weight(1f)) }
     }
 }
 
-/** Outlined, at least 52 dp high, up to two lines so no caption is cut at font 1,3. */
 @Composable
-private fun TyreButton(spec: TyreButtonSpec, modifier: Modifier) {
-    val color = when (spec.kind) {
-        TyreButtonKind.PRIMARY -> AccentGreen
-        TyreButtonKind.WARN -> SocYellow
-        TyreButtonKind.NEUTRAL -> TextPrimary
-    }
-    OutlinedButton(
-        onClick = spec.onClick,
-        enabled = spec.enabled,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(
-            1.dp,
-            if (spec.kind == TyreButtonKind.NEUTRAL) CardBorder else color.copy(alpha = if (spec.enabled) 1f else DISABLED_ALPHA),
-        ),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = CardSurfaceElevated,
-            contentColor = color,
-            disabledContainerColor = CardSurfaceElevated,
-            disabledContentColor = color.copy(alpha = DISABLED_ALPHA),
-        ),
-        modifier = modifier.heightIn(min = 52.dp),
-    ) {
-        Text(spec.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
-    }
-}
-
-private fun Modifier.tyreBox(border: Color): Modifier {
-    val shape = RoundedCornerShape(12.dp)
-    return background(NavyMid, shape).border(1.dp, border, shape).padding(horizontal = 16.dp, vertical = 12.dp)
-}
+private fun TyreButton(spec: TyreButtonSpec, modifier: Modifier) = GrOption(
+    spec.text, spec.kind != TyreButtonKind.NEUTRAL, spec.onClick, modifier.height(px(GR_BUTTON_H)), spec.enabled,
+    if (spec.kind == TyreButtonKind.WARN) LocalGr.current.fuel else LocalGr.current.highlight,
+)
 
 // ---- texts and small helpers ----
 
@@ -1120,19 +953,17 @@ private fun planText(from: List<Int?>, target: List<String?>): String = TpmsWire
     "${WHEEL_KEYS[i]}=" + if (new == old) "same" else "$old>$new"
 }
 
+private const val KPA_PER_BAR = 100.0
 private val WHEEL_KEYS = listOf("FL", "FR", "RL", "RR")
-private val BODY_HEIGHT = 460.dp
+private const val BODY_HEIGHT = 940
 private const val LEFT_WEIGHT = 0.46f
-/** The car of the window: 260 dp high, so one viewport unit is one dp. */
-private val BIG_CAR_HEIGHT = 260.dp
-/** Space between the car's side and a tile, and the same in viewport units for the leader lines. */
-private val TILE_SPACE = 12.dp
-private const val TILE_SPACE_UNITS = 12f
-private val TILE_MIN_WIDTH = 132.dp
-private val PLACE_WIDTH = 56.dp
+
+/** Space between the car's side and a tile. */
+private const val TILE_SPACE = 24
+private const val TILE_MIN_WIDTH = 280
+private const val PLACE_WIDTH = 100
+private const val PRESSURE = 38f
 private const val DIFF_NAME_WEIGHT = 0.42f
 private const val HOLD_MS = 600L
 private const val ID_INPUT_MAX = 12
 private const val LIFT_ALPHA = 0.85f
-private const val HINT_ALPHA = 0.12f
-private const val BATTERY_W = 20f

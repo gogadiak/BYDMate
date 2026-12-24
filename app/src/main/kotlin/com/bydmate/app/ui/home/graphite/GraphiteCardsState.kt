@@ -2,14 +2,10 @@ package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.bydmate.app.R
-import kotlin.math.min
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,12 +14,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.bydmate.app.R
 import com.bydmate.app.navdata.NavGuidanceHub
+import com.bydmate.app.ui.design.CardBody
+import com.bydmate.app.ui.design.CardHeader
+import com.bydmate.app.ui.design.GrCenterBottom
+import com.bydmate.app.ui.design.GraphiteLookState
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.SIDE_COLUMN
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.MusicControls
 import com.bydmate.app.ui.home.NowPlaying
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
-import com.bydmate.app.ui.home.common.px
+import kotlin.math.min
 
 /** One tab: its icon (tinted like a card header's) and title; [alert] puts an amber dot by it, seen from the other tab. */
 internal class GrTab(val icon: Int, val title: String, val tint: Color? = null, val alert: Boolean = false)
@@ -35,10 +41,8 @@ internal data class GraphiteCardsState(
     val energy: EnergySeries?,
     val trip: TripCardModel,
     val soh: Float?,
-    val pmSides: List<Pm25Side>?,
     val tankL: Double?,
     val power: GrPowertrain,
-    val pressureUnit: String,
     val guidance: NavGuidanceHub.Snapshot,
     val capacityKwh: Double?,
     val carName: String,

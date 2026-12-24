@@ -21,7 +21,6 @@ object NavA11yExtractor {
     private const val NEXT_STREET_ID = "text_nextstreet"
     internal const val STATUS_ID = "status_panel_text"
     internal const val ETA_TIME_ID = "textview_eta_time"
-    /** Read here and by NaviScreenReader's on-demand read, like the four above. */
     internal const val EXIT_NUMBER_ID = "exit_number_text"
     internal const val ETA_DISTANCE_ID = "textview_eta_distance"
     internal const val SPEED_LIMIT_ID = "text_speedlimit"

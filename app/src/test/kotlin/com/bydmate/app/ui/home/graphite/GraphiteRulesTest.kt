@@ -19,20 +19,6 @@ class GraphiteRulesTest {
         assertEquals(listOf(0, 200, 400, 600, 700), rangeScale(700).ticks)
         assertEquals(listOf(0, 500, 1000, 1500, 2100), rangeScale(2100).ticks)
     }
-    @Test fun temps() {
-        assertEquals(0.2875f, tempFraction(TempKind.OUTSIDE, -7), 0.0001f)
-        assertEquals(1f, tempFraction(TempKind.CABIN, 99), 0f)
-        assertEquals(0f, tempFraction(TempKind.BATTERY, -50), 0f)
-    }
-    @Test fun notes() {
-        assertEquals("Гололёд", outsideNote(3))
-        assertNull(outsideNote(4))
-        assertNull(outsideNote(null))
-        assertEquals("Авто · 22,0°", cabinNote(true, true, 22))
-        assertEquals("Климат · 22,0°", cabinNote(false, true, 22))
-        assertNull(cabinNote(null, false, 22))
-        assertNull(cabinNote(true, false, 22))
-    }
     @Test fun chips() {
         assertEquals("Включен · Ready", powerChip(2))
         assertEquals("Включен", powerChip(1))

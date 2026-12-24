@@ -1,36 +1,30 @@
 package com.bydmate.app.ui.automation
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Place
-import com.bydmate.app.ui.components.AppAlertDialog
-import com.bydmate.app.ui.skin.Checkbox // fork: skin
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import com.bydmate.app.ui.skin.OutlinedTextField // fork: skin
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,11 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.data.automation.ScheduleSpec
 import com.bydmate.app.data.automation.minuteToHHmm
@@ -51,7 +45,12 @@ import com.bydmate.app.data.automation.serviceStartTrigger
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.data.local.entity.TriggerDef
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.ui.components.AppAlertDialog
+import com.bydmate.app.ui.components.TextButton
+import com.bydmate.app.ui.components.appCheckboxColors
+import com.bydmate.app.ui.components.appFieldColors
+import com.bydmate.app.ui.components.appTile
+import com.bydmate.app.ui.design.*
 
 // --- Call Action Controls ---
 
@@ -72,8 +71,7 @@ internal fun CallActionControls(
 
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -82,7 +80,7 @@ internal fun CallActionControls(
         Icon(
             imageVector = Icons.Outlined.Call,
             contentDescription = null,
-            tint = AccentTeal,
+            tint = AccentGreen,
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(6.dp))
@@ -124,20 +122,11 @@ internal fun CallEditDialog(
     val trimmedPhone = phoneText.trim()
     val canSave = trimmedPhone.isNotBlank() && trimmedPhone.length in 5..20
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = TextPrimary,
-        unfocusedTextColor = TextPrimary,
-        focusedBorderColor = AccentGreen,
-        unfocusedBorderColor = CardBorder,
-        focusedLabelColor = AccentGreen,
-        unfocusedLabelColor = TextSecondary,
-        cursorColor = AccentGreen
-    )
+    val fieldColors = appFieldColors()
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
-        title = { Text(stringResource(R.string.automation_call_dialog_title), color = TextPrimary, fontSize = 16.sp) },
+        title = stringResource(R.string.automation_call_dialog_title),
         text = {
             Column {
                 OutlinedTextField(
@@ -172,11 +161,7 @@ internal fun CallEditDialog(
                     Checkbox(
                         checked = autoDial,
                         onCheckedChange = { autoDial = it },
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = AccentGreen,
-                            uncheckedColor = TextMuted,
-                            checkmarkColor = NavyDark
-                        )
+                        colors = appCheckboxColors()
                     )
                     Spacer(Modifier.width(4.dp))
                     Column {
@@ -221,8 +206,7 @@ internal fun NavigateActionControls(
 
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -231,7 +215,7 @@ internal fun NavigateActionControls(
         Icon(
             imageVector = Icons.Outlined.Navigation,
             contentDescription = null,
-            tint = AccentTeal,
+            tint = AccentGreen,
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(6.dp))
@@ -278,20 +262,11 @@ private fun NavigateEditDialog(
 
     val canSave = selectedPlace != null && places.isNotEmpty()
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = TextPrimary,
-        unfocusedTextColor = TextPrimary,
-        focusedBorderColor = AccentGreen,
-        unfocusedBorderColor = CardBorder,
-        focusedLabelColor = AccentGreen,
-        unfocusedLabelColor = TextSecondary,
-        cursorColor = AccentGreen
-    )
+    val fieldColors = appFieldColors()
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
-        title = { Text(stringResource(R.string.automation_navigate_dialog_title), color = TextPrimary, fontSize = 16.sp) },
+        title = stringResource(R.string.automation_navigate_dialog_title),
         text = {
             if (places.isEmpty()) {
                 Text(
@@ -308,14 +283,13 @@ private fun NavigateEditDialog(
                             color = if (selectedPlace == null) TextSecondary else TextPrimary,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(CardSurface, RoundedCornerShape(8.dp))
-                                .border(1.dp, CardBorder, RoundedCornerShape(8.dp))
+                                .appTile()
                                 .clickable { placeExpanded = true }
                                 .padding(12.dp, 10.dp),
                             maxLines = 1
                         )
                         DropdownMenu(expanded = placeExpanded, onDismissRequest = { placeExpanded = false }) {
-                            ScaledDialogContent {
+                            FixedTextSize {
                                 places.forEach { place ->
                                     DropdownMenuItem(
                                         text = { Text(place.name, fontSize = 16.sp) },
@@ -370,8 +344,7 @@ internal fun YandexMusicActionControls(
 
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -418,8 +391,7 @@ private fun YandexMusicEditDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
-        title = { Text(stringResource(R.string.automation_music_dialog_title), color = TextPrimary, fontSize = 16.sp) },
+        title = stringResource(R.string.automation_music_dialog_title),
         text = {
             Column {
                 Text(stringResource(R.string.automation_music_what_to_play), fontSize = 14.sp, color = TextSecondary)
@@ -433,8 +405,7 @@ private fun YandexMusicEditDialog(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(CardSurface, RoundedCornerShape(6.dp))
-                            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+                            .appTile()
                             .clickable { dropdownExpanded = true }
                             .padding(10.dp, 8.dp)
                     )
@@ -442,7 +413,7 @@ private fun YandexMusicEditDialog(
                         expanded = dropdownExpanded,
                         onDismissRequest = { dropdownExpanded = false }
                     ) {
-                        ScaledDialogContent {
+                        FixedTextSize {
                             modes.forEach { (value, label) ->
                                 DropdownMenuItem(
                                     text = { Text(label, fontSize = 16.sp) },
@@ -466,11 +437,7 @@ private fun YandexMusicEditDialog(
                     Checkbox(
                         checked = minimize,
                         onCheckedChange = { minimize = it },
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = AccentGreen,
-                            uncheckedColor = CardBorder,
-                            checkmarkColor = TextPrimary
-                        )
+                        colors = appCheckboxColors()
                     )
                     Text(
                         stringResource(R.string.automation_music_minimize_label),

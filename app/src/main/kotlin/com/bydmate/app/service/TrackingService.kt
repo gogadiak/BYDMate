@@ -29,37 +29,36 @@ import android.util.Log
 import android.view.accessibility.AccessibilityManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.bydmate.app.MainActivity
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import com.bydmate.app.BuildConfig
 import com.bydmate.app.R
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.autoservice.RisingEdge
 import com.bydmate.app.data.nativestack.FidCatalogManager
 import com.bydmate.app.data.nativestack.ParsReader
 import com.bydmate.app.data.remote.DiParsData
-import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.repository.ChargeRepository
+import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
-import com.bydmate.app.helper.HelperBinderHolder
-import com.bydmate.app.domain.tracker.RecentTrack
-import com.bydmate.app.domain.tracker.TrackPoint
-import com.bydmate.app.domain.tracker.TripState
-import com.bydmate.app.domain.tracker.TripTracker
 import com.bydmate.app.domain.calculator.BigNumberCalculator
 import com.bydmate.app.domain.calculator.ConsumptionAggregator
 import com.bydmate.app.domain.calculator.LiveTripBuffer
 import com.bydmate.app.domain.calculator.OdometerConsumptionBuffer
 import com.bydmate.app.domain.calculator.RangeAvgSource
-import com.bydmate.app.domain.calculator.SocInterpolator
 import com.bydmate.app.domain.calculator.RangeCalculator
 import com.bydmate.app.domain.calculator.RangeEstimate
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.workDataOf
-import com.bydmate.app.BuildConfig
+import com.bydmate.app.domain.calculator.SocInterpolator
+import com.bydmate.app.domain.tracker.TripState
+import com.bydmate.app.domain.tracker.TripTracker
+import com.bydmate.app.helper.HelperBinderHolder
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import java.net.Inet4Address
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,8 +70,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
-import java.io.File
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class TrackingService : Service(), LocationListener {
@@ -356,9 +353,6 @@ class TrackingService : Service(), LocationListener {
 
         @Volatile internal var lastLocationFix: LocationFix? = null
             private set
-
-        /** The fixes of the last minutes, for the voice agent's direction of travel. */
-        internal val recentTrack = RecentTrack()
 
         /**
          * Current widget-session anchor (epoch millis of ignition-on), or null when
@@ -1124,8 +1118,6 @@ class TrackingService : Service(), LocationListener {
         lastLocationFix = LocationFix(location, isLive = true)
         _lastLocation.value = location
         val speedKmh = if (location.hasSpeed()) location.speed * 3.6 else null
-        recentTrack.add(TrackPoint(android.os.SystemClock.elapsedRealtime(), location.latitude, location.longitude,
-            speedKmh))
         disarmColdBootIfMoving(speedKmh, "gps")
         // AC-06: never log raw coordinates in release — logcat is readable on DiLink
         // and ends up in user-shared diagnostic dumps.
@@ -1837,16 +1829,13 @@ class TrackingService : Service(), LocationListener {
     }
 
     private fun buildNotification(text: String): Notification {
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE
-        )
+        // The launcher's own intent: the service needs no knowledge of the screen it opens.
+        val openApp = packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("BYD Friend")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_menu_compass)
-            .setContentIntent(pendingIntent)
+            .setContentIntent(openApp)
             .setOngoing(true)
             .build()
     }

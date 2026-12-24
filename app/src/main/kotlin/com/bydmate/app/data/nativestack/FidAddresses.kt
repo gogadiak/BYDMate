@@ -10,7 +10,7 @@ package com.bydmate.app.data.nativestack
  * later resolution replaced.
  *
  * A plain object rather than an injected singleton: the readers include objects and
- * companions (SeatsDiagnostics, WindowChannelRouter) that have no graph to inject into.
+ * companions (WindowChannelRouter) that have no graph to inject into.
  */
 object FidAddresses {
 

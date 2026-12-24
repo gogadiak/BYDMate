@@ -1,81 +1,58 @@
 package com.bydmate.app.ui.automation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
-import kotlinx.coroutines.delay
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Place
-import com.bydmate.app.ui.components.AppAlertDialog
-import com.bydmate.app.ui.skin.Button // fork: skin
-import androidx.compose.material3.ButtonDefaults
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.bydmate.app.ui.skin.skinBackground // fork: skin
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.bydmate.app.R
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.data.local.entity.RuleEntity
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.ui.design.GR_GAP
+import com.bydmate.app.ui.design.GrBody
+import com.bydmate.app.ui.design.GrButton
+import com.bydmate.app.ui.design.GrIconButton
+import com.bydmate.app.ui.design.GrOption
+import com.bydmate.app.ui.design.GrQuestion
+import com.bydmate.app.ui.design.px
+import kotlinx.coroutines.delay
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun AutomationScreen(
-    viewModel: AutomationViewModel = hiltViewModel()
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+fun AutomationScreen(viewModel: AutomationViewModel = hiltViewModel()) {
+    val state = viewModel.ui()
     var showPlaces by rememberSaveable { mutableStateOf(false) }
-    val filtered = remember(state.rules, state.filter) {
-        when (state.filter) {
-            RuleFilter.ALL -> state.rules
-            RuleFilter.ENABLED -> state.rules.filter { it.enabled }
-            RuleFilter.DISABLED -> state.rules.filter { !it.enabled }
-        }
-    }
-
     // A note (rule limit, test run refused) hides itself after a few seconds.
     state.message?.let { msg ->
         LaunchedEffect(msg) {
@@ -83,147 +60,26 @@ fun AutomationScreen(
             viewModel.dismissMessage()
         }
     }
-
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .skinBackground() // fork: skin background
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            // The app's tabs, top right (there is no bottom bar).
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                com.bydmate.app.ui.navigation.AppTabs()
+    AutomationPage(
+        state,
+        remember(viewModel) {
+            PageActions(
+                filter = viewModel::setFilter, view = viewModel::setViewMode, places = { showPlaces = true },
+                journal = viewModel::showJournal, import = viewModel::openImport, create = viewModel::openNewRule,
+            )
+        },
+        remember(viewModel) {
+            object : RuleActions {
+                override fun edit(rule: RuleEntity) = viewModel.openEditRule(rule)
+                override fun duplicate(rule: RuleEntity) = viewModel.duplicateRule(rule)
+                override fun share(rule: RuleEntity) = viewModel.shareRule(rule)
+                override fun delete(rule: RuleEntity) = viewModel.requestDelete(rule.id)
+                override fun toggle(rule: RuleEntity) = viewModel.toggleEnabled(rule)
+                override fun journal(rule: RuleEntity) = viewModel.showRuleJournal(rule.id)
             }
-            Spacer(Modifier.height(8.dp))
-            // Header: title and filters on the left; «Места» / «Журнал», a divider, then «Импорт» /
-            // «+ Создать» and the list/grid toggle on the right. When both groups do not fit one
-            // line, the action group moves whole under the filters (and wraps only if still too wide).
-            HeaderLayout {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(stringResource(R.string.automation_tab_title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextPrimary,
-                        modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                    // 40dp visible, the chip's own minimum interactive size makes the touch area 48dp.
-                    val chipModifier = Modifier.heightIn(min = 40.dp)
-                    AutoChip(stringResource(R.string.automation_filter_all), state.filter == RuleFilter.ALL, chipModifier) { viewModel.setFilter(RuleFilter.ALL) }
-                    AutoChip(stringResource(R.string.automation_filter_active), state.filter == RuleFilter.ENABLED, chipModifier) { viewModel.setFilter(RuleFilter.ENABLED) }
-                    AutoChip(stringResource(R.string.automation_filter_disabled), state.filter == RuleFilter.DISABLED, chipModifier) { viewModel.setFilter(RuleFilter.DISABLED) }
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    HeaderOutlinedButton(stringResource(R.string.settings_section_places_title), Icons.Outlined.Place) { showPlaces = true }
-                    HeaderOutlinedButton(stringResource(R.string.automation_journal_button), null) { viewModel.showJournal() }
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 6.dp)
-                            .width(1.dp)
-                            .height(36.dp)
-                            .background(CardBorder)
-                            .align(Alignment.CenterVertically)
-                    )
-                    HeaderOutlinedButton(stringResource(R.string.automation_import_button), Icons.Outlined.FileOpen) { viewModel.openImport() }
-                    Button(
-                        onClick = { viewModel.openNewRule() },
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = NavyDark),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                    ) { Text(stringResource(R.string.automation_create_button), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-                    ViewModeToggle(state.viewMode, viewModel::setViewMode)
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Rule list: compact rows or a 3-column grid of cards, chosen in the header. A long press
-            // lifts a rule, dragging moves it, letting go saves the new order.
-            val actionsFor: @Composable (RuleEntity) -> List<RuleAction> = { rule ->
-                ruleActions(
-                    onEdit = { viewModel.openEditRule(rule) },
-                    onDuplicate = { viewModel.duplicateRule(rule) },
-                    onShare = { viewModel.shareRule(rule) },
-                    shareEnabled = !state.shareInProgress,
-                    onDelete = { viewModel.requestDelete(rule.id) },
-                )
-            }
-            when (state.viewMode) {
-                RuleViewMode.LIST -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                    // Narrow windows (DiLink 3/4, split screen): the buttons give way before the text.
-                    val cellWidths = labelWidths(ruleActions({}, {}, {}, true, {}).map { it.label }, ACTION_LABEL_STYLE)
-                        .map { rowCellWidth(it) }
-                    val mode = listActionMode(
-                        rowWidth = maxWidth,
-                        labeledActionsWidth = cellWidths.fold(ROW_DIVIDER_SLOT) { sum, w -> sum + w } + ROW_ACTION_SPACING * 3,
-                        minTextWidth = with(LocalDensity.current) { MIN_ROW_TEXT.toDp() },
-                    )
-                    val listState = rememberLazyListState()
-                    val drag = rememberRuleDrag(remember(listState) { ListCells(listState) }, filtered, viewModel::moveRule)
-                    LazyColumn(
-                        state = listState,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxSize().ruleDrag(drag)
-                    ) {
-                        items(drag.shown(filtered), key = { it.id }) { rule ->
-                            RuleListRow(
-                                rule = rule,
-                                last = state.lastLogs[rule.id],
-                                actions = actionsFor(rule),
-                                cellWidths = cellWidths,
-                                mode = mode,
-                                onToggle = { viewModel.toggleEnabled(rule) },
-                                onClick = { viewModel.openEditRule(rule) },
-                                onStatus = { viewModel.showRuleJournal(rule.id) },
-                                modifier = Modifier.liftedWhen(drag, rule.id),
-                            )
-                        }
-                    }
-                }
-                RuleViewMode.GRID -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                    // Columns keep every card button at least 48dp wide; labels go icon-only in every
-                    // card when the widest one does not fit its cell.
-                    val columns = gridColumns(maxWidth)
-                    val labelWidth = labelWidths(ruleActions({}, {}, {}, true, {}).map { it.label }, ACTION_LABEL_STYLE).max()
-                    val showLabels = labelWidth <= footCellWidth(maxWidth, columns) - FOOT_CELL_PADDING * 2
-                    val gridState = rememberLazyGridState()
-                    val drag = rememberRuleDrag(remember(gridState) { GridCells(gridState) }, filtered, viewModel::moveRule)
-                    // Each card's natural body height by rule id: a card grows to the tallest of its row.
-                    val bodyHeights = remember { mutableStateMapOf<Long, Int>() }
-                    val density = LocalDensity.current
-                    val shown = drag.shown(filtered)
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(columns),
-                        state = gridState,
-                        horizontalArrangement = Arrangement.spacedBy(GRID_SPACING),
-                        verticalArrangement = Arrangement.spacedBy(GRID_SPACING),
-                        modifier = Modifier.fillMaxSize().ruleDrag(drag)
-                    ) {
-                        itemsIndexed(shown, key = { _, rule -> rule.id }) { index, rule ->
-                            val row = shown.subList(index - index % columns, minOf(shown.size, index - index % columns + columns))
-                            val rowHeight = row.maxOf { bodyHeights[it.id] ?: 0 }
-                            RuleGridCard(
-                                rule = rule,
-                                last = state.lastLogs[rule.id],
-                                actions = actionsFor(rule),
-                                showLabels = showLabels,
-                                bodyMinHeight = with(density) { rowHeight.toDp() },
-                                onBodyHeight = { bodyHeights[rule.id] = it },
-                                onToggle = { viewModel.toggleEnabled(rule) },
-                                onClick = { viewModel.openEditRule(rule) },
-                                onStatus = { viewModel.showRuleJournal(rule.id) },
-                                modifier = Modifier.liftedWhen(drag, rule.id),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        // Over the editor the note is drawn inside the editor's own window instead.
-        if (!state.showEditor) state.message?.let { MessagePill(it, Modifier.align(Alignment.BottomCenter)) }
-    }
+        },
+        onMove = viewModel::moveRule,
+    )
 
     // Editor dialog
     if (state.showEditor) CompositionLocalProvider(
@@ -304,23 +160,91 @@ fun AutomationScreen(
         )
     }
 
-    // Delete confirmation
-    state.showDeleteConfirm?.let {
-        AppAlertDialog(
-            onDismissRequest = { viewModel.cancelDelete() },
-            title = { Text(stringResource(R.string.automation_delete_confirm_title), color = TextPrimary) },
-            text = { Text(stringResource(R.string.automation_delete_confirm_text), color = TextSecondary) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.confirmDelete() }) {
-                    Text(stringResource(R.string.automation_delete_button), color = Color(0xFFEF4444))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.cancelDelete() }) {
-                    Text(stringResource(R.string.automation_cancel_button), color = TextSecondary)
-                }
-            },
-            containerColor = CardSurface
+    if (state.showDeleteConfirm != null) {
+        GrQuestion(
+            R.drawable.gr_ic_bolt, stringResource(R.string.automation_delete_confirm_title), Icons.Outlined.Delete,
+            stringResource(R.string.automation_delete_button), viewModel::confirmDelete, viewModel::cancelDelete, danger = true,
+        ) { GrBody(stringResource(R.string.automation_delete_confirm_text)) }
+    }
+}
+
+private fun RuleFilter.label(): Int = when (this) {
+    RuleFilter.ALL -> R.string.automation_filter_all
+    RuleFilter.ENABLED -> R.string.automation_filter_active
+    RuleFilter.DISABLED -> R.string.automation_filter_disabled
+}
+
+/** What the page's header does. */
+internal class PageActions(
+    val filter: (RuleFilter) -> Unit,
+    val view: (RuleViewMode) -> Unit,
+    val places: () -> Unit,
+    val journal: () -> Unit,
+    val import: () -> Unit,
+    val create: () -> Unit,
+)
+
+/**
+ * The page: its header and the rules, in rows or as cards. A long press lifts a rule, dragging moves it, letting go
+ * saves the new order ([onMove]).
+ */
+@Composable
+internal fun AutomationPage(state: AutomationUiState, page: PageActions, actions: RuleActions, onMove: (Long, Long) -> Unit) =
+    Box(Modifier.fillMaxSize()) {
+        Column(verticalArrangement = Arrangement.spacedBy(px(20))) {
+            Header(state, page)
+            val rules = remember(state.rules, state.filter) {
+                state.rules.filter { state.filter == RuleFilter.ALL || it.enabled == (state.filter == RuleFilter.ENABLED) }
+            }
+            if (state.viewMode == RuleViewMode.LIST) RuleRows(state, rules, actions, onMove) else RuleCards(state, rules, actions, onMove)
+        }
+        // Over the editor the note is drawn inside the editor's own window instead.
+        if (!state.showEditor) state.message?.let { MessagePill(it, Modifier.align(Alignment.BottomCenter)) }
+    }
+
+/** The filters on the left; the places, the journal, a rule's file or a new rule, and rows or cards on the right. */
+@Composable
+private fun Header(state: AutomationUiState, page: PageActions) = Row(Modifier.fillMaxWidth().height(px(88)), Arrangement.spacedBy(px(GR_GAP))) {
+    RuleFilter.entries.forEach { filter ->
+        GrOption(stringResource(filter.label()), state.filter == filter, { page.filter(filter) }, Modifier.width(px(200)).fillMaxHeight())
+    }
+    Spacer(Modifier.weight(1f))
+    val button = Modifier.width(px(230)).fillMaxHeight()
+    GrButton(Icons.Outlined.Place, stringResource(R.string.settings_section_places_title), page.places, button)
+    GrButton(Icons.AutoMirrored.Outlined.ReceiptLong, stringResource(R.string.automation_journal_button), page.journal, button)
+    GrButton(Icons.Outlined.FileOpen, stringResource(R.string.automation_import_button), page.import, button)
+    GrButton(Icons.Outlined.Add, stringResource(R.string.automation_create_button), page.create, button, on = true)
+    RuleViewMode.entries.forEach { mode ->
+        val list = mode == RuleViewMode.LIST
+        GrIconButton(
+            if (list) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+            stringResource(if (list) R.string.automation_view_list else R.string.automation_view_grid),
+            { page.view(mode) }, Modifier.width(px(100)).fillMaxHeight(), on = state.viewMode == mode,
         )
     }
 }
+
+@Composable
+private fun RuleRows(state: AutomationUiState, rules: List<RuleEntity>, actions: RuleActions, onMove: (Long, Long) -> Unit) {
+    val list = rememberLazyListState()
+    val drag = rememberRuleDrag(remember(list) { ListRuleCells(list) }, rules, onMove)
+    LazyColumn(Modifier.fillMaxSize().ruleDrag(drag), list, verticalArrangement = Arrangement.spacedBy(px(20))) {
+        items(drag.shown(rules), key = { it.id }) {
+            RuleListRow(it, state.lastLogs[it.id], actions, !state.shareInProgress, Modifier.liftedWhen(drag, it.id))
+        }
+    }
+}
+
+@Composable
+private fun RuleCards(state: AutomationUiState, rules: List<RuleEntity>, actions: RuleActions, onMove: (Long, Long) -> Unit) {
+    val grid = rememberLazyGridState()
+    val drag = rememberRuleDrag(remember(grid) { GridRuleCells(grid) }, rules, onMove)
+    val gap = Arrangement.spacedBy(px(20))
+    LazyVerticalGrid(GridCells.Fixed(CARDS_A_ROW), Modifier.fillMaxSize().ruleDrag(drag), grid, verticalArrangement = gap, horizontalArrangement = gap) {
+        items(drag.shown(rules), key = { it.id }) {
+            RuleGridCard(it, state.lastLogs[it.id], actions, !state.shareInProgress, Modifier.liftedWhen(drag, it.id))
+        }
+    }
+}
+
+private const val CARDS_A_ROW = 3

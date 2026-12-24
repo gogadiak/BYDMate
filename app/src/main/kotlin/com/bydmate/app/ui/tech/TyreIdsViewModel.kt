@@ -1,23 +1,23 @@
 package com.bydmate.app.ui.tech
 
 import android.util.Log
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.home.graphite.TyrePressureUnit
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import com.bydmate.app.data.tpms.TpmsRepository
 import com.bydmate.app.data.tpms.TpmsUiState
 import com.bydmate.app.data.tpms.TyreSetName
+import com.bydmate.app.service.TrackingService
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /**
  * The «Датчики колёс» window (Settings › Сервис и данные, or a tap on the «Шины» card): its open flag
@@ -31,24 +31,25 @@ class TyreIdsViewModel @Inject constructor(
 
     val tpms: StateFlow<TpmsUiState> = tpmsRepository.state
 
-    val window: StateFlow<TyreWindowState> = combine(
+    private val window: StateFlow<TyreWindowState> = combine(
         tpmsRepository.state,
         TrackingService.lastData,
         TrackingService.isRunning,
-        settings.observeString(SettingsRepository.KEY_PRESSURE_UNIT),
-    ) { tpms, d, running, unit ->
+    ) { tpms, d, running ->
         TyreWindowState(
             tpms = tpms, gear = d?.gear, serviceRunning = running,
             tirePressFL = d?.tirePressFL, tirePressFR = d?.tirePressFR,
             tirePressRL = d?.tirePressRL, tirePressRR = d?.tirePressRR,
             tyreTempFL = d?.tyreTempFL, tyreTempFR = d?.tyreTempFR,
             tyreTempRL = d?.tyreTempRL, tyreTempRR = d?.tyreTempRR,
-            pressureUnit = TyrePressureUnit.fromSetting(unit),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), TyreWindowState())
 
     private val _open = MutableStateFlow(false)
-    val open: StateFlow<Boolean> = _open.asStateFlow()
+
+    /** What the window shows; null while it is closed, so nothing is collected then. */
+    @Composable
+    fun ui(): TyreWindowState? = if (_open.collectAsStateWithLifecycle().value) window.collectAsStateWithLifecycle().value else null
 
     /**
      * A tap on the car with the tyre pressures: opens the window, and on P the repository reads the

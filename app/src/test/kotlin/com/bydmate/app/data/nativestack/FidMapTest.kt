@@ -158,7 +158,7 @@ class FidMapTest {
             "seatbeltFR", "occupancyFL", "occupancyFR", "occupancyRL",
             "occupancyRM", "occupancyRR", "lightLevel", "keyBatteryStatus",
             "wiperRelay", "autoWipers",
-        ) + com.bydmate.app.ui.settings.SeatsDiagnostics.FIDS.map { it.field }
+        )
         val missing = asked.filterNot { it in FidMap.byField }
         assertTrue("FidMap has no entry for $missing", missing.isEmpty())
     }

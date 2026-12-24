@@ -5,37 +5,41 @@ import android.app.Application
 import android.app.Application.ActivityLifecycleCallbacks
 import android.os.Build
 import android.os.Bundle
-import org.lsposed.hiddenapibypass.HiddenApiBypass
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
-import com.bydmate.app.data.local.DataThinningWorker
-import com.bydmate.app.data.local.HistoryImporter
-import com.bydmate.app.data.local.LocalePreferences
-import com.bydmate.app.data.local.decideLanguage
 import com.bydmate.app.data.automation.DriveModeRuleMigration
 import com.bydmate.app.data.automation.PowerStateRuleMigration
 import com.bydmate.app.data.automation.TrunkRuleMigration
+import com.bydmate.app.data.local.DataThinningWorker
+import com.bydmate.app.data.local.HistoryImporter
+import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.dao.ChargeDao
+import com.bydmate.app.data.local.decideLanguage
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.diagnostics.TraceJournal
+import com.bydmate.app.ui.design.GraphiteLookState
+import com.bydmate.app.ui.home.DayMileage
+import com.bydmate.app.ui.home.graphite.GraphiteWarm
+import com.bydmate.app.ui.home.graphite.LiveTrip
 import com.bydmate.app.util.CrashLog
 import dagger.hilt.android.HiltAndroidApp
+import java.io.File
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import org.osmdroid.config.Configuration as OsmdroidConfig
-import java.io.File
-import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 
 @HiltAndroidApp
 class BYDMateApp : Application(), Configuration.Provider {
@@ -59,8 +63,10 @@ class BYDMateApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        com.bydmate.app.ui.theme.SkinState.init(this)
-        com.bydmate.app.ui.home.HomeStyleState.init(this)
+        DayMileage.init(this)
+        LiveTrip.init(this)
+        GraphiteWarm.init(this)
+        GraphiteLookState.init(this)
         com.bydmate.app.fork.DisplayInfo.init(this) // fork: window size for the diagnostic dump
         com.bydmate.app.fork.hud.HudCustomIcons.init(this) // fork: our HUD icons
         Trace.install(traceJournal)

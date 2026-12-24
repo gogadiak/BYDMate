@@ -15,9 +15,6 @@
     <string name="home_gr_period_month">Month</string>
     <string name="home_gr_media_title">Media</string>
     <string name="home_gr_no_music">No music</string>
-    <string name="home_gr_now_playing">Now playing</string>
-    <string name="home_gr_paused">Paused</string>
-    <string name="home_gr_set_scheme">Color scheme</string>
     <string name="home_gr_set_material">Material</string>
     <string name="home_gr_temps_title">Temperature</string>
     <string name="home_gr_coolant">Coolant</string>
@@ -67,7 +64,6 @@
     <string name="home_gr_lat_s">%1$s° S</string>
     <string name="home_gr_lon_e">%1$s° E</string>
     <string name="home_gr_lon_w">%1$s° W</string>
-    <string name="home_gr_set_gallery_map">Route in the photo card</string>
     <!-- Top bar climate (owner, 2026-12-02) -->
     <string name="home_gr_bar_temp">Temp.</string>
     <!-- Odometer table (owner, 2026-12-02) -->
@@ -85,7 +81,7 @@
     <string name="home_gr_cl_glass">Glass</string>
     <string name="home_gr_cl_seats">Seats</string>
     <string name="home_gr_cl_seats_vent">Seat ventilation</string>
-    <string name="home_gr_set_seats">Seat buttons</string>
+    <string name="home_gr_set_seats">Seats</string>
     <string name="home_gr_set_seats_heat">Heat</string>
     <string name="home_gr_set_seats_vent">Ventilation</string>
     <string name="home_gr_cl_fan">Fan</string>
@@ -100,7 +96,10 @@
     <string name="home_gr_set_scales">Scales</string>
     <string name="home_gr_set_scales_bars">Bars</string>
     <string name="home_gr_set_scales_dots">Dots</string>
-    <string name="home_gr_set_chart">Consumption chart</string>
+    <string name="home_gr_set_chart">Chart</string>
     <string name="home_gr_set_chart_columns">Columns</string>
     <string name="home_gr_set_chart_lines">Lines</string>
+    <string name="home_gr_set_gallery">Photo card</string>
+    <string name="home_gr_set_gallery_photos">Photos</string>
+    <string name="home_gr_set_gallery_route">With route</string>
 </resources>

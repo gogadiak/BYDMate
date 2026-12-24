@@ -1,6 +1,8 @@
 package com.bydmate.app.ui.home.graphite
 
 import com.bydmate.app.data.local.entity.TripEntity
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.cdrive.ChartBuckets
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import java.time.Instant

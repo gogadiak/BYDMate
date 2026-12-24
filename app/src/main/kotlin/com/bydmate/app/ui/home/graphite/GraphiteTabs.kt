@@ -22,7 +22,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
-import com.bydmate.app.ui.home.common.px
+import com.bydmate.app.ui.design.CARD_HEADER_H
+import com.bydmate.app.ui.design.FitText
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.HeaderIcon
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.grCard
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.headerTint
+import com.bydmate.app.ui.design.px
 
 /*
  * Tabbed cards (owner, 2026-12-10, variant A): an ordinary card with a whole top edge; its two titles
@@ -81,14 +90,14 @@ private fun TabTitle(tab: GrTab, longer: AnnotatedString, on: Boolean, modifier:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            HeaderIcon(tab.icon, tab.tint?.let(p::ink) ?: p.headerTint(tab.icon))
+            HeaderIcon(tab.icon, tab.tint ?: p.headerTint(tab.icon))
             if (tab.alert) {
-                Box(Modifier.align(Alignment.TopEnd).offset(px(6), px(-6)).size(px(ALERT_DOT)).background(p.tyreLow, CircleShape))
+                Box(Modifier.align(Alignment.TopEnd).offset(px(6), px(-6)).size(px(ALERT_DOT)).background(TYRE_LOW, CircleShape))
             }
         }
         Spacer(Modifier.width(px(12)))
         FitText(
-            AnnotatedString(tab.title), grStyle(GrType.LABEL, GrType.W_LABEL, color = if (on) p.textPrimary else p.tabIdle, tnum = false),
+            AnnotatedString(tab.title), grStyle(GrType.LABEL, GrType.W_LABEL, color = if (on) p.textPrimary else p.caption, tnum = false),
             GrType.LABEL, 22f, Modifier.weight(1f, fill = false), lineBox = true, fitTo = longer,
         )
     }

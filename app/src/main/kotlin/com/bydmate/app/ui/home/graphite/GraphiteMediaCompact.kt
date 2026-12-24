@@ -11,17 +11,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
+import com.bydmate.app.ui.design.CardBody
+import com.bydmate.app.ui.design.CardHeader
+import com.bydmate.app.ui.design.FitText
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.MusicControls
 import com.bydmate.app.ui.home.NowPlaying
-import com.bydmate.app.ui.home.common.px
 
 /** Cover side of the compact player: the card's inner height less a little air. */
 // Owner (2026-12-02): the card is 300 high, so the cover is 226.
@@ -60,9 +67,9 @@ internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicCont
                         }
                     }
                 }
-                Progress(music, labels = false, onSeek = controls::seekTo)
+                Progress(music, controls::seekTo)
                 Spacer(Modifier.height(px(6)))
-                Controls(music, controls, compact = true)
+                Controls(music, controls)
             }
         }
     }

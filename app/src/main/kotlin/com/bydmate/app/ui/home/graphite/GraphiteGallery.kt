@@ -38,7 +38,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.bydmate.app.R
-import com.bydmate.app.ui.home.common.px
+import com.bydmate.app.ui.design.CardHeader
+import com.bydmate.app.ui.design.GrTint
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.PhotoLook
+import com.bydmate.app.ui.design.grCard
+import com.bydmate.app.ui.design.px
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
@@ -180,7 +185,7 @@ fun GalleryCard(modifier: Modifier, carName: String = "", opensMaps: Boolean = t
         )
         if (carName.isNotBlank()) {
             Column(Modifier.fillMaxSize().padding(horizontal = px(34), vertical = px(30))) {
-                CardHeader(R.drawable.gr_ic_car, carName.trim(), titleColor = LocalGr.current.onPhoto, iconTint = GrTint.CABIN)
+                CardHeader(R.drawable.gr_ic_car, carName.trim(), iconTint = GrTint.CABIN)
             }
         }
         Row(

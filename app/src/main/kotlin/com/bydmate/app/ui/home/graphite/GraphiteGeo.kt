@@ -2,27 +2,25 @@ package com.bydmate.app.ui.home.graphite
 
 import android.location.Location
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.drawText
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,11 +32,22 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.home.common.px
+import com.bydmate.app.ui.design.FitText
+import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrTint
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.grTile
+import com.bydmate.app.ui.design.px
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -195,7 +204,7 @@ private fun Direction(moving: Boolean, bearing: Float?, modifier: Modifier) {
 private fun LabelRow(icon: Int, tint: Color, text: String, modifier: Modifier = Modifier) {
     val p = LocalGr.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        GrIcon(icon, 30f, p.ink(tint))
+        GrIcon(icon, 30f, tint)
         Spacer(Modifier.width(px(10)))
         Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
     }
@@ -284,7 +293,7 @@ private fun CompassRose(bearing: Float?, modifier: Modifier) {
     )
     val north = grStyle(28f, 600, color = p.heat, tnum = false)
     val other = grStyle(26f, 600, color = p.textSecondary, tnum = false)
-    val layouts = remember(letters, p, GraphiteLookState.font) {
+    val layouts = remember(letters, p) {
         letters.mapIndexed { i, l -> measurer.measure(l, if (i == 0) north else other) }
     }
     val line = p.textSecondary

@@ -1,6 +1,7 @@
 package com.bydmate.app.ui.home.graphite
 
 import com.bydmate.app.ui.automation.LevelFamily
+import com.bydmate.app.ui.design.GrSeats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test

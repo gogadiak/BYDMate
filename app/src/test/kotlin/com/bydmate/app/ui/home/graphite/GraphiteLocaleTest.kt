@@ -1,7 +1,10 @@
 package com.bydmate.app.ui.home.graphite
 
-import androidx.compose.ui.graphics.Color
 import com.bydmate.app.data.autoservice.Pm25
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.GrMaterial
+import com.bydmate.app.ui.design.grLang
+import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import java.time.LocalDate
 import java.time.ZoneId
@@ -66,13 +69,6 @@ class GraphiteLocaleTest {
         assertEquals("Engine running", engineChip(1240, GrLang.EN))
     }
 
-    @Test fun cabinNotes() {
-        assertEquals("Авто · 22,0°", cabinNote(true, true, 22, GrLang.RU))
-        assertEquals("Auto · 22.0°", cabinNote(true, true, 22, GrLang.EN))
-        assertEquals("Climate · 22.0°", cabinNote(false, true, 22, GrLang.EN))
-        assertEquals("Ice risk", outsideNote(2, GrLang.EN))
-    }
-
     @Test fun weekLabels() {
         fun week(lang: GrLang) = EnergyBuckets.build(emptyList(), ChartPeriod.WEEK, monday, lang).labels
         assertEquals(listOf("Вт", "Ср", "Чт", "Пт", "Сб", "Вс", "Пн"), week(GrLang.RU))
@@ -93,22 +89,9 @@ class GraphiteLocaleTest {
         assertEquals("13.8", voltageText(13.84, GrLang.EN))
     }
 
-    @Test fun tripCellsInEnglish() {
-        val s = TripCardModel(TripCardMode.CURRENT, 40.0, 72, 15, 8.4, 2.1, 0.6, 0.0)
-        val cells = tripCells(s, hasFuelTank = true, primary = Color.White, lang = GrLang.EN)
-        assertEquals(listOf("1 h 12 min", "15 min", "8.4 · 2.1", "0.6 · 0.0"), cells.map { it.value })
-        assertEquals(listOf("on the road", "parked", "kWh · L on the road", "kWh · L parked"), cells.map { it.label })
-    }
-
-    @Test fun lookTitles() {
-        assertEquals(listOf("None", "Glass", "Frosted glass", "Piano black", "Metal", "Titanium", "Fine sand", "Concrete", "Honeycomb", "Dark wood", "Topography"), GrMaterial.entries.map { it.title(GrLang.EN) })
-        assertEquals(listOf("Flat", "Convex", "Concave"), GrRelief.entries.map { it.title(GrLang.EN) })
-        for (lang in GrLang.entries) {
-            for (m in GrMaterial.entries) assertEquals(lang.name, false, m.title(lang).isBlank())
-            for (r in GrRelief.entries) assertEquals(lang.name, false, r.title(lang).isBlank())
-        }
-        assertEquals(GrMaterial.entries.map { it.title }, GrMaterial.entries.map { it.title(GrLang.RU) })
-        assertEquals(GrRelief.entries.map { it.title }, GrRelief.entries.map { it.title(GrLang.RU) })
+    @Test fun materialNames() {
+        assertEquals(listOf("Нет", "Песок", "Соты", "Топо"), GrMaterial.entries.map { it.title(GrLang.RU) })
+        assertEquals(listOf("None", "Sand", "Comb", "Topo"), GrMaterial.entries.map { it.title(GrLang.EN) })
     }
 
     @Test fun englishHasNoCyrillic() {
@@ -117,11 +100,9 @@ class GraphiteLocaleTest {
             val d = LocalDate.of(2026, 11, 16)
             val texts = listOfNotNull(
                 grDate(d, lang), grDuration(72, lang), powerChip(2, lang), powerChip(0, lang), engineChip(1, lang),
-                cabinNote(true, true, 22, lang), cabinNote(false, true, 22, lang), outsideNote(0, lang),
                 insulationText(3_500, lang), insulationText(12_000, lang),
             ) +
-                GrMaterial.entries.map { it.title(lang) } + GrRelief.entries.map { it.title(lang) } +
-                tripCells(TripCardModel.EMPTY, true, Color.White, lang).flatMap { listOf(it.value, it.label) } +
+                GrMaterial.entries.map { it.title(lang) } +
                 lang.words.let { listOf(it.km, it.kwh, it.litre, it.kmh, it.rpm, it.cabin, it.outside) }
             for (t in texts) assertEquals("$lang: $t", false, t.cyrillic())
         }

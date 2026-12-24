@@ -1,21 +1,17 @@
 package com.bydmate.app.ui.automation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
-import com.bydmate.app.data.automation.ActionDispatcher
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
@@ -23,15 +19,10 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.ui.platform.LocalContext
-import com.bydmate.app.ui.components.AppAlertDialog
-import com.bydmate.app.ui.skin.Checkbox // fork: skin
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import com.bydmate.app.ui.skin.OutlinedTextField // fork: skin
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,15 +30,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
+import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.local.entity.ActionDef
+import com.bydmate.app.ui.components.AppAlertDialog
 import com.bydmate.app.ui.components.AppLaunchPickerDialog
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.ui.components.TextButton
+import com.bydmate.app.ui.components.appCheckboxColors
+import com.bydmate.app.ui.components.appFieldColors
+import com.bydmate.app.ui.components.appTile
+import com.bydmate.app.ui.design.*
 
 // --- App Launch Action Controls ---
 
@@ -69,8 +67,7 @@ internal fun AppLaunchActionControls(
 
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -79,7 +76,7 @@ internal fun AppLaunchActionControls(
         Icon(
             imageVector = Icons.Outlined.Apps,
             contentDescription = null,
-            tint = AccentTeal,
+            tint = AccentGreen,
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(6.dp))
@@ -126,8 +123,7 @@ internal fun AppCloseActionControls(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CardSurface, RoundedCornerShape(6.dp))
-                .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+                .appTile()
                 .clickable { editing = true }
                 .heightIn(min = FIELD_HEIGHT)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -136,7 +132,7 @@ internal fun AppCloseActionControls(
             Icon(
                 imageVector = Icons.Outlined.Apps,
                 contentDescription = null,
-                tint = AccentTeal,
+                tint = AccentGreen,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(6.dp))
@@ -178,8 +174,7 @@ internal fun MediaKeyActionControls(payload: String?, modifier: Modifier = Modif
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CardSurface, RoundedCornerShape(6.dp))
-                .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+                .appTile()
                 .heightIn(min = FIELD_HEIGHT)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -187,7 +182,7 @@ internal fun MediaKeyActionControls(payload: String?, modifier: Modifier = Modif
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = AccentTeal,
+                tint = AccentGreen,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(6.dp))
@@ -221,8 +216,7 @@ internal fun UrlActionControls(
 
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -231,7 +225,7 @@ internal fun UrlActionControls(
         Icon(
             imageVector = Icons.Outlined.Link,
             contentDescription = null,
-            tint = AccentTeal,
+            tint = AccentGreen,
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(6.dp))
@@ -269,22 +263,11 @@ private fun UrlEditDialog(
     val urlValid = trimmed.matches(Regex("^[a-zA-Z][a-zA-Z0-9+.\\-]*:.+"))
     val canSave = trimmed.isNotBlank() && urlValid
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = TextPrimary,
-        unfocusedTextColor = TextPrimary,
-        focusedBorderColor = AccentGreen,
-        unfocusedBorderColor = CardBorder,
-        focusedLabelColor = AccentGreen,
-        unfocusedLabelColor = TextSecondary,
-        cursorColor = AccentGreen,
-        errorBorderColor = Color(0xFFEF4444),
-        errorLabelColor = Color(0xFFEF4444)
-    )
+    val fieldColors = appFieldColors()
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CardSurface,
-        title = { Text(stringResource(R.string.automation_url_dialog_title), color = TextPrimary, fontSize = 16.sp) },
+        title = stringResource(R.string.automation_url_dialog_title),
         text = {
             Column {
                 OutlinedTextField(
@@ -309,11 +292,7 @@ private fun UrlEditDialog(
                     Checkbox(
                         checked = minimize,
                         onCheckedChange = { minimize = it },
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = AccentGreen,
-                            uncheckedColor = CardBorder,
-                            checkmarkColor = TextPrimary
-                        )
+                        colors = appCheckboxColors()
                     )
                     Text(
                         stringResource(R.string.automation_url_minimize_label),

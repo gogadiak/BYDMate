@@ -8,9 +8,9 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -23,8 +23,8 @@ import androidx.core.content.ContextCompat
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.service.TrackingService
+import com.bydmate.app.ui.design.BYDMateTheme
 import com.bydmate.app.ui.navigation.AppNavigation
-import com.bydmate.app.ui.theme.BYDMateTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import javax.inject.Inject
@@ -72,12 +72,8 @@ class MainActivity : AppCompatActivity() {
             var lang by remember {
                 mutableStateOf(prefs.getString(LocalePreferences.KEY_LANG, null) ?: DEFAULT_LANG)
             }
-            var fontScale by remember { mutableStateOf(LocalePreferences.readFontScale(prefs)) }
             DisposableEffect(prefs) {
                 val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
-                    if (key == LocalePreferences.KEY_FONT_SCALE) {
-                        fontScale = LocalePreferences.readFontScale(p)
-                    }
                     if (key == LocalePreferences.KEY_LANG) {
                         val newLang = p.getString(key, DEFAULT_LANG) ?: DEFAULT_LANG
                         if (newLang != lang) {
@@ -101,10 +97,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            BYDMateTheme(fontScale = fontScale) {
-                CompositionLocalProvider(
-                    LocalConfiguration provides localizedConfig,
-                ) {
+            CompositionLocalProvider(LocalConfiguration provides localizedConfig) {
+                BYDMateTheme {
                     AppNavigation(
                         settingsRepository = settingsRepository,
                     )

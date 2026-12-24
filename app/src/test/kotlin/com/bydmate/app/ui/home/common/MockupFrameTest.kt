@@ -1,5 +1,8 @@
 package com.bydmate.app.ui.home.common
 
+import com.bydmate.app.ui.design.FluidFrame
+import com.bydmate.app.ui.design.fluidFrame
+import com.bydmate.app.ui.design.insetsPending
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

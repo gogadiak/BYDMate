@@ -141,15 +141,13 @@ class TripCardCalcTest {
         assertNull(m.parkKwh)
     }
 
-    @Test fun missingFuelCounterReadsDashInLitres() {
+    @Test fun missingFuelCounterLeavesLitresUnknown() {
         val d = DrivePark(driveMs = 10 * min, parkMs = 5 * min, driveKwh = 4.9, parkKwh = 0.6)
         val live = LiveTripState(open(t0800, t0800 + 15 * min, 5.0, kwh = 5.5).copy(split = d))
         val m = TripCardCalc.from(live, emptyList(), day)
         assertEquals(4.9, m.driveKwh!!, 1e-9)
         assertNull(m.driveL)
         assertNull(m.parkL)
-        val cells = tripCells(m, hasFuelTank = true, primary = androidx.compose.ui.graphics.Color.White)
-        assertEquals(listOf("4,9 · —", "0,6 · —"), cells.drop(2).map { it.value })
     }
 
     @Test fun finishedSplitWinsOverOverlappingRecordedRow() {

@@ -27,10 +27,6 @@ internal fun anchoredPosition(
 internal fun NowPlaying.livePosition(nowMs: Long): Long? =
     anchoredPosition(positionMs, positionAtMs, nowMs, isPlaying, playbackSpeed, durationMs)
 
-/** This state with its position run forward to [nowMs], for the retro homes' counters. */
-internal fun NowPlaying.advancedTo(nowMs: Long): NowPlaying =
-    if (!isPlaying || positionMs == null) this else copy(positionMs = livePosition(nowMs), positionAtMs = nowMs)
-
 /**
  * F3: holds the metadata of one controller and fetches it (a binder call that unparcels the cover)
  * only when the controller changes. A MediaController callback pushes later changes with [set].

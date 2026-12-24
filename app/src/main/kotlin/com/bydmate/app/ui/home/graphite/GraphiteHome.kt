@@ -1,47 +1,22 @@
 package com.bydmate.app.ui.home.graphite
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import com.bydmate.app.service.TrackingService
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.MusicControls
 import com.bydmate.app.ui.home.NowPlaying
-import com.bydmate.app.ui.home.common.MockupFrame
-import com.bydmate.app.ui.home.cdrive.ChartPeriod
-import com.bydmate.app.ui.home.common.px
-import kotlinx.coroutines.delay
-
-private const val ONLINE_TICK_MS = 5_000L
-
-/** Width of both side columns (mockup px); the centre keeps what 790 + 820 left it. */
-internal const val SIDE_COLUMN = 805f
+import com.bydmate.app.ui.tech.TyreIdsViewModel
+import com.bydmate.app.ui.tech.TyreWindow
 
 /** The Engine card under the photos (owner, 2026-12-09: 144 with the 40 px titles). */
 internal const val ENGINE_CARD_H = 144f
@@ -49,121 +24,32 @@ internal const val ENGINE_CARD_H = 144f
 /** The player under Battery & Fuel. */
 internal const val MUSIC_CARD_H = 300f
 
-/**
- * The Graphite home's mockup height: the car's 1208 px content area less the app's 64 dp (128 px)
- * bottom bar, which stays under this home as on every tab (the home's own menu is gone, owner
- * 2026-11-20). The cards' row takes the room.
- */
-internal const val GRAPHITE_DESIGN_H = 1080
-
-/**
- * The Graphite home (tools/graphite/design): top bar and six cards on the SPEC §2 grid; the app's
- * bottom bar sits below it. The palette and the card look follow GraphiteLookState (Settings);
- * live values redraw at most once a second (RetroHome samples).
- */
+/** The dashboard's page: the cards on the SPEC §2 grid; live values redraw at most once a second (RetroHome samples). */
 @Composable
-fun GraphiteHome(
-    data: HomeData,
+internal fun GraphiteHome(
+    data: State<HomeData>,
     music: State<NowPlaying>, // read only inside the media card, so a track change recomposes just that card
     controls: MusicControls,
-    vm: GraphiteViewModel = hiltViewModel(),
+    vm: GraphiteViewModel,
+    tyres: TyreIdsViewModel = hiltViewModel(),
 ) {
     val period by vm.period.collectAsStateWithLifecycle()
     val energy by vm.energy.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
     val soh by vm.sohPercent.collectAsStateWithLifecycle()
-    val pm25 by vm.pm25.collectAsStateWithLifecycle()
-    val lang = rememberGrLang()
+    val lang = LocalGrLang.current
     // The week chart's day labels are built in the view model, in this language.
     LaunchedEffect(lang) { vm.setLang(lang) }
-    val pmSides = remember(pm25, lang) { pm25Sides(pm25, lang) }
-    val online = rememberOnline()
     val tankL by vm.tankCapacityL.collectAsStateWithLifecycle()
     val power by vm.powertrain.collectAsStateWithLifecycle()
-    val pressureUnit by vm.pressureUnit.collectAsStateWithLifecycle()
-    val guidance = rememberGuidance()
     val capacityKwh by vm.batteryCapacityKwh.collectAsStateWithLifecycle()
     val carName by vm.carName.collectAsStateWithLifecycle()
     val tripAvg by vm.tripAverages.collectAsStateWithLifecycle()
-    val v12Low = vm.v12Low()
-
-    val tyres: com.bydmate.app.ui.tech.TyreIdsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
-    androidx.compose.runtime.CompositionLocalProvider(LocalOpenTyres provides tyres::open) {
-        GraphiteScreen(
-            lang,
-            GraphiteCardsState(data, period, energy, trip, soh, pmSides, tankL, power, pressureUnit, guidance, capacityKwh, carName, tripAvg, v12Low),
-            online, music, controls, vm::select,
+    CompositionLocalProvider(LocalOpenTyres provides tyres::open) {
+        GraphiteCards(
+            GraphiteCardsState(data.value, period, energy, trip, soh, tankL, power, rememberGuidance(), capacityKwh, carName, tripAvg, vm.v12Low()),
+            music, controls, vm::select, Modifier.fillMaxSize(),
         )
     }
-    com.bydmate.app.ui.tech.TyreWindow(tyres)
-}
-
-/** The whole home from its state: top bar and the cards on the scheme's background (also drawn by the screenshot test). */
-@Composable
-internal fun GraphiteScreen(
-    lang: GrLang,
-    s: GraphiteCardsState,
-    online: Boolean,
-    music: State<NowPlaying>,
-    controls: MusicControls,
-    onPeriod: (ChartPeriod) -> Unit,
-) {
-    CompositionLocalProvider(
-        LocalGr provides GraphiteLookState.palette,
-        LocalGrLook provides GraphiteLookState.look,
-        LocalGrLang provides lang,
-    ) {
-        // The bands (only where the window is taller than the car's) take the scheme's background,
-        // the same as the «Graphite» skin's bar below.
-        MockupFrame(designH = GRAPHITE_DESIGN_H, letterbox = LocalGr.current.bg, fillHeight = true) {
-            val p = LocalGr.current
-            Column(
-                Modifier.fillMaxSize().grBackground(p).padding(start = px(32), top = px(22), end = px(32), bottom = px(22)),
-                verticalArrangement = Arrangement.spacedBy(px(20)),
-            ) {
-                TopBar(s.data, s.pmSides, online, Modifier.fillMaxWidth().height(px(68)))
-                GraphiteCards(s, music, controls, onPeriod, Modifier.fillMaxWidth().weight(1f))
-            }
-        }
-    }
-}
-
-/**
- * Bg, plus the BgGlow radial where the variant has one: CSS `radial-gradient(1600px 900px at
- * 50% 40%, BgGlow, Bg 70%)`, i.e. an ellipse with radii 1600 × 900 reaching Bg at 70 %.
- * Also the screen background of the «Graphite» app skin (ui/skin/GraphiteSkinParts.kt).
- */
-@Composable
-internal fun Modifier.grBackground(p: GrPalette): Modifier = this then remember(p) { backgroundModifier(p) }
-
-private fun backgroundModifier(p: GrPalette): Modifier = Modifier.drawWithCache {
-    val u = px(1).toPx()
-    val c = Offset(size.width * 0.5f, size.height * 0.4f)
-    val rx = 1600 * u
-    val glow = if (p.bgGlow == p.bg) null else Brush.radialGradient(0f to p.bgGlow, 0.7f to p.bg, 1f to p.bg, center = c, radius = rx)
-    onDrawBehind {
-        drawRect(p.bg)
-        // the ellipse is wider than the frame: clip so it never paints the letterbox
-        if (glow != null) clipRect { scale(1f, 900f / 1600f, pivot = c) { drawCircle(glow, radius = rx, center = c) } }
-    }
-}
-
-/**
- * The car link: the transport is up and a snapshot came in recently (TrackingService keeps the
- * last one after a loss). Re-checked every few seconds while started.
- */
-@Composable
-private fun rememberOnline(): Boolean {
-    val connected by TrackingService.vehicleDataConnected.collectAsStateWithLifecycle()
-    var fresh by remember { mutableStateOf(isOnline(true, TrackingService.lastDataAtMs, System.currentTimeMillis())) }
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(owner) {
-        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                fresh = isOnline(true, TrackingService.lastDataAtMs, System.currentTimeMillis())
-                delay(ONLINE_TICK_MS)
-            }
-        }
-    }
-    return connected && fresh
+    TyreWindow(tyres)
 }

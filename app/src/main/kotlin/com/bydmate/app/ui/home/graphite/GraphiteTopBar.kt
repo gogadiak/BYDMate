@@ -4,16 +4,15 @@ import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -33,14 +33,23 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.bydmate.app.R
+import com.bydmate.app.ui.design.Chip
+import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.blurPaint
+import com.bydmate.app.ui.design.grPill
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.highlight
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
+import com.bydmate.app.ui.home.LocalAppTabs
+import com.bydmate.app.ui.home.Screen
 import com.bydmate.app.ui.home.cdrive.ReadyLamp
 import com.bydmate.app.ui.home.cdrive.ReadyShown
-import com.bydmate.app.ui.home.common.px
-import com.bydmate.app.ui.navigation.LocalAppTabs
-import com.bydmate.app.ui.navigation.Screen
-import kotlinx.coroutines.delay
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 
 /* ---------------------------------------------------------------- top bar */
 
@@ -89,17 +98,17 @@ private fun HomeTabs() {
     val p = LocalGr.current
     val model = LocalAppTabs.current
     Row(
-        Modifier.height(px(56)).grPill(p.chip, p.chipEdge, p.edgeStyle, 28f).padding(horizontal = px(4)),
+        Modifier.height(px(56)).grPill(p.chip, p.chipEdge, 28f).padding(horizontal = px(4)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Screen.entries.forEach { screen ->
             val on = screen.route == model.selectedRoute
-            val color = if (on) p.electric else p.textSecondary
+            val color = if (on) p.highlight else p.textSecondary
             Row(
                 Modifier
                     .height(px(48))
                     .clip(RoundedCornerShape(px(24)))
-                    .background(if (on) p.electric.copy(alpha = 0.14f) else Color.Transparent)
+                    .background(if (on) p.highlight.copy(alpha = 0.14f) else Color.Transparent)
                     .clickable { if (!on) model.onSelect(screen.route) }
                     .padding(horizontal = px(22)),
                 verticalAlignment = Alignment.CenterVertically,

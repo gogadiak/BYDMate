@@ -1,6 +1,8 @@
 package com.bydmate.app.ui.home.graphite
 
 import com.bydmate.app.data.autoservice.Pm25
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.words
 import kotlin.math.roundToInt
 
 /* The battery and air readings as the cards print them: PM2.5 grades, SOH, voltage, insulation. */

@@ -2,7 +2,6 @@ package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.layout.Layout
-import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -29,11 +26,23 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
+import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.GrPalette
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.HeaderIcon
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.fs
+import com.bydmate.app.ui.design.grCard
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.grTile
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
-import com.bydmate.app.ui.home.common.fs
-import com.bydmate.app.ui.home.common.px
 
 /* ---------------------------------------------------------------- «Engine» (owner, 2026-11-30) */
 
@@ -210,6 +219,5 @@ private const val RPM_SLOT = 266f
 
 /** Coolant on its thermometer; below 70 °C the engine is cold only while it runs (stopped, it just cools). */
 internal fun coolantColor(p: GrPalette, c: Int?, running: Boolean): androidx.compose.ui.graphics.Color {
-    val level = thermalLevel(ThermalKind.COOLANT, c)
-    return if (level == ThermalLevel.COLD && !running) p.textPrimary else p.thermoColor(ThermoScale.COOLANT, c)
+    return if (!running && c != null && c < ThermoScale.COOLANT.comfLow) p.textPrimary else p.thermoColor(ThermoScale.COOLANT, c)
 }

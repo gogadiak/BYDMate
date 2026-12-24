@@ -180,8 +180,5 @@ data class HomeData(
     }
 }
 
-/** "21°" or "—". */
-fun Int?.deg(): String = this?.let { "$it°" } ?: "—"
-
 /** A temperature the car really reported, else null: the car's sentinels fall outside −60..250 °C. */
 internal fun plausibleTempC(v: Int?): Int? = v?.takeIf { it in -60..250 }

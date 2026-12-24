@@ -1,51 +1,42 @@
 package com.bydmate.app.ui.places
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import com.bydmate.app.ui.skin.Button // fork: skin
-import androidx.compose.material3.ButtonDefaults
-import com.bydmate.app.ui.skin.Card // fork: skin
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import com.bydmate.app.ui.skin.Text // fork: skin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
 import com.bydmate.app.data.local.entity.PlaceEntity
-import com.bydmate.app.ui.settings.SettingHint
-import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.CardSurface
-import com.bydmate.app.ui.theme.NavyDark
-import com.bydmate.app.ui.theme.SocRed
-import com.bydmate.app.ui.theme.TextMuted
-import com.bydmate.app.ui.theme.TextPrimary
-import com.bydmate.app.ui.theme.TextSecondary
+import com.bydmate.app.ui.design.GR_BUTTON_H
+import com.bydmate.app.ui.design.GR_GAP
+import com.bydmate.app.ui.design.GrBody
+import com.bydmate.app.ui.design.GrButton
+import com.bydmate.app.ui.design.GrIconButton
+import com.bydmate.app.ui.design.GrNote
+import com.bydmate.app.ui.design.GrTile
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.px
 
+/** The places rules can wait for: a tap edits one, the button adds one. */
 @Composable
 fun PlacesInlineContent(viewModel: PlacesViewModel = hiltViewModel()) {
     val places by viewModel.places.collectAsStateWithLifecycle()
@@ -90,115 +81,27 @@ fun PlacesInlineContent(viewModel: PlacesViewModel = hiltViewModel()) {
         )
     }
 
-    SettingHint(stringResource(R.string.settings_places_inline_hint))
-
-    // Plain Column + forEach — settings panel is already inside verticalScroll,
-    // so LazyColumn would crash with nested scrollable containers.
-    if (places.isEmpty()) {
-        Text(
-            text = stringResource(R.string.places_empty),
-            color = TextMuted,
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-        )
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            places.forEach { place ->
-                PlaceRow(
-                    place = place,
-                    usageCount = usageCounts[place.id] ?: 0,
-                    onEdit = { editing = place },
-                    onDelete = { viewModel.delete(place) }
-                )
-            }
-        }
+    GrNote(stringResource(R.string.settings_places_inline_hint))
+    if (places.isEmpty()) GrBody(stringResource(R.string.places_empty), Modifier.padding(vertical = px(24)), LocalGr.current.textSecondary)
+    Column(Modifier.padding(vertical = px(20)).heightIn(max = px(LIST_H)).verticalScroll(rememberScrollState()), Arrangement.spacedBy(px(GR_GAP))) {
+        places.forEach { place -> PlaceRow(place, usageCounts[place.id] ?: 0, onEdit = { editing = place }, onDelete = { viewModel.delete(place) }) }
     }
-
-    Button(
-        onClick = { showAddDialog = true },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp),
-        shape = RoundedCornerShape(8.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = AccentGreen,
-            contentColor = NavyDark
-        )
-    ) {
-        Text(stringResource(R.string.places_add_button), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-    }
+    GrButton(Icons.Outlined.Add, stringResource(R.string.places_add_button), { showAddDialog = true }, Modifier.fillMaxWidth().height(px(GR_BUTTON_H)), on = true)
 }
 
+private const val LIST_H = 640
+
+/** A place; one that rules use cannot be deleted. */
 @Composable
-private fun PlaceRow(
-    place: PlaceEntity,
-    usageCount: Int,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
-) {
-    val inUse = usageCount > 0
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurface),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onEdit() }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = place.name,
-                    color = TextPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.places_row_coords, place.lat, place.lon, place.radiusM),
-                    color = TextSecondary,
-                    fontSize = 12.sp
-                )
-                if (inUse) {
-                    Text(
-                        text = stringResource(R.string.places_row_in_use, usageCount),
-                        color = TextMuted,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-            Row {
-                IconButton(
-                    onClick = onEdit,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = stringResource(R.string.places_edit_content_description),
-                        tint = AccentGreen,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(
-                    onClick = onDelete,
-                    enabled = !inUse,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = stringResource(R.string.places_delete_content_description),
-                        tint = if (inUse) TextMuted else SocRed,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
+private fun PlaceRow(place: PlaceEntity, usageCount: Int, onEdit: () -> Unit, onDelete: () -> Unit) =
+    GrTile(on = false, onEdit, Modifier.fillMaxWidth(), arrangement = Arrangement.spacedBy(px(GR_GAP))) {
+        Column(Modifier.weight(1f).padding(horizontal = px(26), vertical = px(16))) {
+            GrBody(place.name, maxLines = 1)
+            GrNote(stringResource(R.string.places_row_coords, place.lat, place.lon, place.radiusM))
+            if (usageCount > 0) GrNote(stringResource(R.string.places_row_in_use, usageCount))
         }
+        GrIconButton(
+            Icons.Outlined.Delete, stringResource(R.string.places_delete_content_description), onDelete,
+            Modifier.padding(end = px(16)).size(px(100), px(80)), enabled = usageCount == 0,
+        )
     }
-}

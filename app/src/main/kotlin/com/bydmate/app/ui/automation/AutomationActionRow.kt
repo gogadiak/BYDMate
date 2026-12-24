@@ -3,71 +3,67 @@ package com.bydmate.app.ui.automation
 import android.content.Context
 import android.media.AudioManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.minimumInteractiveComponentSize
-import kotlinx.coroutines.delay
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WifiTethering
-import com.bydmate.app.util.appLocalizedContext
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.compose.ui.platform.LocalContext
-import com.bydmate.app.ui.skin.Button // fork: skin
+import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import com.bydmate.app.ui.skin.Slider // fork: skin
-import com.bydmate.app.ui.skin.Switch // fork: skin
-import com.bydmate.app.ui.skin.Text // fork: skin
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.PlaceEntity
-import com.bydmate.app.ui.components.bydSwitchColors
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.ui.components.appSwitchColors
+import com.bydmate.app.ui.components.appTile
+import com.bydmate.app.ui.design.*
+import com.bydmate.app.ui.design.GrIconButton
+import com.bydmate.app.ui.design.GrOption
+import com.bydmate.app.util.appLocalizedContext
 import java.text.NumberFormat
+import kotlinx.coroutines.delay
 
 // --- Action Row ---
 
@@ -93,17 +89,12 @@ internal fun ActionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(CardSurface, FIELD_SHAPE)
-            .border(
-                if (highlight) 1.5.dp else 1.dp,
-                if (highlight) AccentOrange else AccentTeal.copy(alpha = 0.2f),
-                FIELD_SHAPE,
-            )
+            .appTile(needs = highlight)
             .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.Top
     ) {
         Box(Modifier.width(24.dp).height(MIN_TOUCH), contentAlignment = Alignment.CenterStart) {
-            Text("${index + 1}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AccentTeal)
+            Text("${index + 1}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AccentGreen)
         }
 
         // "Выполнить сейчас" — fire this vehicle action immediately for live testing.
@@ -241,7 +232,7 @@ private fun LevelActionControls(
 }
 
 /**
- * One graded value in one line: icon, [header] (name or dropdown), minus, a slider with a tick
+ * One graded value: [header] (name or dropdown), and under it the icon, minus, a slider with a tick
  * per step, plus and the value. Minus and plus are 48 dp and stop at the ends of [range]; the
  * value keeps a fixed minimum width so the slider does not jump when «выкл» becomes «3».
  */
@@ -255,14 +246,10 @@ private fun LevelRow(
     onValue: (Int) -> Unit,
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit,
-) {
-    Row(
-        modifier.heightIn(min = MIN_TOUCH),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = AccentTeal, modifier = Modifier.size(20.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { header() }
+) = Column(modifier, Arrangement.spacedBy(4.dp)) {
+    header()
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = AccentGreen, modifier = Modifier.size(20.dp))
         LevelStepButton(Icons.Outlined.Remove, stringResource(R.string.auto_a11y_level_down), value > range.first) {
             onValue(levelStep(value, range, step, up = false))
         }
@@ -271,40 +258,21 @@ private fun LevelRow(
             onValueChange = { v -> levelSnap(v, range, step).let { if (it != value) onValue(it) } },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = ((range.last - range.first) / step - 1).coerceAtLeast(0),
-            modifier = Modifier.weight(LEVEL_SLIDER_WEIGHT),
+            modifier = Modifier.weight(1f),
         )
         LevelStepButton(Icons.Outlined.Add, stringResource(R.string.auto_a11y_level_up), value < range.last) {
             onValue(levelStep(value, range, step, up = true))
         }
         Text(
-            valueText,
-            fontSize = EDITOR_TEXT,
-            color = AccentTeal,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.widthIn(min = 64.dp),
+            valueText, Modifier.widthIn(min = 64.dp), AccentGreen, EDITOR_TEXT, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.End, maxLines = 1,
         )
     }
 }
 
-/** The slider's share next to the name, so a long name does not squeeze it away. */
-private const val LEVEL_SLIDER_WEIGHT = 1.2f
-
 @Composable
-private fun LevelStepButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(MIN_TOUCH)
-            .clip(FIELD_SHAPE)
-            .background(CardSurfaceElevated)
-            .border(1.5.dp, CardBorder, FIELD_SHAPE)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, description, tint = if (enabled) AccentGreen else TextMuted, modifier = Modifier.size(24.dp))
-    }
-}
+private fun LevelStepButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) =
+    GrIconButton(icon, description, onClick, Modifier.size(MIN_TOUCH), enabled = enabled)
 
 // Delay options, in ms
 internal val DELAY_OPTION_MS = listOf(500L, 1000L, 2000L, 3000L, 5000L, 10000L, 30000L, 60000L)
@@ -366,7 +334,7 @@ private fun DelayActionControls(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterVertically)) {
-            Icon(Icons.Outlined.HourglassEmpty, contentDescription = null, tint = AccentTeal, modifier = Modifier.size(20.dp))
+            Icon(Icons.Outlined.HourglassEmpty, contentDescription = null, tint = AccentGreen, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.auto_ui_wait), fontSize = EDITOR_TEXT, color = TextPrimary)
         }
@@ -462,7 +430,7 @@ private fun OnOffToggleControls(
     val isToggle = action.kind == "toggle"
     Column(modifier = modifier) {
         Row(Modifier.heightIn(min = MIN_TOUCH), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = AccentTeal, modifier = Modifier.size(20.dp))
+            Icon(icon, null, tint = AccentGreen, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(displayLabel, fontSize = EDITOR_TEXT, color = TextPrimary)
         }
@@ -487,26 +455,10 @@ private fun OnOffToggleControls(
     }
 }
 
-/** «Включить / Отключить / Переключить»: green outline when chosen, 40dp to see, 48dp to touch. */
+/** «Включить / Отключить / Переключить». */
 @Composable
-private fun StateChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .heightIn(min = FIELD_HEIGHT)
-            .clip(FIELD_SHAPE)
-            .background(if (selected) AccentGreen.copy(alpha = 0.12f) else CardSurface)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) AccentGreen else CardBorder, FIELD_SHAPE)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label, fontSize = EDITOR_TEXT, fontWeight = FontWeight.SemiBold,
-            color = if (selected) AccentGreen else TextSecondary,
-        )
-    }
-}
+private fun StateChip(label: String, selected: Boolean, onClick: () -> Unit) =
+    GrOption(label, selected, onClick, Modifier.widthIn(min = 100.dp).height(MIN_TOUCH))
 
 // --- Hotspot Action Controls ---
 
@@ -525,7 +477,7 @@ private fun HotspotActionControls(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.WifiTethering, null, tint = AccentTeal, modifier = Modifier.size(20.dp))
+        Icon(Icons.Outlined.WifiTethering, null, tint = AccentGreen, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(displayLabel, fontSize = EDITOR_TEXT, color = TextPrimary)
         Spacer(Modifier.weight(1f))
@@ -542,7 +494,7 @@ private fun HotspotActionControls(
                 val name = if (checked) onLabel else offLabel
                 onUpdate(action.copy(payload = payload, displayName = "$displayLabel: $name"))
             },
-            colors = bydSwitchColors()
+            colors = appSwitchColors()
         )
     }
 }
@@ -554,13 +506,12 @@ private fun HotspotActionControls(
 private fun ScreenActionControls(payload: String?, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Tune, null, tint = AccentTeal, modifier = Modifier.size(20.dp))
+        Icon(Icons.Outlined.Tune, null, tint = AccentGreen, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(
@@ -579,15 +530,14 @@ private fun SystemKeyActionControls(kind: String, modifier: Modifier = Modifier)
     val back = kind == "go_back"
     Row(
         modifier = modifier
-            .background(CardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, CardBorder, RoundedCornerShape(6.dp))
+            .appTile()
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             if (back) Icons.AutoMirrored.Outlined.ArrowBack else Icons.Outlined.Home,
-            null, tint = AccentTeal, modifier = Modifier.size(20.dp),
+            null, tint = AccentGreen, modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(

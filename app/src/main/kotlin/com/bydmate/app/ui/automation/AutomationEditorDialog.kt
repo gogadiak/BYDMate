@@ -5,111 +5,112 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.WbTwilight
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
-import com.bydmate.app.data.automation.AutomationEngine
-import com.bydmate.app.data.automation.OneShotTrigger
-import com.bydmate.app.data.automation.PowerOffWiperRule
-import com.bydmate.app.data.automation.pairedBluetoothDevices
-import com.bydmate.app.util.appLocalizedContext
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bluetooth
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Gamepad
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.outlined.Wifi
-import androidx.compose.ui.platform.LocalContext
-import com.bydmate.app.ui.skin.Button // fork: skin
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import com.bydmate.app.ui.skin.HorizontalDivider // fork: skin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import com.bydmate.app.ui.skin.Switch // fork: skin
-import com.bydmate.app.ui.skin.Text // fork: skin
-import com.bydmate.app.ui.skin.TextButton // fork: skin
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.DialogProperties
 import com.bydmate.app.R
 import com.bydmate.app.cluster.knownButtonNameRes
-import java.time.ZoneId
+import com.bydmate.app.data.automation.AutomationEngine
+import com.bydmate.app.data.automation.OneShotTrigger
+import com.bydmate.app.data.automation.PowerOffWiperRule
 import com.bydmate.app.data.automation.ScheduleSpec
 import com.bydmate.app.data.automation.minuteToHHmm
+import com.bydmate.app.data.automation.pairedBluetoothDevices
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.data.local.entity.TriggerDef
-import com.bydmate.app.ui.settings.LearnButtonDialog
-import com.bydmate.app.ui.components.bydSwitchColors
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.ui.components.LearnButtonDialog
+import com.bydmate.app.ui.components.appSwitchColors
+import com.bydmate.app.ui.components.appTile
+import com.bydmate.app.ui.design.*
+import com.bydmate.app.ui.design.GR_BUTTON_H
+import com.bydmate.app.ui.design.GR_GAP
+import com.bydmate.app.ui.design.GrBody
+import com.bydmate.app.ui.design.GrButton
+import com.bydmate.app.ui.design.GrOption
+import com.bydmate.app.ui.design.GrWindow
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.QUESTION_W
+import com.bydmate.app.ui.design.px
+import com.bydmate.app.util.appLocalizedContext
+import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 // --- Editor Dialog ---
 
 /** Fields, chips and dropdowns: 40dp to see, 48dp to touch. */
 internal val FIELD_HEIGHT = 40.dp
-internal val FIELD_SHAPE get() = RoundedCornerShape(8.dp) // fork: skin, live
+internal val FIELD_SHAPE = RoundedCornerShape(12.dp)
 internal val EDITOR_TEXT = 16.sp
 
 /** Where a missing part sits in the editor: left column (conditions) or right (actions), and its key. */
@@ -154,339 +155,301 @@ internal fun EditorDialog(
     val requestClose = {
         if (hasUnsavedChanges(original, editing)) askUnsaved = true else onDismiss()
     }
-    Dialog(
-        onDismissRequest = requestClose,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = false
-        )
+    GrWindow(
+        R.drawable.gr_ic_bolt, if (editing.isNew) stringResource(R.string.automation_editor_new_rule_title) else editing.name,
+        requestClose, dismissOutside = false,
     ) {
-        ScaledDialogContent {
-            val context = LocalContext.current
-            val missing = remember(editing, context) { missingParts(editing, context) }
-            val leftScroll = rememberScrollState()
-            val rightScroll = rememberScrollState()
-            // Content y of every row, so the grey «Сохранить» can scroll to what is missing.
-            val leftY = remember { mutableStateMapOf<String, Int>() }
-            val rightY = remember { mutableStateMapOf<String, Int>() }
-            val scope = rememberCoroutineScope()
-            fun Modifier.anchor(left: Boolean, key: String) = onGloballyPositioned {
-                (if (left) leftY else rightY)[key] = it.positionInParent().y.toInt()
-            }
-            val hasOneShot = editing.triggers.any { it.kind == OneShotTrigger.KIND }
+        val context = LocalContext.current
+        val missing = remember(editing, context) { missingParts(editing, context) }
+        val leftScroll = rememberScrollState()
+        val rightScroll = rememberScrollState()
+        // Content y of every row, so the grey «Сохранить» can scroll to what is missing.
+        val leftY = remember { mutableStateMapOf<String, Int>() }
+        val rightY = remember { mutableStateMapOf<String, Int>() }
+        val scope = rememberCoroutineScope()
+        fun Modifier.anchor(left: Boolean, key: String) = onGloballyPositioned {
+            (if (left) leftY else rightY)[key] = it.positionInParent().y.toInt()
+        }
+        val hasOneShot = editing.triggers.any { it.kind == OneShotTrigger.KIND }
 
-            Box(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 20.dp)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(NavyDeep, RoundedCornerShape(16.dp))
-                        .border(1.5.dp, CardBorder, RoundedCornerShape(16.dp))
-                ) {
-                    // Title bar
-                    Row(
+        Box(Modifier.fillMaxSize()) {
+            Column {
+                // Two columns
+                Row(modifier = Modifier.weight(1f)) {
+                    // Left: Name + Triggers
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(leftScroll)
+                            .padding(end = 16.dp)
                     ) {
-                        Text(
-                            if (editing.isNew) stringResource(R.string.automation_editor_new_rule_title) else editing.name,
-                            fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary,
-                            modifier = Modifier.weight(1f)
+                        EditorField(
+                            value = editing.name,
+                            onValueChange = { v -> onUpdate { copy(name = v) } },
+                            placeholder = stringResource(R.string.automation_rule_name_placeholder),
+                            highlight = Missing.Name in missing,
+                            enabled = !editing.saving,
+                            textStyle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary),
+                            modifier = Modifier.fillMaxWidth().anchor(true, "name"),
                         )
-                        IconButton(onClick = requestClose, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Outlined.Close, stringResource(R.string.automation_cancel_button), tint = TextSecondary)
-                        }
-                    }
-                    HorizontalDivider(color = CardBorder)
+                        Spacer(Modifier.height(14.dp))
+                        SectionHeader(stringResource(R.string.automation_section_when))
 
-                    // Two columns
-                    Row(modifier = Modifier.weight(1f)) {
-                        // Left: Name + Triggers
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .verticalScroll(leftScroll)
-                                .padding(16.dp, 12.dp)
-                        ) {
-                            EditorField(
-                                value = editing.name,
-                                onValueChange = { v -> onUpdate { copy(name = v) } },
-                                placeholder = stringResource(R.string.automation_rule_name_placeholder),
-                                highlight = Missing.Name in missing,
-                                enabled = !editing.saving,
-                                textStyle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary),
-                                modifier = Modifier.fillMaxWidth().anchor(true, "name"),
-                            )
-                            Spacer(Modifier.height(14.dp))
-                            SectionHeader(stringResource(R.string.automation_section_when))
-
-                            // «Все условия / Любое условие» only once there is something to combine.
-                            if (editing.triggers.size >= 2) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ChoiceChip(stringResource(R.string.auto_ui_logic_all), editing.triggerLogic == "AND") {
-                                        onUpdate { copy(triggerLogic = "AND") }
-                                    }
-                                    // A one-shot rule combines only with «Все условия».
-                                    ChoiceChip(
-                                        stringResource(R.string.auto_ui_logic_any), editing.triggerLogic == "OR",
-                                        enabled = !hasOneShot || editing.triggerLogic == "OR",
-                                    ) {
-                                        onUpdate { copy(triggerLogic = "OR") }
-                                    }
+                        // «Все условия / Любое условие» only once there is something to combine.
+                        if (editing.triggers.size >= 2) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ChoiceChip(stringResource(R.string.auto_ui_logic_all), editing.triggerLogic == "AND") {
+                                    onUpdate { copy(triggerLogic = "AND") }
                                 }
-                                Spacer(Modifier.height(8.dp))
-                            }
-
-                            editing.triggers.forEachIndexed { idx, trigger ->
-                                TriggerRow(
-                                    index = idx,
-                                    trigger = trigger,
-                                    places = places,
-                                    missing = missing,
-                                    showArrows = editing.triggers.size > 1,
-                                    onUpdate = { newTrigger ->
-                                        onUpdate {
-                                            copy(triggers = triggers.toMutableList().apply { set(idx, newTrigger) })
-                                        }
-                                    },
-                                    onMoveUp = if (idx > 0) {
-                                        { onUpdate { copy(triggers = triggers.moveItem(idx, up = true)) } }
-                                    } else null,
-                                    onMoveDown = if (idx < editing.triggers.lastIndex) {
-                                        { onUpdate { copy(triggers = triggers.moveItem(idx, up = false)) } }
-                                    } else null,
-                                    onDelete = {
-                                        onUpdate {
-                                            copy(triggers = triggers.toMutableList().apply { removeAt(idx) })
-                                        }
-                                    },
-                                    modifier = Modifier.anchor(true, "t$idx"),
-                                )
-                                Spacer(Modifier.height(8.dp))
-                            }
-
-                            eventTriggerWithOthers(editing.triggers)?.let { kind ->
-                                EventTriggerWarning(kind)
-                                Spacer(Modifier.height(8.dp))
-                            }
-
-                            if (editing.triggers.size < 5) {
-                                AddTriggerButton(
-                                    places = places,
-                                    highlight = Missing.NoConditions in missing,
-                                    modifier = Modifier.anchor(true, "addTrigger"),
-                                    onAdd = { t ->
-                                        onUpdate {
-                                            copy(
-                                                triggers = triggers + t,
-                                                triggerLogic = if (t.kind == OneShotTrigger.KIND) "AND" else triggerLogic,
-                                            )
-                                        }
-                                    },
-                                )
-                            }
-                        }
-
-                        // Divider
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .width(1.dp)
-                                .background(CardBorder)
-                        )
-
-                        // Right: Actions + Settings
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .verticalScroll(rightScroll)
-                                .padding(16.dp, 12.dp)
-                        ) {
-                            SectionHeader(stringResource(R.string.automation_section_then))
-
-                            editing.actions.forEachIndexed { idx, action ->
-                                ActionRow(
-                                    index = idx,
-                                    action = action,
-                                    places = places,
-                                    highlight = missing.any { it is Missing.Action && it.action == idx + 1 },
-                                    showArrows = editing.actions.size > 1,
-                                    onUpdate = { newAction ->
-                                        onUpdate {
-                                            copy(actions = actions.toMutableList().apply { set(idx, newAction) })
-                                        }
-                                    },
-                                    onTest = onTestAction,
-                                    onMoveUp = if (idx > 0) {
-                                        { onUpdate { copy(actions = actions.moveItem(idx, up = true)) } }
-                                    } else null,
-                                    onMoveDown = if (idx < editing.actions.lastIndex) {
-                                        { onUpdate { copy(actions = actions.moveItem(idx, up = false)) } }
-                                    } else null,
-                                    onDelete = {
-                                        onUpdate {
-                                            copy(actions = actions.toMutableList().apply { removeAt(idx) })
-                                        }
-                                    },
-                                    modifier = Modifier.anchor(false, "a$idx"),
-                                )
-                                Spacer(Modifier.height(8.dp))
-                            }
-
-                            if (editing.actions.size < MAX_RULE_ACTIONS) {
-                                AddActionButton(
-                                    highlight = Missing.NoActions in missing,
-                                    modifier = Modifier.anchor(false, "addAction"),
-                                    onAdd = { a -> onUpdate { copy(actions = actions + a) } },
-                                )
-                            }
-
-                            Spacer(Modifier.height(20.dp))
-                            SectionHeader(stringResource(R.string.automation_section_settings))
-
-                            // Cooldown: «Не чаще, чем раз в 60 с»
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(stringResource(R.string.auto_ui_cooldown), fontSize = EDITOR_TEXT, color = TextPrimary)
-                                Spacer(Modifier.width(12.dp))
-                                // The field owns its text: binding it to cooldownSeconds.toString() made an
-                                // empty field unrepresentable, so Backspace on the last digit was reverted
-                                // and the caret jumped to the start (#163). Empty commits as 0.
-                                var cooldownText by remember(editing.id) {
-                                    mutableStateOf(editing.cooldownSeconds.toString())
+                                // A one-shot rule combines only with «Все условия».
+                                ChoiceChip(
+                                    stringResource(R.string.auto_ui_logic_any), editing.triggerLogic == "OR",
+                                    enabled = !hasOneShot || editing.triggerLogic == "OR",
+                                ) {
+                                    onUpdate { copy(triggerLogic = "OR") }
                                 }
-                                EditorField(
-                                    value = cooldownText,
-                                    onValueChange = { v ->
-                                        val digits = v.filter { it.isDigit() }
-                                        cooldownText = digits
-                                        onUpdate { copy(cooldownSeconds = digits.toIntOrNull() ?: 0) }
-                                    },
-                                    // Frozen while the draft is [EditingRule.saving]: onUpdate is a
-                                    // no-op then, and without this the field's own remembered text
-                                    // would still change, diverging from the frozen snapshot.
-                                    enabled = !editing.saving,
-                                    keyboardType = KeyboardType.Number,
-                                    centered = true,
-                                    modifier = Modifier.width(96.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.auto_ui_unit_s), fontSize = EDITOR_TEXT, color = TextSecondary)
                             }
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(8.dp))
+                        }
 
-                            SettingRow(stringResource(R.string.automation_setting_park_only)) {
-                                Switch(
-                                    checked = editing.requirePark,
-                                    onCheckedChange = { v -> onUpdate { copy(requirePark = v) } },
-                                    colors = bydSwitchColors(),
-                                )
-                            }
-                            SettingRow(stringResource(R.string.automation_setting_confirm_before)) {
-                                Switch(
-                                    checked = editing.confirmBeforeExecute,
-                                    onCheckedChange = { v -> onUpdate { copy(confirmBeforeExecute = v) } },
-                                    colors = bydSwitchColors(),
-                                )
-                            }
-                            SettingRow(stringResource(R.string.automation_setting_once_per_trip)) {
-                                Switch(
-                                    checked = editing.fireOncePerTrip,
-                                    onCheckedChange = { v -> onUpdate { copy(fireOncePerTrip = v) } },
-                                    colors = bydSwitchColors(),
-                                )
-                            }
-                            // Play chime once when the rule fires
-                            SettingRow(stringResource(R.string.automation_setting_play_sound)) {
-                                Switch(
-                                    checked = editing.playSound,
-                                    onCheckedChange = { v -> onUpdate { copy(playSound = v) } },
-                                    colors = bydSwitchColors(),
-                                )
-                            }
-                        }
-                    }
-
-                    // Footer
-                    HorizontalDivider(color = CardBorder)
-                    val reason = remember(missing, context) { saveReason(missing, context) }
-                    val complete = missing.isEmpty()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp, 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // «Тестовый запуск»: every action now, as if the conditions had matched.
-                        Column(modifier = Modifier.widthIn(max = 360.dp).padding(end = 16.dp)) {
-                            OutlinedEditorButton(
-                                stringResource(R.string.automation_test_run_button),
-                                enabled = editing.actions.isNotEmpty() && !testRunning,
-                                leadingIcon = Icons.Outlined.PlayArrow,
-                                onClick = onTestRun,
-                            )
-                            Text(
-                                stringResource(R.string.automation_test_run_hint),
-                                fontSize = 14.sp, color = TextSecondary, lineHeight = 18.sp,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
-                        // What is still missing, or why the last save was refused.
-                        Row(
-                            modifier = Modifier.weight(1f).padding(end = 12.dp),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val line = editorError ?: reason
-                            if (line != null) {
-                                Icon(
-                                    Icons.Outlined.WarningAmber, null,
-                                    tint = if (editorError != null) SocRed else AccentOrange,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    line, fontSize = EDITOR_TEXT, lineHeight = 22.sp,
-                                    color = if (editorError != null) SocRed else AccentOrange,
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedEditorButton(stringResource(R.string.automation_cancel_button), onClick = requestClose)
-                            OutlinedEditorButton(
-                                stringResource(R.string.automation_share_button),
-                                enabled = complete && shareEnabled,
-                                onClick = onShare,
-                            )
-                            // Grey while something is missing; a tap then scrolls to the first such place.
-                            Button(
-                                onClick = {
-                                    val first = missing.firstOrNull()
-                                    if (first == null) {
-                                        onSave()
-                                    } else {
-                                        val (left, key) = first.anchor()
-                                        val y = (if (left) leftY else rightY)[key] ?: 0
-                                        scope.launch { (if (left) leftScroll else rightScroll).animateScrollTo(y) }
+                        editing.triggers.forEachIndexed { idx, trigger ->
+                            TriggerRow(
+                                index = idx,
+                                trigger = trigger,
+                                places = places,
+                                missing = missing,
+                                showArrows = editing.triggers.size > 1,
+                                onUpdate = { newTrigger ->
+                                    onUpdate {
+                                        copy(triggers = triggers.toMutableList().apply { set(idx, newTrigger) })
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (complete) AccentGreen else CardSurfaceElevated,
-                                    contentColor = if (complete) NavyDark else TextSecondary,
-                                ),
-                                shape = FIELD_SHAPE,
+                                onMoveUp = if (idx > 0) {
+                                    { onUpdate { copy(triggers = triggers.moveItem(idx, up = true)) } }
+                                } else null,
+                                onMoveDown = if (idx < editing.triggers.lastIndex) {
+                                    { onUpdate { copy(triggers = triggers.moveItem(idx, up = false)) } }
+                                } else null,
+                                onDelete = {
+                                    onUpdate {
+                                        copy(triggers = triggers.toMutableList().apply { removeAt(idx) })
+                                    }
+                                },
+                                modifier = Modifier.anchor(true, "t$idx"),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+
+                        eventTriggerWithOthers(editing.triggers)?.let { kind ->
+                            EventTriggerWarning(kind)
+                            Spacer(Modifier.height(8.dp))
+                        }
+
+                        if (editing.triggers.size < 5) {
+                            AddTriggerButton(
+                                places = places,
+                                highlight = Missing.NoConditions in missing,
+                                modifier = Modifier.anchor(true, "addTrigger"),
+                                onAdd = { t ->
+                                    onUpdate {
+                                        copy(
+                                            triggers = triggers + t,
+                                            triggerLogic = if (t.kind == OneShotTrigger.KIND) "AND" else triggerLogic,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    // Divider
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(1.dp)
+                            .background(CardBorder)
+                    )
+
+                    // Right: Actions + Settings
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(rightScroll)
+                            .padding(start = 16.dp)
+                    ) {
+                        SectionHeader(stringResource(R.string.automation_section_then))
+
+                        editing.actions.forEachIndexed { idx, action ->
+                            ActionRow(
+                                index = idx,
+                                action = action,
+                                places = places,
+                                highlight = missing.any { it is Missing.Action && it.action == idx + 1 },
+                                showArrows = editing.actions.size > 1,
+                                onUpdate = { newAction ->
+                                    onUpdate {
+                                        copy(actions = actions.toMutableList().apply { set(idx, newAction) })
+                                    }
+                                },
+                                onTest = onTestAction,
+                                onMoveUp = if (idx > 0) {
+                                    { onUpdate { copy(actions = actions.moveItem(idx, up = true)) } }
+                                } else null,
+                                onMoveDown = if (idx < editing.actions.lastIndex) {
+                                    { onUpdate { copy(actions = actions.moveItem(idx, up = false)) } }
+                                } else null,
+                                onDelete = {
+                                    onUpdate {
+                                        copy(actions = actions.toMutableList().apply { removeAt(idx) })
+                                    }
+                                },
+                                modifier = Modifier.anchor(false, "a$idx"),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+
+                        if (editing.actions.size < MAX_RULE_ACTIONS) {
+                            AddActionButton(
+                                highlight = Missing.NoActions in missing,
+                                modifier = Modifier.anchor(false, "addAction"),
+                                onAdd = { a -> onUpdate { copy(actions = actions + a) } },
+                            )
+                        }
+
+                        Spacer(Modifier.height(20.dp))
+                        SectionHeader(stringResource(R.string.automation_section_settings))
+
+                        // Cooldown: «Не чаще, чем раз в 60 с»
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.auto_ui_cooldown), fontSize = EDITOR_TEXT, color = TextPrimary)
+                            Spacer(Modifier.width(12.dp))
+                            // The field owns its text: binding it to cooldownSeconds.toString() made an
+                            // empty field unrepresentable, so Backspace on the last digit was reverted
+                            // and the caret jumped to the start (#163). Empty commits as 0.
+                            var cooldownText by remember(editing.id) {
+                                mutableStateOf(editing.cooldownSeconds.toString())
+                            }
+                            EditorField(
+                                value = cooldownText,
+                                onValueChange = { v ->
+                                    val digits = v.filter { it.isDigit() }
+                                    cooldownText = digits
+                                    onUpdate { copy(cooldownSeconds = digits.toIntOrNull() ?: 0) }
+                                },
+                                // Frozen while the draft is [EditingRule.saving]: onUpdate is a
+                                // no-op then, and without this the field's own remembered text
+                                // would still change, diverging from the frozen snapshot.
                                 enabled = !editing.saving,
-                            ) { Text(stringResource(R.string.automation_save_button), fontSize = EDITOR_TEXT, fontWeight = FontWeight.SemiBold) }
+                                keyboardType = KeyboardType.Number,
+                                centered = true,
+                                modifier = Modifier.width(96.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.auto_ui_unit_s), fontSize = EDITOR_TEXT, color = TextSecondary)
+                        }
+                        Spacer(Modifier.height(4.dp))
+
+                        SettingRow(stringResource(R.string.automation_setting_park_only)) {
+                            Switch(
+                                checked = editing.requirePark,
+                                onCheckedChange = { v -> onUpdate { copy(requirePark = v) } },
+                                colors = appSwitchColors(),
+                            )
+                        }
+                        SettingRow(stringResource(R.string.automation_setting_confirm_before)) {
+                            Switch(
+                                checked = editing.confirmBeforeExecute,
+                                onCheckedChange = { v -> onUpdate { copy(confirmBeforeExecute = v) } },
+                                colors = appSwitchColors(),
+                            )
+                        }
+                        SettingRow(stringResource(R.string.automation_setting_once_per_trip)) {
+                            Switch(
+                                checked = editing.fireOncePerTrip,
+                                onCheckedChange = { v -> onUpdate { copy(fireOncePerTrip = v) } },
+                                colors = appSwitchColors(),
+                            )
+                        }
+                        // Play chime once when the rule fires
+                        SettingRow(stringResource(R.string.automation_setting_play_sound)) {
+                            Switch(
+                                checked = editing.playSound,
+                                onCheckedChange = { v -> onUpdate { copy(playSound = v) } },
+                                colors = appSwitchColors(),
+                            )
                         }
                     }
                 }
-                message?.let { MessagePill(it, Modifier.align(Alignment.BottomCenter)) }
+
+                // Footer
+                val reason = remember(missing, context) { saveReason(missing, context) }
+                val complete = missing.isEmpty()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // «Тестовый запуск»: every action now, as if the conditions had matched.
+                    GrButton(
+                        Icons.Outlined.PlayArrow, stringResource(R.string.automation_test_run_button), onTestRun,
+                        Modifier.height(48.dp), editing.actions.isNotEmpty() && !testRunning,
+                    )
+                    Text(
+                        stringResource(R.string.automation_test_run_hint), Modifier.widthIn(max = 280.dp).padding(horizontal = 12.dp),
+                        fontSize = 14.sp, color = TextSecondary, lineHeight = 18.sp,
+                    )
+                    // What is still missing, or why the last save was refused.
+                    Row(
+                        modifier = Modifier.weight(1f).padding(end = 12.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val line = editorError ?: reason
+                        if (line != null) {
+                            Icon(
+                                Icons.Outlined.WarningAmber, null,
+                                tint = if (editorError != null) SocRed else AccentOrange,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                line, fontSize = EDITOR_TEXT, lineHeight = 22.sp,
+                                color = if (editorError != null) SocRed else AccentOrange,
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        EditorButton(stringResource(R.string.automation_cancel_button), onClick = requestClose)
+                        EditorButton(
+                            stringResource(R.string.automation_share_button),
+                            enabled = complete && shareEnabled,
+                            onClick = onShare,
+                        )
+                        // Grey while something is missing; a tap then scrolls to the first such place.
+                        GrOption(
+                            stringResource(R.string.automation_save_button), complete,
+                            {
+                                val first = missing.firstOrNull()
+                                if (first == null) {
+                                    onSave()
+                                } else {
+                                    val (left, key) = first.anchor()
+                                    val y = (if (left) leftY else rightY)[key] ?: 0
+                                    scope.launch { (if (left) leftScroll else rightScroll).animateScrollTo(y) }
+                                }
+                            },
+                            EDITOR_BUTTON, !editing.saving,
+                        )
+                    }
+                }
             }
+            message?.let { MessagePill(it, Modifier.align(Alignment.BottomCenter)) }
         }
     }
 
@@ -499,37 +462,18 @@ internal fun EditorDialog(
     }
 }
 
-/** «Сохранить изменения?»: «Не сохранять» stands alone on the left, far from «Сохранить». */
+/** «Сохранить изменения?»: «Не сохранять» first, far from «Сохранить». */
 @Composable
-private fun UnsavedChangesDialog(onDiscard: () -> Unit, onCancel: () -> Unit, onSave: () -> Unit) {
-    Dialog(onDismissRequest = onCancel) {
-        ScaledDialogContent {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .background(CardSurface, RoundedCornerShape(24.dp))
-                    .padding(24.dp)
-            ) {
-                Text(stringResource(R.string.auto_ui_unsaved_title), fontSize = 22.sp, color = TextPrimary)
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.auto_ui_unsaved_text), fontSize = EDITOR_TEXT, color = TextSecondary)
-                Spacer(Modifier.height(20.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDiscard) {
-                        Text(stringResource(R.string.auto_ui_unsaved_discard), fontSize = EDITOR_TEXT, color = AccentOrange)
-                    }
-                    Spacer(Modifier.weight(1f).widthIn(min = 24.dp))
-                    TextButton(onClick = onCancel) {
-                        Text(stringResource(R.string.automation_cancel_button), fontSize = EDITOR_TEXT, color = TextSecondary)
-                    }
-                    TextButton(onClick = onSave) {
-                        Text(stringResource(R.string.automation_save_button), fontSize = EDITOR_TEXT, color = AccentGreen)
-                    }
-                }
-            }
+private fun UnsavedChangesDialog(onDiscard: () -> Unit, onCancel: () -> Unit, onSave: () -> Unit) =
+    GrWindow(R.drawable.gr_ic_bolt, stringResource(R.string.auto_ui_unsaved_title), onCancel, QUESTION_W) {
+        GrBody(stringResource(R.string.auto_ui_unsaved_text))
+        Row(Modifier.padding(top = px(24)).height(px(GR_BUTTON_H)), Arrangement.spacedBy(px(GR_GAP))) {
+            val button = Modifier.weight(1f).fillMaxHeight()
+            GrOption(stringResource(R.string.auto_ui_unsaved_discard), true, onDiscard, button, accent = LocalGr.current.heat)
+            GrOption(stringResource(R.string.automation_cancel_button), false, onCancel, button)
+            GrOption(stringResource(R.string.automation_save_button), true, onSave, button)
         }
     }
-}
 
 /** A steering key or a voice phrase fires the rule at once: the other conditions are not checked. */
 @Composable
@@ -544,8 +488,7 @@ private fun EventTriggerWarning(kind: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(AccentOrange.copy(alpha = 0.08f), FIELD_SHAPE)
-            .border(1.dp, AccentOrange, FIELD_SHAPE)
+            .appTile(needs = true)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -557,27 +500,11 @@ private fun EventTriggerWarning(kind: String) {
     }
 }
 
+/** The size of the editor's own buttons and choices. */
+private val EDITOR_BUTTON = Modifier.widthIn(min = 110.dp).height(48.dp)
+
 @Composable
-private fun OutlinedEditorButton(
-    label: String,
-    enabled: Boolean = true,
-    leadingIcon: ImageVector? = null,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary, disabledContentColor = TextMuted),
-        shape = FIELD_SHAPE,
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, CardBorder),
-    ) {
-        if (leadingIcon != null) {
-            Icon(leadingIcon, null, tint = if (enabled) AccentGreen else TextMuted, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(label, fontSize = EDITOR_TEXT)
-    }
-}
+private fun EditorButton(label: String, enabled: Boolean = true, onClick: () -> Unit) = GrOption(label, false, onClick, EDITOR_BUTTON, enabled)
 
 /**
  * A one-line text field, 40dp to see, 48dp to touch (a tap anywhere in the 48dp band focuses
@@ -619,8 +546,7 @@ internal fun EditorField(
                 .fillMaxWidth()
                 .focusRequester(focus)
                 .heightIn(min = FIELD_HEIGHT)
-                .background(CardSurface, FIELD_SHAPE)
-                .border(if (highlight) 1.5.dp else 1.dp, if (highlight) AccentOrange else CardBorder, FIELD_SHAPE),
+                .appTile(needs = highlight),
             decorationBox = { inner ->
                 Box(
                     Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -636,30 +562,10 @@ internal fun EditorField(
     }
 }
 
-/** A selectable chip: green filled when selected, 40dp to see, 48dp to touch. */
+/** One of the ways the conditions combine. */
 @Composable
-private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .heightIn(min = FIELD_HEIGHT)
-            .clip(FIELD_SHAPE)
-            .background(if (selected) AccentGreen else CardSurface)
-            .border(if (selected) 0.dp else 1.dp, CardBorder, FIELD_SHAPE)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label, fontSize = EDITOR_TEXT, fontWeight = FontWeight.SemiBold,
-            color = when {
-                selected -> NavyDark
-                enabled -> TextSecondary
-                else -> TextMuted
-            },
-        )
-    }
-}
+private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) =
+    GrOption(label, selected, onClick, EDITOR_BUTTON, enabled)
 
 /** A dropdown button: the current choice and a chevron, 40dp to see, 48dp to touch. */
 @Composable
@@ -677,9 +583,7 @@ internal fun DropdownField(
         Row(
             modifier = (if (fillWidth) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = FIELD_HEIGHT)
-                .clip(FIELD_SHAPE)
-                .background(CardSurface)
-                .border(if (highlight) 1.5.dp else 1.dp, if (highlight) AccentOrange else CardBorder, FIELD_SHAPE)
+                .appTile(needs = highlight)
                 .clickable { expanded = true }
                 .padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -692,7 +596,7 @@ internal fun DropdownField(
             Icon(Icons.Outlined.KeyboardArrowDown, null, tint = TextSecondary, modifier = Modifier.size(20.dp))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ScaledDialogContent {
+            FixedTextSize {
                 items.forEachIndexed { i, item ->
                     DropdownMenuItem(
                         text = { Text(item, fontSize = EDITOR_TEXT) },
@@ -729,8 +633,6 @@ internal fun RowButtons(showArrows: Boolean, onMoveUp: (() -> Unit)?, onMoveDown
         Icon(Icons.Outlined.Delete, stringResource(R.string.automation_delete_button), tint = AccentOrange, modifier = Modifier.size(20.dp))
     }
 }
-
-/** Icons per row in the widget-button icon picker menu. */
 
 private fun triggerIcon(kind: String): ImageVector = when (kind) {
     "place_enter", "place_exit" -> Icons.Outlined.Place
@@ -788,8 +690,7 @@ private fun TriggerRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(CardSurface, FIELD_SHAPE)
-            .border(1.dp, CardBorder, FIELD_SHAPE)
+            .appTile()
             .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -939,7 +840,7 @@ private fun OneShotTriggerControls(trigger: TriggerDef, onUpdate: (TriggerDef) -
             ).show()
         }
         Text(stringResource(R.string.auto_ui_once_at), fontSize = EDITOR_TEXT, color = TextSecondary)
-        IconChip(Icons.Outlined.Schedule, minuteToHHmm(at.hour * 60 + at.minute), monospace = true) {
+        IconChip(Icons.Outlined.Schedule, minuteToHHmm(at.hour * 60 + at.minute)) {
             TimePickerDialog(context, { _, h, m -> push(at.withHour(h).withMinute(m)) }, at.hour, at.minute, true).show()
         }
     }
@@ -964,24 +865,19 @@ internal fun newOneShotTrigger(context: Context): TriggerDef = TriggerDef(
 
 /** A green value chip with an icon (date, time): 40dp to see, 48dp to touch. */
 @Composable
-private fun IconChip(icon: ImageVector, text: String, monospace: Boolean = false, onClick: () -> Unit) {
+private fun IconChip(icon: ImageVector, text: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .heightIn(min = FIELD_HEIGHT)
-            .clip(FIELD_SHAPE)
-            .background(CardSurface)
-            .border(1.dp, CardBorder, FIELD_SHAPE)
+            .appTile()
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = AccentGreen, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(
-            text, fontSize = EDITOR_TEXT, color = AccentGreen, fontWeight = FontWeight.Bold,
-            fontFamily = if (monospace) FontFamily.Monospace else null,
-        )
+        Text(text, fontSize = EDITOR_TEXT, color = AccentGreen, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1159,43 +1055,12 @@ private fun ScheduleTriggerControls(
 }
 
 @Composable
-private fun TimeChip(text: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .heightIn(min = FIELD_HEIGHT)
-            .clip(FIELD_SHAPE)
-            .background(CardSurface)
-            .border(1.dp, CardBorder, FIELD_SHAPE)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, fontSize = EDITOR_TEXT, color = AccentGreen, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-    }
-}
+private fun TimeChip(text: String, onClick: () -> Unit) = GrOption(text, true, onClick, Modifier.widthIn(min = 96.dp).height(MIN_TOUCH))
 
 /** A weekday, 48x48dp. */
 @Composable
-private fun DayChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(vertical = 2.dp)
-            .size(MIN_TOUCH)
-            .clip(FIELD_SHAPE)
-            .background(if (selected) AccentGreen.copy(alpha = 0.15f) else CardSurface)
-            .border(1.dp, if (selected) AccentGreen else CardBorder, FIELD_SHAPE)
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            fontSize = EDITOR_TEXT,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) AccentGreen else TextSecondary,
-        )
-    }
-}
+private fun DayChip(label: String, selected: Boolean, onClick: () -> Unit) =
+    GrOption(label, selected, onClick, Modifier.padding(vertical = 2.dp).size(MIN_TOUCH))
 
 /** Readable schedule label; first token is the time so the rule summary stays compact. */
 internal fun scheduleDisplayName(context: android.content.Context, spec: ScheduleSpec): String {
@@ -1233,9 +1098,7 @@ private fun SteeringKeyTriggerControls(
                 .align(Alignment.CenterVertically)
                 .minimumInteractiveComponentSize()
                 .heightIn(min = FIELD_HEIGHT)
-                .clip(FIELD_SHAPE)
-                .background(CardSurface)
-                .border(if (highlight) 1.5.dp else 1.dp, if (highlight) AccentOrange else CardBorder, FIELD_SHAPE)
+                .appTile(needs = highlight)
                 .clickable { learning = true }
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,

@@ -1,23 +1,21 @@
 package com.bydmate.app.ui.tech
 
-import androidx.compose.ui.graphics.Color
 import com.bydmate.app.R
+import com.bydmate.app.data.dtc.DtcErasePhase
 import com.bydmate.app.data.dtc.DtcEraseState
 import com.bydmate.app.data.dtc.DtcEraseVerdict
 import com.bydmate.app.data.dtc.DtcScanError
-import com.bydmate.app.ui.theme.SocYellow
-import com.bydmate.app.ui.theme.TextMuted
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.bydmate.app.data.dtc.dtcEraseVerdict
 
-/** True for the «Недоступно» texts, which replace «Ещё не сканировали» on the card. */
-internal fun dtcUnavailableText(res: Int?): Boolean =
-    res == R.string.tech_dtc_unavailable || res == R.string.tech_dtc_no_diag_service
+/** How the last erase ended, one line: why it did not run or stopped, else the first block not simply erased; null while it runs. */
+internal fun dtcEraseOutcome(erase: DtcEraseState): Int? = when {
+    erase.phase == DtcErasePhase.ERASING -> null
+    erase.error != null -> errorText(erase.error)
+    erase.reason.isNotEmpty() -> stopText(erase.reason)
+    else -> verdictText(erase.results.map(::dtcEraseVerdict).firstOrNull { it != DtcEraseVerdict.ERASED } ?: DtcEraseVerdict.ERASED)
+}
 
-/** One line for an erase that did not run or whose end is unknown. */
-internal fun dtcEraseErrorText(error: DtcScanError?): Int? = when (error) {
-    null -> null
+private fun errorText(error: DtcScanError): Int = when (error) {
     DtcScanError.NOT_PARK -> R.string.tech_dtc_only_on_p_erase
     DtcScanError.ERASE_NEEDS_SCAN -> R.string.tech_dtc_erase_needs_scan
     DtcScanError.NO_DIAG_SERVICE -> R.string.tech_dtc_no_diag_service
@@ -28,7 +26,16 @@ internal fun dtcEraseErrorText(error: DtcScanError?): Int? = when (error) {
     else -> R.string.tech_dtc_erase_failed
 }
 
-internal fun dtcEraseVerdictText(verdict: DtcEraseVerdict): Int = when (verdict) {
+/** From the daemon's stop reason (`not_park gear=4`…). */
+private fun stopText(reason: String): Int = when (reason.substringBefore(' ')) {
+    "not_park" -> R.string.tech_dtc_stop_not_park
+    "speed" -> R.string.tech_dtc_stop_speed
+    "diag_busy", "passive_traffic", "foreign" -> R.string.tech_dtc_stop_busy
+    "budget" -> R.string.tech_dtc_stop_budget
+    else -> R.string.tech_dtc_stop_other
+}
+
+private fun verdictText(verdict: DtcEraseVerdict): Int = when (verdict) {
     DtcEraseVerdict.ERASED -> R.string.tech_dtc_v_erased
     DtcEraseVerdict.ERASED_BUT_BACK -> R.string.tech_dtc_v_back
     DtcEraseVerdict.LIKELY_ERASED -> R.string.tech_dtc_v_likely
@@ -38,31 +45,3 @@ internal fun dtcEraseVerdictText(verdict: DtcEraseVerdict): Int = when (verdict)
     DtcEraseVerdict.REFUSED -> R.string.tech_dtc_v_refused
     DtcEraseVerdict.NOT_RUN -> R.string.tech_dtc_v_not_run
 }
-
-/** «есть сейчас» yellow, everything else grey; never red. */
-internal fun dtcEraseVerdictColor(verdict: DtcEraseVerdict): Color =
-    if (verdict == DtcEraseVerdict.ERASED_BUT_BACK) SocYellow else TextMuted
-
-/** The line over the results of a stopped erase, from the daemon's stop reason (`not_park gear=4`…). */
-internal fun dtcEraseStopText(reason: String): Int = when (reason.substringBefore(' ')) {
-    "not_park" -> R.string.tech_dtc_stop_not_park
-    "speed" -> R.string.tech_dtc_stop_speed
-    "diag_busy", "passive_traffic", "foreign" -> R.string.tech_dtc_stop_busy
-    "budget" -> R.string.tech_dtc_stop_budget
-    else -> R.string.tech_dtc_stop_other
-}
-
-/** The stop reason's key (`not_park`, `foreign`…) of an erase the daemon stopped; null after a normal end. */
-internal fun dtcEraseStopReasonKey(erase: DtcEraseState): String? =
-    if (erase.error != null) null else erase.reason.substringBefore(' ').ifEmpty { null }
-
-/** The block in the confirmation title, with its addresses unless the block text already holds them. */
-internal fun dtcEraseTitleName(blockText: String, addrs: List<Int>): String =
-    if (addrs.all { blockText.contains("0x%X".format(it), ignoreCase = true) }) {
-        blockText
-    } else {
-        "$blockText (${addrsText(addrs)})"
-    }
-
-/** «16:34», the time of the erase on the card. */
-internal fun dtcTime(at: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))

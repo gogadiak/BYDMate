@@ -2,14 +2,11 @@
 <!-- Settings › «Батарея» (AndyShaman 5.1.0's battery cells and 12 V trend, in BYD Friend's own section). -->
 <resources>
     <string name="battery_cells_title">Ячейки батареи</string>
-    <string name="battery_cells_live_desc">Напряжение каждой ячейки</string>
     <string name="battery_cells_none_desc" formatted="false">Приложение само снимает ячейки до двух раз в день: машина на P, не заряжается, SoC 20–80 %</string>
-    <string name="battery_cells_spread">Ячейки, разброс %1$d мВ</string>
+    <string name="battery_cells_spread">Разброс ячеек</string>
     <string name="battery_v12_title">Батарея 12 В</string>
-    <string name="battery_v12_last">Батарея 12 В, %1$s В</string>
     <string name="battery_v12_weak">Слабая</string>
     <string name="battery_v12_none">Данных пока нет: минимум записывается каждый день при включении машины</string>
-    <string name="battery_soh">Здоровье батареи %1$s %%</string>
     <string name="battery_verdict_ok">В норме</string>
     <string name="battery_verdict_warn">Под наблюдением</string>
     <string name="battery_verdict_crit">Большой разброс</string>
@@ -24,7 +21,7 @@
     <string name="battery_window_max">Макс</string>
     <string name="battery_window_median">Медиана</string>
     <string name="battery_window_spread">Разброс</string>
-    <string name="battery_window_temps">Датчики температуры: %1$d…%2$d °C</string>
-    <string name="battery_mv">%1$d мВ</string>
-    <string name="battery_close">Закрыть</string>
+    <string name="battery_window_temps">Датчики температуры</string>
+    <string name="battery_unit_mv">мВ</string>
+    <string name="battery_unit_v">В</string>
 </resources>

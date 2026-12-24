@@ -1,7 +1,6 @@
 package com.bydmate.app.ui.battery
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -15,78 +14,78 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bydmate.app.domain.battery.CellAnalyzer
 import com.bydmate.app.domain.battery.DailyBatteryRules
 import com.bydmate.app.domain.battery.DailyV12Point
-import com.bydmate.app.ui.theme.CardBorder
-import com.bydmate.app.ui.theme.ConsumptionBad
-import com.bydmate.app.ui.theme.ConsumptionGood
-import com.bydmate.app.ui.theme.TextMuted
+import com.bydmate.app.ui.design.GrPalette
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.grStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /** One bar per honest snapshot, oldest left, coloured by the pack spread bands; the bands as dashed lines. */
 @Composable
-internal fun SpreadChart(days: List<CellDay>, modifier: Modifier = Modifier) {
+internal fun SpreadChart(days: List<CellDay>, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
-    val colors = days.map { spreadColor(it.deltaMv) }
-    val label = TextStyle(color = TextMuted, fontSize = 11.sp)
-    val grid = CardBorder
+    val p = LocalGr.current
+    val label = chartLabel(p)
     val top = maxOf(days.maxOfOrNull { it.deltaMv } ?: 0, CellAnalyzer.SPREAD_CRIT_MV + SPREAD_HEADROOM_MV).toFloat()
-    Canvas(modifier.height(CHART_DP.dp)) {
+    Canvas(modifier) {
         val plot = size.height - LABEL_ROW_DP.dp.toPx()
         listOf(CellAnalyzer.SPREAD_WARN_MV, CellAnalyzer.SPREAD_CRIT_MV).forEach { mv ->
-            dashed(grid, plot * (1 - mv / top))
+            dashed(p.track, plot * (1 - mv / top))
             label(measurer, "$mv", Offset(0f, plot * (1 - mv / top) - LABEL_LIFT_DP.dp.toPx()), label)
         }
         val slot = (size.width - AXIS_DP.dp.toPx()) / days.size.coerceAtLeast(MIN_SLOTS)
         days.forEachIndexed { i, d ->
             val x = AXIS_DP.dp.toPx() + i * slot + slot * BAR_INSET
             val h = (plot * d.deltaMv / top).coerceAtLeast(MIN_BAR_DP.dp.toPx())
-            drawRoundRect(colors[i], Offset(x, plot - h), Size(slot * (1 - 2 * BAR_INSET), h), CornerRadius(BAR_RADIUS_DP.dp.toPx()))
+            drawRoundRect(p.spreadColor(d.deltaMv), Offset(x, plot - h), Size(slot * (1 - 2 * BAR_INSET), h), CornerRadius(BAR_RADIUS_DP.dp.toPx()))
         }
-        // The first and the last day only: fourteen dates do not fit half of the screen.
-        days.firstOrNull()?.let { label(measurer, dayMonth(it.timestamp), Offset(AXIS_DP.dp.toPx() + slot * BAR_INSET, plot + LABEL_GAP_DP.dp.toPx()), label) }
-        if (days.size > 1) {
-            val last = measurer.measure(dayMonth(days.last().timestamp), label)
-            val right = AXIS_DP.dp.toPx() + days.size * slot - slot * BAR_INSET
-            drawText(last, topLeft = Offset(right - last.size.width, plot + LABEL_GAP_DP.dp.toPx()))
-        }
+        dates(measurer, label, days.mapIndexed { i, d -> AXIS_DP.dp.toPx() + (i + 0.5f) * slot to dayMonth(d.timestamp) }, plot)
     }
 }
 
 /** The daily 12 V minimum as dots joined by a line, oldest left, against the healthy 12.5 V level. */
 @Composable
-internal fun V12Chart(days: List<DailyV12Point>, modifier: Modifier = Modifier) {
+internal fun V12Chart(days: List<DailyV12Point>, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
-    val label = TextStyle(color = TextMuted, fontSize = 11.sp)
-    val grid = CardBorder
-    val ok = ConsumptionGood
-    val low = ConsumptionBad
+    val p = LocalGr.current
+    val label = chartLabel(p)
     val bottom = minOf(days.minOf { it.minV }, V12_FLOOR_V)
     val top = maxOf(days.maxOf { it.minV }, V12_CEIL_V)
-    Canvas(modifier.height(CHART_DP.dp)) {
+    Canvas(modifier) {
         val plot = size.height - LABEL_ROW_DP.dp.toPx()
         fun y(v: Double) = (plot * (top - v) / (top - bottom)).toFloat()
-        dashed(grid, y(DailyBatteryRules.V12_HEALTHY_V))
+        dashed(p.track, y(DailyBatteryRules.V12_HEALTHY_V))
         label(measurer, volts(DailyBatteryRules.V12_HEALTHY_V), Offset(0f, y(DailyBatteryRules.V12_HEALTHY_V) - LABEL_LIFT_DP.dp.toPx()), label)
-        val step = (size.width - AXIS_DP.dp.toPx()) / (days.size - 1).coerceAtLeast(1)
+        val step = (size.width - (AXIS_DP + DOT_DP).dp.toPx()) / (days.size - 1).coerceAtLeast(1)
         val points = days.mapIndexed { i, d -> Offset(AXIS_DP.dp.toPx() + i * step, y(d.minV)) }
-        points.zipWithNext { a, b -> drawLine(grid, a, b, LINE_DP.dp.toPx()) }
-        points.forEachIndexed { i, p ->
-            drawCircle(if (days[i].minV < DailyBatteryRules.V12_HEALTHY_V) low else ok, DOT_DP.dp.toPx(), p)
+        points.zipWithNext { a, b -> drawLine(p.track, a, b, LINE_DP.dp.toPx()) }
+        points.forEachIndexed { i, at ->
+            drawCircle(if (days[i].minV < DailyBatteryRules.V12_HEALTHY_V) p.heat else p.electric, DOT_DP.dp.toPx(), at)
         }
-        // The first date under its dot, the last one ending at the edge, so neither is cut.
-        listOf(0, days.lastIndex).distinct().forEach { i ->
-            val text = days[i].dayKey.substring(DAY_KEY_DAY).reversedDate()
-            val w = measurer.measure(text, label).size.width
-            val x = (points[i].x - w / 2f).coerceIn(0f, size.width - w)
-            label(measurer, text, Offset(x, plot + LABEL_GAP_DP.dp.toPx()), label)
+        dates(measurer, label, points.mapIndexed { i, at -> at.x to days[i].dayKey.substring(DAY_KEY_DAY).reversedDate() }, plot)
+    }
+}
+
+/** Dates under their marks, the newest first; one that would touch its neighbour is left out. */
+private fun DrawScope.dates(measurer: TextMeasurer, style: TextStyle, marks: List<Pair<Float, String>>, plot: Float) {
+    var free = size.width
+    marks.asReversed().forEach { (x, text) ->
+        val date = measurer.measure(text, style)
+        val left = minOf(x - date.size.width / 2f, size.width - date.size.width)
+        if (left + date.size.width <= free) {
+            drawText(date, topLeft = Offset(left, plot + LABEL_GAP_DP.dp.toPx()))
+            free = left - DATE_GAP_DP.dp.toPx()
         }
     }
 }
+
+private fun chartLabel(p: GrPalette) = grStyle(GrType.NOTE, GrType.W_CAPTION, color = p.caption)
 
 private fun DrawScope.dashed(color: Color, y: Float) = drawLine(
     color, Offset(AXIS_DP.dp.toPx(), y), Offset(size.width, y), 1.dp.toPx(),
@@ -101,9 +100,9 @@ private fun dayMonth(ms: Long): String = SimpleDateFormat("dd.MM", Locale.US).fo
 /** "12-19" (from yyyy-MM-dd) as "19.12". */
 private fun String.reversedDate(): String = split('-').reversed().joinToString(".")
 
-internal const val CHART_DP = 140
 private const val LABEL_ROW_DP = 20
 private const val LABEL_GAP_DP = 4
+private const val DATE_GAP_DP = 8
 private const val LABEL_LIFT_DP = 14
 private const val AXIS_DP = 36
 private const val MIN_SLOTS = 7

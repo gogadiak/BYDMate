@@ -2,7 +2,6 @@ package com.bydmate.app.ui.home
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
 
 class NowPlayingAnchorTest {
@@ -36,11 +35,7 @@ class NowPlayingAnchorTest {
     @Test fun nowPlayingRunsFromItsAnchor() {
         val np = NowPlaying(title = "t", isPlaying = true, positionMs = 10_000, positionAtMs = 2_000, durationMs = 60_000)
         assertEquals(13_000L, np.livePosition(5_000))
-        val moved = np.advancedTo(5_000)
-        assertEquals(13_000L, moved.positionMs)
-        assertEquals(5_000L, moved.positionAtMs)
         val paused = np.copy(isPlaying = false)
-        assertSame(paused, paused.advancedTo(9_000))
         assertEquals(10_000L, paused.livePosition(9_000))
     }
 

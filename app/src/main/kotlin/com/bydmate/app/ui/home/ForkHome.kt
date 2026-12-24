@@ -4,46 +4,39 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.bydmate.app.fork.DriveModeSupport
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.dashboard.DashboardViewModel
 import com.bydmate.app.ui.home.graphite.GraphiteHome
-import com.bydmate.app.ui.skin.SkinNeutralTheme
+import com.bydmate.app.ui.home.graphite.GraphiteViewModel
 
-/** The home tab: the Graphite home, fed by the dashboard view model's period totals. */
+/**
+ * What the car shows now, for the top bar of every tab and for the home. One flow builds HomeData off Main: the
+ * inputs are combined, sampled once a second, built and compared there, so a reader recomposes only when a value on
+ * screen changed. The first value is built from the current snapshot: nothing opens blank.
+ */
 @Composable
-fun ForkHome() = GraphiteHomeTab()
-
-@Composable
-private fun GraphiteHomeTab(
-    viewModel: DashboardViewModel = hiltViewModel(),
-) {
-    // One flow builds HomeData off Main: the inputs are combined, sampled once a second, built and
-    // compared there; the home recomposes only when a value on screen changed. The first value is
-    // built from the current snapshot, so the home never opens blank.
-    val dataFlow = remember(viewModel) {
-        homeDataFlow(
-            viewModel.uiState, TrackingService.lastData,
-            com.bydmate.app.fork.DriveModeSupport.supported, DayMileage.todayKm,
-        )
-    }
+internal fun rememberHomeData(viewModel: DashboardViewModel): State<HomeData> {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { DriveModeSupport.ensureProbed(context) }
+    val flow = remember(viewModel) { homeDataFlow(viewModel.uiState, TrackingService.lastData, DriveModeSupport.supported, DayMileage.todayKm) }
     val initial = remember(viewModel) {
-        HomeData.from(
-            viewModel.uiState.value, TrackingService.lastData.value,
-            com.bydmate.app.fork.DriveModeSupport.supported.value, DayMileage.todayKm.value,
-        )
+        HomeData.from(viewModel.uiState.value, TrackingService.lastData.value, DriveModeSupport.supported.value, DayMileage.todayKm.value)
     }
-    val data by dataFlow.collectAsStateWithLifecycle(initialValue = initial)
+    return flow.collectAsStateWithLifecycle(initialValue = initial)
+}
+
+/** The home tab: the Graphite home, its period totals and the player. */
+@Composable
+internal fun ForkHome(data: State<HomeData>, viewModel: DashboardViewModel, home: GraphiteViewModel) {
     // Period totals reload on every resume.
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
@@ -66,9 +59,6 @@ private fun GraphiteHomeTab(
             NowPlayingSource.stopPolling()
         }
     }
-    // A State, not a value: only the readers below recompose when the music changes.
-    val music = NowPlayingSource.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { com.bydmate.app.fork.DriveModeSupport.ensureProbed(context) }
-    SkinNeutralTheme { GraphiteHome(data, music, NowPlayingSource) }
+    // A State, not a value: only the media card recomposes when the music changes.
+    GraphiteHome(data, NowPlayingSource.state.collectAsStateWithLifecycle(), NowPlayingSource, home)
 }
-

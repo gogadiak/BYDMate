@@ -2,12 +2,11 @@ package com.bydmate.app.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
-import io.mockk.Runs
 import io.mockk.verify
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LocalePreferencesTest {
@@ -51,28 +50,5 @@ class LocalePreferencesTest {
         // Verify write happened synchronously (commit, not apply)
         verify { editor.putString("app_language", "en") }
         verify { editor.commit() }
-    }
-
-    @Test
-    fun `setFontScale round-trips an allowed step with commit`() {
-        val (ctx, prefs) = mockSetup(emptyMap())
-        val editor = prefs.edit()
-        val lp = LocalePreferences(ctx)
-        lp.setFontScale(1.15f)
-        assertEquals(1.15f, lp.getFontScale())
-        verify { editor.putFloat("font_scale", 1.15f) }
-        verify { editor.commit() }
-    }
-
-    @Test
-    fun `getFontScale falls back to 1_0 for a value outside the steps`() {
-        val (ctx, _) = mockSetup(mapOf("font_scale" to 1.7f))
-        assertEquals(1.0f, LocalePreferences(ctx).getFontScale())
-    }
-
-    @Test
-    fun `getFontScale falls back to 1_0 for a value of another type`() {
-        val (ctx, _) = mockSetup(mapOf("font_scale" to "big"))
-        assertEquals(1.0f, LocalePreferences(ctx).getFontScale())
     }
 }

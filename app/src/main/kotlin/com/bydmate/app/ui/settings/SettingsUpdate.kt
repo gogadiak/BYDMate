@@ -1,8 +1,11 @@
 package com.bydmate.app.ui.settings
 
 import android.util.Log
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -14,13 +17,12 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.update.AppRelease
 import com.bydmate.app.data.update.UpdateRepository
 import com.bydmate.app.service.TrackingService
+import com.bydmate.app.ui.design.GrToggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Where the update stands; the row's one button does the next step. */
@@ -44,7 +46,10 @@ private const val GEAR_P = 1
 @HiltViewModel
 class UpdateViewModel @Inject constructor(private val repo: UpdateRepository) : ViewModel() {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
-    internal val state: StateFlow<UpdateState> = _state.asStateFlow()
+
+    /** The step now, live on the tile. */
+    @Composable
+    internal fun shown(): UpdateState = _state.collectAsStateWithLifecycle().value
 
     /** Check, then download and open the installer; a second press while one of them runs does nothing. */
     fun press() {
@@ -89,40 +94,24 @@ class UpdateViewModel @Inject constructor(private val repo: UpdateRepository) : 
     }
 }
 
-/** The app's version and the update from the car: the first row of the «App» tab. */
+/** The update from the car: the tile's one button does the next step. */
 @Composable
-internal fun UpdateRow(viewModel: UpdateViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    UpdateRowContent(state, BuildConfig.VERSION_NAME, viewModel::press)
-}
+internal fun UpdateTile(modifier: Modifier, viewModel: UpdateViewModel = hiltViewModel()) = UpdateTile(viewModel.shown(), modifier, viewModel::press)
 
 @Composable
-internal fun UpdateRowContent(state: UpdateState, installed: String, onPress: () -> Unit) {
-    val next = state is UpdateState.Found || state is UpdateState.Ready
-    SettingActionRow(
-        title = "BYD Friend $installed",
-        description = describe(state),
-        buttonLabel = when (state) {
-            UpdateState.Checking -> "…"
-            is UpdateState.Loading -> "${state.percent} %"
-            is UpdateState.Found -> stringResource(R.string.settings_update_get)
-            is UpdateState.Ready -> stringResource(R.string.settings_update_install)
-            else -> stringResource(R.string.settings_update_check)
-        },
-        onClick = onPress,
-        style = if (next) SettingButtonStyle.Primary else SettingButtonStyle.Secondary,
-    )
-}
+internal fun UpdateTile(state: UpdateState, modifier: Modifier, onPress: () -> Unit) = GrToggle(
+    Icons.Outlined.SystemUpdate, stringResource(R.string.settings_update_title), describe(state),
+    on = state is UpdateState.Found || state is UpdateState.Ready, onPress, modifier,
+)
 
 @Composable
 private fun describe(state: UpdateState): String = when (state) {
-    UpdateState.Idle -> stringResource(R.string.settings_update_idle)
+    UpdateState.Idle -> stringResource(R.string.settings_update_check)
     UpdateState.Checking -> stringResource(R.string.settings_update_checking)
     UpdateState.UpToDate -> stringResource(R.string.settings_update_latest)
     is UpdateState.Found -> stringResource(R.string.settings_update_found, state.release.version, state.release.size / BYTES_IN_MB)
-    is UpdateState.Loading -> stringResource(R.string.settings_update_loading, state.release.version)
-    is UpdateState.Ready ->
-        stringResource(if (state.moving) R.string.settings_update_park else R.string.settings_update_ready, state.release.version)
+    is UpdateState.Loading -> "${state.release.version} · ${state.percent} %"
+    is UpdateState.Ready -> stringResource(if (state.moving) R.string.settings_update_park else R.string.settings_update_ready, state.release.version)
     is UpdateState.Failed -> stringResource(R.string.settings_update_failed, state.reason)
 }
 

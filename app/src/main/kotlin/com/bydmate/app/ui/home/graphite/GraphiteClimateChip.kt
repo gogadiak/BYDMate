@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -16,13 +17,23 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
+import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrPalette
+import com.bydmate.app.ui.design.GrTint
+import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.grPill
+import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.px
+import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.HomeData
-import com.bydmate.app.ui.home.common.px
 
 /* ---------------------------------------------------------------- top bar: climate (owner, 2026-12-02) */
 
 @Composable
-internal fun TopBar(data: HomeData, pm25: List<Pm25Side>?, online: Boolean, modifier: Modifier) {
+internal fun TopBar(data: HomeData, pm25: List<Pm25Side>?, online: Boolean) {
     // Owner (2026-12-02): outside, cabin and PM2.5 moved here from the Temperature card, centred on the
     // screen; where that would reach a neighbour (long words, three-digit PM2.5) it moves off the centre.
     Layout(
@@ -31,7 +42,7 @@ internal fun TopBar(data: HomeData, pm25: List<Pm25Side>?, online: Boolean, modi
             Box { ClimateChip(data, pm25, Modifier) }
             TopBarEnd(data, online)
         },
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth().height(px(68)),
     ) { measurables, constraints ->
         val (start, climate, end) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         val gap = px(CLIMATE_GAP).roundToPx()
@@ -63,7 +74,7 @@ internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifi
     val pmOut = pm25?.firstOrNull { it.label == lang.words.outside }
     val pmIn = pm25?.firstOrNull { it.label == lang.words.cabin }
     Row(
-        modifier.height(px(56)).grPill(p.chip, p.chipEdge, p.edgeStyle, 28f).padding(horizontal = px(24)),
+        modifier.height(px(56)).grPill(p.chip, p.chipEdge, 28f).padding(horizontal = px(24)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (outside != null || inside != null) {
@@ -84,9 +95,9 @@ internal fun ClimateChip(data: HomeData, pm25: List<Pm25Side>?, modifier: Modifi
                 Spacer(Modifier.width(px(22)))
             }
             ClimateLabel("PM2.5")
-            pmOut?.let { ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grInt(it.value, lang), p.aqiColor(it.grade)) }
+            pmOut?.let { ClimateValue(R.drawable.gr_ic_outside, GrTint.OUTSIDE, grInt(it.value, lang), aqiColor(it.grade)) }
             if (pmOut != null && pmIn != null) Spacer(Modifier.width(px(18)))
-            pmIn?.let { ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grInt(it.value, lang), p.aqiColor(it.grade)) }
+            pmIn?.let { ClimateValue(R.drawable.gr_ic_car, GrTint.CABIN, grInt(it.value, lang), aqiColor(it.grade)) }
         }
     }
 }
@@ -100,34 +111,20 @@ private fun ClimateLabel(text: String) {
 
 @Composable
 private fun ClimateValue(icon: Int, tint: Color, value: String, color: Color) {
-    GrIcon(icon, 26f, LocalGr.current.ink(tint))
+    GrIcon(icon, 26f, tint)
     Spacer(Modifier.width(px(8)))
     Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, 500, color = color))
 }
 
-/**
- * A US AQI grade's colour, in the AQI order green · yellow · orange · red · purple · maroon (bolatbekb 5.0.1.5): bright on
- * the dark schemes; on a light one a dark set that reads at 4.5:1 on its cards (LightSchemeContrastTest).
- */
-internal fun GrPalette.aqiColor(g: AqiGrade): Color = Color(
-    if (isLight) {
-        when (g) {
-            AqiGrade.GOOD -> 0xFF124F28
-            AqiGrade.MODERATE -> 0xFF5C4000
-            AqiGrade.SENSITIVE -> 0xFF753000
-            AqiGrade.UNHEALTHY -> 0xFF861B1B
-            AqiGrade.VERY_UNHEALTHY -> 0xFF5E307B
-            AqiGrade.HAZARDOUS -> 0xFF821C3F
-        }
-    } else {
-        when (g) {
-            AqiGrade.GOOD -> 0xFF6FD08C
-            AqiGrade.MODERATE -> 0xFFF2C94C
-            AqiGrade.SENSITIVE -> 0xFFF2994A
-            AqiGrade.UNHEALTHY -> 0xFFF0605D
-            AqiGrade.VERY_UNHEALTHY -> 0xFFBE8CE6
-            AqiGrade.HAZARDOUS -> 0xFFD9788F
-        }
+/** A US AQI grade's colour, in the AQI order green · yellow · orange · red · purple · maroon (bolatbekb 5.0.1.5). */
+internal fun aqiColor(g: AqiGrade): Color = Color(
+    when (g) {
+        AqiGrade.GOOD -> 0xFF6FD08C
+        AqiGrade.MODERATE -> 0xFFF2C94C
+        AqiGrade.SENSITIVE -> 0xFFF2994A
+        AqiGrade.UNHEALTHY -> 0xFFF0605D
+        AqiGrade.VERY_UNHEALTHY -> 0xFFBE8CE6
+        AqiGrade.HAZARDOUS -> 0xFFD9788F
     },
 )
 

@@ -1,8 +1,8 @@
 package com.bydmate.app.ui.home.graphite
 
 import android.content.Context
-import android.util.Log
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -18,6 +18,8 @@ import com.bydmate.app.fork.range.ConsumptionModel
 import com.bydmate.app.fork.range.ConsumptionStore
 import com.bydmate.app.fork.range.RangeEstimator
 import com.bydmate.app.fork.range.toConsumption
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.grLang
 import com.bydmate.app.ui.home.cdrive.ChartBuckets
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -218,11 +220,6 @@ class GraphiteViewModel @Inject constructor(
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GrPowertrain())
-
-    /** Tyre pressure unit from Settings ("bar" / "psi"), live. */
-    val pressureUnit: StateFlow<String> = settings.observeString(SettingsRepository.KEY_PRESSURE_UNIT)
-        .map { it ?: SettingsRepository.DEFAULT_PRESSURE_UNIT }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.DEFAULT_PRESSURE_UNIT)
 
     val tankCapacityL: StateFlow<Double?> = flow { emit(runCatching { settings.tankCapacityL() }) }
         .onEach { r -> r.onSuccess { GraphiteWarm.tankL = it } } // a cleared capacity (null) is forgotten too

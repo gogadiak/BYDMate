@@ -1,28 +1,11 @@
 package com.bydmate.app.ui.tech
 
 import android.content.Context
-import androidx.compose.ui.graphics.Color
 import com.bydmate.app.R
 import com.bydmate.app.data.dtc.DtcBlock
 import com.bydmate.app.data.dtc.DtcBlockName
 import com.bydmate.app.data.dtc.DtcKind
 import com.bydmate.app.data.dtc.DtcScanError
-import com.bydmate.app.ui.theme.SocYellow
-import com.bydmate.app.ui.theme.TextMuted
-
-/** Short block name for the card rows. */
-internal fun dtcBlockShort(context: Context, name: DtcBlockName): String = when (name.block) {
-    DtcBlock.ADAS -> context.getString(R.string.tech_dtc_block_adas)
-    DtcBlock.BRAKES -> context.getString(R.string.tech_dtc_block_brakes)
-    DtcBlock.STEERING -> context.getString(R.string.tech_dtc_block_steering)
-    DtcBlock.AIRBAG -> context.getString(R.string.tech_dtc_block_airbag)
-    DtcBlock.RADAR -> context.getString(R.string.tech_dtc_block_radar)
-    DtcBlock.BMS -> context.getString(R.string.tech_dtc_block_bms)
-    DtcBlock.CHARGER -> context.getString(R.string.tech_dtc_block_charger)
-    DtcBlock.URE -> context.getString(R.string.tech_dtc_block_ure)
-    DtcBlock.BODY -> context.getString(R.string.tech_dtc_block_body, name.addr)
-    DtcBlock.UNKNOWN -> context.getString(R.string.tech_dtc_block_unknown, name.addr)
-}
 
 /** Full block name for the dialog and the Telegram text. */
 internal fun dtcBlockFull(context: Context, name: DtcBlockName): String = when (name.block) {
@@ -43,9 +26,6 @@ internal fun dtcKindText(kind: DtcKind): Int = when (kind) {
     DtcKind.OLD -> R.string.tech_dtc_kind_old
     DtcKind.PENDING -> R.string.tech_dtc_kind_pending
 }
-
-/** Only a code present now is yellow; old and pending ones stay grey. Never red. */
-internal fun dtcKindColor(kind: DtcKind): Color = if (kind == DtcKind.NOW) SocYellow else TextMuted
 
 /** «ответили 14 блоков»: the addresses that never answer on a model are not counted, so no total. */
 internal fun answeredText(context: Context, answered: Int): String =
