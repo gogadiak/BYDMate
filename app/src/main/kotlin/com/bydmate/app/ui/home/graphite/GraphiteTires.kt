@@ -33,6 +33,10 @@ import com.bydmate.app.ui.home.common.px
 /** Below this a tyre reads amber, the app's own warning line (AgentTools). */
 internal const val TYRE_WARN_KPA = 210
 
+/** Which tyres are low, by wheel (FL, FR, RL, RR); a silent sensor is not. */
+internal fun lowTyres(kpa: List<Int?>): BooleanArray =
+    BooleanArray(4) { i -> kpa.getOrNull(i)?.let { it in 1 until TYRE_WARN_KPA } == true }
+
 /** Pressure in the chosen unit: bar with one decimal, psi whole; a dash when silent. */
 internal fun tyrePressureText(kpa: Int?, unit: TyrePressureUnit.Unit, lang: GrLang): String {
     if (kpa == null || kpa <= 0) return "—"
@@ -53,7 +57,7 @@ internal fun TyresPane(data: HomeData) {
         stringResource(R.string.home_gr_tire_fl), stringResource(R.string.home_gr_tire_fr),
         stringResource(R.string.home_gr_tire_rl), stringResource(R.string.home_gr_tire_rr),
     )
-    val low = BooleanArray(4) { i -> data.tyreKpa.getOrNull(i)?.let { it in 1 until TYRE_WARN_KPA } == true }
+    val low = lowTyres(data.tyreKpa)
     val openTyres = LocalOpenTyres.current
     Column(if (openTyres != null) Modifier.fillMaxSize().openSource(true, openTyres) else Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -71,7 +75,7 @@ internal fun TyresPane(data: HomeData) {
                         Text(labels[i], maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
                         Text(
                             tyreBarText(kpa, lang), maxLines = 1, softWrap = false,
-                            style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low[i]) TYRE_LOW else p.textPrimary),
+                            style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low[i]) p.ink(TYRE_LOW) else p.textPrimary),
                         )
                         Text(grDeg(data.tyreC.getOrNull(i), lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
                     }
@@ -102,7 +106,7 @@ internal fun TyresPane(data: HomeData) {
 /** Pressure in bar to two decimals («2.40»), a dash when the sensor is silent. */
 internal fun tyreBarText(kpa: Int?, lang: GrLang): String = if (kpa == null || kpa <= 0) "—" else grDec(kpa / 100.0, 2, lang)
 
-private val TYRE_LOW = Color(0xFFF5B83D)
+internal val TYRE_LOW = Color(0xFFF5B83D)
 
 /** What a tap on the «Шины» card does; null (the screenshot test, previews): nothing. */
 internal val LocalOpenTyres = staticCompositionLocalOf<(() -> Unit)?> { null }

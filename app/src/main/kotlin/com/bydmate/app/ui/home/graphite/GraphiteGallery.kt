@@ -180,7 +180,7 @@ fun GalleryCard(modifier: Modifier, carName: String = "", opensMaps: Boolean = t
         )
         if (carName.isNotBlank()) {
             Column(Modifier.fillMaxSize().padding(horizontal = px(34), vertical = px(30))) {
-                CardHeader(R.drawable.gr_ic_car, carName.trim(), titleColor = LocalGr.current.onPhoto)
+                CardHeader(R.drawable.gr_ic_car, carName.trim(), titleColor = LocalGr.current.onPhoto, iconTint = GrTint.CABIN)
             }
         }
         Row(

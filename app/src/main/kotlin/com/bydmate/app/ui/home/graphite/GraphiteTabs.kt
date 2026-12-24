@@ -1,8 +1,10 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -10,12 +12,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
 import com.bydmate.app.ui.home.common.px
 
 /*
@@ -30,6 +36,9 @@ private const val CARD_SIDE = 34f
 
 /** At least this much between the two titles, so a shrunk title never runs into the other's icon. */
 private const val TITLE_GAP = 16f
+
+/** The warning dot at the icon's upper right corner. */
+private const val ALERT_DOT = 13f
 
 /** The pane under the titles: 10 top (so it starts where 2.0.x's tabs left it), 24 bottom. */
 private const val PANE_TOP = 10f
@@ -48,8 +57,10 @@ internal fun TabbedCard(
     Column(modifier.grCard(LocalGr.current)) {
         // The whole height above the pane takes the tap, not just the 40 of the title.
         Row(Modifier.fillMaxWidth().height(px(TITLE_TOP + CARD_HEADER_H)).padding(horizontal = px(CARD_SIDE))) {
-            TabTitle(first, selected == 0, Modifier.weight(1f).fillMaxHeight()) { onSelect(0) }
-            TabTitle(second, selected == 1, Modifier.weight(1f).fillMaxHeight()) { onSelect(1) }
+            // Both titles take the size the longer one fits at (owner, 2026-12-24).
+            val longer = AnnotatedString(maxOf(first.title, second.title, compareBy { it.length }))
+            TabTitle(first, longer, selected == 0, Modifier.weight(1f).fillMaxHeight()) { onSelect(0) }
+            TabTitle(second, longer, selected == 1, Modifier.weight(1f).fillMaxHeight()) { onSelect(1) }
         }
         Column(
             Modifier.fillMaxWidth().weight(1f)
@@ -58,9 +69,9 @@ internal fun TabbedCard(
     }
 }
 
-/** The icon and title centred in its half, under the card's 30; a title too wide for a narrow card shrinks. */
+/** The icon and title centred in its half, under the card's 30, at the size [longer] fits the half at. */
 @Composable
-private fun TabTitle(tab: GrTab, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun TabTitle(tab: GrTab, longer: AnnotatedString, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalGr.current
     val source = remember { MutableInteractionSource() }
     Row(
@@ -69,11 +80,16 @@ private fun TabTitle(tab: GrTab, on: Boolean, modifier: Modifier, onClick: () ->
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HeaderIcon(tab.icon, tab.tint ?: GrTint.header(tab.icon) ?: p.textTertiary)
+        Box {
+            HeaderIcon(tab.icon, tab.tint?.let(p::ink) ?: p.headerTint(tab.icon))
+            if (tab.alert) {
+                Box(Modifier.align(Alignment.TopEnd).offset(px(6), px(-6)).size(px(ALERT_DOT)).background(p.ink(TYRE_LOW), CircleShape))
+            }
+        }
         Spacer(Modifier.width(px(12)))
         FitText(
-            tab.title, grStyle(GrType.LABEL, GrType.W_LABEL, color = if (on) p.textPrimary else p.textTertiary, tnum = false),
-            GrType.LABEL, 22f, Modifier.weight(1f, fill = false), lineBox = true,
+            AnnotatedString(tab.title), grStyle(GrType.LABEL, GrType.W_LABEL, color = if (on) p.textPrimary else p.tabIdle, tnum = false),
+            GrType.LABEL, 22f, Modifier.weight(1f, fill = false), lineBox = true, fitTo = longer,
         )
     }
 }

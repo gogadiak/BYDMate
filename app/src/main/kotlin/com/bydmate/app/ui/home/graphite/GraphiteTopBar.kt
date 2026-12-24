@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -48,12 +47,13 @@ import java.time.LocalDate
 private const val DATE_TICK_MS = 60_000L
 private const val LAMP_TICK_MS = 250L
 
+/** The bar's left end: the date, the drive mode and, while it runs, the engine. */
 @Composable
-internal fun TopBarRow(data: HomeData, online: Boolean, modifier: Modifier) {
+internal fun TopBarStart(data: HomeData) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val today = rememberToday()
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(14))) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(14))) {
         // No clock: the car's own status bar shows the time.
         Text(grDate(today, lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, GrType.W_CHIP, color = p.textSecondary), modifier = Modifier.padding(end = px(20)))
         // Owner (2026-11-30): the mode, always there, comes first; the engine chip, shown only while it
@@ -70,7 +70,13 @@ internal fun TopBarRow(data: HomeData, online: Boolean, modifier: Modifier) {
         engineChip(data.engineRpm, lang)?.let { text ->
             Chip(text, lead = { GrIcon(R.drawable.gr_ic_engine, 26f, p.fuel) })
         }
-        Spacer(Modifier.weight(1f))
+    }
+}
+
+/** Its right end: the pages and the car's power state. */
+@Composable
+internal fun TopBarEnd(data: HomeData, online: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(14))) {
         HomeTabs()
         // The car's power state is the link cue too: no link, no state to trust.
         if (online) PowerChip(data.powerState) else OfflineChip()

@@ -1,6 +1,7 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /** Photo colour grading applied to the car photo. */
@@ -59,6 +60,22 @@ data class GrPalette(
 
 /** A light scheme: dark figures on light cards (Suede). */
 val GrPalette.isLight: Boolean get() = textPrimary.luminance() < 0.5f
+
+/** What a coloured icon or figure must reach against a light card (WCAG AA), as LightSchemeContrastTest asks. */
+private const val INK_RATIO = 4.5f
+
+/** [c] as an ink on this scheme's cards: itself on a dark scheme, on a light one darkened until it reads. */
+fun GrPalette.ink(c: Color): Color {
+    if (!isLight) return c
+    val ground = minOf(cardBottom.luminance(), chip.luminance()) + 0.05f
+    return generateSequence(c) { lerp(it, Color.Black, 0.1f) }.first { ground / (it.luminance() + 0.05f) >= INK_RATIO }
+}
+
+/** A card header's icon: its own colour ([GrTint]) as an ink of the scheme, the scheme's grey when it has none. */
+internal fun GrPalette.headerTint(icon: Int): Color = GrTint.header(icon)?.let(::ink) ?: textTertiary
+
+/** The title of the tab not chosen: between the captions' and the axes' grey, readable in the sun (owner, 2026-12-24). */
+internal val GrPalette.tabIdle: Color get() = lerp(textTertiary, textSecondary, 0.5f)
 
 /** The colour of selection and progress: the scheme's accent, else the electric colour. */
 val GrPalette.highlight: Color get() = accent ?: electric

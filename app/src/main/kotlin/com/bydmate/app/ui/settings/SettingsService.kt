@@ -173,6 +173,8 @@ internal fun ServiceSection(
         )
     }
 
+    UpdateSection()
+
     // Car system: settings that change the head unit itself, not the app.
     SectionHeader(text = stringResource(R.string.settings_car_system_header))
 

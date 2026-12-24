@@ -195,7 +195,7 @@ private fun Direction(moving: Boolean, bearing: Float?, modifier: Modifier) {
 private fun LabelRow(icon: Int, tint: Color, text: String, modifier: Modifier = Modifier) {
     val p = LocalGr.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        GrIcon(icon, 30f, tint)
+        GrIcon(icon, 30f, p.ink(tint))
         Spacer(Modifier.width(px(10)))
         Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
     }

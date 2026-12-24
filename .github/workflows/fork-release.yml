@@ -114,8 +114,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # update.json: what Settings › Update in the app reads (AppRelease.kt).
+          apk=$(ls app/build/outputs/apk/release/*.apk)
+          file=$(basename "$apk")
+          version=${file#BYDFriend-v}
+          jq -n --arg version "${version%.apk}" --arg file "$file" \
+            --arg sha256 "$(sha256sum "$apk" | cut -d' ' -f1)" --argjson size "$(stat -c%s "$apk")" \
+            '{version: $version, file: $file, sha256: $sha256, size: $size}' > update.json
+          cat update.json
           gh release delete lite --yes --cleanup-tag || true
-          gh release create lite app/build/outputs/apk/release/*.apk \
+          gh release create lite "$apk" update.json \
             --target "$GITHUB_SHA" --prerelease \
             --title "BYD Friend (сборка ветки lite)" \
             --notes "BYD Friend, коммит ${GITHUB_SHA::7}. С версии 2.0.0 ставится поверх прежней (постоянный ключ). Только при переходе с 1.0.x: сначала сохраните конфигурацию и удалите 1.0.x."

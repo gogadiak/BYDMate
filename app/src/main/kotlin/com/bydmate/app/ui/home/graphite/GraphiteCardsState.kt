@@ -25,8 +25,8 @@ import com.bydmate.app.ui.home.NowPlaying
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import com.bydmate.app.ui.home.common.px
 
-/** One tab: its icon (tinted like a card header's) and title. */
-internal class GrTab(val icon: Int, val title: String, val tint: Color? = null)
+/** One tab: its icon (tinted like a card header's) and title; [alert] puts an amber dot by it, seen from the other tab. */
+internal class GrTab(val icon: Int, val title: String, val tint: Color? = null, val alert: Boolean = false)
 
 /** Everything the six cards show, gathered from the view model (and given by hand in the screenshot test). */
 internal data class GraphiteCardsState(
@@ -138,7 +138,7 @@ private fun TripTyresCard(s: GraphiteCardsState, hasFuelTank: Boolean, modifier:
     TabbedCard(
         modifier,
         GrTab(R.drawable.gr_ic_route, stringResource(R.string.home_gr_trip_tab)),
-        GrTab(R.drawable.gr_ic_circle_dot, stringResource(R.string.home_gr_tyres_tab), Color(0xFF9A8CFF)),
+        GrTab(R.drawable.gr_ic_circle_dot, stringResource(R.string.home_gr_tyres_tab), Color(0xFF9A8CFF), alert = lowTyres(s.data.tyreKpa).any { it }),
         selected = GraphiteLookState.tripTab,
         onSelect = { GraphiteLookState.selectTripTab(ctx, it) },
     ) { tab ->

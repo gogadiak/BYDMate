@@ -115,7 +115,7 @@ fun CardHeader(
 ) {
     val p = LocalGr.current
     Row(modifier.fillMaxWidth().height(px(CARD_HEADER_H)), verticalAlignment = Alignment.CenterVertically) {
-        HeaderIcon(icon, iconTint ?: GrTint.header(icon) ?: p.textTertiary)
+        HeaderIcon(icon, iconTint ?: p.headerTint(icon))
         Spacer(Modifier.width(px(12)))
         Text(
             title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
