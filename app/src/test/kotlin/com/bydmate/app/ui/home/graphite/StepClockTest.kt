@@ -26,34 +26,35 @@ class StepClockTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    @Test fun quantizerRoundsToHundred() {
+    @Test fun quantizerRoundsToFifty() {
         assertNull(quantizeRpm(null, 1000))
         assertEquals(0, quantizeRpm(-30, null))
-        assertEquals(1500, quantizeRpm(1449 + 1, null)) // 1450 rounds up
-        assertEquals(1400, quantizeRpm(1449, null))
+        for (raw in listOf(1384, 1395, 1403)) assertEquals(1400, quantizeRpm(raw, null))
+        assertEquals(1450, quantizeRpm(1425, null))
     }
 
     @Test fun quantizerHoldsInsideTheBand() {
-        assertEquals(1400, quantizeRpm(1499, 1400))
-        assertEquals(1500, quantizeRpm(1501, 1400))
-        assertEquals(1400, quantizeRpm(1300, 1400))
-        assertEquals(1300, quantizeRpm(1299, 1400))
+        assertEquals(1400, quantizeRpm(1435, 1400))
+        assertEquals(1450, quantizeRpm(1436, 1400))
+        assertEquals(1400, quantizeRpm(1365, 1400))
+        assertEquals(1350, quantizeRpm(1364, 1400))
+        assertEquals("a stopped engine reads 0 at once", 0, quantizeRpm(0, 50))
     }
 
     @Test fun quantizerSlowRampMovesInSingleSteps() {
         var held: Int? = 1400
         val seen = ArrayList<Int?>()
-        for (raw in 1400..1620 step 10) {
+        for (raw in 1400..1510 step 5) {
             held = quantizeRpm(raw, held)
             if (seen.lastOrNull() != held) seen.add(held)
         }
-        assertEquals(listOf<Int?>(1400, 1500, 1600), seen)
+        assertEquals(listOf<Int?>(1400, 1450, 1500), seen)
     }
 
     @Test fun quantizerJitterDoesNotMove() {
         var held: Int? = null
         val seen = HashSet<Int?>()
-        for (raw in listOf(1500, 1530, 1470, 1560, 1440, 1510)) {
+        for (raw in listOf(1500, 1530, 1470, 1534, 1466, 1510)) {
             held = quantizeRpm(raw, held); seen.add(held)
         }
         assertEquals(1, seen.size)

@@ -19,15 +19,12 @@ import kotlin.math.min
 
 private val ValueSpec = tween<Float>(500, easing = FastOutSlowInEasing)
 
-/** The short ease of a quantized value (rpm): at most 150 ms, so a step never keeps the frames running. */
-internal val RpmSpec = tween<Float>(RPM_TWEEN_MS, easing = FastOutSlowInEasing)
-internal const val RPM_TWEEN_MS = 150
-internal const val RPM_STEP = 100
-private const val RPM_HYSTERESIS = 50
+private const val RPM_STEP = 50
+private const val RPM_HYSTERESIS = 10
 
 /**
  * Engine speed in [RPM_STEP]-rpm steps with a ±[RPM_HYSTERESIS] dead band: [held] (the step shown
- * so far) stays until [raw] is more than half a step plus the band (100 rpm) away from it, then it
+ * so far) stays until [raw] is more than half a step plus the band (35 rpm) away from it, then it
  * snaps to the nearest step of [raw]. Null stays null; negative reads as 0.
  */
 internal fun quantizeRpm(raw: Int?, held: Int?): Int? {
@@ -93,6 +90,3 @@ internal fun barGrowth(elapsedMs: Float, i: Int, n: Int): Float {
     val stagger = if (n <= 1) 0f else (growTotalMs(n) - GROW_MS).toFloat() / (n - 1)
     return ((elapsedMs - i * stagger) / GROW_MS).coerceIn(0f, 1f)
 }
-
-/** Engine speed on the fuel dial's inner ring: 0..6 000 rpm. */
-internal fun rpmFraction(rpm: Int?): Float = ((rpm ?: 0) / 6000f).coerceIn(0f, 1f)

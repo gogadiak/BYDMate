@@ -54,7 +54,7 @@ internal fun rpmScaleFraction(rpm: Int?): Float = ((rpm ?: 0).coerceIn(0, ENGINE
 internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val rpm = data.engineRpm?.let { kotlin.math.abs(it) }
+    val rpm = rememberQuantizedRpm(data.engineRpm?.let { kotlin.math.abs(it) })
     val running = rpm != null && rpm > 0
     Row(
         modifier.grCard(p).padding(start = px(34), top = px(16), end = px(34), bottom = px(16)),

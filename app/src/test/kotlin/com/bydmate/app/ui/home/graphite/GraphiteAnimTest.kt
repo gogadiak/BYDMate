@@ -24,13 +24,6 @@ class GraphiteAnimTest {
         assertEquals(1f, barGrowth(700f, 29, 30), eps) // capped: the last one still finishes
     }
 
-    @Test fun rpmFractionClamps() {
-        assertEquals(0f, rpmFraction(null), eps)
-        assertEquals(0f, rpmFraction(0), eps)
-        assertEquals(0.2f, rpmFraction(1200), eps)
-        assertEquals(1f, rpmFraction(9000), eps)
-    }
-
     @Test fun shouldAnimateOnlyBetweenTwoKnownValues() {
         assertFalse(shouldAnimate(null, 0.5f))
         assertTrue(shouldAnimate(0.5f, 0.7f))
