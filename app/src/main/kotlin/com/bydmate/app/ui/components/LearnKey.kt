@@ -35,7 +35,7 @@ import com.bydmate.app.ui.design.px
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 
-internal sealed interface LearnUiState {
+private sealed interface LearnUiState {
     data object Waiting : LearnUiState
     data class Rejected(val keyCode: Int) : LearnUiState
     /** Assignable key, but already taken by another feature; [reason] explains which one. */

@@ -92,7 +92,10 @@ import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.ui.components.LearnButtonDialog
 import com.bydmate.app.ui.components.appSwitchColors
 import com.bydmate.app.ui.components.appTile
-import com.bydmate.app.ui.design.*
+import com.bydmate.app.ui.design.AccentGreen
+import com.bydmate.app.ui.design.AccentOrange
+import com.bydmate.app.ui.design.CardBorder
+import com.bydmate.app.ui.design.FixedTextSize
 import com.bydmate.app.ui.design.GR_BUTTON_H
 import com.bydmate.app.ui.design.GR_GAP
 import com.bydmate.app.ui.design.GrBody
@@ -101,6 +104,10 @@ import com.bydmate.app.ui.design.GrOption
 import com.bydmate.app.ui.design.GrWindow
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.QUESTION_W
+import com.bydmate.app.ui.design.SocRed
+import com.bydmate.app.ui.design.TextPrimary
+import com.bydmate.app.ui.design.TextSecondary
+import com.bydmate.app.ui.design.highlight
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.util.appLocalizedContext
 import java.time.ZoneId

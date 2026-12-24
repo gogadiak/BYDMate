@@ -1,6 +1,5 @@
 package com.bydmate.app.ui.tech
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,13 +79,6 @@ internal fun DiagnosticsDialog(state: DiagnosticsState, onScan: () -> Unit, onEr
 }
 
 private const val ALL_BLOCKS = -1
-
-private fun subtitle(context: Context, s: DiagnosticsState): String = when {
-    s.scanning -> context.getString(R.string.diag_scanning_sub)
-    s.checkedAt != null && s.summary != null ->
-        context.getString(R.string.diag_checked, dtcWhen(context, s.checkedAt), answeredText(context, s.summary.answered))
-    else -> context.getString(R.string.diag_never)
-}
 
 @Composable
 private fun Body(state: DiagnosticsState, onAskErase: (Int) -> Unit) {
@@ -208,5 +200,3 @@ private fun EraseQuestion(blockName: String?, enabled: Boolean, onConfirm: () ->
 }
 
 private const val BUTTON_SMALL = 72
-
-internal fun addrsText(addrs: List<Int>): String = addrs.joinToString(", ") { "0x%X".format(it) }

@@ -1,0 +1,121 @@
+package com.bydmate.app.ui.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/*
+ * The app's controls (owner, 2026-12-24: «стиль, фон, цвет, текстура, шрифты одинаковые на всех вкладках»): the
+ * dashboard, Automation, Settings and every window are built from these and the card. Sizes are mockup px.
+ */
+
+/** The gap between tiles. */
+internal const val GR_GAP = 14f
+
+private const val DISABLED_ALPHA = 0.4f
+
+/** A lit tile: [color] at 16 % with a 2 px rim at 35 %. */
+internal fun Modifier.grLitTile(color: Color): Modifier {
+    val shape = RoundedCornerShape(px(GR_TILE_R))
+    return clip(shape).background(color.copy(alpha = 0.16f)).border(px(2), color.copy(alpha = 0.35f), shape)
+}
+
+/** The one button: a grey tile at rest, [accent] when [on]. [content] gets its ink: the accent when lit, else the secondary text. */
+@Composable
+internal fun GrTile(
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    accent: Color = LocalGr.current.highlight,
+    arrangement: Arrangement.Horizontal = Arrangement.Center,
+    content: @Composable RowScope.(Color) -> Unit,
+) {
+    val rest = LocalGr.current.textSecondary
+    Row(
+        modifier
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .then(if (on) Modifier.grLitTile(accent) else Modifier.grTile(rest, grey = true))
+            .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick),
+        horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val ink = if (on) accent else rest
+        CompositionLocalProvider(LocalContentColor provides ink) { content(ink) }
+    }
+}
+
+/** A tile with a name alone: one choice of a row, lit when chosen, or an action that needs no icon. */
+@Composable
+internal fun GrOption(
+    text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+    enabled: Boolean = true, accent: Color = LocalGr.current.highlight,
+) = GrTile(on, onClick, modifier, enabled, accent) { TileText(text, it, Modifier.padding(horizontal = px(10))) }
+
+/** An action: [icon] in the scheme's highlight and its name; [on] marks the page's main one. */
+@Composable
+internal fun GrButton(
+    icon: ImageVector, text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    enabled: Boolean = true, on: Boolean = false, accent: Color = LocalGr.current.highlight,
+) = GrTile(on, onClick, modifier, enabled, accent) { ink ->
+    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.padding(start = px(16)).size(px(34)))
+    TileText(text, if (on) ink else LocalGr.current.textPrimary, Modifier.weight(1f, fill = false).padding(start = px(12), end = px(16)))
+}
+
+/** An action known by its [icon] alone; [description] is for the reader. */
+@Composable
+internal fun GrIconButton(
+    icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, on: Boolean = false, enabled: Boolean = true,
+) = GrTile(on, onClick, modifier, enabled) { Icon(icon, description, tint = it, modifier = Modifier.size(px(36))) }
+
+/** A setting on one tile: [icon], [title] and what it is now ([note]); lit while [on]. */
+@Composable
+internal fun GrToggle(
+    icon: ImageVector, title: String, note: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+) = GrTile(on, onClick, modifier, enabled, arrangement = Arrangement.Start) { ink ->
+    val p = LocalGr.current
+    Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.padding(start = px(20)).size(px(38)))
+    Column(Modifier.weight(1f).padding(horizontal = px(14))) {
+        FitText(title, grStyle(GrType.TILE, GrType.W_LABEL, color = p.textPrimary, tnum = false), GrType.TILE, TILE_MIN, Modifier.fillMaxWidth(), lineBox = true)
+        FitText(note, grStyle(GrType.NOTE, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.NOTE, NOTE_MIN, Modifier.fillMaxWidth(), lineBox = true)
+    }
+}
+
+/** Radius of every tile on the home (owner, 2026-12-10: one tile style). */
+internal const val GR_TILE_R = 24f
+
+/**
+ * The one tile (owner, 2026-12-10, «все рамки в едином стиле»): [color] at 6 % and a 1.5 px rim,
+ * 30 % for a reading's colour, 10 % for a [grey] tile (the scheme's secondary text); radius 24.
+ * No opaque fill, so the card and its material show through on every scheme.
+ */
+internal fun Modifier.grTile(color: Color, grey: Boolean = false): Modifier {
+    val shape = RoundedCornerShape(px(GR_TILE_R))
+    return clip(shape).background(color.copy(alpha = 0.06f)).border(px(1.5f), color.copy(alpha = if (grey) 0.10f else 0.30f), shape)
+}
+
+@Composable
+private fun TileText(text: String, color: Color, modifier: Modifier) =
+    FitText(text, grStyle(GrType.TILE, GrType.W_LABEL, color = color, tnum = false), GrType.TILE, TILE_MIN, modifier, lineBox = true)
+
+private const val TILE_MIN = 20f
+private const val NOTE_MIN = 17f

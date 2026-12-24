@@ -50,7 +50,11 @@ import com.bydmate.app.ui.components.TextButton
 import com.bydmate.app.ui.components.appCheckboxColors
 import com.bydmate.app.ui.components.appFieldColors
 import com.bydmate.app.ui.components.appTile
-import com.bydmate.app.ui.design.*
+import com.bydmate.app.ui.design.AccentGreen
+import com.bydmate.app.ui.design.FixedTextSize
+import com.bydmate.app.ui.design.TextMuted
+import com.bydmate.app.ui.design.TextPrimary
+import com.bydmate.app.ui.design.TextSecondary
 
 // --- Call Action Controls ---
 

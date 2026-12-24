@@ -43,3 +43,13 @@ internal fun dtcErrorText(error: DtcScanError?): Int? = when (error) {
     DtcScanError.READ_ONLY_FIRMWARE -> R.string.tech_dtc_read_only_firmware
     else -> R.string.tech_dtc_failed
 }
+
+/** Under the window's title: when the modules were asked and how many answered. */
+internal fun subtitle(context: Context, s: DiagnosticsState): String = when {
+    s.scanning -> context.getString(R.string.diag_scanning_sub)
+    s.checkedAt != null && s.summary != null ->
+        context.getString(R.string.diag_checked, dtcWhen(context, s.checkedAt), answeredText(context, s.summary.answered))
+    else -> context.getString(R.string.diag_never)
+}
+
+internal fun addrsText(addrs: List<Int>): String = addrs.joinToString(", ") { "0x%X".format(it) }

@@ -19,10 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bydmate.app.R
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 
 /**
  * The app's one window over a page: the home's card up to [width] mockup px, its header ([icon] and [title] as a card's,
@@ -75,3 +79,28 @@ internal const val QUESTION_W = 1240
 private const val WINDOW_MARGIN = 40
 private const val CLOSE_W = 100
 private const val CLOSE_H = 72
+
+/** A card of the board: the home's header, then rows of tiles. */
+@Composable
+internal fun BoardCard(icon: Int, title: String, modifier: Modifier = Modifier, aside: String = "", content: @Composable ColumnScope.() -> Unit) =
+    CardBody(modifier.fillMaxWidth(), bottom = 28) {
+        CardHeader(icon, title) { GrNote(aside, maxLines = 1) }
+        Column(Modifier.padding(top = px(20)), Arrangement.spacedBy(px(GR_GAP)), content = content)
+    }
+
+/** A row of tiles as tall as its neighbours; each takes [tile] or its own share of the width. */
+@Composable
+internal fun ColumnScope.TileRow(content: @Composable RowScope.(tile: Modifier) -> Unit) =
+    Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(px(GR_GAP))) { content(Modifier.weight(1f).fillMaxHeight()) }
+
+/** A file of a picker: its name over its date. */
+@Composable
+internal fun FileTile(file: File, onClick: () -> Unit) = GrTile(on = false, onClick, Modifier.fillMaxWidth(), arrangement = Arrangement.Start) {
+    Column(Modifier.padding(horizontal = px(26), vertical = px(16))) {
+        GrBody(file.name, maxLines = 1)
+        GrNote(SimpleDateFormat("d MMM yyyy HH:mm", LocalConfiguration.current.locales[0]).format(Date(file.lastModified())))
+    }
+}
+
+/** Width of both side columns (mockup px); the centre keeps what 790 + 820 left it. */
+internal const val SIDE_COLUMN = 805f

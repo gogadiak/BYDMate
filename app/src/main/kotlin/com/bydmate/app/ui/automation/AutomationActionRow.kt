@@ -58,9 +58,12 @@ import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.ui.components.appSwitchColors
 import com.bydmate.app.ui.components.appTile
-import com.bydmate.app.ui.design.*
+import com.bydmate.app.ui.design.AccentGreen
 import com.bydmate.app.ui.design.GrIconButton
 import com.bydmate.app.ui.design.GrOption
+import com.bydmate.app.ui.design.TextPrimary
+import com.bydmate.app.ui.design.TextSecondary
+import com.bydmate.app.ui.design.highlight
 import com.bydmate.app.util.appLocalizedContext
 import java.text.NumberFormat
 import kotlinx.coroutines.delay

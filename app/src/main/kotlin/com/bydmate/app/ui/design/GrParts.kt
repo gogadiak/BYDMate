@@ -1,7 +1,6 @@
 package com.bydmate.app.ui.design
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -183,19 +182,6 @@ private fun chipText(text: String, note: String?, p: GrPalette): AnnotatedString
 @Composable
 fun InsetBox(radius: Float, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     Box(modifier.clip(RoundedCornerShape(px(radius))), content = content)
-}
-
-/** Radius of every tile on the home (owner, 2026-12-10: one tile style). */
-internal const val GR_TILE_R = 24f
-
-/**
- * The one tile (owner, 2026-12-10, «все рамки в едином стиле»): [color] at 6 % and a 1.5 px rim,
- * 30 % for a reading's colour, 10 % for a [grey] tile (the scheme's secondary text); radius 24.
- * No opaque fill, so the card and its material show through on every scheme.
- */
-internal fun Modifier.grTile(color: Color, grey: Boolean = false): Modifier {
-    val shape = RoundedCornerShape(px(GR_TILE_R))
-    return clip(shape).background(color.copy(alpha = 0.06f)).border(px(1.5f), color.copy(alpha = if (grey) 0.10f else 0.30f), shape)
 }
 
 /**

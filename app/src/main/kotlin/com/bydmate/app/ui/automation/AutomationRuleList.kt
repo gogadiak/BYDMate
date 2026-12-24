@@ -74,14 +74,14 @@ internal interface RuleActions {
 
     /** The journal of [rule], from a tap on its last run. */
     fun journal(rule: RuleEntity)
-
-    fun buttons(rule: RuleEntity, canShare: Boolean) = listOf(
-        RuleAction(R.string.automation_menu_edit, Icons.Outlined.Edit) { edit(rule) },
-        RuleAction(R.string.auto_ui_card_copy, Icons.Outlined.ContentCopy) { duplicate(rule) },
-        RuleAction(R.string.auto_ui_card_share, Icons.Outlined.Share, canShare) { share(rule) },
-        RuleAction(R.string.automation_menu_delete, Icons.Outlined.Delete) { delete(rule) },
-    )
 }
+
+private fun RuleActions.buttons(rule: RuleEntity, canShare: Boolean) = listOf(
+    RuleAction(R.string.automation_menu_edit, Icons.Outlined.Edit) { edit(rule) },
+    RuleAction(R.string.auto_ui_card_copy, Icons.Outlined.ContentCopy) { duplicate(rule) },
+    RuleAction(R.string.auto_ui_card_share, Icons.Outlined.Share, canShare) { share(rule) },
+    RuleAction(R.string.automation_menu_delete, Icons.Outlined.Delete) { delete(rule) },
+)
 
 /**
  * Today's day number, re-read when the screen comes back and at every midnight: a remember key

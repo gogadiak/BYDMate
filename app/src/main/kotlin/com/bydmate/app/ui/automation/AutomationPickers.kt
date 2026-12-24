@@ -56,7 +56,8 @@ import com.bydmate.app.data.vehicle.RearSeat
 import com.bydmate.app.ui.components.AppAlertDialog
 import com.bydmate.app.ui.components.TextButton
 import com.bydmate.app.ui.components.appTile
-import com.bydmate.app.ui.design.*
+import com.bydmate.app.ui.design.AccentGreen
+import com.bydmate.app.ui.design.FixedTextSize
 import com.bydmate.app.ui.design.GR_GAP
 import com.bydmate.app.ui.design.GR_TILE_R
 import com.bydmate.app.ui.design.GrBody
@@ -64,6 +65,8 @@ import com.bydmate.app.ui.design.GrButton
 import com.bydmate.app.ui.design.GrOption
 import com.bydmate.app.ui.design.GrWindow
 import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.TextPrimary
+import com.bydmate.app.ui.design.TextSecondary
 import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.highlight
 import com.bydmate.app.ui.design.px
