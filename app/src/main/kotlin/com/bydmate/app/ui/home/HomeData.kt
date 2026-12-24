@@ -9,12 +9,12 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** One line of the day's log on the retro screens. */
+/** One line of the day's log. */
 @Immutable
 data class HomeEvent(val time: String, val title: String, val cost: String, val fuel: Boolean)
 
 /**
- * Everything the retro home screens draw, already in display form. Null means the car did
+ * Everything the dashboard draws, already in display form. Null means the car did
  * not report it: the screens show a dash, never a made-up value.
  */
 @Immutable

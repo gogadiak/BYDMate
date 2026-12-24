@@ -27,7 +27,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What the retro home screens show on the tape: the active media session, or nothing. */
+/** What the player card shows: the active media session, or nothing. */
 data class NowPlaying(
     val artist: String? = null,
     val title: String? = null,
@@ -85,7 +85,7 @@ interface MusicControls {
     fun previous()
     /** Sends a session custom action (shuffle / repeat). */
     fun custom(action: String) {}
-    /** Like / dislike the current track (Graphite only; the retro homes never call these). */
+    /** Like / dislike the current track. */
     fun like() {}
     fun dislike() {}
     /** Opens the app that is playing. */
@@ -95,7 +95,7 @@ interface MusicControls {
 }
 
 /**
- * Polls the active media sessions once a second while a retro home screen is visible.
+ * Polls the active media sessions once a second while the dashboard is visible.
  * Reading sessions needs the notification-listener access BYDMate already grants itself on
  * DiLink (MediaSessionListenerService); without it nothing is shown. In DEMO mode a simulated
  * playlist plays instead, so the deck can be judged on an emulator.

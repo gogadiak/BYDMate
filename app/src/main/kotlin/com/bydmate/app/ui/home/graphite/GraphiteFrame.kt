@@ -67,7 +67,6 @@ internal fun LiveTopBar(data: State<HomeData>, vm: GraphiteViewModel) {
 /**
  * Bg, plus the BgGlow radial where the variant has one: CSS `radial-gradient(1600px 900px at
  * 50% 40%, BgGlow, Bg 70%)`, i.e. an ellipse with radii 1600 × 900 reaching Bg at 70 %.
- * Also the screen background of the «Graphite» app skin (ui/skin/GraphiteSkinParts.kt).
  */
 @Composable
 internal fun Modifier.grBackground(p: GrPalette): Modifier = this then remember(p) { backgroundModifier(p) }
