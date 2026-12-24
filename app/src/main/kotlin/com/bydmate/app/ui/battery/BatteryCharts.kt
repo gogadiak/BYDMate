@@ -46,7 +46,13 @@ internal fun SpreadChart(days: List<CellDay>, modifier: Modifier = Modifier) {
             val x = AXIS_DP.dp.toPx() + i * slot + slot * BAR_INSET
             val h = (plot * d.deltaMv / top).coerceAtLeast(MIN_BAR_DP.dp.toPx())
             drawRoundRect(colors[i], Offset(x, plot - h), Size(slot * (1 - 2 * BAR_INSET), h), CornerRadius(BAR_RADIUS_DP.dp.toPx()))
-            label(measurer, dayMonth(d.timestamp), Offset(x, plot + LABEL_GAP_DP.dp.toPx()), label)
+        }
+        // The first and the last day only: fourteen dates do not fit half of the screen.
+        days.firstOrNull()?.let { label(measurer, dayMonth(it.timestamp), Offset(AXIS_DP.dp.toPx() + slot * BAR_INSET, plot + LABEL_GAP_DP.dp.toPx()), label) }
+        if (days.size > 1) {
+            val last = measurer.measure(dayMonth(days.last().timestamp), label)
+            val right = AXIS_DP.dp.toPx() + days.size * slot - slot * BAR_INSET
+            drawText(last, topLeft = Offset(right - last.size.width, plot + LABEL_GAP_DP.dp.toPx()))
         }
     }
 }

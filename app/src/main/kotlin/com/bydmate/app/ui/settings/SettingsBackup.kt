@@ -24,7 +24,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.ui.theme.AccentOrange
+import com.bydmate.app.ui.theme.CardSurfaceElevated
+import com.bydmate.app.ui.theme.SocRed
+import com.bydmate.app.ui.theme.TextPrimary
+import com.bydmate.app.ui.theme.TextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

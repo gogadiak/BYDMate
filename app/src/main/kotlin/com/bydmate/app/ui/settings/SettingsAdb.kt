@@ -32,7 +32,11 @@ import com.bydmate.app.R
 import com.bydmate.app.ui.components.AdbVerdictDialog
 import com.bydmate.app.ui.components.adbVerdictColor
 import com.bydmate.app.ui.components.adbVerdictText
-import com.bydmate.app.ui.theme.*
+import com.bydmate.app.ui.theme.AccentBlue
+import com.bydmate.app.ui.theme.AccentGreen
+import com.bydmate.app.ui.theme.CardSurface
+import com.bydmate.app.ui.theme.TextPrimary
+import com.bydmate.app.ui.theme.TextSecondary
 import java.util.Date
 import com.bydmate.app.data.autoservice.AdbRestoreManager
 import com.bydmate.app.data.autoservice.AdbRestoreState

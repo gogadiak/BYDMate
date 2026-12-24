@@ -303,9 +303,6 @@ class BackupManager(
             return (0 until array.length()).mapNotNull { BackupPart.fromId(array.optString(it)) }.toSet()
         }
 
-        /** Largest manifest.json [archiveParts] reads; a real one is under 200 bytes. */
-        private const val MAX_MANIFEST_BYTES = 64L * 1024
-
         private fun incompleteBackup(strings: AppStrings) = IllegalStateException(
             strings.get(R.string.backup_error_incomplete, "$ENTRY_DB, $ENTRY_PREFS, $ENTRY_MANIFEST")
         )
