@@ -45,6 +45,7 @@ import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.hud.HudController
 import com.bydmate.app.hud.HudManeuverJournal
+import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.skin.Card // fork: skin
 import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
@@ -120,7 +121,7 @@ class CommandJournalViewModel @Inject constructor(
                             "счётчик топлива ${num(t.fuelTotalStart)} → ${num(t.fuelTotalEnd)}  литры ${num(t.fuelLiters)}"
                     },
                     // The newest first: where each arrow of the glass was read and what was sent (owner, 2026-12-23).
-                    arrows = listOf(hudLine()) + HudManeuverJournal(context.getSharedPreferences(HudController.PREFS_NAME, Context.MODE_PRIVATE)).lines().asReversed(),
+                    arrows = listOf(hudLine(), "маршрут: ${NavGuidanceHub.routeSummary()}") + HudManeuverJournal(context.getSharedPreferences(HudController.PREFS_NAME, Context.MODE_PRIVATE)).lines().asReversed(),
                 )
             }
         }

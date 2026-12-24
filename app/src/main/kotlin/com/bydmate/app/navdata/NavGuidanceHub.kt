@@ -114,28 +114,9 @@ object NavGuidanceHub {
     /** [hudWay] label of the gateway-less path (#301, Amap adapter to the cluster card); not a way from settings. */
     const val WAY_AMAP_CLUSTER = 10
 
-    /** Whether the gateway-less cluster path (#301) runs: only there a fresh a11y read lets a
-     *  notification's arrow in (#325). */
-    private var gatewaylessClusterPath = false
-    /** The latest a11y read found the maneuver node without a description (#325, Navigator 24.x). */
-    private var lastA11yUndescribed = false
-    /** Both of the above: a fresh a11y read takes a notification's arrow; logged on change only. */
-    private var notifManeuverLane = false
-
-    @Synchronized
-    fun setGatewaylessClusterPath(active: Boolean) {
-        gatewaylessClusterPath = active
-        noteNotifManeuverLane()
-    }
-
-    /** One log line per switch of [notifManeuverLane], never per read. */
-    private fun noteNotifManeuverLane() {
-        val on = gatewaylessClusterPath && lastA11yUndescribed
-        if (on == notifManeuverLane) return
-        notifManeuverLane = on
-        Log.i(TAG, "notification arrow lane ${if (on) "on" else "off"} (#325): " +
-            "gatewayless=$gatewaylessClusterPath a11y_undescribed=$lastA11yUndescribed")
-    }
+    /** When a window read last named the maneuver. The arrow has a freshness of its own: a window that
+     *  gives the distance but no maneuver has none to win with, so the notification's is taken (#325). */
+    private var lastA11yManeuverMs = 0L
 
     /** Trace id of the last guidance-off line: the cause a disarm that follows it links to. */
     @Volatile var lastOffTraceId: Long = 0L
@@ -227,8 +208,7 @@ object NavGuidanceHub {
         )
         if (source == Source.A11Y) {
             lastA11yMs = nowMs
-            lastA11yUndescribed = data.maneuverUndescribed
-            noteNotifManeuverLane()
+            if (data.maneuverGaode > 0) lastA11yManeuverMs = nowMs
         }
     }
 
@@ -237,8 +217,8 @@ object NavGuidanceHub {
      * A11Y_PRIORITY_MS the guidance fields are ignored (a11y wins the field race),
      * but side effects ALWAYS apply: active=true, lastUpdateMs, camera merge. Camera two-stage rule mirrors the donor listener:
      * alert replaces; empty alert clears distance/icon; non-empty keeps prev gaps.
-     * #325: on the gateway-less path, while the fresh a11y read shows the maneuver node without a
-     * description, the notification's arrow alone is taken; the a11y fields stay.
+     * While the fresh a11y reads name no maneuver (#325), the notification's arrow alone is taken;
+     * the a11y fields stay.
      */
     @Synchronized
     fun updateFromNotification(rich: RichUpdate, nowMs: Long = System.currentTimeMillis()) {
@@ -263,8 +243,8 @@ object NavGuidanceHub {
         }
         lastNotifMs = nowMs
         if (rich.applyCamera) cameraMs = nowMs
-        val a11yFresh = lastA11yMs != 0L && nowMs - lastA11yMs <= A11Y_PRIORITY_MS
-        val arrowOnly = a11yFresh && notifManeuverLane && rich.maneuverGaode > 0
+        val a11yFresh = freshA11y(lastA11yMs, nowMs)
+        val arrowOnly = a11yFresh && !freshA11y(lastA11yManeuverMs, nowMs) && rich.maneuverGaode > 0
         when {
             arrowOnly -> {
                 stats.notifMan++
@@ -294,6 +274,8 @@ object NavGuidanceHub {
             },
         )
     }
+
+    private fun freshA11y(readMs: Long, nowMs: Long): Boolean = readMs != 0L && nowMs - readMs <= A11Y_PRIORITY_MS
 
     /** The guidance fields a notification leaves: a fresh a11y read keeps its own, save the arrow
      *  of [arrowOnly] (#325); otherwise the notification merges field-wise after the drops. */
@@ -484,9 +466,7 @@ object NavGuidanceHub {
         nextStreet = ""
         distanceSource = null
         maneuverExpiryArmed = false
-        gatewaylessClusterPath = false
-        lastA11yUndescribed = false
-        notifManeuverLane = false
+        lastA11yManeuverMs = 0L
         stats.reset(0L)
     }
 

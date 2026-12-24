@@ -146,8 +146,8 @@ class NavA11yFeedNoGuidanceTraceTest {
     }
 
     @Test fun `the trace reads the route state without writing it`() {
-        // Guidance 95 s old with a camera: snapshot() would expire it. A traced read in between
-        // must leave the stored state exactly as a run without that read does.
+        // Guidance 95 s old: snapshot() would end the route. A traced read in between must leave
+        // the stored state exactly as a run without that read does, and the route the same one.
         fun run(withRead: Boolean): NavGuidanceHub.Snapshot {
             NavGuidanceHub.reset()
             NavA11yFeed.enabled = false
@@ -163,7 +163,7 @@ class NavA11yFeedNoGuidanceTraceTest {
         val with = run(withRead = true)
         assertEquals(1, readLines.size)
         assertEquals(without, with)
-        assertEquals("camera", with.cameraAlert)
+        assertTrue(" dur_s=96 " in NavGuidanceHub.routeSummary(T0 + 1_000))
     }
 
     @Test fun `flapping guidance writes at most one start line per 5 s and one walk`() {
