@@ -74,7 +74,11 @@ object NavGuidanceHub {
         // Where the held maneuver was read (#294): Source name and the raw input behind the code.
         val maneuverSource: String = "",
         val maneuverRaw: String = "",
-    )
+    ) {
+        /** A camera comes before the turn, or no turn is known: a turn is never hidden by a camera behind it. */
+        val cameraAhead: Boolean
+            get() = cameraAlert.isNotEmpty() && (maneuverGaode == 0 || cameraDistanceMeters in 1 until distanceMeters)
+    }
 
     /** Rich notification payload (donor listener merge). applyCamera=false is the
      *  extras fallback - extras carry no camera info, previous camera state persists. */
@@ -190,7 +194,6 @@ object NavGuidanceHub {
         } else {
             stats.refreshed(nowMs - prev.lastUpdateMs)
         }
-        if (source == Source.A11Y) stats.a11yGuidance++
         countRead(prev, data.maneuverGaode, data.distanceMeters)
         current = prev.copy(
             active = true,
@@ -206,10 +209,13 @@ object NavGuidanceHub {
             speedLimitMs = if (data.speedLimit > 0) nowMs else prev.speedLimitMs,
             lastUpdateMs = nowMs,
         )
-        if (source == Source.A11Y) {
-            lastA11yMs = nowMs
-            if (data.maneuverGaode > 0) lastA11yManeuverMs = nowMs
-        }
+        if (source == Source.A11Y) noteA11yRead(data.maneuverGaode > 0, nowMs)
+    }
+
+    private fun noteA11yRead(withManeuver: Boolean, nowMs: Long) {
+        stats.a11yGuidance++
+        lastA11yMs = nowMs
+        if (withManeuver) lastA11yManeuverMs = nowMs
     }
 
     /**

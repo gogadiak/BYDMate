@@ -80,10 +80,8 @@ class HudPushLoop(
             return false
         }
         val signPng = if (speedSignEnabled() && s.speedLimit > 0) HudSpeedSign.render(s.speedLimit) else null
-        // Camera takeover: the icon slot (f8) shows the camera, f9 counts down to it and the arrow
-        // (f28) is off, but only up to the camera nearer than the turn: the turn itself is never hidden.
-        val cameraActive = s.cameraAlert.isNotEmpty() &&
-            (s.maneuverGaode == 0 || s.cameraDistanceMeters in 1 until s.distanceMeters)
+        // Camera takeover: the icon slot (f8) shows the camera, f9 counts down to it and the arrow (f28) is off.
+        val cameraActive = s.cameraAhead
         val baseIcon = com.bydmate.app.fork.hud.HudCustomIcons.pickIcon(s.maneuverGaode, HudIconLoader::iconFor, s.maneuverPng) // fork: own HUD icons (assets/navi_fork) first
         val frame = HudProtobufBuilder.buildFrameSafe(
             maneuverGaode = s.maneuverGaode,
