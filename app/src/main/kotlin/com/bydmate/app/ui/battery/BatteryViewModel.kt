@@ -36,7 +36,7 @@ data class LiveCells(
 data class BatteryUi(val cells: CellHistory, val v12: V12History, val live: LiveCells?)
 
 /**
- * Settings › «Батарея»: the stored honest cell snapshots, the daily 12 V rows, and the live cells window. The
+ * The batteries on Settings › «Машина»: the stored honest cell snapshots, the daily 12 V rows, and the live cells window. The
  * stream runs only while the window is open ([CellSnapshotCoordinator] owns it). The screen gets one value,
  * [ui], and two actions; the flows stay inside.
  */

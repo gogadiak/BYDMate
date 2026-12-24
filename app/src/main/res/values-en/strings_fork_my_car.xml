@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fork_my_car_title">My car</string>
-    <string name="fork_my_car_name_label">Car name</string>
-    <string name="fork_my_car_drive_title">Drive type</string>
-    <string name="fork_my_car_drive_hybrid">Hybrid (auto-detected)</string>
-    <string name="fork_my_car_drive_ev">Electric (auto-detected)</string>
-    <string name="fork_my_car_drive_unknown">Detecting…</string>
+    <string name="fork_my_car_name_label">Name</string>
     <string name="fork_my_car_tank_label">Tank, L</string>
-    <string name="fork_my_car_battery_reserve_label">Battery reserve, %</string>
 </resources>

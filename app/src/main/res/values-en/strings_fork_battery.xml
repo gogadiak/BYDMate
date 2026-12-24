@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="battery_section_title">Battery</string>
     <string name="battery_cells_title">Battery cells</string>
-    <string name="battery_cells_open">Open</string>
-    <string name="battery_cells_live_title">Live cells</string>
-    <string name="battery_cells_live_desc">Every cell\'s voltage right now</string>
-    <string name="battery_cells_none_title">No readings yet</string>
+    <string name="battery_cells_live_desc">Every cell\'s voltage</string>
     <string name="battery_cells_none_desc" formatted="false">The app reads the cells up to twice a day by itself: car in P, not charging, SoC 20–80 %</string>
-    <string name="battery_cells_last">Last reading · %1$s · SoC %2$s</string>
-    <string name="battery_cells_spread">Spread %1$d mV</string>
-    <string name="battery_cells_extremes">min %1$d mV (#%2$d) · max %3$d mV (#%4$d)</string>
-    <string name="battery_dynamics_title">Day by day</string>
-    <string name="battery_dynamics_laggard">Cell #%1$d below the median in %2$d of %3$d readings, %4$d mV on average</string>
-    <string name="battery_v12_title">12 V and health</string>
-    <string name="battery_v12_chart">Daily 12 V minimum</string>
+    <string name="battery_cells_spread">Cells, spread %1$d mV</string>
+    <string name="battery_v12_title">12 V battery</string>
+    <string name="battery_v12_last">12 V battery, %1$s V</string>
+    <string name="battery_v12_weak">Weak</string>
     <string name="battery_v12_none">No data yet: the minimum is recorded every day the car is switched on</string>
-    <string name="battery_v12_ok">Fine: the last day\'s minimum was %1$s V</string>
-    <string name="battery_v12_alert">%1$d of the last %2$d days below 12.5 V: check the 12 V battery</string>
-    <string name="battery_soh">Health by the BMS (SoH): %1$s %%</string>
+    <string name="battery_soh">Battery health %1$s %%</string>
     <string name="battery_verdict_ok">Fine</string>
     <string name="battery_verdict_warn">Worth watching</string>
     <string name="battery_verdict_crit">Large spread</string>

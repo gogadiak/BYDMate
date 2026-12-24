@@ -21,12 +21,14 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
 /** Draws settings cards one under another into build/screenshots/[name].png (CI prints them). */
-internal fun shootSettings(name: String, language: String, cards: @Composable () -> Unit) {
+internal fun shootSettings(name: String, language: String, cards: @Composable () -> Unit) = shootScreen(name, language) {
+    Column(Modifier.size(972.dp, 900.dp).background(CardSurface).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { cards() }
+}
+
+internal fun shootScreen(name: String, language: String, screen: @Composable () -> Unit) {
     RuntimeEnvironment.setQualifiers("+$language")
     val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-    activity.setContent {
-        Column(Modifier.size(972.dp, 900.dp).background(CardSurface).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { cards() }
-    }
+    activity.setContent { screen() }
     shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
     val view = activity.window.decorView
     val bitmap = Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)

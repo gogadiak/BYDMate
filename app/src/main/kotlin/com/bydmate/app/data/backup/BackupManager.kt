@@ -484,21 +484,6 @@ class BackupManager(
     fun listBackups(): List<File> =
         listBackupFiles(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS))
 
-    /** Parts [file] carries, read from its manifest alone; the restore dialog offers only these. */
-    fun archiveParts(file: File): Set<BackupPart> {
-        val manifestJson = try {
-            ZipInputStream(file.inputStream()).use { zip ->
-                generateSequence { zip.nextEntry }
-                    .take(MAX_ENTRIES)
-                    .firstOrNull { it.name == ENTRY_MANIFEST }
-                    ?.let { readEntryBounded(zip, MAX_MANIFEST_BYTES, strings).toString(Charsets.UTF_8) }
-            }
-        } catch (e: IOException) {
-            throw IllegalStateException(strings.get(R.string.backup_error_open_failed), e)
-        } ?: throw incompleteBackup(strings)
-        return manifestParts(JSONObject(manifestJson))
-    }
-
     /**
      * Restore [parts] of the app state from a previously exported backup zip.
      *

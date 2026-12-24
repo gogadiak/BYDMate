@@ -18,9 +18,7 @@
     <string name="home_gr_now_playing">Сейчас играет</string>
     <string name="home_gr_paused">Пауза</string>
     <string name="home_gr_set_scheme">Цветовая схема</string>
-    <string name="home_gr_set_scheme_desc_app">Цвета главной и всего приложения</string>
     <string name="home_gr_set_material">Материал</string>
-    <string name="home_gr_set_material_desc">Фактура поверхности карточек</string>
     <string name="home_gr_temps_title">Температура</string>
     <string name="home_gr_coolant">ОЖ</string>
     <string name="home_gr_engine_title">Двигатель</string>
@@ -70,7 +68,6 @@
     <string name="home_gr_lon_e">%1$s° в. д.</string>
     <string name="home_gr_lon_w">%1$s° з. д.</string>
     <string name="home_gr_set_gallery_map">Маршрут в блоке фото</string>
-    <string name="home_gr_set_gallery_map_desc">Во время маршрута в Яндекс Навигаторе блок фото показывает подсказки, нажатие открывает навигатор. Выключено — только фото</string>
     <!-- Top bar climate (owner, 2026-12-02) -->
     <string name="home_gr_bar_temp">Темп.</string>
     <!-- Odometer table (owner, 2026-12-02) -->
@@ -88,8 +85,7 @@
     <string name="home_gr_cl_glass">Стекло</string>
     <string name="home_gr_cl_seats">Сиденья</string>
     <string name="home_gr_cl_seats_vent">Обдув сидений</string>
-    <string name="home_gr_set_seats">Сиденья на «Климате»</string>
-    <string name="home_gr_set_seats_desc">Кнопки сидений на карточке «Климат» включают обогрев или обдув (синим)</string>
+    <string name="home_gr_set_seats">Кнопки сидений</string>
     <string name="home_gr_set_seats_heat">Обогрев</string>
     <string name="home_gr_set_seats_vent">Обдув</string>
     <string name="home_gr_cl_fan">Вентилятор</string>
@@ -102,11 +98,9 @@
     <string name="home_gr_energy_tab">Расход</string>
     <string name="home_gr_bar">бар</string>
     <string name="home_gr_set_scales">Шкалы</string>
-    <string name="home_gr_set_scales_desc">Запас хода, обороты и расход в поездке: сплошной полосой или точками</string>
     <string name="home_gr_set_scales_bars">Полосы</string>
     <string name="home_gr_set_scales_dots">Точки</string>
     <string name="home_gr_set_chart">График расхода</string>
-    <string name="home_gr_set_chart_desc">Карточка «Расход»: столбиками или линиями</string>
     <string name="home_gr_set_chart_columns">Столбики</string>
     <string name="home_gr_set_chart_lines">Линии</string>
 </resources>

@@ -1,130 +1,42 @@
 package com.bydmate.app.ui.settings
 
-import android.content.Intent
-import android.net.Uri
-import com.bydmate.app.data.local.LocalePreferences
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
-import com.bydmate.app.ui.skin.Card // fork: skin
-import androidx.compose.material3.CardDefaults
-import com.bydmate.app.ui.skin.Text // fork: skin
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import com.bydmate.app.R
-import com.bydmate.app.ui.theme.*
-import com.bydmate.app.util.APP_LANGUAGES
+import com.bydmate.app.ui.skin.Text // fork: skin
+import com.bydmate.app.ui.theme.TextMuted
+import com.bydmate.app.util.AutostartScreen
 
+/** Settings › «Приложение»: the version and its update, the start with the car, the copies, the journal. */
 @Composable
 internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
-    val lang by viewModel.appLanguage.collectAsState()
-    LanguageBlock(currentLang = lang, onLanguageChange = viewModel::setAppLanguage)
-    val fontScale by viewModel.fontScale.collectAsState()
-    FontScaleBlock(current = fontScale, onChange = viewModel::setFontScale)
-
-    SectionHeader(text = stringResource(R.string.settings_about_header))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        val context = LocalContext.current
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("BYD Friend ${state.appVersion}", color = TextPrimary, fontSize = 14.sp)
-            Text(stringResource(R.string.settings_about_tagline), color = TextSecondary, fontSize = 13.sp)
-            Text(
-                text = "github.com/gogadiak/BYDMate",
-                color = AccentBlue,
-                fontSize = 14.sp,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gogadiak/BYDMate/tree/lite"))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    }
-                }
-            )
-            // PolyForm Noncommercial: every copy carries the licensor's Required Notice.
-            Text(stringResource(R.string.settings_based_on), color = TextSecondary, fontSize = 12.sp)
-        }
+    SettingCard {
+        UpdateRow()
+        SettingDivider()
+        AutostartRow(state.lastBootInfo)
+        SettingDivider()
+        AdbRestoreRow(viewModel)
     }
+    SettingCard { BackupRows(state, viewModel) }
+    SettingCard { CommandJournalRow() }
+    // PolyForm Noncommercial: every copy carries the licensor's Required Notice.
+    Text(stringResource(R.string.settings_based_on), color = TextMuted, fontSize = 12.sp)
 }
 
+/** [lastBoot]: when the app last started with the car; the button opens the system's own list. */
 @Composable
-private fun LanguageBlock(
-    currentLang: String,
-    onLanguageChange: (String) -> Unit
-) {
-    // No Activity.recreate(): MainActivity listens to LocalePreferences,
-    // mutates Resources.configuration in place, and re-provides
-    // LocalConfiguration so every stringResource recomposes on next frame.
-    val langCodes = APP_LANGUAGES.map { it.first }
-    val langLabels = APP_LANGUAGES.map { it.second }
-    SectionHeader(text = stringResource(R.string.settings_language_title))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SettingChipRow(
-                title = stringResource(R.string.settings_language_title),
-                options = langLabels,
-                selectedIndex = langCodes.indexOf(currentLang).coerceAtLeast(0),
-                onSelect = { idx -> if (langCodes[idx] != currentLang) onLanguageChange(langCodes[idx]) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun FontScaleBlock(
-    current: Float,
-    onChange: (Float) -> Unit
-) {
-    val scales = LocalePreferences.FONT_SCALES
-    val labels = listOf(
-        stringResource(R.string.settings_font_scale_normal),
-        stringResource(R.string.settings_font_scale_large),
-        stringResource(R.string.settings_font_scale_xlarge),
+internal fun AutostartRow(lastBoot: String?) {
+    val context = LocalContext.current
+    SettingActionRow(
+        title = stringResource(R.string.settings_autostart_title),
+        description = if (lastBoot == null) {
+            stringResource(R.string.settings_autostart_not_recorded)
+        } else {
+            stringResource(R.string.settings_autostart_recorded, lastBoot)
+        },
+        buttonLabel = stringResource(R.string.settings_open),
+        onClick = { AutostartScreen.open(context) },
     )
-    SectionHeader(text = stringResource(R.string.settings_font_scale_title))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SettingChipRow(
-                title = stringResource(R.string.settings_font_scale_title),
-                description = stringResource(R.string.settings_font_scale_desc),
-                options = labels,
-                selectedIndex = scales.indexOf(current).coerceAtLeast(0),
-                onSelect = { idx -> if (scales[idx] != current) onChange(scales[idx]) },
-            )
-        }
-    }
 }

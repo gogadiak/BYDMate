@@ -247,13 +247,10 @@ class TrackingService : Service(), LocationListener {
         private const val A11Y_ATTEMPTS_ANDROID10 = 2
         private const val A11Y_RECOVERY_TRACE_FLUSH_MS = 500L
         private const val VEHICLE_WRITE_LOG_KEEP = 500
-        private const val CHANNEL_ID = "bydmate_tracking"
-        // Opt-in "quiet" channel (IMPORTANCE_MIN): the mandatory foreground notification collapses
-        // into the shade's silent list with no status-bar icon. Off by default - existing users keep
-        // the LOW channel untouched (#86). Pref lives in the cluster_projection file next to the other
-        // car/system toggles the settings screen edits.
-        private const val QUIET_CHANNEL_ID = "bydmate_tracking_quiet"
-        const val KEY_QUIET_NOTIFICATION = "quiet_notification"
+        // The mandatory foreground notification sits in the shade's silent list (IMPORTANCE_MIN).
+        private const val CHANNEL_ID = "bydmate_tracking_quiet"
+        /** The louder channel of the builds before 2.1.8. */
+        private const val OLD_CHANNEL_ID = "bydmate_tracking"
         // Throttle autoservice gun-state read so we don't hit Binder/ADB on every
         // poll tick. 5 ticks ≈ 15 s — fast enough that the user sees a row
         // appear within ~half a minute of unplugging, gentle enough not to
@@ -1362,7 +1359,6 @@ class TrackingService : Service(), LocationListener {
                         val rangeEstimate = rangeCalculator.estimateDetailed(
                             soc = data.soc,
                             totalElecKwh = data.totalElecConsumption,
-                            batteryTempC = data.avgBatTemp,
                         )
                         logRangeIfChanged(rangeEstimate, data.soc, data.totalElecConsumption)
                         rangeEstimate?.rangeKm
@@ -1819,39 +1815,25 @@ class TrackingService : Service(), LocationListener {
 
     private fun createNotificationChannel() = NotificationChannels.create(this, appStrings.context)
 
-    /** The tracking notification channels, also re-registered on a language change. */
+    /** The tracking notification channel, also re-registered on a language change. */
     object NotificationChannels {
         /**
-         * Creates both tracking channels, or renames them: the same ids update the names and the
-         * descriptions to [strings], a context in the app language.
+         * Creates the tracking channel, or renames it: the same id updates the name and the
+         * description to [strings], a context in the app language.
          */
         fun create(context: Context, strings: Context) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 strings.getString(R.string.notif_channel_tracking_name),
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_MIN
             ).apply {
                 description = strings.getString(R.string.notif_channel_tracking_desc)
                 setShowBadge(false)
             }
-            val quiet = NotificationChannel(
-                QUIET_CHANNEL_ID,
-                strings.getString(R.string.notif_channel_tracking_quiet_name),
-                NotificationManager.IMPORTANCE_MIN
-            ).apply {
-                description = strings.getString(R.string.notif_channel_tracking_quiet_desc)
-                setShowBadge(false)
-            }
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(channel)
-            nm.createNotificationChannel(quiet)
+            nm.deleteNotificationChannel(OLD_CHANNEL_ID)
         }
-    }
-
-    private fun activeChannelId(): String {
-        val quiet = getSharedPreferences(com.bydmate.app.cluster.ClusterPrefs.PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(KEY_QUIET_NOTIFICATION, false)
-        return if (quiet) QUIET_CHANNEL_ID else CHANNEL_ID
     }
 
     private fun buildNotification(text: String): Notification {
@@ -1860,7 +1842,7 @@ class TrackingService : Service(), LocationListener {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Builder(this, activeChannelId())
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("BYD Friend")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_menu_compass)

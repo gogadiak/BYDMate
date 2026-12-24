@@ -37,7 +37,7 @@ class BatteryWindowLifecycleTest {
             mockk<BatterySnapshotDao> { every { getAll() } returns flowOf(emptyList()) },
         )
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        activity.get().setContent { BatterySection(vm) }
+        activity.get().setContent { BatterySection(vm) {} }
         idle()
         vm.openWindow()
         idle()

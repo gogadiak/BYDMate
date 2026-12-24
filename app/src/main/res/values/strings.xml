@@ -4,7 +4,6 @@
     <string name="cluster_a11y_description">Перехват кнопок руля для проекции навигации на приборную панель. Включается вручную, работает только при включённой функции.</string>
     <string name="settings_language_title">Язык</string>
     <string name="settings_font_scale_title">Размер текста</string>
-    <string name="settings_font_scale_desc">Действует на экраны приложения. Приборка не меняется.</string>
     <string name="settings_font_scale_normal">Обычный</string>
     <string name="settings_font_scale_large">Крупный</string>
     <string name="settings_font_scale_xlarge">Очень крупный</string>
@@ -14,7 +13,6 @@
     <string name="settings_rail_sections_label">Разделы</string>
 
     <!-- Settings: Section labels (left pane) -->
-    <string name="settings_section_display_title">Дисплей</string>
     <!-- Settings: Display section (cluster projection) -->
     <!-- Steering-wheel button names (cluster trigger picker) -->
     <string name="steering_button_right_star">Правая звезда</string>
@@ -37,11 +35,11 @@
     <string name="learn_button_cancel">Отмена</string>
     <!-- Volume knob on the steering wheel: play/pause instead of audio-source switch -->
     <string name="settings_cluster_music_card_title">Трек на приборке</string>
-    <string name="settings_cluster_music_card_desc">Показывает название и исполнителя в карточке музыки на приборке для плееров, которые штатная прошивка пропускает: Яндекс Навигатор (Алиса), Яндекс Музыка, Spotify, интернет-радио и другие. Свои плееры и Bluetooth прошивка заполняет сама.</string>
+    <string name="settings_cluster_music_card_desc">Название и исполнитель из Яндекс Музыки, Spotify и других</string>
 
     <!-- ADB restore after reboot (firmwares 2606+) -->
     <string name="settings_adb_restore_title">Восстанавливать ADB после перезагрузки</string>
-    <string name="settings_adb_restore_desc">Только для прошивок, где ADB выключается после каждой перезагрузки магнитолы (сборки 2606 и новее). Если управление машиной после перезагрузки работает, не включайте. Приложение само подскажет, когда это нужно.</string>
+    <string name="settings_adb_restore_desc">Если управление машиной пропадает после перезагрузки</string>
     <string name="settings_adb_restore_help_title">Как работает восстановление ADB</string>
     <string name="settings_adb_restore_help_body">На новых прошивках DiLink (с лета 2026) порт ADB закрывается при каждой перезагрузке, и BYD Friend теряет доступ к функциям управления машиной.\n\nПриложение умеет поднимать ADB заново через встроенную в Android беспроводную отладку. Для этого:\n\n1. Wi-Fi в машине должен быть включён и подключён к сети: домашней, к раздаче с телефона или любой другой. Без Wi-Fi Android не даёт включить беспроводную отладку, это ограничение системы.\n\n2. После долгой стоянки Android заново показывает окно «Allow wireless debugging on this network?». Отметьте «Always allow on this network» и нажмите ALLOW: через 10–30 секунд управление машиной вернётся. Запоминать этот ответ между перезагрузками Android 12 не умеет, в настройках менять ничего не нужно.\n\n3. Один раз, пока ADB ещё работает, приложение выдаёт себе нужное системное разрешение. Если строка состояния показывает «Нужна активация», подключите ADB обычным способом и перезапустите приложение.\n\nЕсли ADB на вашей прошивке и так работает после перезагрузки, включать не нужно: строка состояния покажет «Не требуется».</string>
     <string name="settings_adb_restore_status_not_needed">Не требуется: ADB уже работает</string>
@@ -91,30 +89,13 @@
     <string name="welcome_adb_instruction_title">ADB пропадает после перезагрузки?</string>
     <string name="welcome_adb_instruction_button">Как работает восстановление</string>
     <!-- Car system section: BYD head unit settings, not app settings -->
-    <string name="settings_car_system_header">Система машины</string>
     <string name="settings_section_places_title">Места</string>
-    <string name="settings_section_application_title">Приложение</string>
     <!-- Smart Home section nav label stays Russian per design spec (hidden section) -->
 
     <!-- Settings: Auto and battery section -->
-    <string name="settings_battery_capacity_label">Ёмкость батареи (кВт·ч)</string>
+    <string name="settings_battery_capacity_label">Батарея, кВт·ч</string>
 
     <!-- Settings: Range calculation method (Auto = learned history, Manual = user table) -->
-    <string name="settings_range_calc_section_header">Способ расчёта запаса хода</string>
-    <string name="settings_range_calc_method_label">Метод расчёта</string>
-    <string name="settings_range_calc_auto">Авто</string>
-    <string name="settings_range_calc_manual">Ручной</string>
-    <string name="settings_range_calc_method_desc">«Авто» — по истории поездок и текущему расходу. «Ручной» — по вашей таблице расхода в зависимости от температуры батареи.</string>
-    <string name="settings_range_calc_edit_table_button">Таблица расхода</string>
-    <string name="settings_range_calc_edit_table_desc">5 точек: температура батареи → расход (и, опционально, запас хода на 100% заряда)</string>
-    <string name="range_table_dialog_title">Таблица расхода по температуре батареи</string>
-    <string name="range_table_dialog_note1">Расход (кВт·ч/100км) обязателен; запас хода на 100% заряда — опционален, но заполняется либо во всех строках, либо ни в одной.</string>
-    <string name="range_table_dialog_col_temp">°C</string>
-    <string name="range_table_dialog_col_consumption">Расход, кВт·ч/100км</string>
-    <string name="range_table_dialog_col_range">Запас, км</string>
-    <string name="range_table_dialog_reset">Сбросить по умолчанию</string>
-    <string name="range_table_dialog_cancel">Отмена</string>
-    <string name="range_table_dialog_save">Сохранить</string>
 
     <!-- Settings: Trips section -->
 
@@ -129,16 +110,9 @@
 
 
     <!-- Settings: Application section -->
-    <string name="settings_app_units_header">Единицы</string>
-    <string name="settings_app_distance_label">Расстояние</string>
-    <string name="settings_app_pressure_unit_label">Давление в шинах</string>
-    <string name="settings_app_data_header">Данные</string>
-    <string name="settings_about_header">О приложении</string>
-    <string name="settings_about_tagline">Облегчённый бортовой компьютер для BYD DiLink</string>
     <string name="settings_based_on">Основано на BYDMate © 2026 AndyShaman (github.com/AndyShaman/BYDMate) · лицензия PolyForm Noncommercial 1.0.0</string>
-    <string name="settings_autostart_recorded">Автозапуск: %1$s</string>
-    <string name="settings_autostart_not_recorded">Автозапуск: не зафиксирован</string>
-    <string name="settings_autostart_open_button">Настройка автозапуска</string>
+    <string name="settings_autostart_recorded">Последний: %1$s</string>
+    <string name="settings_autostart_not_recorded">Ещё не записан</string>
 
 
     <!-- Settings: Update dialog -->
@@ -448,10 +422,6 @@
 
 
     <!-- Settings: unit chips and language labels -->
-    <string name="settings_unit_km">км</string>
-    <string name="settings_unit_miles">мили</string>
-    <string name="settings_unit_bar">бар</string>
-    <string name="settings_unit_psi">psi</string>
     <!-- Language names shown in language picker (intentionally NOT translated - native name) -->
 
     <!-- Settings: ViewModel status strings (user-visible feedback) -->
@@ -481,37 +451,21 @@
     <!-- Local insight engine (offline rules) -->
 
     <!-- Config backup / restore -->
-    <string name="settings_config_restore_button">Восстановить конфигурацию</string>
     <!-- %1$s = full file path -->
     <string name="settings_config_restore_confirm_ok">Восстановить</string>
     <string name="settings_config_restore_confirm_cancel">Отмена</string>
     <string name="settings_config_restore_pick_title">Выберите файл бэкапа</string>
     <string name="settings_config_restore_pick_empty">Файлов экспорта в Download не найдено</string>
     <!-- Automatic backup (#237) -->
-    <string name="settings_auto_backup_title">Автосохранение</string>
-    <string name="settings_auto_backup_desc">При запуске машины. В Download хранятся 5 последних копий</string>
+    <string name="settings_auto_backup_title">Автокопия</string>
     <string name="settings_auto_backup_off">Выкл</string>
     <string name="settings_auto_backup_daily">Ежедневно</string>
     <string name="settings_auto_backup_weekly">Еженедельно</string>
     <string name="settings_auto_backup_monthly">Ежемесячно</string>
-    <string name="settings_auto_backup_never">Ещё не делалось</string>
-    <string name="settings_auto_backup_last">Последнее: %1$s · %2$s</string>
+    <string name="settings_auto_backup_never">Ещё не было</string>
+    <string name="settings_auto_backup_last">%1$s · %2$s</string>
     <string name="settings_backup_share">Поделиться</string>
     <string name="settings_backup_close">Закрыть</string>
-    <string name="settings_config_header">Конфигурация</string>
-    <string name="settings_config_save_title">Сохранить конфигурацию</string>
-    <string name="settings_config_save_desc">История поездок и зарядок, настройки, автоматизации и места. Файл в папке Download.</string>
-    <string name="settings_config_save_button">Сохранить</string>
-    <string name="settings_config_restore_pick_button">Выбрать файл</string>
-    <string name="settings_config_save_dialog_title">Что сохранить</string>
-    <string name="settings_config_restore_dialog_title">Что восстановить</string>
-    <string name="settings_backup_part_tables">Таблицы</string>
-    <string name="settings_backup_part_tables_desc">Поездки, зарядки, статистика</string>
-    <string name="settings_backup_part_settings">Настройки машины и приложения</string>
-    <string name="settings_backup_part_settings_desc">Настройки, автоматизации, места</string>
-    <string name="settings_backup_part_keys">Ключи и токены</string>
-    <string name="settings_backup_part_keys_desc">Ключи AI-сервисов: OpenRouter, Exa, MiniMax и другие. Снимите, если отдаёте файл другому человеку.</string>
-    <string name="settings_backup_part_absent">В архиве нет</string>
     <string name="backup_error_newer_archive">Бэкап создан более новой версией приложения (схема %1$d, текущая %2$d). Обновите приложение перед восстановлением.</string>
     <string name="backup_error_not_bydmate_db">Файл базы данных в бэкапе не является базой BYDMate</string>
     <string name="backup_error_merge_integrity">База после слияния с бэкапом не прошла проверку целостности</string>
@@ -530,11 +484,7 @@
     <string name="backup_error_export_busy">База данных занята, экспорт прерван. Повторите попытку позже.</string>
     <string name="backup_error_open_failed">Не удалось открыть файл бэкапа</string>
     <string name="backup_error_swap_failed">Не удалось заменить файл базы данных при восстановлении</string>
-    <string name="settings_backup_chip_tables">Таблицы</string>
-    <string name="settings_backup_chip_settings">Настройки</string>
-    <string name="settings_backup_chip_keys">Ключи</string>
-    <string name="settings_auto_backup_parts_label">Что попадает в автоматическую копию</string>
-    <string name="settings_config_restore_warning">Текущие данные будут заменены. Приложение перезапустится.</string>
+    <string name="settings_config_restore_warning">Текущие данные заменятся данными из этой копии. Приложение перезапустится.</string>
     <string name="settings_config_saved_title">Сохранено</string>
     <string name="settings_config_saved_file">%1$s, %2$s МБ</string>
     <string name="settings_auto_backup_result_local_only">сохранено</string>
@@ -873,20 +823,26 @@
 
     <!-- Wave J: AI connections -->
     <!-- Wave O T11: custom model list + human-readable network errors -->
-    <string name="settings_section_service_title">Сервис и данные</string>
-    <string name="settings_quiet_notification_title">Тихое уведомление в шторке</string>
-    <string name="settings_quiet_notification_desc">Уведомление BYD Friend уходит в свёрнутый список без значка в строке состояния. Совсем убрать его нельзя: Android требует уведомление для работы в фоне</string>
-    <string name="settings_config_restore_desc">Текущие данные будут заменены содержимым архива.</string>
-    <string name="settings_autostart_header">Автозапуск</string>
-    <string name="settings_autostart_desc">BYD Friend стартует вместе с машиной. Если после обновления прошивки автозапуск слетел, включите его в системной настройке</string>
     <string name="settings_places_inline_hint">Точка добавляется по карте или по текущему положению машины</string>
 
     <!-- Donation dialog + support card -->
 
     <!-- HUD navigation -->
+    <string name="settings_section_car">Машина</string>
+    <string name="settings_section_hud">HUD и приборка</string>
+    <string name="settings_section_appearance">Вид</string>
+    <string name="settings_section_app">Приложение</string>
+    <string name="settings_open">Открыть</string>
+    <string name="settings_journal_title">Журнал (временный)</string>
+    <string name="settings_journal_desc">Для фото разработчику</string>
+    <string name="settings_backup_title">Копия данных</string>
+    <string name="settings_backup_desc">Поездки, зарядки, настройки, автоматизации</string>
+    <string name="settings_backup_save">Сохранить</string>
+    <string name="settings_backup_restore">Восстановить</string>
+    <string name="settings_autostart_title">Автозапуск</string>
     <string name="settings_hud_title">Навигация на HUD</string>
     <string name="settings_hud_cluster_title">Показывать на приборке</string>
-    <string name="settings_hud_cluster_desc">Стрелка, метры и улица ещё и в карточке навигации на приборке</string>
+    <string name="settings_hud_cluster_desc">Стрелка, метры и улица в карточке навигации</string>
     <string name="settings_hud_status_off">Подсказки Яндекс Навигатора на стекле</string>
     <string name="settings_hud_speed_sign_title">Знак скорости</string>
     <string name="settings_hud_speed_sign_desc">Красный знак под стрелкой на стекле</string>
@@ -921,8 +877,6 @@
     <!-- Post-restore check dialog -->
     <string name="notif_channel_tracking_name">BYD Friend: учёт поездок</string>
     <string name="notif_channel_tracking_desc">Учёт поездок и зарядок</string>
-    <string name="notif_channel_tracking_quiet_name">BYD Friend: учёт поездок (тихо)</string>
-    <string name="notif_channel_tracking_quiet_desc">Учёт поездок и зарядок, свёрнуто в шторке</string>
     <string name="notif_channel_auto_silent_name">Автоматизации без звука</string>
     <string name="notif_channel_auto_silent_desc">Уведомления автоматизаций без звука</string>
     <string name="notif_channel_auto_sound_name">Автоматизации со звуком</string>
@@ -1175,7 +1129,7 @@
     <string name="auto_ui_miss_bt_device">Выберите устройство Bluetooth в условии %1$d</string>
     <!-- Steering key that hides / brings back the app (owner, 2026-12-01) -->
     <string name="settings_app_toggle_title">Кнопка руля: свернуть / развернуть</string>
-    <string name="settings_app_toggle_desc">Сворачивает BYD Friend, если оно на экране, и разворачивает из любого приложения</string>
+    <string name="settings_app_toggle_desc">Прячет BYD Friend и возвращает его</string>
     <string name="settings_app_toggle_assigned">Назначена: %1$s</string>
     <string name="settings_app_toggle_assign">Назначить</string>
     <string name="settings_app_toggle_change">Изменить</string>
@@ -1183,17 +1137,6 @@
     <string name="settings_app_toggle_occupied">Эта кнопка уже запускает автоматизацию</string>
     <string name="settings_app_toggle_a11y_off">Служба специальных возможностей BYDMate выключена — кнопка не сработает</string>
     <string name="automation_key_is_app_toggle">Эта кнопка сворачивает и разворачивает приложение (Настройки › Дисплей)</string>
-    <string name="settings_sensor_search_title">Поиск датчиков</string>
-    <string name="settings_sensor_search_desc">Параметры прошивки с температурами (ищем температуру трансмиссии) и датчики головного устройства: компас, барометр. Отчёт сохраняется в «Загрузки»</string>
-    <string name="settings_sensor_search_button">Найти</string>
-    <string name="settings_sensor_search_running">Ищу…</string>
-    <string name="settings_sensor_search_share">Поделиться</string>
-    <string name="settings_sensor_search_close">Закрыть</string>
-    <string name="settings_trip_log_title">Журнал поездок</string>
-    <string name="settings_trip_log_desc">Показания машины за последние дни: передача, скорость, обороты, счётчики кВт·ч и топлива. Сохраняется в «Загрузки», чтобы проверить цифры «Текущей поездки»</string>
-    <string name="settings_trip_log_button">Сохранить</string>
-    <string name="settings_trip_log_saved">Сохранено в «Загрузки»: %1$s</string>
-    <string name="settings_trip_log_failed">Не удалось записать в «Загрузки»</string>
     <!-- Датчики колёс (upstream TyreIdsDialog, 1.0.7) -->
     <string name="tech_dtc_no_diag_service">Недоступно: в прошивке этой машины нет диагностического сервиса</string>
     <string name="tech_dtc_read_only_firmware">На этой прошивке BYDMate может только читать коды и датчики, стирать и прописывать нельзя</string>
@@ -1296,31 +1239,18 @@
     <string name="tech_value_tyre_pressure">%1$.2f бар</string>
     <string name="tech_value_tyre_pressure_psi">%1$d psi</string>
     <string name="settings_tyre_sensors_title">Датчики колёс</string>
-    <string name="settings_tyre_sensors_desc">Номера датчиков давления, комплекты «Зима» и «Лето», прописать их в машину</string>
-    <string name="settings_tyre_sensors_open">Открыть</string>
+    <string name="settings_tyre_sensors_desc">Зимний и летний комплект</string>
     <!-- BYD Friend 2.0.0: diagnostics (from AndyShaman/BYDMate) -->
-    <string name="tech_dtc_scan">Сканировать</string>
-    <string name="tech_dtc_never">Ещё не сканировали</string>
     <string name="tech_dtc_only_on_p">Сканировать можно только на P</string>
     <string name="tech_dtc_scanning">Сканируем…</string>
     <string name="tech_dtc_progress">Опрашиваем блоки: %1$d из %2$d…</string>
     <string name="tech_dtc_none_found">Ошибок в блоках не найдено</string>
     <string name="tech_dtc_unavailable">Недоступно на этой машине</string>
     <string name="tech_dtc_failed">Не удалось проверить. Попробуйте ещё раз</string>
-    <string name="tech_dtc_more">+%1$d ещё · все в окне</string>
-    <string name="tech_dtc_checked_card">проверено %1$s</string>
-    <string name="tech_dtc_checked_dialog">Проверено %1$s · %2$s</string>
     <string name="tech_dtc_kind_now">сейчас</string>
     <string name="tech_dtc_kind_old">старая</string>
     <string name="tech_dtc_kind_pending">ожидающая</string>
-    <string name="tech_dtc_dialog_title">Диагностика · ошибки в блоках</string>
-    <string name="tech_dtc_now_header">Есть сейчас</string>
-    <string name="tech_dtc_now_sub">на момент проверки</string>
-    <string name="tech_dtc_old_header">Старые</string>
-    <string name="tech_dtc_old_sub">были раньше, блок их запомнил</string>
     <string name="tech_dtc_note">Сканирование ничего не меняет в машине. Стирание очищает только память ошибок в блоках.</string>
-    <string name="tech_dtc_rescan">Сканировать снова</string>
-    <string name="tech_dtc_send_tg">Отправить в Telegram</string>
     <string name="tech_dtc_block_adas">ассистенты (ADAS)</string>
     <string name="tech_dtc_block_brakes">тормоза IPB</string>
     <string name="tech_dtc_block_steering">руль (EPS)</string>
@@ -1341,19 +1271,14 @@
     <string name="tech_dtc_full_ure">Контроллер силовой установки</string>
     <string name="tech_dtc_full_body">Кузовной блок 0x%1$X</string>
     <string name="tech_dtc_full_unknown">Блок 0x%1$X</string>
-    <string name="tech_dtc_firmware_hint">Обновите магнитолу до прошивки 1.6.0 или новее</string>
     <string name="tech_dtc_erase_all">Стереть все</string>
-    <string name="tech_dtc_erase_block">стереть ›</string>
-    <string name="tech_dtc_note_erase">Сканирование ничего не меняет в машине, стирание очищает только память ошибок в блоках.</string>
     <string name="tech_dtc_only_on_p_erase">Сканировать и стирать можно только на P</string>
     <string name="tech_dtc_erase_title_all">Стереть ошибки во всех блоках?</string>
-    <string name="tech_dtc_erase_title_block">Стереть ошибки: %1$s?</string>
     <string name="tech_dtc_erase_text_all">Блоки забудут старые ошибки. Ошибка, которая есть сейчас, вернётся сразу, если её причина не ушла. Если собираетесь в сервис, сначала сфотографируйте экран.</string>
     <string name="tech_dtc_erase_text_block">Блок стирает свои коды только все вместе. Ошибка, которая есть сейчас, вернётся сразу, если её причина не ушла. Если собираетесь в сервис, сначала сфотографируйте экран.</string>
     <string name="tech_dtc_erase_warning">Функция экспериментальная. Стирая ошибки, вы действуете на свой риск: всю ответственность за последствия вы берёте на себя.</string>
     <string name="tech_dtc_erase_confirm">Стереть</string>
     <string name="tech_dtc_erasing">Стираем: %1$d из %2$d…</string>
-    <string name="tech_dtc_erased_at">Коды стирались в %1$s, нажмите «Сканировать», чтобы увидеть, что осталось</string>
     <string name="tech_dtc_erase_needs_scan">Проверке больше 10 минут: нажмите «Сканировать» и сотрите снова</string>
     <string name="tech_dtc_erase_failed">Не удалось стереть: попробуйте ещё раз</string>
     <string name="tech_dtc_erase_unknown">Результат стирания неизвестен: нажмите «Сканировать», чтобы увидеть, что осталось</string>
@@ -1389,12 +1314,6 @@
         <item quantity="other">%1$d блока не отдали список, их коды здесь не показаны</item>
     </plurals>
     <string name="tech_dtc_key_hint">Машина не видела ключ: так бывает при удалённом запуске. Если код пропадает, когда ключ рядом, это не поломка.</string>
-    <string name="tech_dtc_similar_note">Описания по данным похожих моделей BYD.</string>
-    <string name="tech_dtc_src_exact">по мануалу BYD для этой модели</string>
-    <string name="tech_dtc_src_similar">по данным похожих моделей BYD</string>
-    <string name="tech_dtc_no_desc">Описания этого кода нет в базе</string>
-    <string name="tech_dtc_support_text">Приложения для диагностики обычно платные, а BYDMate бесплатный и некоммерческий. Поддержка помогает добавлять в него новые полезные функции.</string>
-    <string name="tech_dtc_support_button">Поддержать</string>
     <plurals name="tech_dtc_codes">
         <item quantity="one">%1$d код</item>
         <item quantity="few">%1$d кода</item>
@@ -1428,21 +1347,19 @@
     <string name="diag_only_p">Сканировать и стирать можно только на P</string>
     <string name="diag_not_p">Машина не на P: сканировать и стирать нельзя</string>
     <string name="diag_erase_title_block">Стереть ошибки блока «%1$s»?</string>
-    <string name="settings_update_header">Обновление</string>
-    <string name="settings_update_idle">Новая версия скачается через интернет машины, флешка не нужна</string>
+    <string name="settings_update_idle">Обновление через интернет машины</string>
     <string name="settings_update_checking">Проверяю…</string>
     <string name="settings_update_latest">Установлена последняя версия</string>
     <string name="settings_update_found">Есть версия %1$s · %2$d МБ</string>
     <string name="settings_update_loading">Скачиваю %1$s</string>
     <string name="settings_update_ready">Версия %1$s скачана</string>
     <string name="settings_update_park">Версия %1$s скачана. Установить можно в положении P</string>
-    <string name="settings_update_failed">Не получилось (%1$s). Проверьте интернет и попробуйте ещё раз</string>
+    <string name="settings_update_failed">Не получилось (%1$s). Проверьте интернет</string>
     <string name="settings_update_check">Проверить</string>
     <string name="settings_update_get">Обновить</string>
     <string name="settings_update_install">Установить</string>
-    <string name="settings_diag_title">Диагностика</string>
-    <string name="settings_diag_desc">Чтение и стирание ошибок в блоках машины</string>
-    <string name="settings_diag_open">Открыть</string>
+    <string name="settings_diag_title">Ошибки машины</string>
+    <string name="settings_diag_desc">Прочитать и стереть</string>
     <plurals name="diag_codes">
         <item quantity="one">%d код</item>
         <item quantity="few">%d кода</item>

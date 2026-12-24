@@ -95,7 +95,7 @@ private fun dayMonth(ms: Long): String = SimpleDateFormat("dd.MM", Locale.US).fo
 /** "12-19" (from yyyy-MM-dd) as "19.12". */
 private fun String.reversedDate(): String = split('-').reversed().joinToString(".")
 
-private const val CHART_DP = 140
+internal const val CHART_DP = 140
 private const val LABEL_ROW_DP = 20
 private const val LABEL_GAP_DP = 4
 private const val LABEL_LIFT_DP = 14

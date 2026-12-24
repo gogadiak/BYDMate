@@ -1,13 +1,16 @@
 package com.bydmate.app.ui.settings
 
-import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.CardDefaults
+import com.bydmate.app.ui.skin.Card // fork: skin
+import com.bydmate.app.ui.theme.CardSurface
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -26,7 +28,6 @@ import com.bydmate.app.ui.skin.FilterChip // fork: skin
 import androidx.compose.material3.FilterChipDefaults
 import com.bydmate.app.ui.skin.HorizontalDivider // fork: skin
 import androidx.compose.material3.Icon
-import com.bydmate.app.ui.skin.OutlinedButton // fork: skin
 import com.bydmate.app.ui.skin.Switch // fork: skin
 import com.bydmate.app.ui.skin.Text // fork: skin
 import androidx.compose.runtime.Composable
@@ -45,7 +46,6 @@ import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.ui.components.bydSwitchColors
 import com.bydmate.app.ui.theme.AccentGreen
-import com.bydmate.app.ui.theme.AccentOrange
 import com.bydmate.app.ui.theme.CardBorder
 import com.bydmate.app.ui.theme.CardSurfaceElevated
 import com.bydmate.app.ui.theme.NavyDark
@@ -54,41 +54,64 @@ import com.bydmate.app.ui.theme.TextPrimary
 import com.bydmate.app.ui.theme.TextSecondary
 
 /** Button styles for [SettingActionRow]. */
-enum class SettingButtonStyle { Primary, Secondary, Warning }
+enum class SettingButtonStyle { Primary, Secondary }
 
-/** Title (14sp Medium) + optional description (12sp) column shared by all rows. */
+/** The label column of every row: the controls of all rows start right after it, on one line (owner, 2026-12-24). */
+private val LABEL_WIDTH = 250.dp
+
+/** A settings card: rows one under another. */
 @Composable
-private fun RowLabel(
-    title: String,
-    description: String?,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    onHelp: (() -> Unit)? = null,
-) {
-    Column(modifier = modifier.padding(end = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = title,
-                color = if (enabled) TextPrimary else TextMuted,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            // Optional "?" next to the title (not the switch) — the badge explains the feature.
-            if (onHelp != null) SettingHelpBadge(onHelp)
-        }
-        if (description != null) {
-            Text(
-                text = description,
-                color = if (enabled) TextSecondary else TextMuted,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
+internal fun SettingCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp), content = content)
     }
 }
 
-/** Row "title + hint + Switch". The whole row toggles. */
+/** The one shape of a settings row: title and hint on the left, [control] right after the label column. */
+@Composable
+private fun SettingRow(
+    title: String,
+    description: String?,
+    enabled: Boolean,
+    onHelp: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    control: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.width(LABEL_WIDTH).padding(end = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    color = if (enabled) TextPrimary else TextMuted,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // Optional "?" next to the title (not the switch) — the badge explains the feature.
+                if (onHelp != null) SettingHelpBadge(onHelp)
+            }
+            if (description != null) {
+                Text(
+                    text = description,
+                    color = if (enabled) TextSecondary else TextMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        control()
+    }
+}
+
+/** Row "title + hint, then a Switch". The whole row toggles. */
 @Composable
 fun SettingToggleRow(
     title: String,
@@ -104,39 +127,12 @@ fun SettingToggleRow(
         if (traceId != null) Trace.event(TraceArea.USER, "toggle", "id" to traceId, "on" to on)
         onCheckedChange(on)
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(enabled = enabled) { onChange(!checked) }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLabel(title, description, enabled, Modifier.weight(1f), onHelp)
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            enabled = enabled,
-            colors = bydSwitchColors(),
-        )
+    SettingRow(title, description, enabled, onHelp, Modifier.clickable(enabled = enabled) { onChange(!checked) }) {
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, colors = bydSwitchColors())
     }
 }
 
-/** Row "title + one line", nothing to press: a setting this car cannot use, said as a fact. */
-@Composable
-fun SettingInfoRow(title: String, description: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLabel(title, description, enabled = true, Modifier.weight(1f))
-    }
-}
-
-/** Row "title + hint + one or two buttons on the right". */
+/** Row "title + hint, then one or two buttons". */
 @Composable
 fun SettingActionRow(
     title: String,
@@ -147,67 +143,33 @@ fun SettingActionRow(
     enabled: Boolean = true,
     secondButtonLabel: String? = null,
     onSecondClick: (() -> Unit)? = null,
-    secondButtonEnabled: Boolean = enabled,
-    onHelp: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLabel(title, description, enabled, Modifier.weight(1f), onHelp)
-        if (secondButtonLabel != null && onSecondClick != null) {
-            SettingRowButton(secondButtonLabel, onSecondClick, SettingButtonStyle.Secondary, secondButtonEnabled)
-            Spacer(modifier = Modifier.width(8.dp))
-        }
+    SettingRow(title, description, enabled, onHelp = null) {
         SettingRowButton(buttonLabel, onClick, style, enabled)
+        if (secondButtonLabel != null && onSecondClick != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            SettingRowButton(secondButtonLabel, onSecondClick, SettingButtonStyle.Secondary, enabled)
+        }
     }
 }
 
 @Composable
-private fun SettingRowButton(
-    label: String,
-    onClick: () -> Unit,
-    style: SettingButtonStyle,
-    enabled: Boolean,
-) {
-    when (style) {
-        SettingButtonStyle.Primary -> Button(
-            onClick = onClick,
-            enabled = enabled,
-            shape = RoundedCornerShape(8.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccentGreen,
-                contentColor = NavyDark,
-            ),
-        ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        SettingButtonStyle.Secondary -> Button(
-            onClick = onClick,
-            enabled = enabled,
-            shape = RoundedCornerShape(8.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = CardSurfaceElevated,
-                contentColor = TextPrimary,
-            ),
-            border = BorderStroke(1.dp, CardBorder),
-        ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        SettingButtonStyle.Warning -> OutlinedButton(
-            onClick = onClick,
-            enabled = enabled,
-            shape = RoundedCornerShape(8.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentOrange),
-            border = BorderStroke(1.dp, AccentOrange.copy(alpha = 0.45f)),
-        ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-    }
+private fun SettingRowButton(label: String, onClick: () -> Unit, style: SettingButtonStyle, enabled: Boolean) {
+    val primary = style == SettingButtonStyle.Primary
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.widthIn(min = 140.dp).heightIn(min = 46.dp),
+        shape = RoundedCornerShape(8.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (primary) AccentGreen else CardSurface,
+            contentColor = if (primary) NavyDark else TextPrimary,
+        ),
+        border = if (primary) null else BorderStroke(1.dp, CardBorder),
+    ) { Text(label, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
-/**
- * Row "title + hint + UnitChip group". The chips sit on the right while they take at most
- * [CHIPS_SIDE_SHARE] of the row; a longer set (Material, 10+ options) goes under the title and wraps,
- * instead of squeezing the title into a letter-per-line column (BYD Friend 2.0.0).
- */
+/** Row "title + hint, then a chip group"; a long set wraps inside its own column. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingChipRow(
@@ -216,60 +178,18 @@ fun SettingChipRow(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    enabled: Boolean = true,
-    onHelp: (() -> Unit)? = null,
 ) {
-    Layout(
-        content = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RowLabel(title, description, enabled, Modifier.weight(1f, fill = false))
-                if (onHelp != null) SettingHelpBadge(onHelp)
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                options.forEachIndexed { index, label ->
-                    UnitChip(
-                        label = label,
-                        selected = index == selectedIndex,
-                        onClick = { if (enabled) onSelect(index) },
-                    )
-                }
-            }
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(vertical = 10.dp),
-    ) { measurables, constraints ->
-        val width = constraints.maxWidth
-        val gap = 12.dp.roundToPx()
-        val chipsW = measurables[1].maxIntrinsicWidth(constraints.maxHeight)
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        if (chipsW <= width * CHIPS_SIDE_SHARE) {
-            val chips = measurables[1].measure(loose.copy(maxWidth = chipsW))
-            val label = measurables[0].measure(loose.copy(maxWidth = (width - chips.width - gap).coerceAtLeast(0)))
-            val h = maxOf(label.height, chips.height, constraints.minHeight)
-            layout(width, h) {
-                label.place(0, (h - label.height) / 2)
-                chips.place(width - chips.width, (h - chips.height) / 2)
-            }
-        } else {
-            val label = measurables[0].measure(loose.copy(maxWidth = width))
-            val chips = measurables[1].measure(loose.copy(maxWidth = width))
-            val top = 8.dp.roundToPx()
-            val h = maxOf(label.height + top + chips.height, constraints.minHeight)
-            layout(width, h) {
-                label.place(0, 0)
-                chips.place(0, label.height + top)
+    SettingRow(title, description, enabled = true, onHelp = null) {
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            options.forEachIndexed { index, label ->
+                UnitChip(label = label, selected = index == selectedIndex, onClick = { onSelect(index) })
             }
         }
     }
 }
-
-/** At most this share of the row's width goes to chips beside the title; more and they move under it. */
-private const val CHIPS_SIDE_SHARE = 0.6f
 
 /** Small "?" badge that toggles an explanatory SettingHint below the row (BatteryHealthDialog idiom). */
 @Composable
@@ -285,35 +205,6 @@ fun SettingHelpBadge(onClick: () -> Unit) {
             .size(20.dp)
             .clickable(indication = null, interactionSource = source, onClick = onClick),
     )
-}
-
-/** Row with a green/orange status dot + optional button on the right. */
-@Composable
-fun SettingStatusRow(
-    title: String,
-    description: String? = null,
-    ok: Boolean,
-    buttonLabel: String? = null,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .background(if (ok) AccentGreen else AccentOrange, CircleShape),
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        RowLabel(title, description, enabled = true, Modifier.weight(1f))
-        if (buttonLabel != null && onClick != null) {
-            SettingRowButton(buttonLabel, onClick, SettingButtonStyle.Secondary, enabled = true)
-        }
-    }
 }
 
 /** Muted multi-line hint inside a card (replaces ad-hoc Text hints). */
@@ -334,19 +225,6 @@ fun SettingHint(text: String) {
 @Composable
 fun SettingDivider() {
     HorizontalDivider(color = CardBorder.copy(alpha = 0.55f), thickness = 1.dp)
-}
-
-/** Small uppercase caption that groups rows inside a card. */
-@Composable
-fun SettingSubhead(text: String) {
-    Text(
-        text = text.uppercase(),
-        color = TextMuted,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 0.5.sp,
-        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
-    )
 }
 
 @Composable

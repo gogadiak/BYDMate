@@ -25,5 +25,5 @@ class UpdateCardScreenshotTest {
     @Test fun english() = shoot("en")
 
     private fun shoot(language: String) =
-        shootSettings("settings_update_$language", language) { states.forEach { UpdateCard(it, "2.1.8") {} } }
+        shootSettings("settings_update_$language", language) { SettingCard { states.forEach { UpdateRowContent(it, "2.1.8") {} } } }
 }

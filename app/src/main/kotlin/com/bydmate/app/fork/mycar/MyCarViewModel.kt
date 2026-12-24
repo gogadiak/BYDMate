@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * «Мой автомобиль» state. The drive type is read-only (auto-detected, [VehicleKindMonitor]); battery
+ * Settings › «Машина» state. The drive type is read-only (auto-detected, [VehicleKindMonitor]); battery
  * size and tank write the same keys the other screens use. fork-local.
  */
 @HiltViewModel
@@ -32,16 +32,11 @@ class MyCarViewModel @Inject constructor(
     private val tankState = MutableStateFlow("")
     val tankCapacity: StateFlow<String> = tankState.asStateFlow()
 
-    private val reserveState = MutableStateFlow("")
-    val batteryReserve: StateFlow<String> = reserveState.asStateFlow()
-
     init {
         viewModelScope.launch {
             batteryState.value =
                 settings.getString(SettingsRepository.KEY_BATTERY_CAPACITY, SettingsRepository.DEFAULT_BATTERY_CAPACITY)
             tankState.value = settings.tankCapacityL()?.let(::trimNumber) ?: ""
-            reserveState.value =
-                settings.getString(SettingsRepository.KEY_BATTERY_RESERVE_PCT, SettingsRepository.DEFAULT_BATTERY_RESERVE_PCT)
         }
     }
 
@@ -50,11 +45,6 @@ class MyCarViewModel @Inject constructor(
     fun setBatteryCapacity(value: String) {
         batteryState.value = value
         viewModelScope.launch { settings.setString(SettingsRepository.KEY_BATTERY_CAPACITY, value) }
-    }
-
-    fun setBatteryReserve(value: String) {
-        reserveState.value = value
-        viewModelScope.launch { settings.setString(SettingsRepository.KEY_BATTERY_RESERVE_PCT, value) }
     }
 
     fun setTankCapacity(value: String) {

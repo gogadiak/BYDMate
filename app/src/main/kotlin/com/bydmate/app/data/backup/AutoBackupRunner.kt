@@ -43,14 +43,13 @@ class AutoBackupRunner(
         }
         // export() throws a mix of IllegalStateException, IOException and SQLite errors; all of
         // them mean "no backup this time" and the next ignition retries (last_ts stays old).
-        val parts = settingsRepository.getAutoBackupParts()
-        val exported = runCatching { backupManager.export(parts) }.getOrElse { e ->
+        val exported = runCatching { backupManager.export(BackupPart.DEFAULT) }.getOrElse { e ->
             Log.w(TAG, "export failed: ${e.javaClass.simpleName}: ${e.message}")
             settingsRepository.setAutoBackupLastResult(RESULT_EXPORT_ERROR)
             return@withLock RunOutcome.FAILURE
         }
         val file = renameToAuto(exported)
-        Log.i(TAG, "exported ${file.name} ${file.length()} parts=${BackupPart.toCsv(parts)}")
+        Log.i(TAG, "exported ${file.name} ${file.length()}")
         settingsRepository.setAutoBackupLastTs(clock())
         rotate(file)
         settingsRepository.setAutoBackupLastResult(RESULT_LOCAL_ONLY)
@@ -80,12 +79,12 @@ class AutoBackupRunner(
     }
 
     /**
-     * «Сохранить» in Settings: exports [parts] to Download. Outside the auto backup flow: no
+     * «Сохранить» in Settings: exports to Download. Outside the auto backup flow: no
      * rename, rotation or last run. Throws when the export fails.
      */
-    suspend fun saveManual(parts: Set<BackupPart>): File {
-        val file = backupManager.export(parts)
-        Log.i(TAG, "manual save ${file.name} ${file.length()} parts=${BackupPart.toCsv(parts)}")
+    suspend fun saveManual(): File {
+        val file = backupManager.export(BackupPart.DEFAULT)
+        Log.i(TAG, "manual save ${file.name} ${file.length()}")
         return file
     }
 }

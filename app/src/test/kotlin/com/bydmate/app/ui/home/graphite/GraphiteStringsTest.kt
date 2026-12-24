@@ -54,13 +54,11 @@ class GraphiteStringsTest {
         assertEquals("Нет поездок за период", ctx.getString(R.string.home_gr_energy_empty))
         assertEquals("68% на электротяге", ctx.getString(R.string.home_gr_energy_ev_share, "68"))
         assertEquals("Одометр", ctx.getString(R.string.home_gr_odo_label))
-        assertEquals("Цвета главной и всего приложения", ctx.getString(R.string.home_gr_set_scheme_desc_app))
     }
 
     @Test @Config(qualifiers = "en")
     fun englishReadsEnglish() {
         assertEquals("68% electric", ctx.getString(R.string.home_gr_energy_ev_share, "68"))
         assertEquals("Day", ctx.getString(R.string.home_gr_period_day))
-        assertEquals("Colors of the home and the whole app", ctx.getString(R.string.home_gr_set_scheme_desc_app))
     }
 }

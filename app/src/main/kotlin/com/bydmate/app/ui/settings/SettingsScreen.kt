@@ -2,20 +2,19 @@ package com.bydmate.app.ui.settings
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import com.bydmate.app.data.autoservice.AdbRestoreState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Monitor
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.bydmate.app.ui.skin.skinBackground // fork: skin
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.filled.Visibility
@@ -57,15 +55,12 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.ui.theme.*
-import java.util.Date
 
 internal enum class SettingsSection(@StringRes val labelRes: Int, val icon: ImageVector) {
-    MY_CAR(R.string.fork_my_car_title, Icons.Outlined.DirectionsCar), // fork: «Мой автомобиль», first
-    BATTERY(R.string.battery_section_title, Icons.Outlined.BatteryChargingFull), // fork: cells and 12 V (AndyShaman 5.1.0)
-    DISPLAY(R.string.settings_section_display_title, Icons.Outlined.Monitor),
-    SERVICE(R.string.settings_section_service_title, Icons.Outlined.Build),
-    APPEARANCE(R.string.fork_settings_section_appearance, AppearanceSectionIcon), // fork: the Graphite look
-    APP(R.string.settings_section_application_title, Icons.Outlined.Settings),
+    CAR(R.string.settings_section_car, Icons.Outlined.DirectionsCar),
+    HUD(R.string.settings_section_hud, Icons.Outlined.Monitor),
+    APPEARANCE(R.string.settings_section_appearance, Icons.Outlined.Palette),
+    APP(R.string.settings_section_app, Icons.Outlined.Settings),
 }
 
 internal val PrimaryColor get() = AccentGreen // fork: a getter, so it follows the skin
@@ -75,17 +70,25 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-
-    // Manual range calculation table dialog
-    if (state.showManualRangeTableDialog) {
-        ManualRangeTableDialog(
-            currentTable = state.manualRangeTable,
-            onDismiss = { viewModel.hideManualRangeTableDialog() },
-            onSave = { viewModel.saveManualRangeTable(it) },
-            onReset = { viewModel.resetManualRangeTable() },
-        )
+    var selected by rememberSaveable { mutableStateOf(SettingsSection.CAR) }
+    SettingsFrame(selected, state.appVersion, { selected = it }) {
+        when (selected) {
+            SettingsSection.CAR -> CarSection()
+            SettingsSection.HUD -> DisplaySection()
+            SettingsSection.APPEARANCE -> AppearanceSection(viewModel)
+            SettingsSection.APP -> AppSection(state, viewModel)
+        }
     }
+}
 
+/** The screen around a tab: the title with the app's tabs, the list of sections, the tab's cards. */
+@Composable
+internal fun SettingsFrame(
+    selected: SettingsSection,
+    appVersion: String,
+    onSelect: (SettingsSection) -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -105,16 +108,14 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        var selected by rememberSaveable { mutableStateOf(SettingsSection.MY_CAR) }
-
         Row(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SettingsRail(
                 selected = selected,
-                appVersion = state.appVersion,
-                onSelect = { selected = it },
+                appVersion = appVersion,
+                onSelect = onSelect,
                 modifier = Modifier.width(260.dp).fillMaxSize(),
             )
 
@@ -128,18 +129,8 @@ fun SettingsScreen(
                         .padding(20.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    when (selected) {
-                        SettingsSection.MY_CAR -> {
-                            MyCarSection() // fork: «Мой автомобиль»
-                        }
-                        SettingsSection.BATTERY -> com.bydmate.app.ui.battery.BatterySection()
-                        SettingsSection.DISPLAY -> DisplaySection()
-                        SettingsSection.SERVICE -> ServiceSection(state, viewModel)
-                        SettingsSection.APPEARANCE -> AppearanceSection() // fork: the Graphite look
-                        SettingsSection.APP -> AppSection(state, viewModel)
-                    }
-                }
+                    content = content,
+                )
             }
         }
     }
@@ -229,24 +220,6 @@ private fun RailItem(
 }
 
 @Composable
-internal fun SectionHeader(text: String, onHelp: (() -> Unit)? = null) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            color = TextPrimary,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
-        )
-        // Optional "?" badge (SettingHelpBadge idiom) for sections that need a how-to.
-        if (onHelp != null) SettingHelpBadge(onHelp)
-    }
-}
-
-@Composable
 internal fun SettingsTextField(
     label: String,
     value: String,
@@ -292,23 +265,4 @@ internal fun SettingsTextField(
             cursorColor = PrimaryColor
         )
     )
-}
-
-/** Status line under the ADB restore toggle; null while the feature is off. */
-@Composable
-internal fun adbRestoreStatusText(state: AdbRestoreState): String? = when (state) {
-    AdbRestoreState.Disabled -> null
-    AdbRestoreState.Unsupported -> stringResource(R.string.settings_adb_restore_status_unsupported)
-    AdbRestoreState.NotNeeded -> stringResource(R.string.settings_adb_restore_status_not_needed)
-    AdbRestoreState.NeedsActivation -> stringResource(R.string.settings_adb_restore_status_needs_activation)
-    AdbRestoreState.WaitingWifi -> stringResource(R.string.settings_adb_restore_status_waiting_wifi)
-    AdbRestoreState.NeedsDialog -> stringResource(R.string.settings_adb_restore_status_needs_dialog)
-    AdbRestoreState.AuthRejected -> stringResource(R.string.settings_adb_restore_status_auth_rejected)
-    AdbRestoreState.Connecting -> stringResource(R.string.settings_adb_restore_status_connecting)
-    is AdbRestoreState.Restored -> stringResource(
-        R.string.settings_adb_restore_status_restored,
-        android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-            .format(java.util.Date(state.atMs)),
-    )
-    is AdbRestoreState.Failed -> stringResource(R.string.settings_adb_restore_status_failed, state.reason)
 }

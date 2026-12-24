@@ -33,39 +33,27 @@ import com.bydmate.app.service.BootReceiver
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import javax.inject.Inject
 
 /** A finished manual save (#238): the file in Download. */
 data class SavedBackup(val file: File)
 
-/** A backup picked for restore and the parts its manifest lists (#238). */
-data class RestoreChoice(val file: File, val parts: Set<BackupPart>)
-
 /** UI state for the Settings screen. */
 data class SettingsUiState(
-    val units: String = SettingsRepository.DEFAULT_UNITS,
-    val pressureUnit: String = SettingsRepository.DEFAULT_PRESSURE_UNIT,
     val appVersion: String = "0.0.0",
-    val rangeCalcMethod: String = SettingsRepository.DEFAULT_RANGE_CALC_METHOD,
-    val manualRangeTable: List<SettingsRepository.ManualRangePoint> = SettingsRepository.defaultManualRangeTable(),
-    val showManualRangeTableDialog: Boolean = false,
     val lastBootInfo: String? = null,
     /** Status of the last config backup/restore operation. Red if starts with error prefix. */
     val configStatus: String? = null,
     /** Backups offered by the restore picker, newest first. Null = picker closed. */
     val restoreCandidates: List<File>? = null,
-    /** Non-null = the «Что восстановить» dialog is open. */
-    val restoreChoice: RestoreChoice? = null,
+    /** The backup picked for restore; non-null = its confirmation is open. */
+    val restoreChoice: File? = null,
     /** A restore runs: save and restore stay disabled until it ends (the app restarts on success). */
     val restoreInProgress: Boolean = false,
     /** Result of the last manual save; non-null = the «Поделиться» dialog is open. */
     val savedBackup: SavedBackup? = null,
-    /** Parts the manual save offers checked: the last choice (#238). */
-    val manualBackupParts: Set<BackupPart> = BackupPart.DEFAULT,
     // Automatic backup (#237)
     val autoBackupPeriod: AutoBackupPeriod = AutoBackupPeriod.OFF,
-    val autoBackupParts: Set<BackupPart> = BackupPart.DEFAULT,
     /** 0 = never ran. */
     val autoBackupLastTs: Long = 0L,
     val autoBackupLastResult: String = "",
@@ -115,73 +103,8 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     } catch (_: Exception) { "?" }
 
     init {
-        loadSettings()
+        _uiState.update { it.copy(lastBootInfo = readBootInfo()) }
         observeAutoBackup()
-    }
-
-    private fun loadSettings() {
-        viewModelScope.launch {
-            val units = settingsRepository.getString(
-                SettingsRepository.KEY_UNITS,
-                SettingsRepository.DEFAULT_UNITS
-            )
-            val pressureUnit = settingsRepository.getString(
-                SettingsRepository.KEY_PRESSURE_UNIT,
-                SettingsRepository.DEFAULT_PRESSURE_UNIT
-            )
-            val rangeCalcMethod = settingsRepository.getRangeCalcMethod()
-            val manualRangeTable = settingsRepository.getManualRangeTable()
-            val bootInfo = readBootInfo()
-            _uiState.update {
-                it.copy(
-                    units = units,
-                    pressureUnit = pressureUnit,
-                    rangeCalcMethod = rangeCalcMethod,
-                    manualRangeTable = manualRangeTable,
-                    lastBootInfo = bootInfo,
-                )
-            }
-        }
-    }
-
-    /** Switch between the learned (auto) and user-edited (manual) range calculators. */
-    fun saveRangeCalcMethod(value: String) {
-        _uiState.update { it.copy(rangeCalcMethod = value) }
-        viewModelScope.launch { settingsRepository.setRangeCalcMethod(value) }
-    }
-
-    fun showManualRangeTableDialog() {
-        _uiState.update { it.copy(showManualRangeTableDialog = true) }
-    }
-
-    fun hideManualRangeTableDialog() {
-        _uiState.update { it.copy(showManualRangeTableDialog = false) }
-    }
-
-    fun saveManualRangeTable(table: List<SettingsRepository.ManualRangePoint>) {
-        _uiState.update { it.copy(manualRangeTable = table, showManualRangeTableDialog = false) }
-        viewModelScope.launch { settingsRepository.setManualRangeTable(table) }
-    }
-
-    fun resetManualRangeTable() {
-        val defaults = SettingsRepository.defaultManualRangeTable()
-        _uiState.update { it.copy(manualRangeTable = defaults, showManualRangeTableDialog = false) }
-        viewModelScope.launch { settingsRepository.resetManualRangeTable() }
-    }
-
-    fun saveUnits(value: String) {
-        _uiState.update { it.copy(units = value) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_UNITS, value)
-        }
-    }
-
-    /** Save tyre pressure unit preference (bar or psi). */
-    fun savePressureUnit(value: String) {
-        _uiState.update { it.copy(pressureUnit = value) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_PRESSURE_UNIT, value)
-        }
     }
 
     private fun readBootInfo(): String? {
@@ -189,20 +112,15 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val prefs = appContext.getSharedPreferences(BootReceiver.PREFS_NAME, Context.MODE_PRIVATE)
             val ts = prefs.getLong(BootReceiver.KEY_LAST_BOOT_TS, 0L)
             if (ts == 0L) return null
-            val method = prefs.getString(BootReceiver.KEY_LAST_BOOT_METHOD, "?") ?: "?"
-            val sdf = SimpleDateFormat("dd.MM.yy HH:mm:ss", Locale.US)
-            "${sdf.format(Date(ts))} ($method)"
+            SimpleDateFormat("d MMM HH:mm", appContext.resources.configuration.locales[0]).format(Date(ts))
         } catch (_: Exception) { null }
     }
 
-    fun saveConfiguration(parts: Set<BackupPart>) {
-        if (parts.isEmpty()) return
-        _uiState.update { it.copy(manualBackupParts = parts) }
+    fun saveConfiguration() {
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(configStatus = appStrings.get(R.string.settings_export_in_progress)) }
             try {
-                settingsRepository.setManualBackupParts(parts)
-                val file = AutoBackupRunner(backupManager, settingsRepository).saveManual(parts)
+                val file = AutoBackupRunner(backupManager, settingsRepository).saveManual()
                 // The «Поделиться» dialog shows the saved file instead of the status line.
                 _uiState.update { it.copy(configStatus = null, savedBackup = SavedBackup(file)) }
             } catch (e: Exception) {
@@ -236,19 +154,10 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         _uiState.update { it.copy(restoreCandidates = null) }
     }
 
-    /** A file tapped in the picker: reads the parts its manifest lists, then opens «Что восстановить». */
+    /** A file tapped in the picker: asks before the current data is replaced. */
     fun pickRestoreFile(file: File) {
         closeRestorePicker()
-        viewModelScope.launch(ioDispatcher) {
-            try {
-                val parts = backupManager.archiveParts(file)
-                _uiState.update { it.copy(restoreChoice = RestoreChoice(file, parts)) }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(configStatus = appStrings.get(R.string.settings_error_with_message, e.message ?: "?"))
-                }
-            }
-        }
+        _uiState.update { it.copy(restoreChoice = file) }
     }
 
     fun dismissRestoreChoice() {
@@ -256,11 +165,11 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     }
 
     /**
-     * Restore [parts] of the app state from a user-picked backup zip.
+     * Restore the app state from a user-picked backup zip: the parts it carries of [BackupPart.DEFAULT].
      * On success the process is immediately restarted so Room re-opens the replaced DB.
      * On failure configStatus is set to the error message.
      */
-    fun restoreConfig(file: File, parts: Set<BackupPart>) {
+    fun restoreConfig(file: File) {
         // One restore at a time: a second one would run over the first one's temp files.
         if (_uiState.value.restoreInProgress) return
         restoreScanJob?.cancel()
@@ -268,7 +177,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         viewModelScope.launch(ioDispatcher) {
             _uiState.update { it.copy(configStatus = appStrings.get(R.string.settings_export_in_progress)) }
             try {
-                backupManager.restore(file, parts)
+                backupManager.restore(file, BackupPart.DEFAULT)
                 restartApp()
             } catch (e: Exception) {
                 _uiState.update {
@@ -320,20 +229,16 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     /** Mirrors period and last run live so the status follows the worker. */
     private fun observeAutoBackup() {
         viewModelScope.launch {
-            val manualParts = settingsRepository.getManualBackupParts()
-            _uiState.update { it.copy(manualBackupParts = manualParts) }
             combine(
                 settingsRepository.observeAutoBackupPeriod(),
                 settingsRepository.observeAutoBackupLastTs(),
                 settingsRepository.observeAutoBackupLastResult(),
-                settingsRepository.observeAutoBackupParts(),
-            ) { period, lastTs, lastResult, parts ->
+            ) { period, lastTs, lastResult ->
                 { s: SettingsUiState ->
                     s.copy(
                         autoBackupPeriod = period,
                         autoBackupLastTs = lastTs,
                         autoBackupLastResult = lastResult,
-                        autoBackupParts = parts,
                     )
                 }
             }.collect { apply -> _uiState.update(apply) }
@@ -344,14 +249,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         _uiState.update { it.copy(autoBackupPeriod = period) }
         if (period == AutoBackupPeriod.OFF) autoBackupScheduler.cancelScheduled(appContext)
         viewModelScope.launch { settingsRepository.setAutoBackupPeriod(period) }
-    }
-
-    /** A part chip under the period chips; the last checked part cannot be unchecked. */
-    fun toggleAutoBackupPart(part: BackupPart) {
-        val parts = _uiState.value.autoBackupParts.let { if (part in it) it - part else it + part }
-        if (parts.isEmpty()) return
-        _uiState.update { it.copy(autoBackupParts = parts) }
-        viewModelScope.launch { settingsRepository.setAutoBackupParts(parts) }
     }
 
     /**

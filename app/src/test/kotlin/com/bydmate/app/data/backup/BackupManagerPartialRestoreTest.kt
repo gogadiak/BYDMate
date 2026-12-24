@@ -283,13 +283,4 @@ class BackupManagerPartialRestoreTest {
 
         assertEquals("The archive has none of the selected parts", error.message)
     }
-
-    @Test
-    fun `archiveParts reads the manifest, an old archive counts as full`() {
-        val partial = BackupFixtures.archive(byteArrayOf(1), setOf(BackupPart.TABLES, BackupPart.KEYS))
-        val old = BackupFixtures.archive(byteArrayOf(1), parts = null)
-
-        assertEquals(setOf(BackupPart.TABLES, BackupPart.KEYS), manager().archiveParts(partial))
-        assertEquals(BackupPart.ALL, manager().archiveParts(old))
-    }
 }

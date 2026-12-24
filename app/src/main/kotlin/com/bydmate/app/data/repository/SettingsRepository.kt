@@ -1,7 +1,6 @@
 package com.bydmate.app.data.repository
 
 import com.bydmate.app.data.backup.AutoBackupPeriod
-import com.bydmate.app.data.backup.BackupPart
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.dao.SettingsDao
 import com.bydmate.app.data.local.entity.SettingEntity
@@ -9,8 +8,6 @@ import com.bydmate.app.data.trips.TripAutoResetMode
 import com.bydmate.app.data.trips.TripResetState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import org.json.JSONArray
-import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,16 +24,11 @@ open class SettingsRepository @Inject constructor(
 ) {
     companion object {
         const val KEY_BATTERY_CAPACITY = "battery_capacity_kwh"
-        const val KEY_BATTERY_RESERVE_PCT = "battery_reserve_pct" // fork: realistic-range — EV reserve floor %
         const val KEY_HOME_TARIFF = "home_tariff"
         const val KEY_DC_TARIFF = "dc_tariff"
-        const val KEY_UNITS = "units" // "km" or "miles"
         const val KEY_PRESSURE_UNIT = "pressure_unit" // "bar" or "psi"
         const val KEY_CURRENCY = "currency" // "BYN", "RUB", "USD", "EUR", "CNY"
         const val KEY_TRIP_COST_TARIFF = "trip_cost_tariff" // "home", "dc", or numeric
-        /** "auto" (historical/live blend, default) or "manual" (user temperature table). */
-        const val KEY_RANGE_CALC_METHOD = "range_calc_method"
-        const val KEY_MANUAL_RANGE_TABLE = "manual_range_table_json"
         const val KEY_LAST_ENERGYDATA_IMPORT_TS = "last_energydata_import_ts"
         const val KEY_SETUP_COMPLETED = "setup_completed"
         const val KEY_DEDUP_CLEANUP_DONE = "dedup_cleanup_done"
@@ -75,9 +67,6 @@ open class SettingsRepository @Inject constructor(
         const val KEY_AUTO_BACKUP_LAST_RESULT = "auto_backup_last_result"
         /** Left by the removed Telegram upload; kept only so backups never carry the old value. */
         const val KEY_AUTO_BACKUP_PENDING_UPLOAD = "auto_backup_pending_upload"
-        /** Parts (#238) the automatic and the manual save export: BackupPart ids, comma separated. */
-        const val KEY_AUTO_BACKUP_PARTS = "auto_backup_parts"
-        const val KEY_MANUAL_BACKUP_PARTS = "manual_backup_parts"
         const val KEY_DATA_SOURCE = "data_source"
         /** Confirmed car type (VehicleKindMonitor): "EV" or "HYBRID"; absent until confirmed. */
         const val KEY_VEHICLE_KIND = "vehicle_kind"
@@ -117,28 +106,10 @@ open class SettingsRepository @Inject constructor(
         // Owner (2026-12-02): Leopard 5 defaults — 31.8 kWh battery, 83 l tank.
         const val DEFAULT_BATTERY_CAPACITY = "31.8"
         const val DEFAULT_TANK_CAPACITY_L = "83"
-        const val DEFAULT_BATTERY_RESERVE_PCT = "18" // fork: realistic-range
         const val DEFAULT_HOME_TARIFF = "0.20"
         const val DEFAULT_DC_TARIFF = "0.73"
-        const val DEFAULT_UNITS = "km"
         const val DEFAULT_PRESSURE_UNIT = "bar"
         const val DEFAULT_CURRENCY = "BYN"
-        const val RANGE_CALC_AUTO = "auto"
-        const val RANGE_CALC_MANUAL = "manual"
-        const val DEFAULT_RANGE_CALC_METHOD = RANGE_CALC_AUTO
-
-        /** Consumption defaults ported from the nordpool1hprices companion app's BYD Atto 3
-         *  reference table (kWh/km converted to kWh/100km to match this app's existing
-         *  consumption unit). The range-at-100%-SOC column is left empty on purpose: the
-         *  Atto 3 figures imply a ~57 kWh pack and would silently override the user's own
-         *  battery capacity setting on every other vehicle. */
-        fun defaultManualRangeTable(): List<ManualRangePoint> = listOf(
-            ManualRangePoint(20, 16.3),
-            ManualRangePoint(10, 18.5),
-            ManualRangePoint(0, 20.6),
-            ManualRangePoint(-10, 25.0),
-            ManualRangePoint(-20, 27.2),
-        )
 
         val CURRENCIES = listOf(
             Currency("BYN", "BYN"),
@@ -164,17 +135,6 @@ open class SettingsRepository @Inject constructor(
     data class Currency(val code: String, val symbol: String)
 
     enum class DataSource { ENERGYDATA }
-
-    /**
-     * One row of the user-editable manual range table: consumption (and optionally the
-     * vehicle's own 100%-SOC range) at a reference temperature. [ManualRangeCalculator]
-     * interpolates between rows for the vehicle's current average battery temperature.
-     */
-    data class ManualRangePoint(
-        val temperatureC: Int,
-        val consumptionKwhPer100Km: Double,
-        val rangeKmAt100Soc: Double? = null,
-    )
 
     /** Fuel tank volume set in «Мой автомобиль», litres; null when not set (owner, 2026-11-30). */
     suspend fun tankCapacityL(): Double? =
@@ -219,44 +179,6 @@ open class SettingsRepository @Inject constructor(
 
     suspend fun getTripCostTariffKey(): String =
         getString(KEY_TRIP_COST_TARIFF, "home")
-
-    suspend fun getRangeCalcMethod(): String =
-        getString(KEY_RANGE_CALC_METHOD, DEFAULT_RANGE_CALC_METHOD)
-
-    suspend fun setRangeCalcMethod(value: String) =
-        setString(KEY_RANGE_CALC_METHOD, value)
-
-    private fun manualRangePointToJson(p: ManualRangePoint): JSONObject = JSONObject().apply {
-        put("temperatureC", p.temperatureC)
-        put("consumptionKwhPer100Km", p.consumptionKwhPer100Km)
-        put("rangeKmAt100Soc", p.rangeKmAt100Soc ?: JSONObject.NULL)
-    }
-
-    private fun manualRangePointFromJson(o: JSONObject): ManualRangePoint = ManualRangePoint(
-        temperatureC = o.getInt("temperatureC"),
-        consumptionKwhPer100Km = o.getDouble("consumptionKwhPer100Km"),
-        rangeKmAt100Soc = if (o.isNull("rangeKmAt100Soc")) null else o.getDouble("rangeKmAt100Soc"),
-    )
-
-    suspend fun getManualRangeTable(): List<ManualRangePoint> {
-        val raw = getString(KEY_MANUAL_RANGE_TABLE, "")
-        if (raw.isBlank()) return defaultManualRangeTable()
-        return try {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).map { i -> manualRangePointFromJson(arr.getJSONObject(i)) }
-                .ifEmpty { defaultManualRangeTable() }
-        } catch (_: Exception) {
-            defaultManualRangeTable()
-        }
-    }
-
-    suspend fun setManualRangeTable(points: List<ManualRangePoint>) {
-        val arr = JSONArray()
-        points.sortedByDescending { it.temperatureC }.forEach { arr.put(manualRangePointToJson(it)) }
-        setString(KEY_MANUAL_RANGE_TABLE, arr.toString())
-    }
-
-    suspend fun resetManualRangeTable() = setManualRangeTable(defaultManualRangeTable())
 
     suspend fun getLastEnergyImportTs(): Long =
         getString(KEY_LAST_ENERGYDATA_IMPORT_TS, "0").toLongOrNull() ?: 0L
@@ -417,21 +339,6 @@ open class SettingsRepository @Inject constructor(
 
     fun observeAutoBackupLastResult(): Flow<String> =
         observeString(KEY_AUTO_BACKUP_LAST_RESULT).map { it.orEmpty() }
-
-    suspend fun getAutoBackupParts(): Set<BackupPart> =
-        BackupPart.parseCsv(settingsDao.get(KEY_AUTO_BACKUP_PARTS))
-
-    suspend fun setAutoBackupParts(parts: Set<BackupPart>) =
-        setString(KEY_AUTO_BACKUP_PARTS, BackupPart.toCsv(parts))
-
-    fun observeAutoBackupParts(): Flow<Set<BackupPart>> =
-        observeString(KEY_AUTO_BACKUP_PARTS).map { BackupPart.parseCsv(it) }
-
-    suspend fun getManualBackupParts(): Set<BackupPart> =
-        BackupPart.parseCsv(settingsDao.get(KEY_MANUAL_BACKUP_PARTS))
-
-    suspend fun setManualBackupParts(parts: Set<BackupPart>) =
-        setString(KEY_MANUAL_BACKUP_PARTS, BackupPart.toCsv(parts))
 
     suspend fun getAutomationRuleOrder(): String =
         getString(KEY_AUTOMATION_RULE_ORDER, "")

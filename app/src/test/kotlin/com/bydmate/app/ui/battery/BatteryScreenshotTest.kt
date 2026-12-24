@@ -33,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.Duration
 
-/** Draws Settings › «Батарея» and the cells window at the car's size into build/screenshots (CI prints them). */
+/** Draws the batteries of Settings › «Машина» and the cells window at the car's size into build/screenshots (CI prints them). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], qualifiers = "w1280dp-h604dp-xhdpi", application = Application::class)
@@ -65,9 +65,7 @@ class BatteryScreenshotTest {
         soh = 98.0,
     )
 
-    /** Taller than the car's screen: the section scrolls there, here it is drawn whole. */
-    @Config(qualifiers = "w1280dp-h1000dp-xhdpi")
-    @Test fun section() = shoot("settings_battery_ru", 972, 1000) { Section(history, v12) }
+    @Test fun section() = shoot("settings_battery_ru", 972, 604) { Section(history, v12) }
 
     @Test fun sectionEmpty() = shoot("settings_battery_empty_ru", 972, 604) { Section(CellHistory(), V12History()) }
 
@@ -83,7 +81,7 @@ class BatteryScreenshotTest {
     @Composable
     private fun Section(cells: CellHistory, v12: V12History) {
         Column(Modifier.background(CardSurface).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BatterySectionContent(cells, v12, onOpen = {})
+            BatterySectionContent(cells, v12, onOpen = {}, moreRows = {})
         }
     }
 

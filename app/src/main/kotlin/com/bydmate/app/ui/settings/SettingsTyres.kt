@@ -13,7 +13,7 @@ internal fun TyreSensorsRow(viewModel: TyreIdsViewModel = hiltViewModel()) {
     SettingActionRow(
         title = stringResource(R.string.settings_tyre_sensors_title),
         description = stringResource(R.string.settings_tyre_sensors_desc),
-        buttonLabel = stringResource(R.string.settings_tyre_sensors_open),
+        buttonLabel = stringResource(R.string.settings_open),
         onClick = viewModel::open,
     )
     TyreWindow(viewModel)
@@ -25,7 +25,7 @@ internal fun DiagnosticsRow(viewModel: com.bydmate.app.ui.tech.DiagnosticsViewMo
     SettingActionRow(
         title = stringResource(R.string.settings_diag_title),
         description = stringResource(R.string.settings_diag_desc),
-        buttonLabel = stringResource(R.string.settings_diag_open),
+        buttonLabel = stringResource(R.string.settings_open),
         onClick = viewModel::open,
     )
     com.bydmate.app.ui.tech.DiagnosticsWindow(viewModel)
@@ -35,9 +35,9 @@ internal fun DiagnosticsRow(viewModel: com.bydmate.app.ui.tech.DiagnosticsViewMo
 @Composable
 internal fun CommandJournalRow(viewModel: com.bydmate.app.ui.tech.CommandJournalViewModel = hiltViewModel()) {
     SettingActionRow(
-        title = "Журнал (временный)",
-        description = "Сырые значения машины и последние команды: дворники, сиденья, обогрев, топливо",
-        buttonLabel = stringResource(R.string.settings_diag_open),
+        title = stringResource(R.string.settings_journal_title),
+        description = stringResource(R.string.settings_journal_desc),
+        buttonLabel = stringResource(R.string.settings_open),
         onClick = viewModel::open,
     )
     com.bydmate.app.ui.tech.CommandJournalWindow(viewModel)

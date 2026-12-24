@@ -18,9 +18,7 @@
     <string name="home_gr_now_playing">Now playing</string>
     <string name="home_gr_paused">Paused</string>
     <string name="home_gr_set_scheme">Color scheme</string>
-    <string name="home_gr_set_scheme_desc_app">Colors of the home and the whole app</string>
     <string name="home_gr_set_material">Material</string>
-    <string name="home_gr_set_material_desc">Surface texture of the cards</string>
     <string name="home_gr_temps_title">Temperature</string>
     <string name="home_gr_coolant">Coolant</string>
     <string name="home_gr_engine_title">Engine</string>
@@ -70,7 +68,6 @@
     <string name="home_gr_lon_e">%1$s° E</string>
     <string name="home_gr_lon_w">%1$s° W</string>
     <string name="home_gr_set_gallery_map">Route in the photo card</string>
-    <string name="home_gr_set_gallery_map_desc">While Yandex Navigator runs a route the photo card shows its guidance and a tap opens the navigator. Off: photos only</string>
     <!-- Top bar climate (owner, 2026-12-02) -->
     <string name="home_gr_bar_temp">Temp.</string>
     <!-- Odometer table (owner, 2026-12-02) -->
@@ -88,8 +85,7 @@
     <string name="home_gr_cl_glass">Glass</string>
     <string name="home_gr_cl_seats">Seats</string>
     <string name="home_gr_cl_seats_vent">Seat ventilation</string>
-    <string name="home_gr_set_seats">Seats on «Climate»</string>
-    <string name="home_gr_set_seats_desc">The seat buttons on the «Climate» card heat or ventilate (in blue)</string>
+    <string name="home_gr_set_seats">Seat buttons</string>
     <string name="home_gr_set_seats_heat">Heat</string>
     <string name="home_gr_set_seats_vent">Ventilation</string>
     <string name="home_gr_cl_fan">Fan</string>
@@ -102,11 +98,9 @@
     <string name="home_gr_energy_tab">Energy</string>
     <string name="home_gr_bar">bar</string>
     <string name="home_gr_set_scales">Scales</string>
-    <string name="home_gr_set_scales_desc">Range, engine rpm and trip consumption: as a solid bar or dots</string>
     <string name="home_gr_set_scales_bars">Bars</string>
     <string name="home_gr_set_scales_dots">Dots</string>
     <string name="home_gr_set_chart">Consumption chart</string>
-    <string name="home_gr_set_chart_desc">The “Energy” card: columns or lines</string>
     <string name="home_gr_set_chart_columns">Columns</string>
     <string name="home_gr_set_chart_lines">Lines</string>
 </resources>

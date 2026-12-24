@@ -5,7 +5,7 @@ import com.bydmate.app.data.repository.SettingsRepository
 
 /**
  * The three independent parts of a configuration archive (#238). [id] is the value stored in the
- * manifest `parts` array and in the `auto_backup_parts` / `manual_backup_parts` settings.
+ * manifest `parts` array.
  */
 enum class BackupPart(val id: String) {
     TABLES("tables"),
@@ -15,14 +15,8 @@ enum class BackupPart(val id: String) {
     companion object {
         val ALL: Set<BackupPart> = entries.toSet()
 
-        /** What the automatic and the manual save pick until the user chooses: everything but the keys. */
+        /** What the app saves and restores: everything but the keys, this build has no AI services. */
         val DEFAULT: Set<BackupPart> = setOf(TABLES, SETTINGS)
-
-        /** Unknown ids are dropped; an empty or absent value falls back to [DEFAULT]. */
-        fun parseCsv(csv: String?): Set<BackupPart> =
-            csv.orEmpty().split(',').mapNotNull { id -> fromId(id.trim()) }.toSet().ifEmpty { DEFAULT }
-
-        fun toCsv(parts: Set<BackupPart>): String = entries.filter { it in parts }.joinToString(",") { it.id }
 
         fun fromId(id: String): BackupPart? = entries.firstOrNull { it.id == id }
     }

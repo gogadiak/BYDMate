@@ -4,16 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SettingsSectionOrderTest {
+    /** Four tabs, each fits the car's screen without scrolling (owner, 2026-12-24). */
     @Test
-    fun appearanceComesRightBeforeApp() {
-        val names = SettingsSection.values().map { it.name }
-        assertEquals(names.indexOf("APP") - 1, names.indexOf("APPEARANCE"))
-    }
-
-    /** «Батарея» (cells, 12 V) sits under «Мой автомобиль»: both are about the car itself. */
-    @Test
-    fun batteryComesRightAfterMyCar() {
-        val names = SettingsSection.values().map { it.name }
-        assertEquals(names.indexOf("MY_CAR") + 1, names.indexOf("BATTERY"))
-    }
+    fun fourTabs() = assertEquals(listOf("CAR", "HUD", "APPEARANCE", "APP"), SettingsSection.entries.map { it.name })
 }

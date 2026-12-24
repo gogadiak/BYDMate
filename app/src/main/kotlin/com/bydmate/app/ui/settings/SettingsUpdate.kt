@@ -1,15 +1,9 @@
 package com.bydmate.app.ui.settings
 
 import android.util.Log
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,9 +14,6 @@ import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.update.AppRelease
 import com.bydmate.app.data.update.UpdateRepository
 import com.bydmate.app.service.TrackingService
-import com.bydmate.app.ui.skin.Card
-import com.bydmate.app.ui.skin.RoundedCornerShape
-import com.bydmate.app.ui.theme.CardSurfaceElevated
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
@@ -98,38 +89,29 @@ class UpdateViewModel @Inject constructor(private val repo: UpdateRepository) : 
     }
 }
 
-/** «Обновление»: the first card of «Service & data». */
+/** The app's version and the update from the car: the first row of the «App» tab. */
 @Composable
-internal fun UpdateSection(viewModel: UpdateViewModel = hiltViewModel()) {
+internal fun UpdateRow(viewModel: UpdateViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SectionHeader(text = stringResource(R.string.settings_update_header))
-    UpdateCard(state, BuildConfig.VERSION_NAME, viewModel::press)
+    UpdateRowContent(state, BuildConfig.VERSION_NAME, viewModel::press)
 }
 
 @Composable
-internal fun UpdateCard(state: UpdateState, installed: String, onPress: () -> Unit) {
+internal fun UpdateRowContent(state: UpdateState, installed: String, onPress: () -> Unit) {
     val next = state is UpdateState.Found || state is UpdateState.Ready
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            SettingActionRow(
-                title = "BYD Friend $installed",
-                description = describe(state),
-                buttonLabel = when (state) {
-                    UpdateState.Checking -> "…"
-                    is UpdateState.Loading -> "${state.percent} %"
-                    is UpdateState.Found -> stringResource(R.string.settings_update_get)
-                    is UpdateState.Ready -> stringResource(R.string.settings_update_install)
-                    else -> stringResource(R.string.settings_update_check)
-                },
-                onClick = onPress,
-                style = if (next) SettingButtonStyle.Primary else SettingButtonStyle.Secondary,
-            )
-        }
-    }
+    SettingActionRow(
+        title = "BYD Friend $installed",
+        description = describe(state),
+        buttonLabel = when (state) {
+            UpdateState.Checking -> "…"
+            is UpdateState.Loading -> "${state.percent} %"
+            is UpdateState.Found -> stringResource(R.string.settings_update_get)
+            is UpdateState.Ready -> stringResource(R.string.settings_update_install)
+            else -> stringResource(R.string.settings_update_check)
+        },
+        onClick = onPress,
+        style = if (next) SettingButtonStyle.Primary else SettingButtonStyle.Secondary,
+    )
 }
 
 @Composable

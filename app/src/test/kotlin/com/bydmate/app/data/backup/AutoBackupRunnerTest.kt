@@ -167,19 +167,14 @@ class AutoBackupRunnerTest {
 
     // --- parts (#238) ---
 
-    @Test fun `auto save exports tables and settings until the parts are chosen, then the stored parts`() = runTest {
+    @Test fun `auto save exports tables and settings`() = runTest {
         runner().run()
         verify(exactly = 1) { backupManager.export(setOf(BackupPart.TABLES, BackupPart.SETTINGS)) }
-
-        settings.setAutoBackupParts(setOf(BackupPart.TABLES, BackupPart.KEYS))
-        now += 2L * 24 * 60 * 60 * 1000
-        runner().run()
-        verify(exactly = 1) { backupManager.export(setOf(BackupPart.TABLES, BackupPart.KEYS)) }
     }
 
     @Test fun `manual save stays in Download and leaves the auto backup state alone`() = runTest {
         settings.setAutoBackupLastTs(123L)
-        val file = runner().saveManual(BackupPart.DEFAULT)
+        val file = runner().saveManual()
 
         assertTrue(file.exists())
         assertEquals(listOf("bydmate_backup_20260923_100001.zip"), dir.list()!!.toList())

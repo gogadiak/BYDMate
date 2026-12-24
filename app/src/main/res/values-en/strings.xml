@@ -3,13 +3,11 @@
     <string name="app_name">BYD Friend</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_font_scale_title">Text size</string>
-    <string name="settings_font_scale_desc">Applies to the app screens. The cluster stays unchanged.</string>
     <string name="settings_font_scale_normal">Normal</string>
     <string name="settings_font_scale_large">Large</string>
     <string name="settings_font_scale_xlarge">Extra large</string>
     <string name="settings_title">Settings</string>
     <string name="settings_rail_sections_label">Sections</string>
-    <string name="settings_section_display_title">Display</string>
     <!-- Settings: Display section (cluster projection) -->
     <string name="cluster_a11y_description">Intercepts steering-wheel buttons to project navigation onto the instrument cluster. Enabled manually, works only when the feature is on.</string>
     <!-- Steering-wheel button names (cluster trigger picker) -->
@@ -33,11 +31,11 @@
     <string name="learn_button_cancel">Cancel</string>
     <!-- Volume knob on the steering wheel: play/pause instead of audio-source switch -->
     <string name="settings_cluster_music_card_title">Track on the cluster</string>
-    <string name="settings_cluster_music_card_desc">Shows the title and artist on the instrument cluster music card for players the stock firmware leaves out: Yandex Navigator (Alice), Yandex Music, Spotify, internet radio and others. The firmware fills it itself for its own players and Bluetooth.</string>
+    <string name="settings_cluster_music_card_desc">Title and artist from Yandex Music, Spotify and others</string>
 
     <!-- ADB restore after reboot (firmwares 2606+) -->
     <string name="settings_adb_restore_title">Restore ADB after a reboot</string>
-    <string name="settings_adb_restore_desc">Only for firmwares where ADB turns off after every head unit reboot (builds 2606 and newer). If car control works after a reboot, leave it off. The app will tell you when it is needed.</string>
+    <string name="settings_adb_restore_desc">If the car control stops after a reboot</string>
     <string name="settings_adb_restore_help_title">How ADB restore works</string>
     <string name="settings_adb_restore_help_body">On newer DiLink firmwares (since summer 2026) the ADB port closes at every reboot, and BYD Friend loses access to the car control features.\n\nThe app can bring ADB back up through the wireless debugging built into Android. For that:\n\n1. Wi-Fi in the car must be on and connected to a network: your home one, a phone hotspot or any other. Without Wi-Fi, Android does not allow wireless debugging to be enabled, that is a system limitation.\n\n2. After a long stop Android shows the “Allow wireless debugging on this network?” window again. Tick “Always allow on this network” and press ALLOW: car control comes back in 10–30 seconds. Android 12 cannot remember this answer across reboots, there is nothing to change in the settings.\n\n3. Once, while ADB still works, the app grants itself the system permission it needs. If the status line shows “Activation needed”, connect ADB the usual way and restart the app.\n\nIf ADB on your firmware works after a reboot anyway, there is no need to turn this on: the status line will show “Not needed”.</string>
     <string name="settings_adb_restore_status_not_needed">Not needed: ADB already works</string>
@@ -87,41 +85,17 @@
     <string name="welcome_adb_instruction_title">ADB lost after a reboot?</string>
     <string name="welcome_adb_instruction_button">How restore works</string>
     <!-- Car system section: BYD head unit settings, not app settings -->
-    <string name="settings_car_system_header">Car system</string>
     <string name="settings_section_places_title">Places</string>
-    <string name="settings_section_application_title">Application</string>
-    <string name="settings_battery_capacity_label">Battery capacity (kWh)</string>
+    <string name="settings_battery_capacity_label">Battery, kWh</string>
 
     <!-- Settings: Range calculation method (Auto = learned history, Manual = user table) -->
-    <string name="settings_range_calc_section_header">Range calculation method</string>
-    <string name="settings_range_calc_method_label">Calculation method</string>
-    <string name="settings_range_calc_auto">Auto</string>
-    <string name="settings_range_calc_manual">Manual</string>
-    <string name="settings_range_calc_method_desc">\"Auto\" uses trip history and live consumption. \"Manual\" uses your own battery-temperature-based consumption table.</string>
-    <string name="settings_range_calc_edit_table_button">Consumption table</string>
-    <string name="settings_range_calc_edit_table_desc" formatted="false">5 points: battery temperature → consumption (and optionally range at 100% charge)</string>
-    <string name="range_table_dialog_title">Battery temperature consumption table</string>
-    <string name="range_table_dialog_note1" formatted="false">Consumption (kWh/100km) is required; range at 100% charge is optional, but must be filled in for every row or left empty in all of them.</string>
-    <string name="range_table_dialog_col_temp">°C</string>
-    <string name="range_table_dialog_col_consumption">Consumption, kWh/100km</string>
-    <string name="range_table_dialog_col_range">Range, km</string>
-    <string name="range_table_dialog_reset">Reset to defaults</string>
-    <string name="range_table_dialog_cancel">Cancel</string>
-    <string name="range_table_dialog_save">Save</string>
 
     <!-- Settings: Trips section -->
 
     <string name="settings_cancel_button">Cancel</string>
-    <string name="settings_app_units_header">Units</string>
-    <string name="settings_app_distance_label">Distance</string>
-    <string name="settings_app_pressure_unit_label">Tire pressure</string>
-    <string name="settings_app_data_header">Data</string>
-    <string name="settings_about_header">About</string>
-    <string name="settings_about_tagline">A light trip computer for BYD DiLink</string>
     <string name="settings_based_on">Based on BYDMate © 2026 AndyShaman (github.com/AndyShaman/BYDMate) · PolyForm Noncommercial 1.0.0 license</string>
-    <string name="settings_autostart_recorded">Autostart: %1$s</string>
-    <string name="settings_autostart_not_recorded">Autostart: not recorded</string>
-    <string name="settings_autostart_open_button">Autostart setting</string>
+    <string name="settings_autostart_recorded">Last: %1$s</string>
+    <string name="settings_autostart_not_recorded">Not recorded yet</string>
     <string name="charges_edit_save_button">Save</string>
     <string name="automation_tab_title">Automation</string>
     <string name="automation_filter_all">All</string>
@@ -318,10 +292,6 @@
     <string name="applauncher_minimize_label">Minimize after launch (after 3 s)</string>
     <string name="applauncher_empty">Nothing found</string>
     <string name="applauncher_close_button">Close</string>
-    <string name="settings_unit_km">km</string>
-    <string name="settings_unit_miles">miles</string>
-    <string name="settings_unit_bar">bar</string>
-    <string name="settings_unit_psi">psi</string>
     <string name="settings_saved">Saved</string>
     <string name="settings_export_in_progress">Exporting...</string>
     <string name="settings_error_with_message">Error: %1$s</string>
@@ -337,7 +307,6 @@
     <!-- Local insight engine (offline rules) -->
 
     <!-- Config backup / restore -->
-    <string name="settings_config_restore_button">Restore config</string>
     <!-- %1$s = full file path -->
     <string name="settings_config_restore_confirm_ok">Restore</string>
     <string name="settings_config_restore_confirm_cancel">Cancel</string>
@@ -345,29 +314,14 @@
     <string name="settings_config_restore_pick_empty">No export files found in Download</string>
     <!-- Automatic backup (#237) -->
     <string name="settings_auto_backup_title">Auto-save</string>
-    <string name="settings_auto_backup_desc">At car start. The last 5 copies are kept in Download</string>
     <string name="settings_auto_backup_off">Off</string>
     <string name="settings_auto_backup_daily">Daily</string>
     <string name="settings_auto_backup_weekly">Weekly</string>
     <string name="settings_auto_backup_monthly">Monthly</string>
     <string name="settings_auto_backup_never">Not done yet</string>
-    <string name="settings_auto_backup_last">Last: %1$s · %2$s</string>
+    <string name="settings_auto_backup_last">%1$s · %2$s</string>
     <string name="settings_backup_share">Share</string>
     <string name="settings_backup_close">Close</string>
-    <string name="settings_config_header">Configuration</string>
-    <string name="settings_config_save_title">Save configuration</string>
-    <string name="settings_config_save_desc">Trip and charging history, settings, automations and places. The file goes to the Download folder.</string>
-    <string name="settings_config_save_button">Save</string>
-    <string name="settings_config_restore_pick_button">Choose file</string>
-    <string name="settings_config_save_dialog_title">What to save</string>
-    <string name="settings_config_restore_dialog_title">What to restore</string>
-    <string name="settings_backup_part_tables">Tables</string>
-    <string name="settings_backup_part_tables_desc">Trips, charging, statistics</string>
-    <string name="settings_backup_part_settings">Car and app settings</string>
-    <string name="settings_backup_part_settings_desc">Settings, automations, places</string>
-    <string name="settings_backup_part_keys">Keys and tokens</string>
-    <string name="settings_backup_part_keys_desc">AI service keys: OpenRouter, Exa, MiniMax and others. Uncheck if you give the file to someone else.</string>
-    <string name="settings_backup_part_absent">Not in the archive</string>
     <string name="backup_error_newer_archive">The backup was made by a newer app version (schema %1$d, current %2$d). Update the app before restoring.</string>
     <string name="backup_error_not_bydmate_db">The database file in the backup is not a BYDMate database</string>
     <string name="backup_error_merge_integrity">The database failed the integrity check after the merge with the backup</string>
@@ -386,11 +340,7 @@
     <string name="backup_error_export_busy">The database is busy, export aborted. Try again later.</string>
     <string name="backup_error_open_failed">Could not open the backup file</string>
     <string name="backup_error_swap_failed">Could not replace the database file during restore</string>
-    <string name="settings_backup_chip_tables">Tables</string>
-    <string name="settings_backup_chip_settings">Settings</string>
-    <string name="settings_backup_chip_keys">Keys</string>
-    <string name="settings_auto_backup_parts_label">What goes into the automatic copy</string>
-    <string name="settings_config_restore_warning">Current data will be replaced. The app will restart.</string>
+    <string name="settings_config_restore_warning">Current data will be replaced with this copy. The app will restart.</string>
     <string name="settings_config_saved_title">Saved</string>
     <string name="settings_config_saved_file">%1$s, %2$s MB</string>
     <string name="settings_auto_backup_result_local_only">saved</string>
@@ -727,20 +677,26 @@
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
 
     <!-- Wave J: AI connections -->
-    <string name="settings_section_service_title">Service &amp; Data</string>
-    <string name="settings_quiet_notification_title">Quiet tracking notification</string>
-    <string name="settings_quiet_notification_desc">The BYD Friend notification moves to the collapsed silent list with no status bar icon. It cannot be removed entirely: Android requires a notification for background work</string>
-    <string name="settings_config_restore_desc">Current data will be replaced with the archive contents.</string>
-    <string name="settings_autostart_header">Autostart</string>
-    <string name="settings_autostart_desc">BYD Friend starts together with the car. If a firmware update broke autostart, re-enable it in the system setting</string>
     <string name="settings_places_inline_hint">A point is added from the map or from the car\'s current position</string>
 
     <!-- Donation dialog + support card -->
 
     <!-- HUD navigation -->
+    <string name="settings_section_car">Car</string>
+    <string name="settings_section_hud">HUD &amp; cluster</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_app">App</string>
+    <string name="settings_open">Open</string>
+    <string name="settings_journal_title">Journal (temporary)</string>
+    <string name="settings_journal_desc">For a photo to the developer</string>
+    <string name="settings_backup_title">Backup</string>
+    <string name="settings_backup_desc">Trips, charging, settings, automations</string>
+    <string name="settings_backup_save">Save</string>
+    <string name="settings_backup_restore">Restore</string>
+    <string name="settings_autostart_title">Autostart</string>
     <string name="settings_hud_title">Navigation on the HUD</string>
     <string name="settings_hud_cluster_title">Show on the cluster</string>
-    <string name="settings_hud_cluster_desc">The arrow, metres and street also in the navigation card on the instrument cluster</string>
+    <string name="settings_hud_cluster_desc">Arrow, metres and street in the navigation card</string>
     <string name="settings_hud_status_off">Yandex Navigator hints on the glass</string>
     <string name="settings_hud_speed_sign_title">Speed limit sign</string>
     <string name="settings_hud_speed_sign_desc">Red sign under the arrow on the glass</string>
@@ -765,8 +721,6 @@
     <!-- Post-restore check dialog -->
     <string name="notif_channel_tracking_name">BYD Friend Tracking</string>
     <string name="notif_channel_tracking_desc">Trip and charge tracking</string>
-    <string name="notif_channel_tracking_quiet_name">BYD Friend Tracking (quiet)</string>
-    <string name="notif_channel_tracking_quiet_desc">Trip and charge tracking, collapsed in the shade</string>
     <string name="notif_channel_auto_silent_name">Automation Silent</string>
     <string name="notif_channel_auto_silent_desc">Silent automation notifications</string>
     <string name="notif_channel_auto_sound_name">Automation Alerts</string>
@@ -1019,7 +973,7 @@
     <string name="auto_ui_miss_bt_device">Choose a Bluetooth device in condition %1$d</string>
     <!-- Steering key that hides / brings back the app (owner, 2026-12-01) -->
     <string name="settings_app_toggle_title">Steering key: hide / show</string>
-    <string name="settings_app_toggle_desc">Hides BYD Friend when it is on screen and brings it back from any app</string>
+    <string name="settings_app_toggle_desc">Hides BYD Friend and brings it back</string>
     <string name="settings_app_toggle_assigned">Assigned: %1$s</string>
     <string name="settings_app_toggle_assign">Assign</string>
     <string name="settings_app_toggle_change">Change</string>
@@ -1027,17 +981,6 @@
     <string name="settings_app_toggle_occupied">This key already runs an automation</string>
     <string name="settings_app_toggle_a11y_off">BYDMate accessibility service is off: the key will not work</string>
     <string name="automation_key_is_app_toggle">This key hides and shows the app (Settings › Display)</string>
-    <string name="settings_sensor_search_title">Sensor search</string>
-    <string name="settings_sensor_search_desc">Firmware temperature parameters (looking for the transmission temperature) and the head unit sensors: compass, barometer. The report is saved to Downloads</string>
-    <string name="settings_sensor_search_button">Search</string>
-    <string name="settings_sensor_search_running">Searching…</string>
-    <string name="settings_sensor_search_share">Share</string>
-    <string name="settings_sensor_search_close">Close</string>
-    <string name="settings_trip_log_title">Trip log</string>
-    <string name="settings_trip_log_desc">The car\'s readings of the last days: gear, speed, rpm, the kWh and fuel counters. Saved to Downloads to check the Current trip figures</string>
-    <string name="settings_trip_log_button">Save</string>
-    <string name="settings_trip_log_saved">Saved to Downloads: %1$s</string>
-    <string name="settings_trip_log_failed">Could not write to Downloads</string>
     <!-- Tyre sensors (upstream TyreIdsDialog, 1.0.7) -->
     <string name="tech_dtc_no_diag_service">Not available: this car\'s firmware has no diagnostic service</string>
     <string name="tech_dtc_read_only_firmware">On this firmware, BYDMate can only read codes and sensors; erasing and writing are not allowed</string>
@@ -1140,31 +1083,18 @@
     <string name="tech_value_tyre_pressure">%1$.2f bar</string>
     <string name="tech_value_tyre_pressure_psi">%1$d psi</string>
     <string name="settings_tyre_sensors_title">Tyre sensors</string>
-    <string name="settings_tyre_sensors_desc">Pressure sensor IDs, “Winter” and “Summer” sets, writing them to the car</string>
-    <string name="settings_tyre_sensors_open">Open</string>
+    <string name="settings_tyre_sensors_desc">Winter and summer sets</string>
     <!-- BYD Friend 2.0.0: diagnostics (from AndyShaman/BYDMate) -->
-    <string name="tech_dtc_scan">Scan</string>
-    <string name="tech_dtc_never">Not scanned yet</string>
     <string name="tech_dtc_only_on_p">Scanning only in P</string>
     <string name="tech_dtc_scanning">Scanning…</string>
     <string name="tech_dtc_progress">Checking modules: %1$d of %2$d…</string>
     <string name="tech_dtc_none_found">No module faults found</string>
     <string name="tech_dtc_unavailable">Not available on this car</string>
     <string name="tech_dtc_failed">Could not check. Please try again</string>
-    <string name="tech_dtc_more">+%1$d more · all in the window</string>
-    <string name="tech_dtc_checked_card">checked %1$s</string>
-    <string name="tech_dtc_checked_dialog">Checked %1$s · %2$s</string>
     <string name="tech_dtc_kind_now">now</string>
     <string name="tech_dtc_kind_old">old</string>
     <string name="tech_dtc_kind_pending">pending</string>
-    <string name="tech_dtc_dialog_title">Diagnostics · module faults</string>
-    <string name="tech_dtc_now_header">Present now</string>
-    <string name="tech_dtc_now_sub">at the time of the check</string>
-    <string name="tech_dtc_old_header">Old</string>
-    <string name="tech_dtc_old_sub">happened before, the module remembers them</string>
     <string name="tech_dtc_note">Scanning changes nothing in the car. Erasing clears only the modules\' fault memory.</string>
-    <string name="tech_dtc_rescan">Scan again</string>
-    <string name="tech_dtc_send_tg">Send to Telegram</string>
     <string name="tech_dtc_block_adas">driver assist (ADAS)</string>
     <string name="tech_dtc_block_brakes">IPB brakes</string>
     <string name="tech_dtc_block_steering">steering (EPS)</string>
@@ -1185,19 +1115,14 @@
     <string name="tech_dtc_full_ure">Powertrain controller</string>
     <string name="tech_dtc_full_body">Body module 0x%1$X</string>
     <string name="tech_dtc_full_unknown">Module 0x%1$X</string>
-    <string name="tech_dtc_firmware_hint">Update the head unit to firmware 1.6.0 or newer</string>
     <string name="tech_dtc_erase_all">Erase all</string>
-    <string name="tech_dtc_erase_block">erase ›</string>
-    <string name="tech_dtc_note_erase">Scanning changes nothing in the car, erasing clears only the fault memory of the modules.</string>
     <string name="tech_dtc_only_on_p_erase">Scanning and erasing only in P</string>
     <string name="tech_dtc_erase_title_all">Erase the faults in all modules?</string>
-    <string name="tech_dtc_erase_title_block">Erase faults: %1$s?</string>
     <string name="tech_dtc_erase_text_all">The modules will forget their old faults. A fault present now comes back at once if its cause is still there. If you are going to a service centre, take a photo of the screen first.</string>
     <string name="tech_dtc_erase_text_block">A module erases its codes only all together. A fault present now comes back at once if its cause is still there. If you are going to a service centre, take a photo of the screen first.</string>
     <string name="tech_dtc_erase_warning">Experimental feature. By erasing faults you act at your own risk: you take full responsibility for the consequences.</string>
     <string name="tech_dtc_erase_confirm">Erase</string>
     <string name="tech_dtc_erasing">Erasing: %1$d of %2$d…</string>
-    <string name="tech_dtc_erased_at">Codes were erased at %1$s, tap «Scan» to see what is left</string>
     <string name="tech_dtc_erase_needs_scan">The check is more than 10 minutes old: tap «Scan» and erase again</string>
     <string name="tech_dtc_erase_failed">Could not erase: please try again</string>
     <string name="tech_dtc_erase_unknown">Erase result unknown: tap «Scan» to see what is left</string>
@@ -1227,12 +1152,6 @@
         <item quantity="other">%1$d modules did not send their lists, their codes are not shown here</item>
     </plurals>
     <string name="tech_dtc_key_hint">The car did not see the key: this happens after a remote start. If the code goes away when the key is near, nothing is broken.</string>
-    <string name="tech_dtc_similar_note">Descriptions from similar BYD models.</string>
-    <string name="tech_dtc_src_exact">from the BYD manual for this model</string>
-    <string name="tech_dtc_src_similar">from similar BYD models</string>
-    <string name="tech_dtc_no_desc">No description of this code in the database</string>
-    <string name="tech_dtc_support_text">Diagnostic apps are usually paid, while BYDMate is free and non-commercial. Support helps add new useful features to it.</string>
-    <string name="tech_dtc_support_button">Support</string>
     <plurals name="tech_dtc_codes">
         <item quantity="one">%1$d code</item>
         <item quantity="other">%1$d codes</item>
@@ -1262,21 +1181,19 @@
     <string name="diag_only_p">Scan and erase work only in P</string>
     <string name="diag_not_p">Not in P: scanning and erasing are off</string>
     <string name="diag_erase_title_block">Erase the faults of «%1$s»?</string>
-    <string name="settings_update_header">Update</string>
-    <string name="settings_update_idle">The new version comes over the car\'s internet, no flash drive needed</string>
+    <string name="settings_update_idle">Updates over the car\'s internet</string>
     <string name="settings_update_checking">Checking…</string>
     <string name="settings_update_latest">The latest version is installed</string>
     <string name="settings_update_found">Version %1$s is out · %2$d MB</string>
     <string name="settings_update_loading">Downloading %1$s</string>
     <string name="settings_update_ready">Version %1$s is downloaded</string>
     <string name="settings_update_park">Version %1$s is downloaded. Install it in P</string>
-    <string name="settings_update_failed">It did not work (%1$s). Check the internet and try again</string>
+    <string name="settings_update_failed">It did not work (%1$s). Check the internet</string>
     <string name="settings_update_check">Check</string>
     <string name="settings_update_get">Update</string>
     <string name="settings_update_install">Install</string>
-    <string name="settings_diag_title">Diagnostics</string>
-    <string name="settings_diag_desc">Read and erase the faults stored in the car\'s modules</string>
-    <string name="settings_diag_open">Open</string>
+    <string name="settings_diag_title">Faults</string>
+    <string name="settings_diag_desc">Read and erase</string>
     <plurals name="diag_codes">
         <item quantity="one">%d code</item>
         <item quantity="other">%d codes</item>
