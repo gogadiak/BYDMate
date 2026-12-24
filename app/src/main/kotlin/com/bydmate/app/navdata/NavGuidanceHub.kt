@@ -30,6 +30,9 @@ object NavGuidanceHub {
     private const val TAG = "NavGuidanceHub"
     const val ACTIVE_TIMEOUT_MS = 90_000L
     const val SPEED_LIMIT_TIMEOUT_MS = 30_000L
+    /** A camera nobody repeated is behind. The Navigator posts nothing while it is on screen: without an
+     *  age the last camera of a minimized stretch kept the arrow off for the rest of the route. */
+    const val CAMERA_TIMEOUT_MS = 30_000L
     /** Maneuver freshness. The donor holds an a11y maneuver 10 s (20 s while a distance
      *  is known) and then falls back to its SEPARATE notification-enum maneuver; here both
      *  lanes write one merged field, and the notification lane refreshes maneuverGaodeMs
@@ -92,6 +95,7 @@ object NavGuidanceHub {
     @Volatile private var current = Snapshot()
     @Volatile private var lastA11yMs = 0L
     private var lastNotifMs = 0L
+    private var cameraMs = 0L
     private val stats = NavRouteStats()
     private var a11yBlindNow = false
     /** The last genuine next street, apart from the displayed road a current-street fallback
@@ -139,13 +143,10 @@ object NavGuidanceHub {
 
     /** Returns a deactivated copy with PNG/camera fields cleared. Used in all places
      *  where active is set to false so HUD/agent never see a stale camera overlay. */
-    private fun deactivated(s: Snapshot): Snapshot = s.copy(
-        active = false,
-        maneuverPng = null,
-        cameraAlert = "",
-        cameraDistanceMeters = 0,
-        cameraIconPng = null,
-    )
+    private fun deactivated(s: Snapshot): Snapshot = withoutCamera(s).copy(active = false, maneuverPng = null)
+
+    private fun withoutCamera(s: Snapshot): Snapshot =
+        s.copy(cameraAlert = "", cameraDistanceMeters = 0, cameraIconPng = null)
 
     // @Synchronized because expiry writes back: an unsynchronized write here could
     // clobber a concurrent update() with a stale copy.
@@ -161,6 +162,10 @@ object NavGuidanceHub {
         }
         if (s.speedLimit > 0 && nowMs - s.speedLimitMs > SPEED_LIMIT_TIMEOUT_MS) {
             s = s.copy(speedLimit = 0)
+            current = s
+        }
+        if (s.cameraAlert.isNotEmpty() && nowMs - cameraMs > CAMERA_TIMEOUT_MS) {
+            s = withoutCamera(s)
             current = s
         }
         // A maneuver is never overwritten by a "no maneuver" read (the field-wise merge
@@ -257,6 +262,7 @@ object NavGuidanceHub {
             stats.refreshed(nowMs - prev.lastUpdateMs)
         }
         lastNotifMs = nowMs
+        if (rich.applyCamera) cameraMs = nowMs
         val a11yFresh = lastA11yMs != 0L && nowMs - lastA11yMs <= A11Y_PRIORITY_MS
         val arrowOnly = a11yFresh && notifManeuverLane && rich.maneuverGaode > 0
         when {
@@ -472,6 +478,7 @@ object NavGuidanceHub {
         current = Snapshot()
         lastA11yMs = 0L
         lastNotifMs = 0L
+        cameraMs = 0L
         lastOffTraceId = 0L
         a11yBlindNow = false
         nextStreet = ""

@@ -133,23 +133,42 @@ class HudPushLoopTest {
         assertArrayEquals(expected, sink.events.single().second)
     }
 
-    @Test fun `camera without icon and distance falls back to maneuver values`() {
+    @Test fun `a turn nearer than the camera, or a camera without a distance, keeps the arrow`() {
+        for (cameraM in listOf(0, 900)) {
+            NavGuidanceHub.reset()
+            NavGuidanceHub.updateFromNotification(
+                NavGuidanceHub.RichUpdate(
+                    maneuverGaode = 2, distanceMeters = 300, road = "A",
+                    cameraAlert = "camera", cameraDistanceMeters = cameraM, cameraIconPng = byteArrayOf(7),
+                ),
+                nowMs = 1000L,
+            )
+            assertArrayEquals("camera at $cameraM m", turnFrame(300), frameAt(1000L))
+        }
+    }
+
+    @Test fun `a camera nobody repeated gives the arrow back`() {
         NavGuidanceHub.updateFromNotification(
             NavGuidanceHub.RichUpdate(
                 maneuverGaode = 2, distanceMeters = 900, road = "A",
-                cameraAlert = "camera", cameraDistanceMeters = 0, cameraIconPng = null,
+                cameraAlert = "camera", cameraDistanceMeters = 400, cameraIconPng = byteArrayOf(7),
             ),
             nowMs = 1000L,
         )
+        // The Navigator is on screen now: its window is read, notifications no longer come.
+        NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 700, road = "A"), NavGuidanceHub.Source.A11Y, nowMs = 32_000L)
+        assertArrayEquals(turnFrame(700), frameAt(32_000L))
+    }
+
+    private fun turnFrame(meters: Int) = HudProtobufBuilder.buildFrameSafe(
+        maneuverGaode = 2, distanceMeters = meters, road = "A", etaString = null, totalDistMeters = 0, speedLimit = 0,
+        maneuverIconPng = HudIconLoader.iconFor(2), speedSignPng = null,
+    )
+
+    private fun frameAt(nowMs: Long): ByteArray {
         val sink = FakeSink()
-        HudPushLoop(sink, nowMsProvider = { 1000L }).tick(wasActive = false)
-        val expected = HudProtobufBuilder.buildFrameSafe(
-            maneuverGaode = 2, distanceMeters = 900, road = "A",
-            etaString = null, totalDistMeters = 0, speedLimit = 0,
-            maneuverIconPng = HudIconLoader.iconFor(2), speedSignPng = null,
-            suppressArrow = true,
-        )
-        assertArrayEquals(expected, sink.events.single().second)
+        HudPushLoop(sink, nowMsProvider = { nowMs }).tick(wasActive = false)
+        return sink.events.single().second
     }
 
     @Test fun `notification png used when icon pack has no maneuver`() {

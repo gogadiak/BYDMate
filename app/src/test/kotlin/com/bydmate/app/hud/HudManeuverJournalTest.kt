@@ -91,7 +91,7 @@ class HudManeuverJournalTest {
         NavGuidanceHub.updateFromNotification(
             NavGuidanceHub.RichUpdate(
                 maneuverGaode = 2, distanceMeters = 900, road = "A",
-                cameraAlert = "camera", cameraDistanceMeters = 400,
+                cameraAlert = "camera", cameraDistanceMeters = 100,
             ),
             nowMs = clock,
         )
