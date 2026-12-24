@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.bydmate.app.data.weather.WeatherForecast
 import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.ui.home.HomeData
 import com.bydmate.app.ui.home.MusicControls
@@ -42,7 +42,6 @@ internal data class GraphiteCardsState(
     val guidance: NavGuidanceHub.Snapshot,
     val capacityKwh: Double?,
     val carName: String,
-    val weather: WeatherForecast?,
     /** The driver's usual consumption (kWh and litres per 100 km), the mark on the trip's bars; null = not known yet. */
     val tripAvg: TripAverages = TripAverages(null, null),
     /** The daily 12 V minimum was under 12.5 V on 3 of the last 5 days: the footer's 12 V turns red. */
@@ -58,7 +57,7 @@ internal const val CENTER_BOTTOM_H = 470f
 /** The photo card never gets shorter than this; past it the card under Engine gives way. */
 internal const val GALLERY_MIN_H = 404f
 
-/** The Trip | Climate and Weather | Tyres pair under Temperature. */
+/** The Trip | Tyres and Climate pair under Temperature. */
 internal const val RIGHT_BOTTOM_H = 640f
 
 /** Temperature never gets shorter than this; past it the pair under it gives way. */
@@ -73,7 +72,7 @@ private const val GAP = 20f
  * The cards' row (owner, 2026-12-09, BYD Friend 2.0.0). One card per column stretches with the
  * screen's height, the others keep theirs: left — Total range, Battery & Fuel (stretches), the
  * player; centre — photos (stretches), Engine, Location | Energy; right — Temperature (stretches),
- * then Trip | Climate beside Weather | Tyres. A tabbed card remembers its tab.
+ * then Trip | Tyres beside Climate. A tabbed card remembers its tab.
  */
 @Composable
 internal fun GraphiteCards(
@@ -81,7 +80,6 @@ internal fun GraphiteCards(
     music: State<NowPlaying>,
     controls: MusicControls,
     onPeriod: (ChartPeriod) -> Unit,
-    onWeatherTick: () -> Unit,
     modifier: Modifier,
 ) {
     val data = s.data
@@ -110,7 +108,7 @@ internal fun GraphiteCards(
                 TempsCard(data, s.power, Modifier.fillMaxWidth().weight(1f))
                 Row(Modifier.fillMaxWidth().height(px(rightBottomH)), horizontalArrangement = Arrangement.SpaceBetween) {
                     TripTyresCard(s, hasFuelTank, Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
-                    ClimateWeatherCard(s, onWeatherTick, Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
+                    ClimateCard(Modifier.width(px(RIGHT_PAIR_W)).fillMaxHeight())
                 }
             }
         }
@@ -148,17 +146,11 @@ private fun TripTyresCard(s: GraphiteCardsState, hasFuelTank: Boolean, modifier:
     }
 }
 
-/** Climate | Weather (owner, 2026-12-14; the tab is remembered: [GraphiteLookState.climateTab]). */
+/** Climate: the only pane of its card since the owner took the weather out (2026-12-24); it starts level with Trip's. */
 @Composable
-private fun ClimateWeatherCard(s: GraphiteCardsState, onWeatherTick: () -> Unit, modifier: Modifier) {
-    val ctx = LocalContext.current
-    TabbedCard(
-        modifier,
-        GrTab(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_climate_tab), LocalGr.current.fuel),
-        GrTab(R.drawable.gr_ic_wx_cloud, stringResource(R.string.home_gr_weather_title)),
-        selected = GraphiteLookState.climateTab,
-        onSelect = { GraphiteLookState.selectClimateTab(ctx, it) },
-    ) { tab ->
-        if (tab == 0) ClimatePane() else WeatherPane(s.weather, onWeatherTick)
+private fun ClimateCard(modifier: Modifier) {
+    CardBody(modifier, bottom = 24) {
+        CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_climate_tab), iconTint = LocalGr.current.fuel)
+        Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(10))) { ClimatePane() }
     }
 }

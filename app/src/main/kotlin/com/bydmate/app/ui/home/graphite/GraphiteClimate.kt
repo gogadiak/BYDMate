@@ -269,7 +269,7 @@ class GraphiteClimateViewModel @Inject constructor(
 }
 
 /**
- * The tab: captions over rows of square-cornered buttons — the wheel and the rear glass (with the
+ * The pane: captions over rows of square-cornered buttons — the wheel and the rear glass (with the
  * mirrors), four seats (two level dots each), the fan (− speed +, a 7-step scale) and the front
  * wipers' service position (any gear, owner 2.0.1). Off is the bare pictogram, on the scheme's fuel orange.
  */
@@ -286,7 +286,7 @@ internal fun ClimatePane() {
 /** A fixed state for the screenshot test; null on the car. */
 internal val LocalClimatePreview = staticCompositionLocalOf<ClimateState?> { null }
 
-/** The wall clock the home's panes read (weather slots, GPS fix age); a preview gives its own. */
+/** The wall clock the GPS fix age is counted by; a preview gives its own. */
 internal val LocalGrClock = staticCompositionLocalOf<() -> Long> { { System.currentTimeMillis() } }
 
 @Composable

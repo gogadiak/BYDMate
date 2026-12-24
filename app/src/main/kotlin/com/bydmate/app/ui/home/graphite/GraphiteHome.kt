@@ -84,7 +84,6 @@ fun GraphiteHome(
     val guidance = rememberGuidance()
     val capacityKwh by vm.batteryCapacityKwh.collectAsStateWithLifecycle()
     val carName by vm.carName.collectAsStateWithLifecycle()
-    val weather by vm.weather.collectAsStateWithLifecycle()
     val tripAvg by vm.tripAverages.collectAsStateWithLifecycle()
     val v12Low = vm.v12Low()
 
@@ -92,8 +91,8 @@ fun GraphiteHome(
     androidx.compose.runtime.CompositionLocalProvider(LocalOpenTyres provides tyres::open) {
         GraphiteScreen(
             lang,
-            GraphiteCardsState(data, period, energy, trip, soh, pmSides, tankL, power, pressureUnit, guidance, capacityKwh, carName, weather, tripAvg, v12Low),
-            online, music, controls, vm::select, vm::refreshWeather,
+            GraphiteCardsState(data, period, energy, trip, soh, pmSides, tankL, power, pressureUnit, guidance, capacityKwh, carName, tripAvg, v12Low),
+            online, music, controls, vm::select,
         )
     }
     com.bydmate.app.ui.tech.TyreWindow(tyres)
@@ -108,7 +107,6 @@ internal fun GraphiteScreen(
     music: State<NowPlaying>,
     controls: MusicControls,
     onPeriod: (ChartPeriod) -> Unit,
-    onWeatherTick: () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalGr provides GraphiteLookState.palette,
@@ -124,7 +122,7 @@ internal fun GraphiteScreen(
                 verticalArrangement = Arrangement.spacedBy(px(20)),
             ) {
                 TopBar(s.data, s.pmSides, online, Modifier.fillMaxWidth().height(px(68)))
-                GraphiteCards(s, music, controls, onPeriod, onWeatherTick, Modifier.fillMaxWidth().weight(1f))
+                GraphiteCards(s, music, controls, onPeriod, Modifier.fillMaxWidth().weight(1f))
             }
         }
     }

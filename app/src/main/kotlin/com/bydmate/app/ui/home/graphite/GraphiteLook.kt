@@ -178,7 +178,6 @@ object GraphiteLookState {
     private const val KEY_CENTER_BOTTOM = "graphite_center_bottom"
     private const val KEY_GALLERY_MAP = "graphite_gallery_map"
     private const val KEY_TRIP_TAB = "graphite_trip_tab"
-    private const val KEY_CLIMATE_TAB = "graphite_climate_tab"
 
     // The app skin's file (SkinState): read once here to move a Graphite skin over.
     private const val SKIN_PREFS = "bydmate_skin"
@@ -214,10 +213,6 @@ object GraphiteLookState {
     var tripTab: Int by mutableStateOf(0)
         private set
 
-    /** The Climate | Weather card's tab: 0 Climate, 1 Weather (owner, 2026-12-14). */
-    var climateTab: Int by mutableStateOf(0)
-        private set
-
     /** The photo card turns into the route guidance (and opens the navigator) while this is on. */
     var galleryMap: Boolean by mutableStateOf(true)
         private set
@@ -248,7 +243,6 @@ object GraphiteLookState {
             centerBottom = GrCenterBottom.fromId(prefs.getString(KEY_CENTER_BOTTOM, null))
             galleryMap = prefs.getBoolean(KEY_GALLERY_MAP, true)
             tripTab = prefs.getInt(KEY_TRIP_TAB, 0).coerceIn(0, 1)
-            climateTab = prefs.getInt(KEY_CLIMATE_TAB, 0).coerceIn(0, 1)
         }
     }
 
@@ -302,11 +296,6 @@ object GraphiteLookState {
     fun selectTripTab(context: Context, tab: Int) {
         tripTab = tab.coerceIn(0, 1)
         prefs(context).edit().putInt(KEY_TRIP_TAB, tripTab).apply()
-    }
-
-    fun selectClimateTab(context: Context, tab: Int) {
-        climateTab = tab.coerceIn(0, 1)
-        prefs(context).edit().putInt(KEY_CLIMATE_TAB, climateTab).apply()
     }
 
     fun selectGalleryMap(context: Context, on: Boolean) {

@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.lerp
  * | HERO       |  96  | 250    | textPrimary            | a card's main figure                             |
  * | ACCENT     |  64  | 650    | its meaning colour     | operating values: temperatures, coolant, RPM     |
  * | VALUE      |  44  | 650    | textPrimary / meaning  | secondary figures: trip totals, km, tyres        |
- * | SMALL      |  32  | 560    | textPrimary            | forecast slots, dial centres, track, coordinates |
+ * | SMALL      |  32  | 560    | textPrimary            | dial centres, track, coordinates                 |
  * | LABEL      |  32  | 500    | textSecondary          | card titles, tabs, row and column names (2.0.0)  |
  * | CHIP       |  24  | 450    | textSecondary          | top bar, period toggle, small words beside data  |
  * | CAPTION    |  24  | 400    | [GrPalette.caption]    | units under values, scales, times, notes         |

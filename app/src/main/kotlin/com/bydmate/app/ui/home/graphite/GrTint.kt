@@ -17,7 +17,6 @@ internal object GrTint {
     val GEO = Color(0xFF38BDF8)
     val ALTITUDE = Color(0xFFF5B83D)
     val PIN = Color(0xFFFB7185)
-    val WEATHER = Color(0xFF7DD3FC)
     val MUSIC = Color(0xFFF472B6)
     val VOLT = Color(0xFFFACC15)
     val INSULATION = Color(0xFF818CF8)
@@ -31,7 +30,6 @@ internal object GrTint {
         R.drawable.gr_ic_therm -> THERM
         R.drawable.gr_ic_route -> TRIP
         R.drawable.gr_ic_globe -> GEO
-        R.drawable.gr_ic_wx_cloud -> WEATHER
         R.drawable.gr_ic_note -> MUSIC
         R.drawable.gr_ic_wheel -> TIRES
         R.drawable.gr_ic_car -> CABIN

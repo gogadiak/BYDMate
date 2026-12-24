@@ -12,8 +12,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import com.bydmate.app.data.weather.WeatherForecast
-import com.bydmate.app.data.weather.WeatherSlot
 import com.bydmate.app.fork.cells.motors.MotorTemps
 import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.service.TrackingService
@@ -53,7 +51,6 @@ class GraphiteScreenshotTest {
     private fun tabs(second: Boolean) {
         GraphiteLookState.selectCenterBottom(app, if (second) GrCenterBottom.ENERGY else GrCenterBottom.GEOGRAPHY)
         GraphiteLookState.selectTripTab(app, if (second) 1 else 0)
-        GraphiteLookState.selectClimateTab(app, if (second) 1 else 0)
     }
 
     @Test fun normalFirstTabsEn() { tabs(false); shoot("home_1_en", GrLang.EN) }
@@ -170,7 +167,7 @@ class GraphiteScreenshotTest {
         activity.setContent {
             CompositionLocalProvider(LocalClimatePreview provides climate, LocalGrClock provides { NOW }) {
                 Box(Modifier.size(1280.dp, 604.dp)) {
-                    GraphiteScreen(lang, state(lang).copy(v12Low = v12Low), online = true, music, NoControls, onPeriod = {}, onWeatherTick = {})
+                    GraphiteScreen(lang, state(lang).copy(v12Low = v12Low), online = true, music, NoControls, onPeriod = {})
                 }
             }
         }
@@ -185,7 +182,6 @@ class GraphiteScreenshotTest {
     @Suppress("CyclomaticComplexMethod") // normal or extreme values, field by field
     private fun state(lang: GrLang): GraphiteCardsState {
         val w = lang.words
-        val now = NOW / 1000
         val x = extreme
         return GraphiteCardsState(
             data = HomeData(
@@ -223,12 +219,6 @@ class GraphiteScreenshotTest {
             guidance = NavGuidanceHub.Snapshot(),
             capacityKwh = 31.8,
             carName = "George Diakonashvili",
-            weather = WeatherForecast(
-                fetchedAtMs = NOW, lat = 43.25, lon = 76.95, utcOffsetSec = 18_000,
-                temp = if (x) -15.0 else -2.0, feelsLike = if (x) -23.0 else -5.0, code = if (x) 95 else 45,
-                hours = (1..10).map { h -> val k = (h + 1) / 2; WeatherSlot(now + h * 3_600L, if (x) -15.0 - k else -4.0 - k / 2, if (x) 71 else 3) },
-                days = (1..5).map { WeatherSlot(now + it * 86_400L, if (x) -15.0 + it else 6.0 - it, if (x) 71 else 0, -9.0) },
-            ),
             tripAvg = TripAverages(20.5, 6.2),
         )
     }

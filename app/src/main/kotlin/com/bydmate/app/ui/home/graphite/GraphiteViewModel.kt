@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 @HiltViewModel
 @Suppress("LongParameterList") // Hilt constructor injection
@@ -58,7 +57,6 @@ class GraphiteViewModel @Inject constructor(
     private val adb: AdbOnDeviceClient,
     private val motorTemps: MotorTempsReader,
     private val coolant: CoolantReader,
-    private val weatherRepo: com.bydmate.app.data.weather.WeatherRepository,
     batteryDao: com.bydmate.app.data.local.dao.BatterySnapshotDao,
     myCar: com.bydmate.app.fork.mycar.MyCarSettings,
     @ApplicationContext ctx: Context,
@@ -75,16 +73,6 @@ class GraphiteViewModel @Inject constructor(
     /** The daily 12 V minimum under 12.5 V on 3 of the last 5 days (Settings › «Батарея» shows the days). */
     @androidx.compose.runtime.Composable
     fun v12Low(): Boolean = v12LowFlow.collectAsStateWithLifecycle().value
-
-    /** The home's forecast (Open-Meteo); null until the first one arrives. */
-    val weather: StateFlow<com.bydmate.app.data.weather.WeatherForecast?> = weatherRepo.forecast
-
-    /** Asks for a new forecast when the last one is stale (the weather card calls this once a minute). */
-    fun refreshWeather() {
-        viewModelScope.launch {
-            weatherRepo.refreshIfStale(com.bydmate.app.service.TrackingService.lastLocation.value)
-        }
-    }
 
     private val prefs = ctx.getSharedPreferences("bydmate_home", Context.MODE_PRIVATE)
 
