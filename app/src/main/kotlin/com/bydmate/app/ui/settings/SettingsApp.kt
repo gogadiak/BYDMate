@@ -21,9 +21,12 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     }
     SettingCard { BackupRows(state, viewModel) }
     SettingCard { CommandJournalRow() }
-    // PolyForm Noncommercial: every copy carries the licensor's Required Notice.
-    Text(stringResource(R.string.settings_based_on), color = TextMuted, fontSize = 12.sp)
+    BasedOnNotice()
 }
+
+/** PolyForm Noncommercial: every copy carries the licensor's Required Notice. */
+@Composable
+internal fun BasedOnNotice() = Text(stringResource(R.string.settings_based_on), color = TextMuted, fontSize = 12.sp)
 
 /** [lastBoot]: when the app last started with the car; the button opens the system's own list. */
 @Composable

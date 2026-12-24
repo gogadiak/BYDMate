@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.res.stringResource
+import com.bydmate.app.R
 import com.bydmate.app.data.autoservice.AdbRestoreManager
 import com.bydmate.app.data.autoservice.AdbRestoreState
 import com.bydmate.app.data.backup.AutoBackupPeriod
@@ -70,9 +72,9 @@ class SettingsTabsScreenshotTest {
             CarFields(car)
             BatterySectionContent(cells, v12, onOpen = {}) {
                 SettingDivider()
-                SettingActionRow("Tyre sensors", "Winter and summer sets", "Open", {})
+                WindowRow(R.string.settings_tyre_sensors_title, R.string.settings_tyre_sensors_desc)
                 SettingDivider()
-                SettingActionRow("Faults", "Read and erase", "Open", {})
+                WindowRow(R.string.settings_diag_title, R.string.settings_diag_desc)
             }
         }
         shoot("settings_2_hud_$language", language, SettingsSection.HUD) {
@@ -89,8 +91,15 @@ class SettingsTabsScreenshotTest {
                 AdbRestoreRow(settings, adb)
             }
             SettingCard { BackupRows(SettingsUiState(autoBackupPeriod = AutoBackupPeriod.WEEKLY, autoBackupLastTs = now), settings) }
+            SettingCard { WindowRow(R.string.settings_journal_title, R.string.settings_journal_desc) }
+            BasedOnNotice()
         }
     }
+
+    /** A row that opens a window of its own, without the window's view model. */
+    @Composable
+    private fun WindowRow(title: Int, description: Int) =
+        SettingActionRow(stringResource(title), stringResource(description), stringResource(R.string.settings_open), {})
 
     private fun shoot(name: String, language: String, tab: SettingsSection, content: @Composable ColumnScope.() -> Unit) =
         shootScreen(name, language) {
