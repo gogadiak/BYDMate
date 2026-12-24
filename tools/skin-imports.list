@@ -11,9 +11,9 @@
 app/src/main/kotlin/com/bydmate/app/ui/components/AppAlertDialog.kt            # AlertDialog: the dialogs built on AppAlertDialog (not the Dialog + Card ones)
 app/src/main/kotlin/com/bydmate/app/ui/navigation/AppNavigation.kt             # Button, Card, RoundedCornerShape (the post-install dialog)
 app/src/main/kotlin/com/bydmate/app/ui/settings/ManualRangeTableDialog.kt      # Button, Card, OutlinedButton, OutlinedTextField, RoundedCornerShape
-app/src/main/kotlin/com/bydmate/app/ui/settings/SettingRows.kt                 # Button, Card, FilterChip, HorizontalDivider, OutlinedButton, Slider, Switch, RoundedCornerShape
+app/src/main/kotlin/com/bydmate/app/ui/settings/SettingRows.kt                 # Button, FilterChip, HorizontalDivider, OutlinedButton, Slider, Switch, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsScreen.kt              # Card, HorizontalDivider, OutlinedTextField, RoundedCornerShape
-app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsService.kt             # Button, Card, Checkbox, OutlinedButton, TextButton, RoundedCornerShape
+app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsService.kt             # Card, Checkbox, TextButton, RoundedCornerShape
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsLearnKey.kt            # Text, TextButton
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsApp.kt                 # Card, RoundedCornerShape, Text
 app/src/main/kotlin/com/bydmate/app/ui/settings/SettingsDisplay.kt             # Card, RoundedCornerShape

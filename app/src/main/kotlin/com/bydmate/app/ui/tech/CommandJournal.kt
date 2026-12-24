@@ -22,8 +22,8 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -131,7 +131,7 @@ class CommandJournalViewModel @Inject constructor(
     private fun hudLine(): String {
         val d = hud.counters() ?: return "HUD выключен"
         val ago = if (d.lastFrameTs == 0L) "—" else "${(System.currentTimeMillis() - d.lastFrameTs) / MS_PER_S} с назад"
-        return "способ ${hud.mode()}, ${hud.status.value}, кадров ${d.framesSent}, последний $ago, rc=${d.lastRc}, ошибок ${d.nonZeroRcCount}"
+        return "приборка ${if (hud.isClusterEnabled()) "вкл" else "выкл"}, ${hud.status.value}, кадров ${d.framesSent}, последний $ago, rc=${d.lastRc}, ошибок ${d.nonZeroRcCount}"
     }
 
     private suspend fun live(): List<JournalValue> {

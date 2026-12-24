@@ -94,21 +94,21 @@ class HudLeftoverRestoreTest {
     private fun guideRoute() =
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 300), NavGuidanceHub.Source.A11Y)
 
-    /** What a process killed mid-route in mode 2 left: status up, layout 3, as-found 1 kept. */
+    /** What a process killed mid-route left: status up, layout 3, as-found 1 kept. */
     private fun leftover() {
         state.putAll(mapOf(HudArming.NAVI to 2, HudArming.SCREEN to 3, HudArming.CAN_NAVI to 1, HudArming.ISA to 1))
         prefs().edit().putInt(HudArming.KEY_AS_FOUND, 1).commit()
     }
 
-    private fun hudOn(mode: Int) {
-        prefs().edit().putBoolean(HudController.KEY_ENABLED, true).putInt(HudController.KEY_MODE, mode).commit()
+    private fun hudOn(cluster: Boolean) {
+        prefs().edit().putBoolean(HudController.KEY_ENABLED, true).putBoolean(HudController.KEY_CLUSTER, cluster).commit()
     }
 
     private fun layoutWrites() = synchronized(writes) { writes.count { it.first == HudArming.SCREEN } }
 
-    @Test fun `a mode 1 put-back postponed by a fullscreen cluster finishes once the cluster is free`() {
+    @Test fun `a glass-only put-back postponed by a fullscreen cluster finishes once the cluster is free`() {
         leftover()
-        hudOn(HudController.MODE_GLASS_ONLY)
+        hudOn(cluster = false)
         state[HudArming.CLUSTER] = HudArming.CLUSTER_FULLSCREEN
         val c = controller()
         c.startIfEnabled()
@@ -125,14 +125,14 @@ class HudLeftoverRestoreTest {
         c.setEnabled(false)
     }
 
-    @Test fun `switching 2 to 1 at a fullscreen cluster during a route finishes the layout once the cluster is free`() {
-        hudOn(HudController.MODE_NAVI_STATUS)
+    @Test fun `switching the cluster off at a fullscreen cluster during a route finishes the layout once the cluster is free`() {
+        hudOn(cluster = true)
         guideRoute()
         val c = controller()
         c.startIfEnabled()
         awaitTrue { state[HudArming.SCREEN] == 3 }
         state[HudArming.CLUSTER] = HudArming.CLUSTER_FULLSCREEN
-        c.setMode(HudController.MODE_GLASS_ONLY)
+        c.setClusterEnabled(false)
         awaitTrue { state[HudArming.NAVI] == 4 }
         time.advance(RETRY_MS * 4)
         assertEquals(3, state[HudArming.SCREEN])
@@ -142,16 +142,16 @@ class HudLeftoverRestoreTest {
         c.setEnabled(false)
     }
 
-    @Test fun `a switch to mode 1 while the bind waits puts a leftover back`() {
+    @Test fun `the cluster switched off while the bind waits puts a leftover back`() {
         leftover()
-        hudOn(HudController.MODE_NAVI_STATUS)
+        hudOn(cluster = true)
         guideRoute()
         coEvery { bridge.bind() } coAnswers { bindGate.await(); true }
         val c = controller()
         c.startIfEnabled()
         time.advance(RETRY_MS * 2)
-        assertEquals(2, state[HudArming.NAVI])   // mode 2 with a route: left to the arming loop
-        c.setMode(HudController.MODE_GLASS_ONLY)
+        assertEquals(2, state[HudArming.NAVI])   // a route: left to the arming loop
+        c.setClusterEnabled(false)
         bindGate.complete(Unit)
         awaitTrue { c.status.value == HudController.Status.ON }
         awaitTrue { state[HudArming.SCREEN] == 1 && state[HudArming.NAVI] == 4 }
@@ -160,14 +160,14 @@ class HudLeftoverRestoreTest {
         c.setEnabled(false)
     }
 
-    @Test fun `mode 1 with nothing stored writes nothing over several retry periods`() {
-        hudOn(HudController.MODE_GLASS_ONLY)
+    @Test fun `the glass alone with nothing stored writes nothing over several retry periods`() {
+        hudOn(cluster = false)
         state[HudArming.CLUSTER] = HudArming.CLUSTER_FULLSCREEN
         guideRoute()
         val c = controller()
         c.startIfEnabled()
         time.advance(RETRY_MS * 6)
-        c.setMode(HudController.MODE_GLASS_ONLY)
+        c.setClusterEnabled(false)
         time.advance(RETRY_MS * 4)
         c.setEnabled(false)
         assertTrue(writes.isEmpty())
@@ -175,9 +175,9 @@ class HudLeftoverRestoreTest {
         coVerify(exactly = 0) { helperClient.hudNaviStatus(any()) }
     }
 
-    @Test fun `mode 2 with the loop running leaves a leftover to the loop and writes nothing of its own`() {
+    @Test fun `the cluster on with the loop running leaves a leftover to the loop and writes nothing of its own`() {
         leftover()
-        hudOn(HudController.MODE_NAVI_STATUS)
+        hudOn(cluster = true)
         guideRoute()
         val c = controller()
         c.startIfEnabled()
@@ -190,9 +190,9 @@ class HudLeftoverRestoreTest {
         c.setEnabled(false)
     }
 
-    /** Mode 2, a guided route armed through a controller whose binding-lost callback the test holds. */
+    /** A guided route armed through a controller whose binding-lost callback the test holds. */
     private fun armedWithLostHook(): Pair<HudController, () -> Unit> {
-        hudOn(HudController.MODE_NAVI_STATUS)
+        hudOn(cluster = true)
         guideRoute()
         var onLost: () -> Unit = {}
         val c = controller().apply { bridgeFactory = { _, lost -> onLost = lost; bridge } }
@@ -224,7 +224,7 @@ class HudLeftoverRestoreTest {
         assertEquals(1, prefs().getInt(HudArming.KEY_AS_FOUND, -1))   // left for the next start
     }
 
-    @Test fun `mode 2 with a route, a binding lost at a fullscreen cluster still gets its layout back`() {
+    @Test fun `the cluster on with a route, a binding lost at a fullscreen cluster still gets its layout back`() {
         val (c, onLost) = armedWithLostHook()
         state[HudArming.CLUSTER] = HudArming.CLUSTER_FULLSCREEN
         onLost()
@@ -237,9 +237,9 @@ class HudLeftoverRestoreTest {
         c.setEnabled(false)
     }
 
-    @Test fun `mode 2 with a route and a failed bind puts a leftover back`() {
+    @Test fun `the cluster on with a route and a failed bind puts a leftover back`() {
         leftover()
-        hudOn(HudController.MODE_NAVI_STATUS)
+        hudOn(cluster = true)
         guideRoute()
         coEvery { bridge.bind() } returns false
         val c = controller()

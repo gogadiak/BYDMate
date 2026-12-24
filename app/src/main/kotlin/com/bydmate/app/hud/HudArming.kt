@@ -36,8 +36,7 @@ import kotlinx.coroutines.withContext
  * value found could not be put back. canNavi and isa cannot be read back to an original, so
  * [disarm] sets them to 0 like OpenBYD's stop.
  *
- * One instance per owner: the product runs [start]/[stop], the HUD check drives
- * [arm]/[recheck]/[disarm] itself.
+ * [HudController] runs [start]/[stop].
  */
 @Suppress("TooManyFunctions") // arm, re-check, disarm, the loop around them and their log lines, kept in one place
 class HudArming(
@@ -123,18 +122,13 @@ class HudArming(
     internal var log: (String) -> Unit = { Log.i(TAG, it) }
 
     /** The loop's hook right before a disarm (a kept layout's retry included), while the status is
-     *  still up: ways 2 and 3 blank their CAN fields and stop their family there
+     *  still up: the CAN fields are blanked and the family stopped there
      *  ([HudWayChannels.close]). */
     internal var beforeDisarm: suspend () -> Unit = {}
 
-    /** The hook right after every [arm], the status just raised: ways 2 and 3 may write again
+    /** The hook right after every [arm], the status just raised: the channels may write again
      *  ([HudWayChannels.reopen]). */
     internal var afterArm: () -> Unit = {}
-
-    /** From the cleanup before a disarm ([beforeDisarm]) until the next arm: channels a way change
-     *  starts meanwhile wait for that arm too. */
-    @Volatile var closing: Boolean = false
-        private set
 
     @Volatile private var outdatedLogged = false
     private var job: Job? = null
@@ -155,10 +149,7 @@ class HudArming(
     suspend fun arm(status: Status? = null): ArmReport = try {
         raise(status)
     } finally {
-        if (armed) {
-            closing = false
-            afterArm()
-        }
+        if (armed) afterArm()
     }
 
     private suspend fun raise(status: Status?): ArmReport {
@@ -258,7 +249,7 @@ class HudArming(
     /** Loop side of a layout deferred at a fullscreen cluster: looked at every [CHECK_PERIOD_MS]
      *  while no route is guided, silent (one cluster read) while the cluster stays fullscreen,
      *  then the disarm once. A retry that fails otherwise is not repeated until the next arm.
-     *  The HUD check retries its own restore the same way; false = the layout still waits. */
+     *  False = the layout still waits. */
     internal suspend fun retryDeferred(): Boolean {
         if (read(CLUSTER)[0].value == CLUSTER_FULLSCREEN) return false
         if (!disarmKept(REASON_DEFERRED).screenDeferred) deferredDone = true
@@ -299,17 +290,15 @@ class HudArming(
      * Product loop: arms when a route starts being guided, re-checks every [CHECK_PERIOD_MS],
      * disarms when guidance ends, and without a route puts back a layout the disarm had to defer
      * ([retryDeferred]). A failed or refused step is logged and retried on the next tick; it
-     * never touches the frame loop, which runs on its own. [layoutOwned] false = someone else's
-     * session holds the kept layout (the HUD check), so the loop leaves it alone.
+     * never touches the frame loop, which runs on its own.
      */
-    fun start(scope: CoroutineScope, layoutOwned: () -> Boolean = { true }, guidanceActive: () -> Boolean) {
+    fun start(scope: CoroutineScope, guidanceActive: () -> Boolean) {
         if (job?.isActive == true) return
         job = scope.launch {
             var sinceCheckMs = 0L
             while (isActive) {
                 val guided = runCatching { guidanceActive() }.getOrDefault(false)
-                val owned = runCatching { layoutOwned() }.getOrDefault(false)
-                val restartClock = runCatching { tick(guided, sinceCheckMs >= CHECK_PERIOD_MS, owned) }
+                val restartClock = runCatching { tick(guided, sinceCheckMs >= CHECK_PERIOD_MS) }
                     .onFailure {
                         if (it is CancellationException) throw it
                         Log.w(TAG, "hud arm: step failed: ${it.javaClass.simpleName}")
@@ -321,18 +310,16 @@ class HudArming(
         }
     }
 
-    /** One loop step; true when it armed or re-checked, which restarts the check clock. Not
-     *  [owned] = the HUD check paused the product arming, which reads as no guidance. */
-    private suspend fun tick(guided: Boolean, checkDue: Boolean, owned: Boolean): Boolean = when {
+    /** One loop step; true when it armed or re-checked, which restarts the check clock. */
+    private suspend fun tick(guided: Boolean, checkDue: Boolean): Boolean = when {
         guided && !armed -> { val r = arm(); onArm(r, readGate()); true }
         guided && checkDue -> { onRecheck(recheck()); true }
         !guided && armed -> {
             runBeforeDisarm()
-            val r = disarm()
-            if (owned) onDisarm(r, REASON_GUIDANCE_OFF, NavGuidanceHub.lastOffTraceId) else onDisarm(r, REASON_PAUSED)
+            onDisarm(disarm(), REASON_GUIDANCE_OFF, NavGuidanceHub.lastOffTraceId)
             false
         }
-        !guided && checkDue && owned && layoutWaits() -> { runBeforeDisarm(); retryDeferred(); true }
+        !guided && checkDue && layoutWaits() -> { runBeforeDisarm(); retryDeferred(); true }
         else -> false
     }
 
@@ -359,7 +346,6 @@ class HudArming(
 
     /** A failing hook never keeps the status up. */
     private suspend fun runBeforeDisarm() {
-        closing = true
         runCatching { beforeDisarm() }.onFailure {
             if (it is CancellationException) throw it
             Log.w(TAG, "hud disarm: cleanup before it failed: ${it.javaClass.simpleName}")
@@ -394,9 +380,8 @@ class HudArming(
         traceDisarm("disarm", r, reason, by)
     }
 
-    /** The trace twin of an arm line; the HUD check writes its own under another name. [gate]: the
-     *  car's navigation gate, read on a product arm only. */
-    internal fun traceArm(what: String, r: ArmReport, gate: String? = null) {
+    /** The trace twin of an arm line. [gate]: the car's navigation gate, read on an arm only. */
+    private fun traceArm(what: String, r: ArmReport, gate: String? = null) {
         Trace.event(
             TraceArea.HUD, what, "via" to r.via, "navi" to rc(r.naviRc),
             "screen" to if (r.screenSkipped) "skipped" else rc(r.screenRc),
@@ -406,7 +391,7 @@ class HudArming(
         )
     }
 
-    internal fun traceDisarm(what: String, r: DisarmReport, reason: String? = null, by: Long = 0L) {
+    private fun traceDisarm(what: String, r: DisarmReport, reason: String? = null, by: Long = 0L) {
         Trace.event(
             TraceArea.HUD, what, "via" to r.via, "navi" to rc(r.naviRc), "screen" to (r.asFound ?: "na"),
             "screen-rc" to r.screenWord(), "ok" to r.ok, "rearms" to rearms,
@@ -442,11 +427,10 @@ class HudArming(
         private const val REASON_DEFERRED = "deferred"
         // Why a product session was disarmed, for its line.
         const val REASON_GUIDANCE_OFF = "guidance-off"
-        const val REASON_PAUSED = "paused"
         const val REASON_HUD_OFF = "hud-off"
         const val REASON_SERVICE_STOP = "service-stop"
         const val REASON_BINDING_LOST = "binding-lost"
-        const val REASON_WAY_CHANGE = "way-change"
+        const val REASON_CLUSTER_OFF = "cluster-off"
 
         const val POLL_MS = 1_000L
         const val CHECK_PERIOD_MS = 5_000L

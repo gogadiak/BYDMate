@@ -32,7 +32,6 @@ class HudCustomIconsTest {
     private val nav = byteArrayOf(3)
 
     @Before fun reset() {
-        HudCustomIcons.enabled = false
         HudCustomIcons.resetForTest(null)
     }
 
@@ -54,25 +53,12 @@ class HudCustomIconsTest {
         assertEquals(listOf(2, 1, 1), HudCustomIcons.counters())
     }
 
-    @Test fun switchOffReadsNoAssetsAndKeepsOldOrder() {
-        val fake = FakeAssets(mapOf("0x2.png" to ours))
-        HudCustomIcons.resetForTest(fake)
-        HudCustomIcons.enabled = false
-        assertArrayEquals(builtin, HudCustomIcons.pickIcon(2, { builtin }, nav))
-        assertArrayEquals(builtin, HudCustomIcons.customOr(2) { builtin })
-        assertArrayEquals(nav, HudCustomIcons.pickIcon(2, { null }, nav))
-        assertEquals(0, fake.lists + fake.reads)
-        assertTrue(HudCustomIcons.lines().contains("switch: off"))
-    }
-
-    @Test fun switchOnOurIconThenBuiltinThenNavigator() {
+    @Test fun ourIconThenBuiltinThenNavigator() {
         val fake = FakeAssets(mapOf("0x2.png" to ours, "readme.txt" to byteArrayOf(9)))
         HudCustomIcons.resetForTest(fake)
-        HudCustomIcons.enabled = true
         assertArrayEquals(ours, HudCustomIcons.pickIcon(2, { builtin }, nav))
         assertArrayEquals(builtin, HudCustomIcons.pickIcon(5, { builtin }, nav))
         assertArrayEquals(nav, HudCustomIcons.pickIcon(5, { null }, nav))
-        assertArrayEquals(ours, HudCustomIcons.customOr(2) { builtin })
         assertEquals(1, fake.lists)   // loaded once
         assertEquals(1, fake.reads)   // only the png
         assertTrue(HudCustomIcons.lines().contains("icons loaded from navi_fork: 1"))
@@ -81,7 +67,6 @@ class HudCustomIconsTest {
     @Test fun aBrokenIconIsSkippedAndTheOthersStay() {
         val fake = FakeAssets(mapOf("0x1.png" to ours, "0x2.png" to byteArrayOf(7)), broken = setOf("0x2.png"))
         HudCustomIcons.resetForTest(fake)
-        HudCustomIcons.enabled = true
         assertArrayEquals(ours, HudCustomIcons.pickIcon(1, { builtin }, nav))
         assertArrayEquals(builtin, HudCustomIcons.pickIcon(2, { builtin }, nav))   // broken one falls back to BYDMate
         assertTrue(HudCustomIcons.lines().contains("icons loaded from navi_fork: 1"))
@@ -90,21 +75,8 @@ class HudCustomIconsTest {
     @Test fun aFailedListingFallsBackAndIsNotRetriedEveryTick() {
         val fake = FakeAssets(mapOf("0x1.png" to ours), listFails = true)
         HudCustomIcons.resetForTest(fake)
-        HudCustomIcons.enabled = true
         repeat(10) { assertArrayEquals(builtin, HudCustomIcons.pickIcon(1, { builtin }, nav)) }
         assertEquals(1, fake.lists)
-    }
-
-    @Test fun turningTheSwitchOnLaterLoadsOnceAndOffStopsUsingThem() {
-        val fake = FakeAssets(mapOf("0x1.png" to ours))
-        HudCustomIcons.resetForTest(fake)
-        assertArrayEquals(builtin, HudCustomIcons.pickIcon(1, { builtin }, nav))
-        HudCustomIcons.enabled = true
-        assertArrayEquals(ours, HudCustomIcons.pickIcon(1, { builtin }, nav))
-        assertArrayEquals(ours, HudCustomIcons.pickIcon(1, { builtin }, nav))
-        HudCustomIcons.enabled = false
-        assertArrayEquals(builtin, HudCustomIcons.pickIcon(1, { builtin }, nav))
-        assertEquals(1, fake.lists); assertEquals(1, fake.reads)
     }
 
     @Test fun shippedAssetsAre38x41AndCoverTheDrawnCodes() {

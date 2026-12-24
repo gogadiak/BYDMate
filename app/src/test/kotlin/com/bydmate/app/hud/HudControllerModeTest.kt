@@ -27,8 +27,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 /**
- * #266: mode 1 (the default, 3.19.0 behaviour) sends hints to the glass and never raises the
- * car's navigation status; mode 2 raises it during a route as 3.19.1/3.19.2 did.
+ * #266: with the cluster switched off the hints go to the glass alone and the car's navigation
+ * status is never raised; with it on the status is raised during a route.
  */
 @RunWith(RobolectricTestRunner::class)
 class HudControllerModeTest {
@@ -94,14 +94,15 @@ class HudControllerModeTest {
         coVerify(exactly = 0) { helperClient.writeBufferStatus(any(), any(), any()) }
     }
 
-    @Test fun `no stored mode is mode 1`() {
-        assertEquals(HudController.MODE_GLASS_ONLY, controller().mode())
+    @Test fun `the cluster is on until it is switched off`() {
+        assertTrue(controller().isClusterEnabled())
     }
 
-    @Test fun `mode 1 by default with a guided route never arms and writes nothing in the car`() {
+    @Test fun `cluster off, a guided route never arms and writes nothing in the car`() {
         val state = car()
         guideRoute()
         val c = controller()
+        c.setClusterEnabled(false)
         c.setEnabled(true)
         assertEquals(HudController.Status.ON, c.status.value)
         assertFalse(c.armingLive)
@@ -113,23 +114,10 @@ class HudControllerModeTest {
         assertNothingWritten()
     }
 
-    @Test fun `mode 1 chosen explicitly behaves the same`() {
-        car()
-        guideRoute()
-        val c = controller()
-        c.setMode(HudController.MODE_GLASS_ONLY)
-        c.setEnabled(true)
-        time.advance(1_500)
-        assertFalse(c.armingLive)
-        assertNothingWritten()
-        c.setEnabled(false)
-    }
-
-    @Test fun `mode 2 with a guided route arms as before`() {
+    @Test fun `cluster on, a guided route arms`() {
         val state = car()
         guideRoute()
         val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
         c.setEnabled(true)
         assertTrue(c.armingLive)
         awaitTrue { runCatching { coVerify { helperClient.hudNaviStatus(2) } }.isSuccess }
@@ -139,14 +127,13 @@ class HudControllerModeTest {
         assertEquals(1, state[HudArming.SCREEN])
     }
 
-    @Test fun `switching from mode 2 to mode 1 during a route disarms and puts the layout back`() {
+    @Test fun `switching the cluster off during a route disarms and puts the layout back`() {
         val state = car()
         guideRoute()
         val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
         c.setEnabled(true)
         awaitTrue { state[HudArming.SCREEN] == 3 }
-        c.setMode(HudController.MODE_GLASS_ONLY)
+        c.setClusterEnabled(false)
         awaitTrue { !c.armingLive }
         assertEquals(4, state[HudArming.NAVI])
         assertEquals(1, state[HudArming.SCREEN])
@@ -157,13 +144,14 @@ class HudControllerModeTest {
         c.setEnabled(false)
     }
 
-    @Test fun `switching from mode 1 to mode 2 during a route arms`() {
+    @Test fun `switching the cluster on during a route arms`() {
         car()
         guideRoute()
         val c = controller()
+        c.setClusterEnabled(false)
         c.setEnabled(true)
         assertFalse(c.armingLive)
-        c.setMode(HudController.MODE_NAVI_STATUS)
+        c.setClusterEnabled(true)
         assertTrue(c.armingLive)
         awaitTrue { runCatching { coVerify { helperClient.hudNaviStatus(2) } }.isSuccess }
         c.setEnabled(false)
@@ -172,10 +160,11 @@ class HudControllerModeTest {
     /** What 3.19.1/3.19.2 left when the process died mid-route: status up, layout 3, 1 kept. */
     private fun leftover(state: MutableMap<Pair<Int, Int>, Int>) {
         state.putAll(mapOf(HudArming.NAVI to 2, HudArming.SCREEN to 3, HudArming.CAN_NAVI to 1, HudArming.ISA to 1))
-        prefs().edit().putBoolean(HudController.KEY_ENABLED, true).putInt(HudArming.KEY_AS_FOUND, 1).commit()
+        prefs().edit().putBoolean(HudController.KEY_ENABLED, true).putInt(HudArming.KEY_AS_FOUND, 1)
+            .putBoolean(HudController.KEY_CLUSTER, false).commit()
     }
 
-    @Test fun `mode 1 puts a leftover back at start`() {
+    @Test fun `cluster off puts a leftover back at start`() {
         val state = car().also { leftover(it) }
         val c = controller()
         c.startIfEnabled()
@@ -186,7 +175,7 @@ class HudControllerModeTest {
         c.setEnabled(false)
     }
 
-    @Test fun `mode 1 puts a leftover back at start even while a route is guided`() {
+    @Test fun `cluster off puts a leftover back at start even while a route is guided`() {
         val state = car().also { leftover(it) }
         guideRoute()
         val c = controller()

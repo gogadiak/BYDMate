@@ -1,7 +1,5 @@
 package com.bydmate.app.ui.settings
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,7 +19,9 @@ import com.bydmate.app.ui.skin.Card // fork: skin
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -42,91 +42,7 @@ internal fun DisplaySection() {
     }
 
     SectionHeader(text = stringResource(R.string.settings_section_display_title))
-    // HUD navigation output (factory head-up display via the SOME/IP bus); HudController is a
-    // @Singleton behind ClusterEntryPoint.
-    val hudController = remember { entryPoint.hudController() }
-    var hudEnabled by remember { mutableStateOf(hudController.isEnabled()) }
-    var hudSpeedSign by remember { mutableStateOf(hudController.isSpeedSignEnabled()) }
-    var hudMode by remember { mutableStateOf(hudController.mode()) }
-    val hudStatus by hudController.status.collectAsState()
-
-    SettingCollapsibleCard(
-        title = stringResource(R.string.settings_display_card_hud_title),
-        subtitle = stringResource(
-            R.string.settings_display_card_hud_sub,
-            stringResource(
-                if (hudEnabled) R.string.settings_display_state_on
-                else R.string.settings_display_state_off
-            ),
-        ),
-        checked = hudEnabled,
-        onCheckedChange = {
-            hudEnabled = it
-            hudController.setEnabled(it)
-        },
-    ) {
-        if (hudEnabled) {
-            // No gateway (#301): the hints go to the cluster card, the glass settings do not apply.
-            if (hudStatus != HudController.Status.CLUSTER_ONLY) {
-                SettingToggleRow(
-                    title = stringResource(R.string.settings_hud_speed_sign_title),
-                    traceId = "hud_speed_sign",
-                    description = stringResource(R.string.settings_hud_speed_sign_desc),
-                    checked = hudSpeedSign,
-                    onCheckedChange = {
-                        hudSpeedSign = it
-                        hudController.setSpeedSignEnabled(it)
-                    },
-                )
-                SettingDivider()
-                // «Способ вывода на стекло» (#266): way 1 (default) never raises the car's navigation
-                // status, ways 2 and 3 do and add their channels (HudWayChannels).
-                val hudWays = listOf(HudController.MODE_GLASS_ONLY, HudController.MODE_NAVI_STATUS, HudController.MODE_LMCN)
-                SettingChipRow(
-                    title = stringResource(R.string.settings_hud_mode_title),
-                    options = listOf(
-                        stringResource(R.string.settings_hud_mode_1),
-                        stringResource(R.string.settings_hud_mode_2),
-                        stringResource(R.string.settings_hud_mode_3),
-                    ),
-                    selectedIndex = hudWays.indexOf(hudMode).coerceAtLeast(0),
-                    onSelect = { idx ->
-                        val mode = hudWays[idx]
-                        if (mode != hudMode) {
-                            Trace.event(TraceArea.USER, "choice", "id" to "hud_mode", "mode" to mode)
-                            hudMode = mode
-                            hudController.setMode(mode)
-                        }
-                    },
-                )
-                SettingHint(text = stringResource(R.string.settings_hud_mode_pick_hint))
-                SettingHint(text = stringResource(R.string.settings_hud_mode_1_desc))
-                SettingHint(text = stringResource(R.string.settings_hud_mode_2_desc))
-                HudTrialHint(
-                    text = stringResource(R.string.settings_hud_mode_3_desc),
-                    tag = stringResource(R.string.settings_hud_mode_trial),
-                )
-                SettingDivider()
-            }
-            SettingStatusRow(
-                title = when (hudStatus) {
-                    HudController.Status.ON -> stringResource(R.string.settings_hud_status_on)
-                    HudController.Status.UNSUPPORTED -> stringResource(R.string.settings_hud_status_unsupported)
-                    HudController.Status.BIND_FAILED -> stringResource(R.string.settings_hud_status_bind_failed)
-                    HudController.Status.CLUSTER_ONLY -> stringResource(R.string.settings_hud_status_cluster_only)
-                    else -> stringResource(R.string.settings_hud_status_connecting)
-                },
-                ok = hudStatus == HudController.Status.ON || hudStatus == HudController.Status.CLUSTER_ONLY,
-            )
-        }
-        if (hudStatus != HudController.Status.CLUSTER_ONLY) {
-            SettingHint(text = stringResource(R.string.settings_hud_hint))
-        }
-        // Outside the switch: the check is meant to run with HUD output turned off too.
-        SettingDivider()
-        HudCheckRow(onWayChosen = { hudMode = it })
-        HudCustomIconsSwitch() // fork: custom HUD icons switch
-    }
+    HudCard(remember { entryPoint.hudController() })
 
     // Instrument music card: mirrors Yandex music, which the stock controller leaves blank.
     // ClusterMusicBridge reads the flag on every poll, so no restart is needed.
@@ -153,6 +69,77 @@ internal fun DisplaySection() {
     }
 
     AppToggleKeyCard(prefs)
+}
+
+/** The Navigator's hints on the glass and, if switched on, on the instrument cluster. */
+@Composable
+private fun HudCard(hud: HudController) {
+    var enabled by remember { mutableStateOf(hud.isEnabled()) }
+    var cluster by remember { mutableStateOf(hud.isClusterEnabled()) }
+    var speedSign by remember { mutableStateOf(hud.isSpeedSignEnabled()) }
+    val status by hud.status.collectAsState()
+    HudCardContent(
+        status = status.takeIf { enabled },
+        cluster = cluster,
+        speedSign = speedSign,
+        onEnabled = { enabled = it; hud.setEnabled(it) },
+        onCluster = { cluster = it; hud.setClusterEnabled(it) },
+        onSpeedSign = { speedSign = it; hud.setSpeedSignEnabled(it) },
+    )
+}
+
+/** [status] null = switched off: only the main row is left. */
+@Composable
+internal fun HudCardContent(
+    status: HudController.Status?,
+    cluster: Boolean,
+    speedSign: Boolean,
+    onEnabled: (Boolean) -> Unit,
+    onCluster: (Boolean) -> Unit,
+    onSpeedSign: (Boolean) -> Unit,
+) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+            SettingToggleRow(
+                title = stringResource(R.string.settings_hud_title),
+                description = stringResource(hudStatusText(status)),
+                checked = status != null,
+                onCheckedChange = onEnabled,
+                traceId = "hud",
+            )
+            // No gateway (#301): the hints go to the cluster card alone, there is nothing to choose.
+            if (status == null || status == HudController.Status.CLUSTER_ONLY) return@Column
+            SettingDivider()
+            SettingToggleRow(
+                title = stringResource(R.string.settings_hud_cluster_title),
+                description = stringResource(R.string.settings_hud_cluster_desc),
+                checked = cluster,
+                onCheckedChange = onCluster,
+                traceId = "hud_cluster",
+            )
+            SettingDivider()
+            SettingToggleRow(
+                title = stringResource(R.string.settings_hud_speed_sign_title),
+                description = stringResource(R.string.settings_hud_speed_sign_desc),
+                checked = speedSign,
+                onCheckedChange = onSpeedSign,
+                traceId = "hud_speed_sign",
+            )
+        }
+    }
+}
+
+private fun hudStatusText(status: HudController.Status?): Int = when (status) {
+    null -> R.string.settings_hud_status_off
+    HudController.Status.ON -> R.string.settings_hud_status_on
+    HudController.Status.UNSUPPORTED -> R.string.settings_hud_status_unsupported
+    HudController.Status.BIND_FAILED -> R.string.settings_hud_status_bind_failed
+    HudController.Status.CLUSTER_ONLY -> R.string.settings_hud_status_cluster_only
+    HudController.Status.OFF, HudController.Status.CONNECTING -> R.string.settings_hud_status_connecting
 }
 
 /**

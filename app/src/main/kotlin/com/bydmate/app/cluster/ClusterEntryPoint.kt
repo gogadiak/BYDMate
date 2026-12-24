@@ -3,7 +3,6 @@ package com.bydmate.app.cluster
 import com.bydmate.app.data.autoservice.AdbRestoreManager
 import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
-import com.bydmate.app.hud.HudCheck
 import com.bydmate.app.hud.HudController
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -20,5 +19,4 @@ interface ClusterEntryPoint {
     fun helperBootstrap(): HelperBootstrap
     fun hudController(): HudController
     fun adbRestoreManager(): AdbRestoreManager
-    fun hudCheck(): HudCheck
 }

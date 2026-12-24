@@ -336,7 +336,6 @@ app/src/main/kotlin/com/bydmate/app/hud/HudAmapBroadcaster.kt
 app/src/main/kotlin/com/bydmate/app/hud/HudAmapClusterLoop.kt
 app/src/main/kotlin/com/bydmate/app/hud/HudArming.kt
 app/src/main/kotlin/com/bydmate/app/hud/HudCanChannel.kt
-app/src/main/kotlin/com/bydmate/app/hud/HudCheck.kt
 app/src/main/kotlin/com/bydmate/app/hud/HudController.kt
 app/src/main/kotlin/com/bydmate/app/hud/HudIconLoader.kt
 app/src/main/kotlin/com/bydmate/app/hud/HudLauncherMapCnFrames.kt

@@ -16,10 +16,6 @@
     <!-- Settings: Section labels (left pane) -->
     <string name="settings_section_display_title">Дисплей</string>
     <!-- Settings: Display section (cluster projection) -->
-    <string name="settings_display_state_on">Включено</string>
-    <string name="settings_display_state_off">Выключено</string>
-    <string name="settings_display_card_hud_title">Проекция на лобовое (HUD)</string>
-    <string name="settings_display_card_hud_sub">Подсказки навигатора на штатный HUD. %1$s</string>
     <!-- Steering-wheel button names (cluster trigger picker) -->
     <string name="steering_button_right_star">Правая звезда</string>
     <string name="steering_button_left_star">Левая звезда</string>
@@ -544,23 +540,6 @@
     <string name="settings_auto_backup_result_local_only">сохранено</string>
     <string name="settings_auto_backup_result_export_error">ошибка экспорта</string>
     <!-- Fid catalog dump (Task O) -->
-    <string name="settings_hud_check_title">Проверка HUD</string>
-    <string name="settings_hud_check_desc">Полторы минуты тестовых подсказок на стекле. Машина стоит, маршрут в навигаторе завершён. Сначала включите запись логов. На стекле по очереди появятся числа 111, 222, 333 и 444. В конце приложение спросит, что вы видели, и само выберет способ. После проверки всё пропадёт</string>
-    <string name="settings_hud_check_button">Запустить</string>
-    <string name="settings_hud_check_preparing">Готовим проверку</string>
-    <string name="settings_hud_check_step">Шаг %1$d из %2$d, смотрите на стекло</string>
-    <string name="settings_hud_check_restoring">Завершаем проверку</string>
-    <string name="settings_hud_check_done">Готово, запишите логи и пришлите их вместе с видео стекла</string>
-    <string name="settings_hud_check_route_started">Проверка прервана: начался маршрут</string>
-    <string name="settings_hud_check_refused_guidance">Сначала завершите маршрут в навигаторе</string>
-    <string name="settings_hud_check_refused_moving">Остановите машину, проверка идёт только на месте</string>
-    <string name="settings_hud_check_refused_no_link">Нет связи с машиной, проверка не запущена</string>
-    <string name="settings_hud_check_notice_refused_title">Проверка не запущена</string>
-    <string name="settings_hud_check_notice_interrupted_title">Проверка прервана</string>
-    <string name="settings_hud_check_notice_guidance">В навигаторе идёт маршрут. Завершите его и запустите проверку ещё раз.</string>
-    <string name="settings_hud_check_notice_moving">Машина едет. Остановитесь и запустите проверку ещё раз.</string>
-    <string name="settings_hud_check_notice_route_started">Во время проверки начался маршрут. Завершите его и запустите проверку ещё раз.</string>
-    <string name="settings_hud_check_notice_ok">Понятно</string>
     <!-- %1$s = file name -->
     <!-- %1$s = short technical detail, e.g. "status=-1 at chunk 0" or "transact failed at chunk 2" -->
     <string name="settings_fid_dump_error_read">ошибка чтения: %1$s</string>
@@ -905,31 +884,17 @@
     <!-- Donation dialog + support card -->
 
     <!-- HUD navigation -->
-    <string name="settings_hud_speed_sign_title">Знак скорости под стрелкой</string>
-    <string name="settings_hud_speed_sign_desc">Красный знак ограничения скорости в нижнем слоте HUD</string>
-    <string name="settings_hud_status_unsupported">Шина SOME/IP не найдена: на этой машине вывод на HUD недоступен</string>
-    <string name="settings_hud_status_connecting">Подключение к шине…</string>
-    <string name="settings_hud_status_on">Передача на HUD активна</string>
-    <string name="settings_hud_status_bind_failed">Не удалось подключиться к шине SOME/IP</string>
+    <string name="settings_hud_title">Навигация на HUD</string>
+    <string name="settings_hud_cluster_title">Показывать на приборке</string>
+    <string name="settings_hud_cluster_desc">Стрелка, метры и улица ещё и в карточке навигации на приборке</string>
+    <string name="settings_hud_status_off">Подсказки Яндекс Навигатора на стекле</string>
+    <string name="settings_hud_speed_sign_title">Знак скорости</string>
+    <string name="settings_hud_speed_sign_desc">Красный знак под стрелкой на стекле</string>
+    <string name="settings_hud_status_unsupported">На этой машине вывод на HUD недоступен</string>
+    <string name="settings_hud_status_connecting">Подключение…</string>
+    <string name="settings_hud_status_on">Работает</string>
+    <string name="settings_hud_status_bind_failed">Нет связи с HUD</string>
     <string name="settings_hud_status_cluster_only">HUD в этой машине нет: подсказки идут в штатную карточку навигации на приборке</string>
-    <string name="settings_hud_hint">Нужна комплектация с проекционным дисплеем. Данные берутся из окна Яндекс Навигатора</string>
-    <string name="settings_hud_mode_title">Способ вывода на стекло</string>
-    <string name="settings_hud_mode_1">Способ 1</string>
-    <string name="settings_hud_mode_2">Способ 2</string>
-    <string name="settings_hud_mode_1_desc">Способ 1. Подсказки идут на стекло, приборку приложение не трогает.</string>
-    <string name="settings_hud_mode_2_desc">Способ 2. Подсказки идут и на стекло, и на приборку: там появится карточка навигации со стрелкой, метрами и улицей.</string>
-    <string name="settings_hud_mode_3">Способ 3</string>
-    <string name="settings_hud_mode_3_desc">Способ 3. Как способ 2, и ещё одним путём. Попробуйте, если первые два ничего не показали.</string>
-    <string name="settings_hud_mode_trial">пробный</string>
-    <string name="settings_hud_mode_pick_hint">Не знаете, какой способ выбрать? Запустите «Проверку HUD».</string>
-    <string name="settings_hud_answer_title">Какое число вы увидели на стекле?</string>
-    <string name="settings_hud_answer_text">Приложение само выберет способ. Если видели несколько чисел, нажмите меньшее.</string>
-    <string name="settings_hud_answer_none">Ничего</string>
-    <string name="settings_hud_answer_chosen_title">Выбран способ %1$d</string>
-    <string name="settings_hud_answer_chosen_text">Подсказки пойдут на стекло этим способом. Поменять его можно в настройках HUD.</string>
-    <string name="settings_hud_answer_nothing_title">Стекло ничего не показало</string>
-    <string name="settings_hud_answer_nothing_text">Ни один из способов не сработал на стекле этой машины. Запишите лог и пришлите его нам, мы разберёмся.</string>
-    <string name="settings_hud_answer_done">Готово</string>
     <!-- Blind-spot cameras -->
     <string name="settings_secret_show">Показать ключ</string>
     <string name="settings_secret_hide">Скрыть ключ</string>

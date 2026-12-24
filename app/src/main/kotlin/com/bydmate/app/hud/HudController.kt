@@ -32,8 +32,8 @@ import kotlinx.coroutines.withContext
 /** HUD output lifecycle. Ordering rules (Codex fixes 1/2/4):
  *  - the SOME/IP package probe runs BEFORE any helper-daemon work: cars without the
  *    factory HUD see zero side effects and KEY_SUPPORTED=false is persisted so the
- *    a11y self-heal never keeps the service alive for HUD alone; a layout a HUD check left
- *    kept is put back on any car, HUD on or off;
+ *    a11y self-heal never keeps the service alive for HUD alone; a layout a killed process
+ *    left kept is put back on any car, HUD on or off;
  *  - bind (up to ~71 s of retries) runs OUTSIDE the mutex in a cancellable job, so
  *    toggle-off never blocks on it;
  *  - teardown sends one clear frame, then stopService, then unbind. */
@@ -64,15 +64,11 @@ class HudController @Inject constructor(
         const val KEY_ENABLED = "hud_enabled"
         const val KEY_SUPPORTED = "hud_supported"
         const val KEY_SPEED_SIGN = "hud_speed_sign"
-        const val KEY_MODE = "hud_mode"
+        const val KEY_CLUSTER = "hud_cluster"
 
-        /** The way hints go to the glass («Способ вывода на стекло»). Way 1 (default, 3.19.0): the
-         *  frames alone, the car's navigation status is never raised. Way 2 (3.19.1 + CAN): [HudArming]
-         *  raises it while a route is guided (#266) and [HudWayChannels] writes the CAN guidance
-         *  fields. Way 3: way 2 plus OpenBYD's LAUNCHER_MAP_CN family. */
-        const val MODE_GLASS_ONLY = 1
-        const val MODE_NAVI_STATUS = 2
-        const val MODE_LMCN = 3
+        /** The route summary's label ([NavGuidanceHub.hudWay]): the glass alone, or the cluster too. */
+        const val WAY_GLASS = 1
+        const val WAY_CLUSTER = 3
 
         // Where a bind failed, for the status line.
         private const val STEP_BIND = "bind"
@@ -113,20 +109,13 @@ class HudController @Inject constructor(
     @Volatile private var bridge: HudSomeIpBridge? = null
     @Volatile private var loop: HudPushLoop? = null
     @Volatile private var arming: HudArming? = null
-    /** Ways 2 and 3: the CAN fields and the family, next to [arming]; never in way 1. */
+    /** The cluster hints: the CAN fields and the family, always together with [arming]. */
     @Volatile private var channels: HudWayChannels? = null
     /** #301: the cluster card through the Amap adapter, only on a car without the gateway; never with it. */
     @Volatile internal var amapCluster: HudAmapClusterLoop? = null
         private set
 
-    /** HUD check: while set, the product arming treats guidance as absent (disarming if it was
-     *  armed), so the check's own arming session is the only one writing. */
-    @Volatile internal var armingPaused = false
-
-    /** HUD check: the product's bound gateway, borrowed instead of binding a second one. */
-    internal val boundBridge: HudSomeIpBridge? get() = bridge
-
-    /** HUD check: the product's arming loop runs, so a route that starts is armed and closed by it. */
+    /** The arming loop runs: a route that starts is armed and closed by it. */
     internal val armingLive: Boolean get() = arming != null
 
     private val _status = MutableStateFlow(
@@ -143,40 +132,46 @@ class HudController @Inject constructor(
         prefs().edit().putBoolean(KEY_SPEED_SIGN, on).apply()
     }
 
-    fun mode(): Int = prefs().getInt(KEY_MODE, MODE_GLASS_ONLY)
+    /** The hints on the instrument cluster too: with them the car's own navigation card appears. */
+    fun isClusterEnabled(): Boolean = prefs().getBoolean(KEY_CLUSTER, true)
 
-    private fun armsNaviStatus(): Boolean = mode() >= MODE_NAVI_STATUS
-
-    /** A running output follows the new way at once: way 1 cleans up and disarms a raised status
-     *  the same way [stop] does, ways 2 and 3 start arming and their channels. Not running, the
-     *  next start reads the way. */
-    fun setMode(mode: Int) {
-        prefs().edit().putInt(KEY_MODE, mode).apply()
-        scope.launch { applyMode() }
+    /** A running output follows at once; not running, the next start reads it. */
+    fun setClusterEnabled(on: Boolean) {
+        prefs().edit().putBoolean(KEY_CLUSTER, on).apply()
+        scope.launch { applyCluster() }
     }
 
-    private suspend fun applyMode() = mutex.withLock {
-        if (bridge == null && startJob?.isActive != true) return
-        if (armsNaviStatus()) {
-            // Still binding: the start job reads the mode once the gateway is up.
-            val b = bridge ?: return
-            ownerLock.withLock {
-                if (arming == null) arming = HudArming(helperClient, prefs()).also { startArming(it) }
-                if (channels?.way != mode()) {
-                    channels?.stop()
-                    channels = startChannels(b)
-                }
-            }
-        } else {
-            ownerLock.withLock {
-                channels?.stop()
-                channels = null
-                arming?.stop(HudArming.REASON_WAY_CHANGE)
-                arming = null
-            }
-            restoreLeftover()
+    private fun way(): Int = if (isClusterEnabled()) WAY_CLUSTER else WAY_GLASS
+
+    private suspend fun applyCluster() = mutex.withLock {
+        // Still binding: the start job reads the switch once the gateway is up.
+        val b = bridge ?: return
+        ownerLock.withLock {
+            if (!isClusterEnabled()) stopCluster(HudArming.REASON_CLUSTER_OFF) else if (arming == null) startCluster(b)
         }
-        NavGuidanceHub.hudWay = mode()
+        if (arming == null) restoreLeftover()
+        NavGuidanceHub.hudWay = way()
+    }
+
+    /** The car's navigation status, raised only while a route is guided, and the channels that write
+     *  while it is up. Own coroutines, so a slow or refused write never delays a frame. */
+    private fun startCluster(b: HudSomeIpBridge) {
+        val ch = HudWayChannels(HudCanChannel(helperClient), b, prefs()) { HudPosition.lastKnown(context) }
+        val arm = HudArming(helperClient, prefs())
+        arm.beforeDisarm = { ch.close() }
+        arm.afterArm = { ch.reopen() }
+        channels = ch
+        arming = arm
+        arm.start(scope) { NavGuidanceHub.snapshot().active }
+        ch.start(scope) { NavGuidanceHub.snapshot().active && arm.armed }
+    }
+
+    /** Blanks the CAN fields and stops the family, then lowers the status and puts the layout back. */
+    private suspend fun stopCluster(reason: String) {
+        channels?.stop()
+        channels = null
+        arming?.stop(reason)
+        arming = null
     }
 
     /**
@@ -195,10 +190,9 @@ class HudController @Inject constructor(
                 val done = ownerLock.withLock {
                     when {
                         arming != null -> true
-                        // The HUD check's session holds the kept layout; mode 2 leaves a guided
-                        // route to the arming loop, but only while a bind that starts it is running.
-                        armingPaused || (armsNaviStatus() && NavGuidanceHub.snapshot().active &&
-                            startJob?.isActive == true && bridge == null) -> false
+                        // A guided route is the arming loop's, while the bind that starts it runs.
+                        isClusterEnabled() && NavGuidanceHub.snapshot().active &&
+                            startJob?.isActive == true && bridge == null -> false
                         else -> withContext(NonCancellable) { putBackStep(arm, tried).also { tried = true } }
                     }
                 }
@@ -208,8 +202,8 @@ class HudController @Inject constructor(
         }
     }
 
-    /** Our status and layout kept up, CAN values of way 2 or 3 (way 3's rest of route too) left on
-     *  the instrument, or way 3's family left up on the gateway. */
+    /** Our status and layout kept up, CAN values (the rest of route too) left on the instrument, or
+     *  the family left up on the gateway. */
     private fun leftoverKept(): Boolean =
         HudArming.leftover(prefs()) || prefs().contains(HudWayChannels.KEY_CAN_LEFT) ||
             prefs().contains(HudWayChannels.KEY_REST_LEFT) || prefs().contains(HudWayChannels.KEY_LMCN_LEFT)
@@ -226,23 +220,6 @@ class HudController @Inject constructor(
     }.getOrElse {
         Log.w(TAG, "hud disarm: reason=leftover failed: ${it.javaClass.simpleName}")
         true
-    }
-
-    private fun startArming(arm: HudArming) {
-        arm.beforeDisarm = { channels?.close() }
-        arm.afterArm = { channels?.reopen() }
-        arm.start(scope, layoutOwned = { !armingPaused }) { !armingPaused && NavGuidanceHub.snapshot().active }
-    }
-
-    /** Ways 2 and 3 only: they write while the arming holds a guided route's status up. */
-    private fun startChannels(b: HudSomeIpBridge): HudWayChannels? {
-        if (!armsNaviStatus()) return null
-        return HudWayChannels(mode(), HudCanChannel(helperClient), b, prefs()) { HudPosition.lastKnown(context) }
-            .also { ch ->
-                ch.start(scope, held = { armingPaused }, closed = arming?.closing == true) {
-                    NavGuidanceHub.snapshot().active && arming?.armed == true
-                }
-            }
     }
 
     fun diag(): HudDiag? = loop?.let { diagOf(it, channels, probeAmap = true) }
@@ -343,15 +320,10 @@ class HudController @Inject constructor(
                         amap = HudAmapBroadcaster(context),
                         maneuvers = HudManeuverJournal(prefs()))
                         .also { it.start(scope) }
-                    // Mode 2: the car's navigation status, only while a route is guided; own
-                    // coroutine, so a slow or refused write never delays a frame.
-                    if (armsNaviStatus()) {
-                        arming = HudArming(helperClient, prefs()).also { startArming(it) }
-                        channels = startChannels(b)
-                    }
+                    if (isClusterEnabled()) startCluster(b)
                 }
                 if (arming == null) restoreLeftover()
-                NavGuidanceHub.hudWay = mode()
+                NavGuidanceHub.hudWay = way()
                 setStatus(Status.ON, rc = rc)
                 Log.i(TAG, "HUD output active")
             } catch (ce: CancellationException) {
@@ -383,14 +355,14 @@ class HudController @Inject constructor(
         putBackLeftover()
     }
 
-    /** A layout the HUD check kept (process killed mid-check, or its put-back deferred at a
-     *  fullscreen cluster) on a car where the HUD output does not start: nothing else would put it
+    /** A layout kept by a process killed mid-route (or whose put-back a fullscreen cluster
+     *  deferred) on a car where the HUD output does not start: nothing else would put it
      *  back. Without the key nothing starts, reads or writes. A family left up gets its stops
      *  last, on a binding of its own. */
     private suspend fun putBackLeftover() {
         // Taken before anything suspends: a key a route writes meanwhile is not this put-back's.
         val lmcnRoute = prefs().takeIf { it.contains(HudWayChannels.KEY_LMCN_LEFT) }?.getLong(HudWayChannels.KEY_LMCN_LEFT, 0L)
-        if (!leftoverKept() || armingPaused || NavGuidanceHub.snapshot().active) return
+        if (!leftoverKept() || NavGuidanceHub.snapshot().active) return
         if (!helperBootstrap.ensureRunning()) return
         runCatching {
             HudWayChannels.clearCanLeftover(HudCanChannel(helperClient), prefs())
@@ -402,7 +374,7 @@ class HudController @Inject constructor(
         lmcnRoute?.let { stopLmcnLeftover(it) }
     }
 
-    /** Way 3's family a process death left up while the output does not run: a one-off binding
+    /** The family a process death left up while the output does not run: a one-off binding
      *  for its off events and stops, then let go. Unbound, the key waits for the next start. A key
      *  that no longer holds [routeId] when the binding is up (a new route's) is not its to stop. */
     private suspend fun stopLmcnLeftover(routeId: Long) {
@@ -430,10 +402,7 @@ class HudController @Inject constructor(
             mutex.withLock {
                 loop?.stop()
                 loop = null
-                channels?.stop()
-                channels = null
-                arming?.stop(HudArming.REASON_BINDING_LOST)
-                arming = null
+                stopCluster(HudArming.REASON_BINDING_LOST)
                 // A layout the stop deferred has no loop left to finish it. bridge null = a stop
                 // already ended this session: its late callback starts nothing.
                 if (bridge != null) restoreLeftover()
@@ -459,12 +428,7 @@ class HudController @Inject constructor(
             NavA11yFeed.enabled = false
             loop?.stop()
             loop = null
-            // Blank the CAN fields and stop the family, then close the car's navigation status and put
-            // the layout back, all before the channel goes.
-            channels?.stop()
-            channels = null
-            arming?.stop(reason)
-            arming = null
+            stopCluster(reason)   // before the channel goes
             bridge?.let {
                 // Leave the HUD clean before tearing the channel down (Codex fix 4).
                 runCatching { it.fireEvent(HudSomeIpBridge.TOPIC_NAVI, HudProtobufBuilder.buildClearFrame(0)) }

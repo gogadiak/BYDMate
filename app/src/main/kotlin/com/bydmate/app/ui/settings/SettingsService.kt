@@ -6,15 +6,12 @@ import com.bydmate.app.data.autoservice.AdbVerdict
 import com.bydmate.app.data.backup.AutoBackupPeriod
 import com.bydmate.app.data.backup.BackupPart
 import dagger.hilt.android.EntryPointAccessors
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,20 +20,15 @@ import androidx.compose.foundation.rememberScrollState
 import com.bydmate.app.ui.skin.RoundedCornerShape // fork: skin
 import androidx.compose.foundation.verticalScroll
 import com.bydmate.app.ui.components.AppAlertDialog
-import com.bydmate.app.ui.skin.Button // fork: skin
-import androidx.compose.material3.ButtonDefaults
 import com.bydmate.app.ui.skin.Card // fork: skin
 import androidx.compose.material3.CardDefaults
 import com.bydmate.app.ui.skin.Checkbox // fork: skin
 import androidx.compose.material3.CheckboxDefaults
-import com.bydmate.app.ui.skin.OutlinedButton // fork: skin
 import com.bydmate.app.ui.skin.TextButton // fork: skin
 import com.bydmate.app.ui.skin.Text // fork: skin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -53,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
@@ -61,7 +52,6 @@ import com.bydmate.app.ui.components.AdbVerdictDialog
 import com.bydmate.app.ui.components.adbVerdictColor
 import com.bydmate.app.ui.components.adbVerdictText
 import com.bydmate.app.ui.theme.*
-import com.bydmate.app.hud.HudCheck
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -367,179 +357,6 @@ internal fun ServiceSection(
             CommandJournalRow()
         }
     }
-}
-
-/** «Проверка HUD»: about 90 s of test hints on the glass; the recorded log and a video of the
- *  glass tell which channel draws on this car. The row only starts the check and shows where it is. */
-@Composable
-internal fun HudCheckRow(onWayChosen: (Int) -> Unit) {
-    val context = LocalContext.current
-    val hudCheck = remember {
-        EntryPointAccessors.fromApplication(context.applicationContext, ClusterEntryPoint::class.java).hudCheck()
-    }
-    val checkState by hudCheck.state.collectAsStateWithLifecycle()
-    val askAnswer by hudCheck.askAnswer.collectAsStateWithLifecycle()
-    val notice by hudCheck.notice.collectAsStateWithLifecycle()
-    // After an answer: the way the check picked, 0 when the glass showed nothing.
-    var answered by remember { mutableStateOf<Int?>(null) }
-    if (askAnswer) {
-        HudCheckQuestionDialog(
-            onAnswer = { seen ->
-                val way = hudCheck.answer(seen)
-                way?.let(onWayChosen)
-                answered = way ?: 0
-            },
-            onDismiss = { hudCheck.dismissAnswer() },
-        )
-    }
-    answered?.let { way -> HudCheckAnswerDialog(way) { answered = null } }
-    // The hint line under the row is easy to miss: a refusal or a route that ended the check is
-    // also said once in a dialog.
-    notice?.let { HudCheckNoticeDialog(it) { hudCheck.dismissNotice() } }
-    val running = checkState is HudCheck.State.Preparing || checkState is HudCheck.State.Step ||
-        checkState == HudCheck.State.Restoring
-    SettingActionRow(
-        title = stringResource(R.string.settings_hud_check_title),
-        description = stringResource(R.string.settings_hud_check_desc),
-        buttonLabel = stringResource(R.string.settings_hud_check_button),
-        onClick = { hudCheck.start() },
-        enabled = !running,
-    )
-    val hint = when (val s = checkState) {
-        HudCheck.State.Idle -> null
-        HudCheck.State.Preparing -> stringResource(R.string.settings_hud_check_preparing)
-        is HudCheck.State.Step -> stringResource(R.string.settings_hud_check_step, s.number, HudCheck.STEPS)
-        HudCheck.State.Restoring -> stringResource(R.string.settings_hud_check_restoring)
-        HudCheck.State.Done -> stringResource(R.string.settings_hud_check_done)
-        HudCheck.State.RouteStarted -> stringResource(R.string.settings_hud_check_route_started)
-        is HudCheck.State.Refused -> stringResource(
-            when (s.reason) {
-                HudCheck.Refusal.GUIDANCE -> R.string.settings_hud_check_refused_guidance
-                HudCheck.Refusal.MOVING -> R.string.settings_hud_check_refused_moving
-                HudCheck.Refusal.NO_LINK -> R.string.settings_hud_check_refused_no_link
-            }
-        )
-    }
-    hint?.let { SettingHint(text = it) }
-}
-
-/** A hint line with a small orange tag after it (way 3 «пробный»). */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-internal fun HudTrialHint(text: String, tag: String) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(text = text, color = TextMuted, fontSize = 12.sp, lineHeight = 16.sp)
-        Text(
-            text = tag,
-            color = AccentOrange,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier
-                .border(1.dp, AccentOrange, RoundedCornerShape(4.dp))
-                .padding(horizontal = 6.dp, vertical = 1.dp),
-        )
-    }
-}
-
-/** The end of a finished HUD check: which number the glass showed; the smallest picks the way. */
-@Composable
-private fun HudCheckQuestionDialog(onAnswer: (Int?) -> Unit, onDismiss: () -> Unit) {
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnClickOutside = false),
-        title = { Text(stringResource(R.string.settings_hud_answer_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.settings_hud_answer_text), color = TextSecondary, fontSize = 14.sp, lineHeight = 19.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HudCheck.MARKERS.forEach { marker ->
-                        Button(
-                            onClick = { onAnswer(marker) },
-                            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = NavyDark),
-                        ) { Text(marker.toString(), fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
-                    }
-                }
-                OutlinedButton(
-                    onClick = { onAnswer(null) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, CardBorder),
-                ) { Text(stringResource(R.string.settings_hud_answer_none), color = TextPrimary, fontSize = 15.sp) }
-            }
-        },
-        confirmButton = {},
-    )
-}
-
-/** What the answer did: the way picked ([way] 1..3), or 0 = the glass showed nothing, way kept. */
-@Composable
-private fun HudCheckAnswerDialog(way: Int, onDone: () -> Unit) {
-    AppAlertDialog(
-        onDismissRequest = onDone,
-        title = {
-            Text(
-                if (way > 0) stringResource(R.string.settings_hud_answer_chosen_title, way)
-                else stringResource(R.string.settings_hud_answer_nothing_title)
-            )
-        },
-        text = {
-            Text(
-                stringResource(
-                    if (way > 0) R.string.settings_hud_answer_chosen_text else R.string.settings_hud_answer_nothing_text
-                ),
-                fontSize = 14.sp, lineHeight = 19.sp,
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onDone,
-                modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = NavyDark),
-            ) { Text(stringResource(R.string.settings_hud_answer_done), fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-        },
-    )
-}
-
-/** Why the check did not run through, and what to do: [notice] is a refusal or a route that ended it. */
-@Composable
-private fun HudCheckNoticeDialog(notice: HudCheck.State, onDone: () -> Unit) {
-    val text = when (notice) {
-        HudCheck.State.RouteStarted -> R.string.settings_hud_check_notice_route_started
-        is HudCheck.State.Refused -> when (notice.reason) {
-            HudCheck.Refusal.GUIDANCE -> R.string.settings_hud_check_notice_guidance
-            HudCheck.Refusal.MOVING -> R.string.settings_hud_check_notice_moving
-            HudCheck.Refusal.NO_LINK -> R.string.settings_hud_check_refused_no_link
-        }
-        else -> return
-    }
-    AppAlertDialog(
-        onDismissRequest = onDone,
-        title = {
-            Text(
-                stringResource(
-                    if (notice == HudCheck.State.RouteStarted) R.string.settings_hud_check_notice_interrupted_title
-                    else R.string.settings_hud_check_notice_refused_title
-                )
-            )
-        },
-        text = { Text(stringResource(text), fontSize = 14.sp, lineHeight = 19.sp) },
-        confirmButton = {
-            Button(
-                onClick = onDone,
-                modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = NavyDark),
-            ) { Text(stringResource(R.string.settings_hud_check_notice_ok), fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-        },
-    )
 }
 
 /**

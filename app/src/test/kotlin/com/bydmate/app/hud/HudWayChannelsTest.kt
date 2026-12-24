@@ -51,7 +51,7 @@ class HudWayChannelsTest {
     /** The road buffer's rc; the set writes' by default. */
     private var bufRc: () -> Int? = { writeRc }
     private var stopRc: (Long) -> Int = { 0 }
-    /** What the daemon answers a way 3 SDK call; called and accepted by default. */
+    /** What the daemon answers an SDK call; called and accepted by default. */
     private var sdkReply: (HudSdkCall) -> HudNaviReply? = { HudNaviReply(HelperBinderProtocol.HUD_NAVI_CALLED, 0) }
     /** [flaky] prefs: a commit keeps the value in memory but reports the disk write failed. */
     private var saveFails = true
@@ -95,8 +95,8 @@ class HudWayChannelsTest {
         }
     }
 
-    private fun channels(way: Int, prefs: SharedPreferences = this.prefs) = HudWayChannels(
-        way = way, can = HudCanChannel(helper), gateway = gateway, prefs = prefs,
+    private fun channels(prefs: SharedPreferences = this.prefs) = HudWayChannels(
+        can = HudCanChannel(helper), gateway = gateway, prefs = prefs,
         position = { HudLauncherMapCnFrames.Position(53.9, 27.56) },
     ).apply {
         snapshot = { this@HudWayChannelsTest.snapshot }
@@ -122,98 +122,64 @@ class HudWayChannelsTest {
     private val minutes = HudCanChannel.FID_REST_MINUTES
     private val seconds = HudCanChannel.FID_REST_SECONDS
     private val arrive = HudCanChannel.FID_ARRIVE_MINUTE
-    /** Way 3's rest of route: OpenBYD's five raw writes, then its SDK call. */
+    /** The rest of route: OpenBYD's five raw writes, then its SDK call. */
     private fun restCalls(h: Int, m: Int, mil: Long, arr: Int) = listOf(
         "set $mileage=$mil", "set $hours=$h", "set $minutes=$m", "set $seconds=0", "set $arrive=$arr", "sdk rest $h/$m/$mil",
     )
     /** ... and how OpenBYD's turnOffNavi blanks it. */
     private val restClear get() = listOf("set $mileage=-1", "set $hours=0", "set $minutes=0", "set $seconds=0", "set $arrive=0")
+    /** The guidance and the road alone, without the rest of route, the SDK and the family. */
+    private val canCalls get() = calls.filter { c -> c.startsWith("buf") || listOf(icon, ahead, dist).any { c.startsWith("set $it=") } }
     private val canAndSdk get() = calls.filter { it.startsWith("set") || it.startsWith("buf") || it.startsWith("sdk") }
 
-    // --- way 2: the CAN fields ---
+    // --- the CAN fields ---
 
-    @Test fun `way 2 writes the maneuver, distance and road on the first tick and nothing while they hold`() = runTest {
-        val c = channels(2)
+    @Test fun `writes the maneuver, distance and road on the first tick and nothing while they hold`() = runTest {
+        val c = channels()
         route()
         c.tick(active = true)
-        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=300", "buf $road=Main St"), calls)
+        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=300", "buf $road=Main St"), canCalls)
         calls.clear()
         c.tick(active = true)
         c.tick(active = true)
-        assertTrue(calls.isEmpty())
+        assertTrue(canCalls.isEmpty())
         assertTrue(prefs.getBoolean(HudWayChannels.KEY_CAN_LEFT, false))
     }
 
-    @Test fun `way 2 rewrites the guidance fields on a distance change and the road only when it changes`() = runTest {
-        val c = channels(2)
+    @Test fun `rewrites the guidance fields on a distance change and the road only when it changes`() = runTest {
+        val c = channels()
         route()
         c.tick(active = true)
         calls.clear()
         route(dist = 250)
         c.tick(active = true)
-        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=250"), calls)
+        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=250"), canCalls)
         calls.clear()
         route(dist = 250, road = "Side Rd")
         c.tick(active = true)
-        assertEquals(listOf("buf $road=Side Rd"), calls)
+        assertEquals(listOf("buf $road=Side Rd"), canCalls)
         calls.clear()
         route(gaode = 1, dist = 250, road = "Side Rd")
         c.tick(active = true)
-        assertEquals(listOf("set $icon=1", "set $ahead=1", "set $dist=250"), calls)
-    }
-
-    /** Way 2 must not change by a single write or its order: start, icon change, distance change,
-     *  street change and end, with the remaining time and distance known all along. */
-    @Test fun `way 2 pins its whole write sequence for a route`() = runTest {
-        val c = channels(2)
-        route(gaode = 2, dist = 300, road = "Main St", total = 12_000, eta = 800)
-        c.tick(active = true)
-        route(gaode = 1, dist = 300, road = "Main St", total = 11_900, eta = 790)
-        c.tick(active = true)
-        route(gaode = 1, dist = 200, road = "Main St", total = 11_800, eta = 780)
-        c.tick(active = true)
-        route(gaode = 1, dist = 200, road = "Side Rd", total = 11_700, eta = 700)
-        c.tick(active = true)
-        c.tick(active = true)
-        c.tick(active = false)
-        assertEquals(
-            listOf(
-                "set $icon=2", "set $ahead=2", "set $dist=300", "buf $road=Main St",
-                "set $icon=1", "set $ahead=1", "set $dist=300",
-                "set $icon=1", "set $ahead=1", "set $dist=200",
-                "buf $road=Side Rd",
-            ) + clearCalls,
-            calls.filterNot { it.startsWith("read") },
-        )
-        assertFalse(prefs.contains(HudWayChannels.KEY_CAN_LEFT))
-        val end = lines.single { it.startsWith("hud way: route end") }
-        assertEquals("hud way: route end way=2 can accepted=11 refused=0 clear=ok", end)
-    }
-
-    @Test fun `way 2 starts nothing on the gateway`() = runTest {
-        val c = channels(2)
-        route()
-        repeat(5) { c.tick(active = true) }
-        c.tick(active = false)
-        assertTrue(calls.none { it.startsWith("start") || it.startsWith("fire") || it.startsWith("stop") })
+        assertEquals(listOf("set $icon=1", "set $ahead=1", "set $dist=250"), canCalls)
     }
 
     @Test fun `the route end blanks the CAN fields with distance 0 once and forgets the leftover`() = runTest {
-        val c = channels(2)
+        val c = channels()
         route()
         c.tick(active = true)
         calls.clear()
         c.tick(active = false)
-        assertEquals(clearCalls, calls.filterNot { it.startsWith("read") })
+        assertEquals(clearCalls, canCalls)
         assertFalse(prefs.contains(HudWayChannels.KEY_CAN_LEFT))
         calls.clear()
         c.tick(active = false)
         c.close()
-        assertTrue(calls.isEmpty())
+        assertTrue(canCalls.isEmpty())
     }
 
     @Test fun `after a close the loop writes and starts nothing until the next arm reopens it`() = runTest {
-        val c = channels(3)
+        val c = channels()
         route()
         c.tick(active = true)
         c.close()
@@ -227,54 +193,39 @@ class HudWayChannelsTest {
         assertTrue(calls.toString(), calls.contains("set $dist=250") && calls.containsAll(starts))
     }
 
-    @Test fun `a held loop leaves the CAN leftover of the HUD check alone`() = runTest {
-        prefs.edit().putBoolean(HudWayChannels.KEY_CAN_LEFT, true).commit()
-        var held = true
-        val c = channels(2)
-        c.start(backgroundScope, held = { held }) { false }
-        testScheduler.advanceTimeBy(HudWayChannels.RETRY_MS * 2)
-        testScheduler.runCurrent()
-        assertTrue(calls.toString(), calls.isEmpty())
-        assertTrue(prefs.contains(HudWayChannels.KEY_CAN_LEFT))
-        held = false
-        testScheduler.advanceTimeBy(HudWayChannels.PERIOD_MS * 2)
-        testScheduler.runCurrent()
-        assertEquals(clearCalls, calls)
-    }
-
     @Test fun `close before any write writes nothing`() = runTest {
-        val c = channels(3)
+        val c = channels()
         c.tick(active = false)
         c.close()
         assertTrue(calls.isEmpty())
     }
 
     @Test fun `a refused clear keeps the leftover and is retried every 5 s, not every tick`() = runTest {
-        val c = channels(2)
+        val c = channels()
         route()
         c.tick(active = true)
         writeRc = -1
         calls.clear()
         c.tick(active = false)
-        assertEquals(4, calls.size)
+        assertEquals(4, canCalls.size)
         assertTrue(prefs.getBoolean(HudWayChannels.KEY_CAN_LEFT, false))
         calls.clear()
         repeat((HudArming.CHECK_PERIOD_MS / HudWayChannels.PERIOD_MS).toInt() - 1) { c.tick(active = false) }
-        assertTrue(calls.isEmpty())
+        assertTrue(canCalls.isEmpty())
         writeRc = 0
         c.tick(active = false)
-        assertEquals(clearCalls, calls)
+        assertEquals(clearCalls, canCalls)
         assertFalse(prefs.contains(HudWayChannels.KEY_CAN_LEFT))
     }
 
     @Test fun `a new route after the end writes again from scratch`() = runTest {
-        val c = channels(2)
+        val c = channels()
         route()
         c.tick(active = true)
         c.tick(active = false)
         calls.clear()
         c.tick(active = true)
-        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=300", "buf $road=Main St"), calls)
+        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=300", "buf $road=Main St"), canCalls)
     }
 
     @Test fun `a turn kind out of OpenBYD's icon range goes out blank`() {
@@ -290,17 +241,10 @@ class HudWayChannelsTest {
         }
     }
 
-    @Test fun `way 2 writes slight right as icon 5 into both icon fids`() = runTest {
-        val c = channels(2)
-        route(gaode = NavManeuverCodes.GAODE_SLIGHT_RIGHT)
-        c.tick(active = true)
-        assertEquals(listOf("set $icon=5", "set $ahead=5", "set $dist=300", "buf $road=Main St"), calls)
-    }
-
-    @Test fun `way 3 sends slight right as icon 5 with OpenBYD's main action for it`() = runTest {
+    @Test fun `sends slight right as icon 5 with OpenBYD's main action for it`() = runTest {
         val sent = mutableListOf<Pair<Long, ByteArray>>()
         every { gateway.fireEvent(any(), any()) } answers { sent += firstArg<Long>() to secondArg<ByteArray>(); 0 }
-        val c = channels(3)
+        val c = channels()
         route(gaode = NavManeuverCodes.GAODE_SLIGHT_RIGHT)
         c.tick(active = true)
         val routeId = HudLauncherMapCnFrames.newRouteId(Random(3))
@@ -331,22 +275,15 @@ class HudWayChannelsTest {
         assertEquals("shch".repeat(100).take(127), HudWayChannels.roadName("щ".repeat(100)))
     }
 
-    @Test fun `way 2 writes a Cyrillic road in Latin`() = runTest {
-        val c = channels(2)
+    @Test fun `writes a Cyrillic road in Latin`() = runTest {
+        val c = channels()
         route(road = "Проспект Независимости")
         c.tick(active = true)
         assertTrue(calls.toString(), calls.contains("buf $road=Prospekt Nezavisimosti"))
     }
 
-    @Test fun `the distance is kept in the instrument's range`() = runTest {
-        val c = channels(2)
-        route(dist = 20_000_000)
-        c.tick(active = true)
-        assertTrue(calls.contains("set $dist=16777214"))
-    }
-
-    @Test fun `way 2 lifts 1 to 10 m to 11 m like the SOME IP frame and keeps the unknown 0 (#294)`() = runTest {
-        val c = channels(2)
+    @Test fun `lifts 1 to 10 m to 11 m like the SOME IP frame and keeps the unknown 0 (#294)`() = runTest {
+        val c = channels()
         route(dist = 3)
         c.tick(active = true)
         assertTrue(calls.toString(), calls.contains("set $dist=11"))
@@ -360,15 +297,15 @@ class HudWayChannelsTest {
         assertTrue(calls.toString(), calls.contains("set $dist=12"))
     }
 
-    // --- way 3: the LAUNCHER_MAP_CN family on top ---
+    // --- the LAUNCHER_MAP_CN family on top ---
 
     private val starts = HudLauncherMapCnFrames.SERVICE_IDS.map { "start 0x${it.toString(16)}" }
     private val stops = HudLauncherMapCnFrames.SERVICE_IDS.map { "stop 0x${it.toString(16)}" }
 
-    @Test fun `way 3 starts the six services at the route start and sends the update set every tick`() = runTest {
+    @Test fun `starts the six services at the route start and sends the update set every tick`() = runTest {
         val sent = mutableListOf<Pair<Long, ByteArray>>()
         every { gateway.fireEvent(any(), any()) } answers { sent += firstArg<Long>() to secondArg<ByteArray>(); 0 }
-        val c = channels(3)
+        val c = channels()
         route()
         c.tick(active = true)
         c.tick(active = true)
@@ -381,14 +318,14 @@ class HudWayChannelsTest {
         }
         assertEquals(expected.map { it.topic }, sent.map { it.first })
         expected.zip(sent).forEach { (e, a) -> assertTrue(e.payload.contentEquals(a.second)) }
-        // CAN too, as in way 2.
+        // CAN too.
         assertTrue(calls.contains("set $dist=300"))
     }
 
-    @Test fun `way 3 lifts 1 to 10 m to 11 m in its maneuver frame and keeps 0 as it is (#294)`() = runTest {
+    @Test fun `lifts 1 to 10 m to 11 m in its maneuver frame and keeps 0 as it is (#294)`() = runTest {
         val sent = mutableListOf<Pair<Long, ByteArray>>()
         every { gateway.fireEvent(any(), any()) } answers { sent += firstArg<Long>() to secondArg<ByteArray>(); 0 }
-        val c = channels(3)
+        val c = channels()
         val routeId = HudLauncherMapCnFrames.newRouteId(Random(3))
         fun frames(dist: Int, counter: Int) =
             HudLauncherMapCnFrames.update(2, dist, 12_000, 800, HudLauncherMapCnFrames.Position(53.9, 27.56), routeId, counter, 1_700_000_000_000L)
@@ -401,9 +338,9 @@ class HudWayChannelsTest {
         expected.zip(sent).forEach { (e, a) -> assertTrue(e.payload.contentEquals(a.second)) }
     }
 
-    @Test fun `way 3 looks up the position at the route start and then every 5 s, not every tick`() = runTest {
+    @Test fun `looks up the position at the route start and then every 5 s, not every tick`() = runTest {
         var lookups = 0
-        val c = HudWayChannels(3, HudCanChannel(helper), gateway, prefs) {
+        val c = HudWayChannels(HudCanChannel(helper), gateway, prefs) {
             lookups++
             HudLauncherMapCnFrames.Position.DEFAULT
         }.apply { snapshot = { this@HudWayChannelsTest.snapshot } }
@@ -416,8 +353,8 @@ class HudWayChannelsTest {
         assertEquals(2, lookups)
     }
 
-    @Test fun `way 3 at the route end blanks the CAN fields, then sends the off events and stops the six services`() = runTest {
-        val c = channels(3)
+    @Test fun `at the route end blanks the CAN fields, then sends the off events and stops the six services`() = runTest {
+        val c = channels()
         route()
         c.tick(active = true)
         calls.clear()
@@ -431,10 +368,10 @@ class HudWayChannelsTest {
         assertFalse(prefs.contains(HudWayChannels.KEY_REST_LEFT))
     }
 
-    // --- way 3: OpenBYD's SDK calls and the rest of route on top of the CAN fields ---
+    // --- OpenBYD's SDK calls and the rest of route on top of the CAN fields ---
 
-    @Test fun `way 3 follows the three guidance writes with the SDK call on every icon or distance change`() = runTest {
-        val c = channels(3)
+    @Test fun `follows the three guidance writes with the SDK call on every icon or distance change`() = runTest {
+        val c = channels()
         route()
         c.tick(active = true)
         assertEquals(
@@ -454,8 +391,8 @@ class HudWayChannelsTest {
         assertEquals(listOf("set $icon=1", "set $ahead=1", "set $dist=250", "sdk guidance 1/250"), canAndSdk)
     }
 
-    @Test fun `way 3 hands the SDK the clamped icon and distance`() = runTest {
-        val c = channels(3)
+    @Test fun `hands the SDK the clamped icon and distance`() = runTest {
+        val c = channels()
         route(gaode = 150, dist = 20_000_000)
         c.tick(active = true)
         assertTrue(calls.toString(), canAndSdk.take(4) == listOf("set $icon=0", "set $ahead=0", "set $dist=16777214", "sdk guidance 0/16777214"))
@@ -465,8 +402,8 @@ class HudWayChannelsTest {
         assertEquals(listOf("set $icon=5", "set $ahead=5", "set $dist=0", "sdk guidance 5/0"), canAndSdk)
     }
 
-    @Test fun `way 3 follows the street write with the SDK street call, the same Latin string`() = runTest {
-        val c = channels(3)
+    @Test fun `follows the street write with the SDK street call, the same Latin string`() = runTest {
+        val c = channels()
         route(road = "Проспект Независимости")
         c.tick(active = true)
         calls.clear()
@@ -479,8 +416,8 @@ class HudWayChannelsTest {
         assertEquals(listOf("buf $road=Shchukina", "sdk road Shchukina"), canAndSdk)
     }
 
-    @Test fun `way 3 writes the rest of route on change only and not while the time or the distance is unknown`() = runTest {
-        val c = channels(3)
+    @Test fun `writes the rest of route on change only and not while the time or the distance is unknown`() = runTest {
+        val c = channels()
         route(total = 0, eta = 800)
         c.tick(active = true)
         route(total = 12_000, eta = 0)
@@ -505,7 +442,7 @@ class HudWayChannelsTest {
     }
 
     @Test fun `a route without the rest of route ends without its clear`() = runTest {
-        val c = channels(3)
+        val c = channels()
         route(total = 0, eta = 0)
         c.tick(active = true)
         calls.clear()
@@ -514,7 +451,7 @@ class HudWayChannelsTest {
     }
 
     @Test fun `a refused rest write is tried again in 5 s, not every tick`() = runTest {
-        val c = channels(3)
+        val c = channels()
         route()
         c.tick(active = true)
         calls.clear()
@@ -547,8 +484,8 @@ class HudWayChannelsTest {
         assertEquals(HudCanChannel.Rest(0, 10, 1_000L, 53), rest(600, 1_000, TimeZone.getTimeZone("Asia/Kolkata")))
     }
 
-    @Test fun `way 3 ends the route by blanking the rest of route after the CAN fields`() = runTest {
-        val c = channels(3)
+    @Test fun `ends the route by blanking the rest of route after the CAN fields`() = runTest {
+        val c = channels()
         route()
         c.tick(active = true)
         calls.clear()
@@ -559,7 +496,7 @@ class HudWayChannelsTest {
     }
 
     @Test fun `a refused rest clear keeps only its own leftover and is retried in 5 s without the CAN fields`() = runTest {
-        val c = channels(3)
+        val c = channels()
         route()
         c.tick(active = true)
         var mileageRc = -1
@@ -584,7 +521,7 @@ class HudWayChannelsTest {
     }
 
     @Test fun `a refused CAN clear keeps only its own leftover, the accepted rest clear is not repeated`() = runTest {
-        val c = channels(3)
+        val c = channels()
         route()
         c.tick(active = true)
         bufRc = { -1 }
@@ -636,7 +573,7 @@ class HudWayChannelsTest {
         assertFalse(prefs.contains(HudWayChannels.KEY_CAN_LEFT) || prefs.contains(HudWayChannels.KEY_REST_LEFT))
     }
 
-    @Test fun `a rest leftover alone, its CAN key gone with the HUD check's clear, is blanked without the CAN fields`() = runTest {
+    @Test fun `a rest leftover alone, its CAN key gone, is blanked without the CAN fields`() = runTest {
         prefs.edit().putBoolean(HudWayChannels.KEY_REST_LEFT, true).commit()
         assertTrue(HudWayChannels.clearCanLeftover(HudCanChannel(helper), prefs))
         assertEquals(restClear, calls)
@@ -644,7 +581,7 @@ class HudWayChannelsTest {
         // The loop takes it as its own leftover too.
         prefs.edit().putBoolean(HudWayChannels.KEY_REST_LEFT, true).commit()
         calls.clear()
-        channels(3).tick(active = false)
+        channels().tick(active = false)
         assertEquals(restClear, calls)
         assertFalse(prefs.contains(HudWayChannels.KEY_REST_LEFT))
     }
@@ -661,7 +598,7 @@ class HudWayChannelsTest {
         assertTrue(prefs.contains(HudWayChannels.KEY_REST_LEFT))
     }
 
-    /** One way 3 route against one SDK answer: what the SDK got, its unavailable line (null = none)
+    /** One route against one SDK answer: what the SDK got, its unavailable line (null = none)
      *  and the route end's SDK counts; [next] checks a second route where it matters. */
     private class SdkCase(
         val label: String,
@@ -692,7 +629,7 @@ class HudWayChannelsTest {
             calls.clear()
             lines.clear()
             sdkReply = case.reply
-            val c = channels(3)
+            val c = channels()
             sdkRouteOf(c)
             val label = "case: ${case.label}"
             assertEquals(label, sdkRouteRaw, canAndSdk.filterNot { it.startsWith("sdk") })
@@ -733,11 +670,11 @@ class HudWayChannelsTest {
     ) + clearCalls + restClear
 
     /** The #269 Sea Lion 06 route shape: arrow 2 held while the distance falls, then changing. */
-    @Test fun `way 3 on the 269 route writes OpenBYD's whole set`() = runTest {
+    @Test fun `on the 269 route writes OpenBYD's whole set`() = runTest {
         val rows = requireNotNull(javaClass.classLoader?.getResource("hud/way3-route-269.txt")).readText().lines()
             .filter { it.isNotBlank() && !it.startsWith("#") }
             .map { it.split("\t") }
-        val c = channels(3)
+        val c = channels()
         rows.forEach { row ->
             route(gaode = row[0].toInt(), dist = row[1].toInt(), road = row[2], total = row[3].toInt(), eta = row[4].toInt())
             c.tick(active = true)
@@ -759,8 +696,8 @@ class HudWayChannelsTest {
         assertTrue(lines.single { it.startsWith("hud way: route end") }.contains("can accepted=59 refused=0 clear=ok sdk accepted=17 refused=0 absent=0"))
     }
 
-    @Test fun `way 3 stops on an unbound gateway keep the family leftover for the next start`() = runTest {
-        val c = channels(3)
+    @Test fun `stops on an unbound gateway keep the family leftover for the next start`() = runTest {
+        val c = channels()
         route()
         c.tick(active = true)
         stopRc = { -1 }
@@ -769,7 +706,7 @@ class HudWayChannelsTest {
     }
 
     @Test fun `a stop that threw in the binder keeps the family leftover`() = runTest {
-        val c = channels(3)
+        val c = channels()
         route()
         c.tick(active = true)
         // -2: the transact threw (DeadObjectException); the five before it answered.
@@ -780,7 +717,7 @@ class HudWayChannelsTest {
     }
 
     @Test fun `an off event that threw keeps the family leftover though every stop answered`() = runTest {
-        val c = channels(3)
+        val c = channels()
         route()
         c.tick(active = true)
         every { gateway.fireEvent(0x4000d000d8001L, any()) } answers { calls += "fire 0x4000d000d8001"; -2 }
@@ -790,7 +727,7 @@ class HudWayChannelsTest {
     }
 
     @Test fun `a family marker that does not reach the disk starts no family for the route and says so`() = runTest {
-        val c = channels(3, flaky)
+        val c = channels(flaky)
         route()
         repeat(3) { c.tick(active = true) }
         assertTrue(calls.toString(), calls.none { it.startsWith("start") || it.startsWith("fire") })
@@ -803,27 +740,27 @@ class HudWayChannelsTest {
     // --- writes the car refused ---
 
     @Test fun `a refused road write is tried again in 5 s, not every tick`() = runTest {
-        val c = channels(2)
+        val c = channels()
         route()
         c.tick(active = true)
         calls.clear()
         bufRc = { -1 }
         route(road = "Side Rd")
         c.tick(active = true)
-        assertEquals(listOf("buf $road=Side Rd"), calls)
+        assertEquals(listOf("buf $road=Side Rd"), canCalls)
         calls.clear()
         repeat((HudWayChannels.RETRY_MS / HudWayChannels.PERIOD_MS).toInt() - 1) { c.tick(active = true) }
-        assertTrue(calls.toString(), calls.isEmpty())
+        assertTrue(calls.toString(), canCalls.isEmpty())
         bufRc = { 0 }
         c.tick(active = true)
-        assertEquals(listOf("buf $road=Side Rd"), calls)
+        assertEquals(listOf("buf $road=Side Rd"), canCalls)
         calls.clear()
         c.tick(active = true)
-        assertTrue(calls.isEmpty())
+        assertTrue(canCalls.isEmpty())
     }
 
     @Test fun `a refused guidance write is tried again in 5 s`() = runTest {
-        val c = channels(2)
+        val c = channels()
         route()
         c.tick(active = true)
         calls.clear()
@@ -831,17 +768,17 @@ class HudWayChannelsTest {
         bufRc = { 0 }
         route(dist = 250)
         c.tick(active = true)
-        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=250"), calls)
+        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=250"), canCalls)
         calls.clear()
         repeat((HudWayChannels.RETRY_MS / HudWayChannels.PERIOD_MS).toInt() - 1) { c.tick(active = true) }
-        assertTrue(calls.toString(), calls.isEmpty())
+        assertTrue(calls.toString(), canCalls.isEmpty())
         writeRc = 0
         c.tick(active = true)
-        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=250"), calls)
+        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=250"), canCalls)
     }
 
     @Test fun `a road the car keeps refusing does not slow the distance down`() = runTest {
-        val c = channels(2)
+        val c = channels()
         bufRc = { -1 }
         route(dist = 300)
         c.tick(active = true)
@@ -850,21 +787,21 @@ class HudWayChannelsTest {
         c.tick(active = true)
         route(dist = 280)
         c.tick(active = true)
-        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=290", "set $icon=2", "set $ahead=2", "set $dist=280"), calls)
+        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=290", "set $icon=2", "set $ahead=2", "set $dist=280"), canCalls)
     }
 
     @Test fun `a CAN marker that does not reach the disk holds the writes, says so and is tried again in 5 s`() = runTest {
-        val c = channels(2, flaky)
+        val c = channels(flaky)
         route()
         c.tick(active = true)
-        assertTrue(calls.toString(), calls.isEmpty())
+        assertTrue(calls.toString(), canCalls.isEmpty())
         assertFalse(prefs.contains(HudWayChannels.KEY_CAN_LEFT))
         assertTrue(lines.toString(), lines.any { it.contains("marker not saved what=can") })
         saveFails = false
         repeat((HudWayChannels.RETRY_MS / HudWayChannels.PERIOD_MS).toInt() - 1) { c.tick(active = true) }
-        assertTrue(calls.toString(), calls.isEmpty())
+        assertTrue(calls.toString(), canCalls.isEmpty())
         c.tick(active = true)
-        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=300", "buf $road=Main St"), calls)
+        assertEquals(listOf("set $icon=2", "set $ahead=2", "set $dist=300", "buf $road=Main St"), canCalls)
         assertTrue(prefs.getBoolean(HudWayChannels.KEY_CAN_LEFT, false))
     }
 
@@ -916,26 +853,26 @@ class HudWayChannelsTest {
 
     // --- diagnostics ---
 
-    @Test fun `each route leaves one start and one end line with the channels and the CAN counts`() = runTest {
-        val c = channels(3)
+    @Test fun `each route leaves one start and one end line with the services and the CAN counts`() = runTest {
+        val c = channels()
         route()
         c.tick(active = true)
         route(dist = 200)
         c.tick(active = true)
         c.tick(active = false)
         val start = lines.single { it.startsWith("hud way: route start") }
-        assertTrue(start, start.contains("way=3") && start.contains("channels=can,someip-lmcn") && start.contains("services={"))
+        assertTrue(start, start.contains("services={"))
         val end = lines.single { it.startsWith("hud way: route end") }
         // Two guidance writes of three fids, one road write and the rest of route's five: twelve accepted.
         assertTrue(end, end.contains("can accepted=12 refused=0") && end.contains("clear=ok") && end.contains("fire={"))
         val events = trace.events()
-        assertTrue(events.any { it.contains("way-route ") && it.contains("way=3") && it.contains("started=6/6") })
+        assertTrue(events.any { it.contains("way-route ") && it.contains("started=6/6") })
         assertTrue(events.any { it.contains("way-route-end") && it.contains("can-ok=12") && it.contains("can-refused=0") })
         assertEquals(12, c.canAccepted)
     }
 
     @Test fun `coordinates never reach a line or a trace event`() = runTest {
-        val c = channels(3)
+        val c = channels()
         route()
         c.tick(active = true)
         c.tick(active = false)
@@ -946,7 +883,7 @@ class HudWayChannelsTest {
 
     @Test fun `one CAN readback per route, after its first turn kind other than 0, off the tick`() = runTest {
         coEvery { helper.readBatch(any()) } answers { calls += "read"; listOf(0 to 2, 0 to 300) }
-        val c = channels(2).apply { readbackScope = this@runTest }
+        val c = channels().apply { readbackScope = this@runTest }
         route(gaode = 0)
         c.tick(active = true)
         runCurrent()
@@ -970,7 +907,7 @@ class HudWayChannelsTest {
     }
 
     @Test fun `the CAN road's script class is traced when it changes, never the name`() = runTest {
-        val c = channels(2)
+        val c = channels()
         route(road = "Main St")
         c.tick(active = true)
         route(road = "Second St")                   // same class: no line

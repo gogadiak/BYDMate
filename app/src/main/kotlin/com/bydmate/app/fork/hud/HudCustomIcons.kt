@@ -6,12 +6,10 @@ import android.util.Log
 import java.util.concurrent.atomic.AtomicInteger
 
 /** fork: our own HUD maneuver icons, shipped in assets/navi_fork/0x<hex>.png (38x41, same format as the
- *  author's assets/navi). Switchable; priority when on: navi_fork -> built-in BYDMate -> the navigator's own. */
+ *  author's assets/navi). Priority: navi_fork -> built-in BYDMate -> the navigator's own. */
 object HudCustomIcons {
     private const val TAG = "HudCustomIcons"
     private const val ASSET_DIR = "navi_fork"
-    private const val PREFS = "bydmate_fork_hud"
-    private const val KEY_ENABLED = "custom_icons"
 
     enum class Source { CUSTOM, BYDMATE, NAVIGATOR }
 
@@ -32,20 +30,8 @@ object HudCustomIcons {
     @Volatile private var source: AssetSource? = null
     @Volatile private var icons: Map<Int, ByteArray>? = null
 
-    /** Cached switch «Использовать свои иконки для навигатора»; default off. While off no asset is read. */
-    @Volatile var enabled: Boolean = false
-        internal set
-
     fun init(context: Context) {
         source = Assets(context.applicationContext.assets)
-        enabled = runCatching {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
-        }.getOrDefault(false)
-    }
-
-    fun setEnabled(context: Context, on: Boolean) {
-        enabled = on
-        runCatching { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, on).apply() }
     }
 
     internal fun resetForTest(s: AssetSource?) {
@@ -53,11 +39,8 @@ object HudCustomIcons {
         used.forEach { it.set(0) }
     }
 
-    /** Our icon for a Gaode maneuver code, or null. Loads navi_fork once, on the first call while the switch is on. */
-    fun iconFor(code: Int): ByteArray? {
-        if (!enabled || code <= 0) return null
-        return (icons ?: load())[code]
-    }
+    /** Our icon for a Gaode maneuver code, or null. Loads navi_fork once, on the first call. */
+    fun iconFor(code: Int): ByteArray? = if (code <= 0) null else (icons ?: load())[code]
 
     private fun load(): Map<Int, ByteArray> = synchronized(lock) {
         icons ?: runCatching {
@@ -92,16 +75,12 @@ object HudCustomIcons {
     fun pickIcon(code: Int, builtin: (Int) -> ByteArray?, navigator: ByteArray?): ByteArray? =
         pick(code, ::iconFor, builtin, navigator).first
 
-    /** Ours, then built-in; for the HUD check frame (not counted). */
-    fun customOr(code: Int, builtin: (Int) -> ByteArray?): ByteArray? = iconFor(code) ?: builtin(code)
-
     fun counters(): List<Int> = used.map { it.get() }
 
     fun lines(): List<String> = runCatching {
         buildList {
             add("--- hud icons (fork) ---")
-            add("switch: ${if (enabled) "on" else "off"}")
-            add("icons loaded from navi_fork: ${icons?.size ?: (if (enabled) "not yet" else "not loaded")}")
+            add("icons loaded from navi_fork: ${icons?.size ?: "not yet"}")
             add("push-loop ticks by source (not maneuvers): custom=${used[0].get()} bydmate=${used[1].get()} navigator=${used[2].get()}")
         }
     }.getOrElse { listOf("--- hud icons (fork) ---", "(unavailable: ${it.javaClass.simpleName})") }

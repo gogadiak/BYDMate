@@ -185,7 +185,6 @@ class HudControllerTest {
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 300), NavGuidanceHub.Source.A11Y)
         val bridge = connectedBridge()
         val c = controller(bridge)
-        c.setMode(HudController.MODE_NAVI_STATUS)   // only mode 2 arms
         c.setEnabled(true)
         awaitTrue { runCatching { coVerify { helperClient.hudNaviStatus(2) } }.isSuccess }
         awaitTrue { runCatching { verify(atLeast = 5) { bridge.fireEvent(HudSomeIpBridge.TOPIC_NAVI, any()) } }.isSuccess }
@@ -236,6 +235,7 @@ class HudControllerTest {
         coEvery { helperBootstrap.ensureRunning() } returns true
         val state = leftoverCar()
         val c = controller(connectedBridge())
+        c.setClusterEnabled(false)
         c.startIfEnabled()
         assertEquals(HudController.Status.ON, c.status.value)
         coVerify(exactly = 1) { helperClient.hudNaviStatus(4) }
@@ -249,13 +249,12 @@ class HudControllerTest {
         coVerify(exactly = 1) { helperClient.hudNaviStatus(4) }   // nothing armed, nothing more to undo
     }
 
-    @Test fun `a leftover with a guided route is left to the arming loop in mode 2`() {
+    @Test fun `a leftover with a guided route is left to the arming loop`() {
         installSomeIp()
         coEvery { helperBootstrap.ensureRunning() } returns true
         leftoverCar()
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 300), NavGuidanceHub.Source.A11Y)
         val c = controller(connectedBridge())
-        c.setMode(HudController.MODE_NAVI_STATUS)
         c.startIfEnabled()
         coVerify(exactly = 1) { helperClient.hudNaviStatus(2) }
         coVerify(exactly = 0) { helperClient.hudNaviStatus(4) }
@@ -293,7 +292,7 @@ class HudControllerTest {
         coEvery { helperBootstrap.ensureRunning() } returns true
         val c = controller(connectedBridge())
         c.setEnabled(true)
-        assertEquals(HudController.MODE_GLASS_ONLY, NavGuidanceHub.hudWay)
+        assertEquals(HudController.WAY_CLUSTER, NavGuidanceHub.hudWay)
         c.setEnabled(false)
         awaitTrue { c.status.value == HudController.Status.OFF }
         assertEquals(0, NavGuidanceHub.hudWay)

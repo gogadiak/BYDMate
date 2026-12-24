@@ -9,7 +9,7 @@ import java.text.Normalizer
  * the instrument's CAN road name takes no Cyrillic (the HUD of a Chinese car draws it blank or as
  * garbage), so each character goes through ICU's "Any-Latin; Latin-ASCII" on its own, Chinese
  * characters are kept, and the result is trimmed. A character ICU has no rule for passes as it is;
- * when ICU throws, the character only loses its diacritics. Only ways 2 and 3's CAN road name use
+ * when ICU throws, the character only loses its diacritics. Only the cluster's CAN road name use
  * it; the SOME/IP frames keep the navigator's text.
  *
  * Unlike OpenBYD, Russian and Belarusian letters go through our own practical table first: ICU's

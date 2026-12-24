@@ -291,16 +291,6 @@ class HudArmingTest {
         a.stop()
     }
 
-    @Test fun `a kept layout the HUD check owns is left alone`() = runTest {
-        val car = leftoverCar()
-        val a = arming(car)
-        a.start(backgroundScope, layoutOwned = { false }) { false }
-        advanceTimeBy(30_000); runCurrent()
-        assertTrue(car.calls.isEmpty())
-        assertEquals(1, prefs.getInt(HudArming.KEY_AS_FOUND, -1))
-        a.stop()
-    }
-
     @Test fun `no leftover key writes and reads nothing`() = runTest {
         val car = FakeCar()
         assertNull(arming(car).disarmLeftover())
@@ -590,20 +580,6 @@ class HudArmingTest {
         advanceTimeBy(1_100); runCurrent()
         assertTrue(lines.last().endsWith(" reason=guidance-off"))
         assertTrue(trace.events().single { it.contains(" disarm ") }.let { it.contains(" reason=guidance-off ") && it.endsWith("by=#$offId") })
-        a.stop()
-    }
-
-    @Test fun `a disarm the HUD check's pause brought says paused`() = runTest {
-        val car = FakeCar()
-        val lines = mutableListOf<String>()
-        var paused = false
-        val a = arming(car, lines)
-        a.start(backgroundScope, layoutOwned = { !paused }) { !paused }
-        runCurrent()
-        paused = true
-        advanceTimeBy(1_100); runCurrent()
-        assertTrue(lines.last().endsWith(" reason=paused"))
-        assertFalse(trace.events().single { it.contains(" disarm ") }.contains("by=#"))
         a.stop()
     }
 

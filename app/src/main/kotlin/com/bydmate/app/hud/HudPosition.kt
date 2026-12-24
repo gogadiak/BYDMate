@@ -7,7 +7,7 @@ import android.location.LocationManager
 import androidx.core.content.ContextCompat
 
 /**
- * The car's position for the LAUNCHER_MAP_CN family (HUD check step 4, way 3): the last known fix,
+ * The car's position for the LAUNCHER_MAP_CN family (the cluster hints): the last known fix,
  * GPS first, then network, but only when location access is already granted; otherwise OpenBYD's
  * own starting value [HudLauncherMapCnFrames.Position.DEFAULT]. Never asks for access, and the
  * coordinates never go to a log line, a trace event or the dump.

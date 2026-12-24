@@ -24,29 +24,27 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Ways 2 and 3 of the HUD output, on top of the frames and the raised status ([HudArming]):
- * way 2 adds the instrument's CAN guidance fields ([HudCanChannel]), written the way OpenBYD's
- * CanBydFidStrategy writes them: the icon id as is into both icon fids with the distance when
- * either changes, the road name (in Latin, as OpenBYD transliterates it) when it changes. Way 3
- * adds the rest of OpenBYD's CAN strategy, after those writes and never instead of them: the SDK
- * call after each (sendSimpleGuidanceInfo, sendNextPathName, through the daemon), the rest of route
- * with its SDK call when the remaining time or distance changes, and OpenBYD's LAUNCHER_MAP_CN
- * family ([HudLauncherMapCnFrames]): its six gateway services started at the route start, the
- * update set every [PERIOD_MS], the off events and the stops at the end. An SDK call the daemon or
- * the firmware cannot make is said once and not tried again until the next route.
+ * The hints on the instrument cluster, on top of the glass frames and the raised status ([HudArming]),
+ * written the way OpenBYD's CanBydFidStrategy writes them. The CAN guidance fields ([HudCanChannel]):
+ * the icon id into both icon fids with the distance when either changes, the road name (in Latin, as
+ * OpenBYD transliterates it) when it changes, the rest of route when the remaining time or distance
+ * changes, and after each of them its SDK call through the daemon. Then OpenBYD's LAUNCHER_MAP_CN
+ * family ([HudLauncherMapCnFrames]): its six gateway services started at the route start, the update
+ * set every [PERIOD_MS], the off events and the stops at the end. An SDK call the daemon or the
+ * firmware cannot make is said once and not tried again until the next route.
  *
  * Only while a route is guided and the status is up (`active`). [close] runs before every disarm
- * (route end, way change, HUD off, service stop): the CAN fields blanked with distance 0 (way 3's
- * rest of route as OpenBYD's turnOffNavi blanks it), then the family's off events and stopped services. What a process death leaves is kept in [prefs]
- * ([KEY_CAN_LEFT], [KEY_REST_LEFT], [KEY_LMCN_LEFT]), committed to disk before the first write it covers, and
- * cleaned at the next start (CAN values also by the next way 2 or 3 run, before its first disarm);
- * a refused CAN clear is kept too and tried again every [RETRY_MS], and so is a refused CAN write.
+ * (route end, cluster hints off, HUD off, service stop): the CAN fields blanked with distance 0 (the
+ * rest of route as OpenBYD's turnOffNavi blanks it), then the family's off events and stopped
+ * services. What a process death leaves is kept in [prefs] ([KEY_CAN_LEFT], [KEY_REST_LEFT],
+ * [KEY_LMCN_LEFT]), committed to disk before the first write it covers, and cleaned at the next
+ * start (CAN values also by the next run, before its first disarm); a refused CAN clear is kept too
+ * and tried again every [RETRY_MS], and so is a refused CAN write.
  */
 @Suppress("TooManyFunctions") // the route's open, writes, close and their log lines, kept in one place
 class HudWayChannels(
-    val way: Int,
     private val can: HudCanChannel,
-    private val gateway: HudSomeIpBridge?,
+    private val gateway: HudSomeIpBridge,
     private val prefs: SharedPreferences,
     private val position: () -> HudLauncherMapCnFrames.Position,
 ) {
@@ -57,7 +55,7 @@ class HudWayChannels(
     /** The car's clock for the arrival minute. */
     internal var zone: () -> TimeZone = { TimeZone.getDefault() }
 
-    /** CAN guidance writes since this way started, for the dump; the clears are not counted. */
+    /** CAN guidance writes since this start, for the dump; the clears are not counted. */
     @Volatile var canAccepted: Long = 0L
         private set
     @Volatile var canRefused: Long = 0L
@@ -65,13 +63,12 @@ class HudWayChannels(
 
     private val lock = Mutex()
     private var job: Job? = null
-    private var held: () -> Boolean = { false }
     @Volatile private var closing = false
     private var routeOpen = false
     /** Our values may be on the instrument: kept before the first write, dropped by an accepted
-     *  clear. Read from [prefs], so values a process death left are this way's to clear too. */
+     *  clear. Read from [prefs], so values a process death left are ours to clear too. */
     private val canDirty: Boolean get() = prefs.contains(KEY_CAN_LEFT)
-    /** Way 3's rest of route may be on the instrument; cleared with the CAN fields. */
+    /** The rest of route may be on the instrument; cleared with the CAN fields. */
     private val restDirty: Boolean get() = prefs.contains(KEY_REST_LEFT)
     private val dirty: Boolean get() = canDirty || restDirty
     /** What the instrument accepted last; a refused write waits [RETRY_MS] before it is tried again. */
@@ -81,10 +78,10 @@ class HudWayChannels(
     private var roadWaitMs = 0L
     /** The navigator's road and what [roadName] made of it: the transliteration runs on a change only. */
     private var roadMemo: Pair<String, String>? = null
-    /** Way 3's rest of route the instrument accepted last: hours, minutes, mileage, as OpenBYD compares it. */
+    /** The rest of route the instrument accepted last: hours, minutes, mileage, as OpenBYD compares it. */
     private var lastRest: Triple<Int, Int, Long>? = null
     private var restWaitMs = 0L
-    /** Way 3's SDK calls this route; a method in [sdkOff] (all of them after [SDK_ALL]) is not called again. */
+    /** The SDK calls this route; a method in [sdkOff] (all of them after [SDK_ALL]) is not called again. */
     private var sdkAccepted = 0
     private var sdkRefused = 0
     private var sdkAbsent = 0
@@ -105,26 +102,15 @@ class HudWayChannels(
     /** Script class of the last road name written this route (#269); traced when it changes. */
     private var roadScript: String? = null
 
-    private val lmcn: Boolean get() = way >= HudController.MODE_LMCN && gateway != null
-    /** Way 3: OpenBYD's SDK calls and rest of route on top of way 2's writes. */
-    private val openBydSet: Boolean get() = way >= HudController.MODE_LMCN
-    /** This route runs the family: way 3 with its marker on disk. */
+    /** This route runs the family: its marker is on disk. */
     private var lmcnRoute = false
 
-    /** The loop: [active] = a route is guided and the status is up. While [held] (the HUD check
-     *  runs, its CAN and family markers are the same keys) it does nothing at all. [closed]: a way
-     *  change during the cleanup and disarm ([HudArming.closing]); it waits for the same next arm. */
-    fun start(scope: CoroutineScope, held: () -> Boolean = { false }, closed: Boolean = false, active: () -> Boolean) {
+    /** The loop: [active] = a route is guided and the status is up. */
+    fun start(scope: CoroutineScope, active: () -> Boolean) {
         if (job?.isActive == true) return
-        this.held = held
         readbackScope = scope
-        if (closed) closing = true
         job = scope.launch {
             while (isActive) {
-                if (runCatching { held() }.getOrDefault(true)) {
-                    delay(PERIOD_MS)
-                    continue
-                }
                 val on = runCatching { active() }.getOrDefault(false)
                 runCatching { tick(on) }.onFailure {
                     if (it is CancellationException) throw it
@@ -135,15 +121,10 @@ class HudWayChannels(
         }
     }
 
-    /** Stops the loop and cleans up what the route left; while [held] only the loop stops, the
-     *  HUD check's restore cleans its own values up. */
+    /** Stops the loop and cleans up what the route left. */
     suspend fun stop() {
         job?.cancelAndJoin()
         job = null
-        if (runCatching { held() }.getOrDefault(true)) {
-            log("hud way: stop while held, cleanup left to the HUD check")
-            return
-        }
         withContext(NonCancellable) { close() }
     }
 
@@ -174,7 +155,7 @@ class HudWayChannels(
         val s = snapshot()
         if (!routeOpen) openLocked()
         writeCan(s)
-        if (openBydSet) writeRest(s)
+        writeRest(s)
         if (lmcnRoute) fireUpdate(s)
     }
 
@@ -193,28 +174,20 @@ class HudWayChannels(
         sdkOff.clear()
         readbackDue = true
         roadScript = null
-        val bridge = gateway
-        lmcnRoute = false
-        if (lmcn && bridge != null) {
-            routeId = HudLauncherMapCnFrames.newRouteId(random)
-            // Kept on disk before the first start: a process death from here on leaves the family up.
-            lmcnRoute = mark("lmcn", KEY_LMCN_LEFT) { putLong(KEY_LMCN_LEFT, routeId) }
-        }
-        if (lmcnRoute && bridge != null) {
+        routeId = HudLauncherMapCnFrames.newRouteId(random)
+        // Kept on disk before the first start: a process death from here on leaves the family up.
+        lmcnRoute = mark("lmcn", KEY_LMCN_LEFT) { putLong(KEY_LMCN_LEFT, routeId) }
+        if (lmcnRoute) {
             counter = 0
             positionAgeMs = RETRY_MS
             HudLauncherMapCnFrames.SERVICE_IDS.forEach { id ->
-                val rc = runCatching { bridge.startService(id) }.getOrDefault(HudSomeIpBridge.THREW)
+                val rc = runCatching { gateway.startService(id) }.getOrDefault(HudSomeIpBridge.THREW)
                 lmcnServices[id] = rc
                 Trace.event(TraceArea.HUD, "way-service", "op" to "start", "id" to HudSomeIpBridge.hex(id), "rc" to rc)
             }
         }
-        val services = if (lmcn) " services=${HudSomeIpBridge.describeServices(lmcnServices)}" else ""
-        log("hud way: route start way=$way channels=${channels()}$services")
-        Trace.event(
-            TraceArea.HUD, "way-route", "way" to way, "channels" to channels(),
-            "started" to if (lmcn) HudSomeIpBridge.okCount(lmcnServices) else "none",
-        )
+        log("hud way: route start services=${HudSomeIpBridge.describeServices(lmcnServices)}")
+        Trace.event(TraceArea.HUD, "way-route", "started" to HudSomeIpBridge.okCount(lmcnServices))
     }
 
     private suspend fun writeCan(s: NavGuidanceHub.Snapshot) {
@@ -273,7 +246,7 @@ class HudWayChannels(
         Trace.event(TraceArea.HUD, "road", "chan" to "can", "script" to script, "len" to road.trim().length)
     }
 
-    /** Way 3: OpenBYD's sendRestRouteInfo when hours, minutes or mileage change, only while both the
+    /** OpenBYD's sendRestRouteInfo when hours, minutes or mileage change, only while both the
      *  remaining time and distance are known; the raw writes, then the SDK call. */
     private suspend fun writeRest(s: NavGuidanceHub.Snapshot) {
         restWaitMs = (restWaitMs - PERIOD_MS).coerceAtLeast(0L)
@@ -289,10 +262,10 @@ class HudWayChannels(
         sdk(HudSdkCall.RestRoute(rest.hours, rest.minutes, rest.mileageM))
     }
 
-    /** Way 3: one SDK call after its raw writes. A daemon that does not know the call stops them all
+    /** One SDK call after its raw writes. A daemon that does not know the call stops them all
      *  for the route, a method the firmware lacks or that throws stops itself; the first says so. */
     private suspend fun sdk(call: HudSdkCall) {
-        if (!openBydSet || SDK_ALL in sdkOff || call.method in sdkOff) return
+        if (SDK_ALL in sdkOff || call.method in sdkOff) return
         val reply = runCatching { can.sdk(call) }.getOrElse {
             if (it is CancellationException) throw it
             null
@@ -328,7 +301,6 @@ class HudWayChannels(
     }
 
     private fun fireUpdate(s: NavGuidanceHub.Snapshot) {
-        val bridge = gateway ?: return
         if (positionAgeMs >= RETRY_MS) {
             lastPosition = position()
             positionAgeMs = 0L
@@ -337,7 +309,7 @@ class HudWayChannels(
         HudLauncherMapCnFrames.update(
             iconId = openBydIcon(s.maneuverGaode), distanceM = glassDistance(s.distanceMeters), remainDistanceM = s.totalDistMeters,
             remainTimeS = s.etaSeconds, position = lastPosition, routeId = routeId, counter = counter, nowMs = nowMs(),
-        ).forEach { e -> HudSomeIpBridge.countFire(lmcnFires, e.topic, HudSomeIpBridge.fire(bridge, e)) }
+        ).forEach { e -> HudSomeIpBridge.countFire(lmcnFires, e.topic, HudSomeIpBridge.fire(gateway, e)) }
         counter = (counter + 1) and COUNTER_MASK
     }
 
@@ -352,10 +324,9 @@ class HudWayChannels(
             clear = if (ok) "ok" else "refused"
         }
         var stopped: Map<Long, Int> = emptyMap()
-        val bridge = gateway
-        if (bridge != null && lmcnServices.isNotEmpty()) {
-            val off = HudLauncherMapCnFrames.stop(routeId, nowMs()).map { e -> HudSomeIpBridge.fire(bridge, e).also { HudSomeIpBridge.countFire(lmcnFires, e.topic, it) } }
-            stopped = stopServices(bridge, lmcnServices.keys, prefs, off)
+        if (lmcnServices.isNotEmpty()) {
+            val off = HudLauncherMapCnFrames.stop(routeId, nowMs()).map { e -> HudSomeIpBridge.fire(gateway, e).also { HudSomeIpBridge.countFire(lmcnFires, e.topic, it) } }
+            stopped = stopServices(gateway, lmcnServices.keys, prefs, off)
             lmcnServices.clear()
         }
         if (routeOpen) logEnd(clear, stopped)
@@ -369,13 +340,15 @@ class HudWayChannels(
 
     private fun logEnd(clear: String, stopped: Map<Long, Int>) {
         val fired = HudSomeIpBridge.describeFires(lmcnFires)
-        val lmcnPart = if (lmcn) " fire=$fired stop=${HudSomeIpBridge.describeServices(stopped)}" else ""
-        val sdkPart = if (openBydSet) " sdk accepted=$sdkAccepted refused=$sdkRefused absent=$sdkAbsent" else ""
-        log("hud way: route end way=$way can accepted=$routeAccepted refused=$routeRefused clear=$clear$sdkPart$lmcnPart")
+        log(
+            "hud way: route end can accepted=$routeAccepted refused=$routeRefused clear=$clear " +
+                "sdk accepted=$sdkAccepted refused=$sdkRefused absent=$sdkAbsent " +
+                "fire=$fired stop=${HudSomeIpBridge.describeServices(stopped)}",
+        )
         Trace.event(
-            TraceArea.HUD, "way-route-end", "way" to way, "can-ok" to routeAccepted, "can-refused" to routeRefused,
+            TraceArea.HUD, "way-route-end", "can-ok" to routeAccepted, "can-refused" to routeRefused,
             "clear" to clear, "fired" to lmcnFires.values.sumOf { it.values.sum() },
-            "stopped" to if (lmcn) HudSomeIpBridge.okCount(stopped) else "none",
+            "stopped" to HudSomeIpBridge.okCount(stopped),
         )
         // A trace value holds 80 characters: each topic its own line.
         lmcnFires.forEach { (topic, counts) ->
@@ -383,14 +356,12 @@ class HudWayChannels(
         }
     }
 
-    private fun channels(): String = if (lmcn) "can,someip-lmcn" else "can"
-
     companion object {
         private const val TAG = "HudWayChannels"
 
         /** HUD prefs: our CAN guidance values may still be on the instrument. */
         const val KEY_CAN_LEFT = "hud_can_left"
-        /** HUD prefs: way 3's rest of route may still be on the instrument. */
+        /** HUD prefs: the rest of route may still be on the instrument. */
         const val KEY_REST_LEFT = "hud_rest_left"
         /** HUD prefs: the family's route id while its services may still be up. */
         const val KEY_LMCN_LEFT = "hud_lmcn_left"
@@ -450,22 +421,18 @@ class HudWayChannels(
             return HudCanChannel.Rest(hours, minutes, totalDistM.toLong().coerceIn(0L, MAX_REST_MILEAGE_M), arrive)
         }
 
-        /** Blanks the CAN fields with the SDK's invalid distance 0, then way 3's rest of route, each
+        /** Blanks the CAN fields with the SDK's invalid distance 0, then the rest of route, each
          *  only under its own marker and each marker forgotten on its own accepted clear; true when
          *  neither is left. */
         private suspend fun clearCan(can: HudCanChannel, prefs: SharedPreferences): Boolean {
-            if (prefs.contains(KEY_CAN_LEFT) && cleared(can.clear())) prefs.edit().remove(KEY_CAN_LEFT).apply()
+            if (prefs.contains(KEY_CAN_LEFT) && can.clear().all(::accepted)) prefs.edit().remove(KEY_CAN_LEFT).apply()
             if (prefs.contains(KEY_REST_LEFT) && can.clearRest().all(::accepted)) prefs.edit().remove(KEY_REST_LEFT).apply()
             return !prefs.contains(KEY_CAN_LEFT) && !prefs.contains(KEY_REST_LEFT)
         }
 
-        /** A clear the car took: all four writes accepted. The HUD check drops its marker on it too. */
-        internal fun cleared(sent: HudCanChannel.Sent): Boolean =
-            listOf(sent.iconRc, sent.iconAheadRc, sent.distRc, sent.roadRc).all(::accepted)
-
         /** Every off event and stop answered: not unbound (-1), not a transact that threw (-2), not a
-         *  call that threw here (-3). Only then the family's leftover key goes, the HUD check's too. */
-        internal fun stopsAnswered(rcs: Collection<Int>): Boolean = rcs.none { it in HudSomeIpBridge.THREW..UNBOUND }
+         *  call that threw here (-3). Only then the family's leftover key goes. */
+        private fun stopsAnswered(rcs: Collection<Int>): Boolean = rcs.none { it in HudSomeIpBridge.THREW..UNBOUND }
 
         /** CAN values a process death left: blanked and forgotten; kept when the car refused.
          *  True when nothing is left. */

@@ -28,9 +28,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 /**
- * «Способ вывода на стекло»: way 1 is 3.19.0's output untouched; way 2 adds the raised status and
- * the CAN guidance fields; way 3 adds the LAUNCHER_MAP_CN family. Whatever ends a route's output
- * (route end, way change, HUD off) blanks the CAN fields while the status is still up, then stops
+ * The cluster switched off is 3.19.0's output untouched; on, it adds the raised status, the CAN
+ * guidance fields and the LAUNCHER_MAP_CN family. Whatever ends a route's output (route end, the
+ * cluster off, HUD off) blanks the CAN fields while the status is still up, then stops
  * the family, then disarms; what a process death left is cleaned at the next start.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -129,7 +129,7 @@ class HudControllerWayTest {
             calls.drop(clearAt + canClear.size).none { it.startsWith(can) && !it.endsWith("=0") })
     }
 
-    // --- way 1 ---
+    // --- the glass alone ---
 
     /** 3.19.0's frames as 759f7046 built them: 300 m, 250 m, the clear frame. */
     private fun way1Reference(): List<Pair<Long, ByteArray>> =
@@ -142,7 +142,7 @@ class HudControllerWayTest {
                 topic.removePrefix("0x").toLong(16) to bytes
             }
 
-    @Test fun `way 1 sends 3_19_0's frames byte for byte on the navigation topic alone and writes nothing to the car`() {
+    @Test fun `the glass alone sends 3_19_0's frames byte for byte on the navigation topic alone and writes nothing to the car`() {
         car()
         val fired: MutableList<Pair<Long, ByteArray>> = Collections.synchronizedList(mutableListOf())
         every { bridge.fireEvent(any(), any()) } answers {
@@ -154,6 +154,7 @@ class HudControllerWayTest {
         fun sent() = synchronized(fired) { fired.toList() }
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 300, road = "Main St"), NavGuidanceHub.Source.A11Y)
         val c = controller()
+        c.setClusterEnabled(false)
         c.setEnabled(true)
         awaitTrue { sent().size >= 2 }
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 250, road = "Main St"), NavGuidanceHub.Source.A11Y)
@@ -179,7 +180,7 @@ class HudControllerWayTest {
         assertFalse(prefs().contains(HudWayChannels.KEY_LMCN_LEFT))
     }
 
-    @Test fun `way 1 frames carry the road as the navigator gave it, no transliteration`() {
+    @Test fun `the glass frames carry the road as the navigator gave it, no transliteration`() {
         car()
         val frames: MutableList<ByteArray> = Collections.synchronizedList(mutableListOf())
         every { bridge.fireEvent(HudSomeIpBridge.TOPIC_NAVI, capture(frames)) } returns 0
@@ -187,6 +188,7 @@ class HudControllerWayTest {
             NavGuidance(maneuverGaode = 2, distanceMeters = 300, road = "Проспект Независимости"), NavGuidanceHub.Source.A11Y,
         )
         val c = controller()
+        c.setClusterEnabled(false)
         c.setEnabled(true)
         awaitTrue { frames.size >= 2 }
         c.setEnabled(false)
@@ -200,13 +202,12 @@ class HudControllerWayTest {
     private fun contains(haystack: ByteArray, needle: ByteArray): Boolean =
         (0..haystack.size - needle.size).any { i -> needle.indices.all { haystack[i + it] == needle[it] } }
 
-    // --- way 2 ---
+    // --- the glass and the cluster ---
 
-    @Test fun `way 2 writes the CAN fields during a route and blanks them before the status goes down at its end`() {
+    @Test fun `the cluster gets the CAN fields during a route and blanks them before the status goes down at its end`() {
         car()
         guideRoute()
         val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
         c.setEnabled(true)
         awaitTrue { snapshot().contains(canShown) }
         assertTrue(snapshot().contains("sdk 2"))
@@ -216,18 +217,16 @@ class HudControllerWayTest {
         time.advance(500)
         assertClearedBeforeDisarm(snapshot())
         assertFalse(prefs().contains(HudWayChannels.KEY_CAN_LEFT))
-        assertTrue(snapshot().none { it.startsWith("start 0x") && it != "start 0x${HudSomeIpBridge.SERVICE_ID_NAVI.toString(16)}" })
         c.setEnabled(false)
     }
 
-    @Test fun `switching way 2 to way 1 mid-route blanks the CAN fields, then disarms, then writes no more`() {
+    @Test fun `switching the cluster off mid-route blanks the CAN fields, then disarms, then writes no more`() {
         val state = car()
         guideRoute()
         val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
         c.setEnabled(true)
         awaitTrue { snapshot().contains(canShown) }
-        c.setMode(HudController.MODE_GLASS_ONLY)
+        c.setClusterEnabled(false)
         awaitTrue { !c.armingLive && snapshot().contains("sdk 4") }
         assertClearedBeforeDisarm(snapshot())
         val after = snapshot().size
@@ -238,11 +237,10 @@ class HudControllerWayTest {
         c.setEnabled(false)
     }
 
-    @Test fun `HUD off in way 2 blanks the CAN fields before the status goes down`() {
+    @Test fun `HUD off blanks the CAN fields before the status goes down`() {
         car()
         guideRoute()
         val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
         c.setEnabled(true)
         awaitTrue { snapshot().contains(canShown) }
         c.setEnabled(false)
@@ -263,7 +261,6 @@ class HudControllerWayTest {
         }
         guideRoute()
         val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
         c.setEnabled(true)
         awaitTrue { snapshot().contains(canShown) }
         NavGuidanceHub.reset()   // the route ends...
@@ -283,43 +280,11 @@ class HudControllerWayTest {
         c.setEnabled(false)
     }
 
-    @Test fun `switching way 2 to way 3 while the disarm waits on the helper writes and starts nothing until the next arm`() {
-        val state = car()
-        val gate = CompletableDeferred<Unit>()
-        coEvery { helperClient.hudNaviStatus(4) } coAnswers {
-            calls += "sdk 4 wait"
-            gate.await()
-            calls += "sdk 4"
-            state[HudArming.NAVI] = 4
-            HudNaviReply(HelperBinderProtocol.HUD_NAVI_CALLED, 0)
-        }
-        guideRoute()
-        val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
-        c.setEnabled(true)
-        awaitTrue { snapshot().contains(canShown) }
-        NavGuidanceHub.reset()
-        awaitTrue { snapshot().contains("sdk 4 wait") }
-        guideRoute()
-        c.setMode(HudController.MODE_LMCN)
-        time.advance(1_000)
-        val waiting = snapshot()
-        val clearAt = Collections.lastIndexOfSubList(waiting, canClear)
-        assertTrue("nothing written or started while the disarm waits: $waiting",
-            waiting.drop(clearAt + canClear.size).none { it.startsWith(can) || it.startsWith("buf ") || it in lmcnStarts })
-        gate.complete(Unit)
-        awaitTrue { snapshot().let { it.subList(it.indexOf("sdk 4"), it.size) }.let { it.contains(canShown) && it.containsAll(lmcnStarts) } }
-        val after = snapshot().let { it.subList(it.indexOf("sdk 4"), it.size) }
-        assertTrue(after.toString(), after.indexOf("sdk 2") < after.indexOf(lmcnStarts.first()))
-        c.setEnabled(false)
-    }
-
     @Test fun `an arm that throws after the status is up still lets the channels write`() {
         var canNaviRaises = 0
         car { it == "set 1014/1083203624=1" && ++canNaviRaises == 2 }
         guideRoute()
         val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
         c.setEnabled(true)
         awaitTrue { snapshot().contains(canShown) }
         NavGuidanceHub.reset()   // the route ends: cleanup, disarm
@@ -332,28 +297,10 @@ class HudControllerWayTest {
         c.setEnabled(false)
     }
 
-    @Test fun `stopping the output during the HUD check's CAN step leaves its 333 and its marker to the check`() {
-        car()
-        val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
-        c.setEnabled(true)
-        awaitTrue { c.status.value == HudController.Status.ON }
-        // The check runs its step 3: the product stands aside, the CAN marker is the check's.
-        c.armingPaused = true
-        prefs().edit().putBoolean(HudWayChannels.KEY_CAN_LEFT, true).commit()
-        c.stop()
-        awaitTrue { c.status.value == HudController.Status.OFF }
-        assertTrue(snapshot().toString(), snapshot().none { it.startsWith(can) || it.startsWith("buf ") })
-        assertTrue(prefs().getBoolean(HudWayChannels.KEY_CAN_LEFT, false))
-    }
-
-    // --- way 3 ---
-
-    @Test fun `way 3 runs the family during a route and stops it after the CAN clear and before the disarm`() {
+    @Test fun `the cluster runs the family during a route and stops it after the CAN clear and before the disarm`() {
         car()
         guideRoute()
         val c = controller()
-        c.setMode(HudController.MODE_LMCN)
         c.setEnabled(true)
         awaitTrue { snapshot().count { it == "fire 0x${HudLauncherMapCnFrames.TOPIC_GUIDE_STATE.toString(16)}" } >= 3 }
         assertTrue(snapshot().containsAll(lmcnStarts))
@@ -369,24 +316,9 @@ class HudControllerWayTest {
         assertFalse(prefs().contains(HudWayChannels.KEY_LMCN_LEFT))
     }
 
-    @Test fun `switching way 2 to way 3 mid-route starts the family`() {
-        car()
-        guideRoute()
-        val c = controller()
-        c.setMode(HudController.MODE_NAVI_STATUS)
-        c.setEnabled(true)
-        awaitTrue { snapshot().contains(canShown) }
-        c.setMode(HudController.MODE_LMCN)
-        awaitTrue { snapshot().containsAll(lmcnStarts) }
-        awaitTrue { snapshot().contains("fire 0x${HudLauncherMapCnFrames.TOPIC_GUIDE_STATE.toString(16)}") }
-        c.setEnabled(false)
-        awaitTrue { c.status.value == HudController.Status.OFF }
-        assertTrue(snapshot().containsAll(lmcnStops))
-    }
-
     // --- what a process death left ---
 
-    /** Way 2 or 3 killed mid-route: status and layout up, CAN values on the instrument. */
+    /** Killed mid-route: status and layout up, CAN values on the instrument. */
     private fun leftover(state: MutableMap<Pair<Int, Int>, Int>, enabled: Boolean) {
         state.putAll(mapOf(HudArming.NAVI to 2, HudArming.SCREEN to 3, HudArming.CAN_NAVI to 1, HudArming.ISA to 1))
         prefs().edit().putBoolean(HudController.KEY_ENABLED, enabled).putInt(HudArming.KEY_AS_FOUND, 1)
@@ -395,10 +327,9 @@ class HudControllerWayTest {
 
     @Test fun `a crash-left CAN is blanked at start before the leftover disarm`() {
         val state = car().also { leftover(it, enabled = true) }
-        prefs().edit().putInt(HudController.KEY_MODE, HudController.MODE_NAVI_STATUS).commit()
         val c = controller()
         c.startIfEnabled()
-        // Way 2's arming loop takes the kept layout back on its first 5 s look.
+        // The arming loop takes the kept layout back on its first 5 s look.
         awaitTrue(timeoutMs = 10_000) { !prefs().contains(HudArming.KEY_AS_FOUND) && !prefs().contains(HudWayChannels.KEY_CAN_LEFT) }
         assertClearedBeforeDisarm(snapshot())
         assertEquals(1, state[HudArming.SCREEN])
@@ -413,9 +344,10 @@ class HudControllerWayTest {
         assertClearedBeforeDisarm(snapshot())
     }
 
-    @Test fun `a crash-left CAN alone is blanked in way 1 and nothing else is written`() {
+    @Test fun `a crash-left CAN alone is blanked with the cluster off and nothing else is written`() {
         car()
-        prefs().edit().putBoolean(HudController.KEY_ENABLED, true).putBoolean(HudWayChannels.KEY_CAN_LEFT, true).commit()
+        prefs().edit().putBoolean(HudController.KEY_ENABLED, true).putBoolean(HudController.KEY_CLUSTER, false)
+            .putBoolean(HudWayChannels.KEY_CAN_LEFT, true).commit()
         val c = controller()
         c.startIfEnabled()
         awaitTrue { !prefs().contains(HudWayChannels.KEY_CAN_LEFT) }
@@ -424,7 +356,7 @@ class HudControllerWayTest {
         c.setEnabled(false)
     }
 
-    @Test fun `a crash-left rest of route of way 3 is blanked with HUD off`() {
+    @Test fun `a crash-left rest of route is blanked with HUD off`() {
         car()
         prefs().edit().putBoolean(HudWayChannels.KEY_REST_LEFT, true).commit()
         val c = controller()
@@ -478,7 +410,7 @@ class HudControllerWayTest {
     @Test fun `a one-off family binding still waiting when the HUD goes on stops nothing of the new route`() {
         car()
         prefs().edit().putLong(HudWayChannels.KEY_LMCN_LEFT, 1_234_567_890L)
-            .putInt(HudController.KEY_MODE, HudController.MODE_LMCN).commit()
+            .commit()
         val gate = CompletableDeferred<Unit>()
         val oneOff: HudSomeIpBridge = mockk(relaxed = true)
         coEvery { oneOff.bind() } coAnswers { gate.await(); true }
@@ -503,7 +435,7 @@ class HudControllerWayTest {
     @Test fun `a HUD-off put-back held up on the helper when the HUD goes on sends nothing to the new route`() {
         val state = car()
         prefs().edit().putBoolean(HudWayChannels.KEY_CAN_LEFT, true).putLong(HudWayChannels.KEY_LMCN_LEFT, 1_234_567_890L)
-            .putInt(HudController.KEY_MODE, HudController.MODE_LMCN).commit()
+            .commit()
         val gate = CompletableDeferred<Unit>()
         var held = false
         coEvery { helperClient.writeStatus(any(), any(), any(), any()) } coAnswers {
@@ -545,7 +477,7 @@ class HudControllerWayTest {
         val c = controller()
         c.startIfEnabled()
         awaitTrue { held }
-        // The HUD check's step 4, say, keeps its own family while the put-back waits.
+        // Someone else keeps its own family while the put-back waits.
         prefs().edit().putLong(HudWayChannels.KEY_LMCN_LEFT, 42L).commit()
         gate.complete(Unit)
         awaitTrue { runCatching { verify { bridge.unbind() } }.isSuccess }
@@ -561,7 +493,7 @@ class HudControllerWayTest {
         val c = controller()
         c.startIfEnabled()
         time.advance(200)
-        // The HUD check's step 4, say, keeps its own family meanwhile.
+        // Someone else keeps its own family meanwhile.
         prefs().edit().putLong(HudWayChannels.KEY_LMCN_LEFT, 42L).commit()
         gate.complete(Unit)
         awaitTrue { runCatching { verify { bridge.unbind() } }.isSuccess }
@@ -572,6 +504,7 @@ class HudControllerWayTest {
     @Test fun `a refused CAN clear at start is kept for the next start`() {
         val state = car().also { leftover(it, enabled = true) }
         coEvery { helperClient.writeBufferStatus(any(), any(), any()) } returns -1
+        prefs().edit().putBoolean(HudController.KEY_CLUSTER, false).commit()
         val c = controller()
         c.startIfEnabled()
         awaitTrue { !prefs().contains(HudArming.KEY_AS_FOUND) }

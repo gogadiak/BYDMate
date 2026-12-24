@@ -10,38 +10,13 @@ import com.bydmate.app.data.vehicle.HudSdkCall
  * OpenBYD's sendSimpleGuidanceInfo / sendNextPathName fill: the maneuver kind into both icon fids
  * (the factory adapter writes every icon into both, and which one a given HUD listens to is not
  * known), the distance in metres, and the road name through setBuffer as UTF-16LE without a BOM.
- * Ported from the archived CAN probe (test/hud-can-probe). The HUD check draws with [show]; ways 2
- * and 3 of the product ([HudWayChannels]) write [guidance] and [road] on change, like OpenBYD; way 3
- * also its rest of route ([rest]) and the SDK call after each ([sdk]).
+ * [HudWayChannels] writes [guidance], [road] and [rest] on change, like OpenBYD, and the SDK call
+ * after each ([sdk]).
  *
  * Statuses stay raw: in this channel setInt answers 0 on success (the probe's finding), unlike the
  * 1 = real action of the comfort fids.
  */
 class HudCanChannel(private val helper: HelperClient) {
-
-    /** One [show]: each write's raw status and what the icon and distance read back. */
-    data class Sent(
-        val iconRc: Int?,
-        val iconAheadRc: Int?,
-        val distRc: Int?,
-        val roadRc: Int?,
-        val icon: HudArming.FidRead,
-        val dist: HudArming.FidRead,
-    ) {
-        fun describe(): String =
-            "icon st=${HudArming.rc(iconRc)}/${HudArming.rc(iconAheadRc)} dist st=${HudArming.rc(distRc)} " +
-                "road st=${HudArming.rc(roadRc)} readback icon=$icon dist=$dist"
-    }
-
-    /** [turnKind] is the instrument's TURN_KIND (7 = left turn, see [TURN_LEFT]), not a gaode code. */
-    suspend fun show(turnKind: Int, distanceM: Int, road: String): Sent {
-        val iconRc = helper.writeStatus(DEV, FID_TURN_KIND, turnKind)
-        val aheadRc = helper.writeStatus(DEV, FID_GUIDE_INFO_ROAD_AHEAD, turnKind)
-        val distRc = helper.writeStatus(DEV, FID_TURN_DISTANCE_M, distanceM)
-        val roadRc = helper.writeBufferStatus(DEV, FID_NEXT_PATHNAME, road.toByteArray(Charsets.UTF_16LE))
-        val (icon, dist) = readGuidance()
-        return Sent(iconRc, aheadRc, distRc, roadRc, icon, dist)
-    }
 
     /** TURN_KIND and the distance as the instrument holds them, in one daemon round trip. */
     suspend fun readGuidance(): Pair<HudArming.FidRead, HudArming.FidRead> {
@@ -62,15 +37,15 @@ class HudCanChannel(private val helper: HelperClient) {
     suspend fun road(name: String): Int? =
         helper.writeBufferStatus(DEV, FID_NEXT_PATHNAME, name.toByteArray(Charsets.UTF_16LE))
 
-    /** Blanks what [show] drew: no icon, the SDK's invalid distance 0, a single space as the road
+    /** Blanks [guidance] and [road]: no icon, the SDK's invalid distance 0, a single space as the road
      *  name (the car rejects an empty buffer, user log 2026-09-29). Distance -1 was accepted by the
      *  car, yet a tester's glass kept the check's «333» whenever the status was raised. */
-    suspend fun clear(): Sent = show(TURN_NONE, DISTANCE_NONE, " ")
+    suspend fun clear(): List<Int?> = guidance(TURN_NONE, DISTANCE_NONE) + road(" ")
 
     /** The rest of route as OpenBYD's sendRestRouteInfo takes it, with the arrival's minute of the hour. */
     data class Rest(val hours: Int, val minutes: Int, val mileageM: Long, val arriveMinute: Int)
 
-    /** Way 3: the SDK call OpenBYD makes after its raw writes of the same fields. */
+    /** The SDK call OpenBYD makes after its raw writes of the same fields. */
     suspend fun sdk(call: HudSdkCall): HudNaviReply? = helper.hudSdk(call)
 
     /** OpenBYD's sendRestRouteInfo raw part, in its order: mileage, hours, minutes, seconds 0, the
@@ -106,8 +81,7 @@ class HudCanChannel(private val helper: HelperClient) {
         const val FID_ARRIVE_MINUTE = 1139839008          // INSTRUMENT_EXPECTED_ARRIVE_MINUTE_SET
         /** OpenBYD's turnOffNavi blanks the rest-of-route mileage with -1. */
         const val MILEAGE_NONE = -1
-        // BYDAutoInstrumentDevice (firmware SDK): TURN_KIND_LEFT, TURN_KIND_BLANK, DISTANCE_INVALID.
-        const val TURN_LEFT = 7
+        // BYDAutoInstrumentDevice (firmware SDK): TURN_KIND_BLANK, DISTANCE_INVALID.
         const val TURN_NONE = 0
         const val DISTANCE_NONE = 0
     }

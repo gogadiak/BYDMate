@@ -26,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 /**
- * [HudController.startIfEnabled] against a layout the HUD check left kept (spec:
+ * [HudController.startIfEnabled] against a layout a killed process left kept (spec:
  * `hud-leftover-any-car`, R1/R2/R4), written from the requirement, not from the implementation.
  * What the fake car received is asserted by its state and the calls it saw.
  */
@@ -67,7 +67,7 @@ class HudControllerLeftoverSpecTest {
         shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = "com.ts.car.someip.service" })
     }
 
-    /** The car a killed HUD check left: our status, layout 3 and flags up, the as-found 1 kept. */
+    /** The car a process killed mid-route left: our status, layout 3 and flags up, the as-found 1 kept. */
     private fun leftoverCar(hudOn: Boolean): MutableMap<Pair<Int, Int>, Int> {
         prefs().edit().putBoolean(HudController.KEY_ENABLED, hudOn).putInt(HudArming.KEY_AS_FOUND, 1).commit()
         coEvery { helperBootstrap.ensureRunning() } returns true
@@ -127,14 +127,6 @@ class HudControllerLeftoverSpecTest {
         }
     }
 
-    @Test fun `R1 a kept layout the running HUD check owns is left alone`() {
-        val state = leftoverCar(hudOn = false)
-        val c = controller()
-        c.armingPaused = true
-        c.startIfEnabled()
-        assertLeftAlone(state)
-    }
-
     @Test fun `R1 a kept layout is left alone while a route is guided`() {
         val state = leftoverCar(hudOn = false)
         NavGuidanceHub.update(NavGuidance(maneuverGaode = 2, distanceMeters = 300), NavGuidanceHub.Source.A11Y)
@@ -171,6 +163,7 @@ class HudControllerLeftoverSpecTest {
     @Test fun `R5 HUD on with the gateway, a status left up without a kept layout goes back once`() {
         installSomeIp()
         val state = armedOnlyCar(hudOn = true)
+        prefs().edit().putBoolean(HudController.KEY_CLUSTER, false).commit()
         val c = controller()
         c.startIfEnabled()
         assertStatusPutBack(state)
