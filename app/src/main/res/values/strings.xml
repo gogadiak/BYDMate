@@ -1468,7 +1468,7 @@
     <string name="settings_update_checking">Проверяю…</string>
     <string name="settings_update_latest">Установлена последняя версия</string>
     <string name="settings_update_found">Есть версия %1$s · %2$d МБ</string>
-    <string name="settings_update_loading">Скачиваю %1$s · %2$d %%</string>
+    <string name="settings_update_loading">Скачиваю %1$s</string>
     <string name="settings_update_ready">Версия %1$s скачана</string>
     <string name="settings_update_park">Версия %1$s скачана. Установить можно в положении P</string>
     <string name="settings_update_failed">Не получилось (%1$s). Проверьте интернет и попробуйте ещё раз</string>

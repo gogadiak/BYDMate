@@ -112,12 +112,6 @@ private fun HomeTabs() {
     }
 }
 
-/** «Включен · Ready» → «Включен» + «· Ready» (the quieter part). */
-private fun splitNote(text: String): Pair<String, String?> {
-    val i = text.indexOf(" · ")
-    return if (i < 0) text to null else text.substring(0, i) to text.substring(i + 1)
-}
-
 /** Power chip: a glowing Electric dot while on, a TextTertiary dot when off; hidden when unknown. */
 @Composable
 private fun PowerChip(powerState: Int?) {
@@ -132,7 +126,9 @@ private fun PowerChip(powerState: Int?) {
         },
         LocalGrLang.current,
     ) ?: return
-    val (main, note) = splitNote(text)
+    // «Включен · Ready» → «Включен» + «· Ready» (the quieter part).
+    val main = text.substringBefore(" · ")
+    val note = text.removePrefix(main).trim().ifEmpty { null }
     val on = shown != ReadyShown.OFF
     Chip(main, note = note, lead = { StatusDot(if (on) p.electric else p.textTertiary, glow = on) })
 }

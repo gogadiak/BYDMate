@@ -61,14 +61,14 @@ data class GrPalette(
 /** A light scheme: dark figures on light cards (Suede). */
 val GrPalette.isLight: Boolean get() = textPrimary.luminance() < 0.5f
 
-/** What a coloured icon or figure must reach against a light card (WCAG AA), as LightSchemeContrastTest asks. */
-private const val INK_RATIO = 4.5f
+/** What a coloured icon must reach against a light card (WCAG AA, graphics), as LightSchemeContrastTest asks. */
+internal const val ICON_RATIO = 3f
 
-/** [c] as an ink on this scheme's cards: itself on a dark scheme, on a light one darkened until it reads. */
+/** An icon's own colour [c] on this scheme's cards: itself on a dark scheme, on a light one darkened until it reads. */
 fun GrPalette.ink(c: Color): Color {
     if (!isLight) return c
     val ground = minOf(cardBottom.luminance(), chip.luminance()) + 0.05f
-    return generateSequence(c) { lerp(it, Color.Black, 0.1f) }.first { ground / (it.luminance() + 0.05f) >= INK_RATIO }
+    return generateSequence(c) { lerp(it, Color.Black, 0.04f) }.first { ground / (it.luminance() + 0.05f) >= ICON_RATIO }
 }
 
 /** A card header's icon: its own colour ([GrTint]) as an ink of the scheme, the scheme's grey when it has none. */

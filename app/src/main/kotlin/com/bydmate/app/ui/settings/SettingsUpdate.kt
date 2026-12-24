@@ -118,16 +118,15 @@ internal fun UpdateCard(state: UpdateState, installed: String, onPress: () -> Un
             SettingActionRow(
                 title = "BYD Friend $installed",
                 description = describe(state),
-                buttonLabel = stringResource(
-                    when (state) {
-                        is UpdateState.Found, is UpdateState.Loading -> R.string.settings_update_get
-                        is UpdateState.Ready -> R.string.settings_update_install
-                        else -> R.string.settings_update_check
-                    },
-                ),
+                buttonLabel = when (state) {
+                    UpdateState.Checking -> "…"
+                    is UpdateState.Loading -> "${state.percent} %"
+                    is UpdateState.Found -> stringResource(R.string.settings_update_get)
+                    is UpdateState.Ready -> stringResource(R.string.settings_update_install)
+                    else -> stringResource(R.string.settings_update_check)
+                },
                 onClick = onPress,
                 style = if (next) SettingButtonStyle.Primary else SettingButtonStyle.Secondary,
-                enabled = state !is UpdateState.Checking && state !is UpdateState.Loading,
             )
         }
     }
@@ -139,7 +138,7 @@ private fun describe(state: UpdateState): String = when (state) {
     UpdateState.Checking -> stringResource(R.string.settings_update_checking)
     UpdateState.UpToDate -> stringResource(R.string.settings_update_latest)
     is UpdateState.Found -> stringResource(R.string.settings_update_found, state.release.version, state.release.size / BYTES_IN_MB)
-    is UpdateState.Loading -> stringResource(R.string.settings_update_loading, state.release.version, state.percent)
+    is UpdateState.Loading -> stringResource(R.string.settings_update_loading, state.release.version)
     is UpdateState.Ready ->
         stringResource(if (state.moving) R.string.settings_update_park else R.string.settings_update_ready, state.release.version)
     is UpdateState.Failed -> stringResource(R.string.settings_update_failed, state.reason)

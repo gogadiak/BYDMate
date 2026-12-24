@@ -29,11 +29,11 @@ import org.robolectric.annotation.GraphicsMode
 /** Draws every state of Settings › «Обновление» one under another into build/screenshots (CI prints them). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [33], qualifiers = "w1280dp-h700dp-xhdpi", application = Application::class)
+@Config(sdk = [33], qualifiers = "w1280dp-h900dp-xhdpi", application = Application::class)
 class UpdateCardScreenshotTest {
     private val release = AppRelease("2.1.9", "BYDFriend-v2.1.9.apk", "", 17_040_681)
     private val states = listOf(
-        UpdateState.Idle, UpdateState.UpToDate, UpdateState.Found(release), UpdateState.Loading(release, 45),
+        UpdateState.Idle, UpdateState.Checking, UpdateState.UpToDate, UpdateState.Found(release), UpdateState.Loading(release, 45),
         UpdateState.Ready(release, File("x")), UpdateState.Ready(release, File("x"), moving = true), UpdateState.Failed("HTTP 404"),
     )
 
@@ -45,7 +45,7 @@ class UpdateCardScreenshotTest {
         RuntimeEnvironment.setQualifiers(language)
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
-            Column(Modifier.size(972.dp, 700.dp).background(CardSurface).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.size(972.dp, 900.dp).background(CardSurface).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 states.forEach { UpdateCard(it, "2.1.8") {} }
             }
         }

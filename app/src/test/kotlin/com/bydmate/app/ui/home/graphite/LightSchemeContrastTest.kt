@@ -14,22 +14,25 @@ class LightSchemeContrastTest {
         return (hi + 0.05f) / (lo + 0.05f)
     }
 
+    private fun assertReads(ink: Color, ground: Color, least: Float) {
+        val r = ratio(ink, ground)
+        assertTrue("${ink.value.toString(16)} on ${ground.value.toString(16)}: $r", r >= least)
+    }
+
     @Test fun `accents, captions and PM2,5 grades read at 4,5 to 1`() {
         val light = GrScheme.entries.map { it.palette }.filter { it.isLight }
         assertTrue("a light scheme exists", light.isNotEmpty())
         light.forEach { p ->
-            val icons = listOf(GrTint.RANGE, GrTint.THERM, GrTint.TRIP, GrTint.GEO, GrTint.ALTITUDE, GrTint.PIN, GrTint.MUSIC, GrTint.OUTSIDE, GrTint.CABIN, TYRE_LOW)
-            val inks = listOf(p.electric, p.fuel, p.heat, p.cold, p.textSecondary) + AqiGrade.entries.map { p.aqiColor(it) } + icons.map { p.ink(it) }
+            val icons = listOf(GrTint.RANGE, GrTint.THERM, GrTint.TRIP, GrTint.GEO, GrTint.ALTITUDE, GrTint.PIN, GrTint.MUSIC, GrTint.OUTSIDE, GrTint.CABIN)
+            val inks = listOf(p.electric, p.fuel, p.heat, p.cold, p.textSecondary, p.tyreLow) + AqiGrade.entries.map { p.aqiColor(it) }
             for (ground in listOf(p.cardBottom, p.chip)) {
-                inks.forEach { ink ->
-                    val r = ratio(ink, ground)
-                    assertTrue("${ink.value.toString(16)} on ${ground.value.toString(16)}: $r", r >= 4.5f)
-                }
+                inks.forEach { assertReads(it, ground, 4.5f) }
+                icons.forEach { assertReads(p.ink(it), ground, ICON_RATIO) }
             }
         }
     }
 
     @Test fun `a dark scheme keeps the icons' own colours`() {
-        assertEquals(TYRE_LOW, GrSoft.ink(TYRE_LOW))
+        assertEquals(GrTint.THERM, GrSoft.ink(GrTint.THERM))
     }
 }

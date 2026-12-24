@@ -83,7 +83,7 @@ private fun TabTitle(tab: GrTab, longer: AnnotatedString, on: Boolean, modifier:
         Box {
             HeaderIcon(tab.icon, tab.tint?.let(p::ink) ?: p.headerTint(tab.icon))
             if (tab.alert) {
-                Box(Modifier.align(Alignment.TopEnd).offset(px(6), px(-6)).size(px(ALERT_DOT)).background(p.ink(TYRE_LOW), CircleShape))
+                Box(Modifier.align(Alignment.TopEnd).offset(px(6), px(-6)).size(px(ALERT_DOT)).background(p.tyreLow, CircleShape))
             }
         }
         Spacer(Modifier.width(px(12)))

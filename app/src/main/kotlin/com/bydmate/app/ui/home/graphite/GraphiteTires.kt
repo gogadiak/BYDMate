@@ -75,7 +75,7 @@ internal fun TyresPane(data: HomeData) {
                         Text(labels[i], maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
                         Text(
                             tyreBarText(kpa, lang), maxLines = 1, softWrap = false,
-                            style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low[i]) p.ink(TYRE_LOW) else p.textPrimary),
+                            style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low[i]) p.tyreLow else p.textPrimary),
                         )
                         Text(grDeg(data.tyreC.getOrNull(i), lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
                     }
@@ -106,7 +106,10 @@ internal fun TyresPane(data: HomeData) {
 /** Pressure in bar to two decimals («2.40»), a dash when the sensor is silent. */
 internal fun tyreBarText(kpa: Int?, lang: GrLang): String = if (kpa == null || kpa <= 0) "—" else grDec(kpa / 100.0, 2, lang)
 
-internal val TYRE_LOW = Color(0xFFF5B83D)
+private val TYRE_LOW = Color(0xFFF5B83D)
+
+/** A low tyre's figure and the tab's dot: amber, on a light scheme its own orange, dark enough to read. */
+internal val GrPalette.tyreLow: Color get() = if (isLight) fuel else TYRE_LOW
 
 /** What a tap on the «Шины» card does; null (the screenshot test, previews): nothing. */
 internal val LocalOpenTyres = staticCompositionLocalOf<(() -> Unit)?> { null }
