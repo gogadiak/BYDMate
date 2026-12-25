@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,30 +19,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
+import com.bydmate.app.ui.design.Chip
 import com.bydmate.app.ui.design.GrIcon
 import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.GrTint
 import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.GraphiteLookState
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.grPill
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.HomeData
+import com.bydmate.app.ui.home.LocalAppTabs
+import com.bydmate.app.ui.home.Screen
 
 /* ---------------------------------------------------------------- top bar: climate (owner, 2026-12-02) */
 
 @Composable
-internal fun TopBar(data: HomeData, pm25: List<Pm25Side>?, online: Boolean) {
+internal fun TopBar(data: HomeData, pm25: List<Pm25Side>?, online: Boolean, v12Low: Double?) {
     // Owner (2026-12-02): outside, cabin and PM2.5 moved here from the Temperature card, centred on the
     // screen; where that would reach a neighbour (long words, three-digit PM2.5) it moves off the centre.
     Layout(
         content = {
-            TopBarStart(data)
+            TopBarStart(data, v12Low)
             Box { ClimateChip(data, pm25, Modifier) }
             TopBarEnd(data, online)
         },
@@ -138,3 +148,28 @@ private const val COMPRESSOR_ON_KW = 0.1
 
 /** The A/C compressor runs (owner, 2026-12-17: shown by the cabin temperature): its draw, not the A/C button. */
 internal fun compressorRunning(kw: Double?): Boolean = kw != null && kw > COMPRESSOR_ON_KW
+
+/** What is wrong now (owner, 2026-12-25): the lowest tyre that warns, the weak 12 V battery at its lowest; a tap opens it. */
+@Composable
+internal fun AlarmChip(tyreKpa: List<Int?>, v12Low: Double?) {
+    val tyre = lowestTyre(tyreKpa)
+    if (tyre == null && v12Low == null) return
+    val lang = LocalGrLang.current
+    val tabs = LocalAppTabs.current
+    val context = LocalContext.current
+    val heat = LocalGr.current.heat
+    val wheel = tyre?.let { tyreNames()[it] + " " + tyreBarText(tyreKpa[it], lang) }
+    val volts = v12Low?.let { voltageText(it, lang) }
+    val text = when {
+        volts == null -> stringResource(R.string.home_gr_alarm_tyre, wheel.orEmpty())
+        wheel == null -> stringResource(R.string.home_gr_alarm_12v, volts)
+        else -> "$wheel · ${stringResource(R.string.home_gr_footer_12v)} $volts"
+    }
+    Chip(
+        text, tint = heat, lead = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = heat, modifier = Modifier.size(px(30))) },
+        modifier = Modifier.grPress {
+            if (tyre != null) GraphiteLookState.selectTripTab(context, 1)
+            tabs.onSelect((if (tyre != null) Screen.Dashboard else Screen.Settings).route)
+        },
+    )
+}

@@ -56,10 +56,6 @@ internal fun powerChip(powerState: Int?, lang: GrLang = GrLang.RU): String? = wh
     else -> null
 }
 
-/** The rpm itself is on the fuel dial, so the chip only says the engine runs. */
-internal fun engineChip(rpm: Int?, lang: GrLang = GrLang.RU): String? =
-    if (rpm != null && rpm > 0) lang.words.engineRunning else null
-
 internal fun modeChip(driveMode: String?, profile: String?, terrainName: (String) -> String? = { null }): String? {
     val base = when (driveMode) {
         "EV" -> "EV"

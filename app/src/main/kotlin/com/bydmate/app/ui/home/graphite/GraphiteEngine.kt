@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.ui.design.GrIcon
 import com.bydmate.app.ui.design.GrLang
-import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.HeaderIcon
 import com.bydmate.app.ui.design.LocalGr
@@ -40,9 +40,9 @@ import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.fs
 import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.grStyle
-import com.bydmate.app.ui.design.grTile
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
+import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- «Engine» (owner, 2026-11-30) */
 
@@ -55,9 +55,14 @@ private val ENGINE_TICKS = (0..ENGINE_SCALE_RPM step 1_000).toList()
 /** Fill of the rpm scale, 0..1; 0 for an unknown or stopped engine. */
 internal fun rpmScaleFraction(rpm: Int?): Float = ((rpm ?: 0).coerceIn(0, ENGINE_SCALE_RPM)).toFloat() / ENGINE_SCALE_RPM
 
+/** The battery's power scale, kW: what a brisk drive takes and gives back; more only fills it. */
+private const val POWER_FROM = -100
+private const val POWER_TO = 200
+
 /**
- * Small card under the gallery: «Engine» with its state, the rpm large in orange, a green → red rpm
- * scale (colour tied to the rpm, not to the fill length) and the coolant °C on the right.
+ * Small card under the gallery: «Engine» with its state, the rpm large in orange and a green → red rpm scale (colour tied
+ * to the rpm, not to the fill length); while the engine rests, the battery's power instead (owner, 2026-12-25). The
+ * coolant °C on the right.
  */
 @Composable
 internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier) {
@@ -65,45 +70,30 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
     val lang = LocalGrLang.current
     val rpm = rememberQuantizedRpm(data.engineRpm?.let { kotlin.math.abs(it) })
     val running = rpm != null && rpm > 0
+    // On the charger the battery's tile already shows the power.
+    val kw = (data.batteryPowerKw ?: data.powerKw)?.roundToInt()?.takeIf { !running && data.chargingStatus != 2 }
     Row(
         modifier.grCard(p).padding(start = px(34), top = px(16), end = px(34), bottom = px(16)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Owner (2026-12-02): the scale's width no longer depends on the title line («Двигатель ·
-        // Заглушён» is longer than «Engine · Off»): the title spans the left part, the rpm has a fixed
-        // slot and the scale takes the rest of the row beside it.
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                HeaderIcon(R.drawable.gr_ic_engine, p.fuel)
-                Spacer(Modifier.width(px(12)))
-                Text(
-                    stringResource(R.string.home_gr_engine_title), maxLines = 1, softWrap = false,
-                    style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false),
-                )
-                Spacer(Modifier.width(px(14)))
-                EngineState(running)
-            }
-            Row(Modifier.padding(top = px(4)), verticalAlignment = Alignment.Bottom) {
-                Row(Modifier.width(px(RPM_SLOT)), verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        rpm?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, if (running) p.fuel else p.textTertiary),
-                        modifier = Modifier.cssLine(GrType.ACCENT),
-                    )
-                    Spacer(Modifier.width(px(10)))
-                    Text(
-                        "RPM", maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.CHIP, 600, 0.5f, if (running) p.fuel else p.textTertiary, tnum = false),
-                        modifier = Modifier.padding(bottom = px(8)),
-                    )
-                }
-                RpmScale(rpm, Modifier.weight(1f).padding(bottom = px(6)))
-            }
+        if (kw == null) {
+            val state = stringResource(if (running) R.string.home_gr_engine_running else R.string.home_gr_engine_off)
+            Reading(
+                R.drawable.gr_ic_engine, p.fuel, stringResource(R.string.home_gr_engine_title), state,
+                rpm?.let { grInt(it, lang) } ?: "—", "RPM", if (running) p.fuel else p.textTertiary,
+            ) { RpmScale(rpm, it) }
+        } else {
+            val color = if (kw < 0) p.cold else p.electric
+            val state = stringResource(if (kw < 0) R.string.home_gr_power_recovery else R.string.home_gr_power_usage)
+            Reading(
+                R.drawable.gr_ic_bolt, p.electric, stringResource(R.string.home_gr_power_title), state.takeIf { kw != 0 },
+                grInt(kw, lang), stringResource(R.string.home_gr_kw), if (kw == 0) p.textTertiary else color,
+            ) { PowerScale(kw, color, it) }
         }
         Spacer(Modifier.width(px(30)))
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Spacer(Modifier.width(px(30)))
-        // Owner (2026-12-10): the value in a 64 px tile of its colour, as the temperature card's, the name centred over it.
+        // Owner (2026-12-10): the value in a 64 px tile, as the temperature card's, the name centred over it.
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GrIcon(R.drawable.gr_ic_droplet, 26f, p.electric)
@@ -113,12 +103,41 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
                     style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false),
                 )
             }
-            val color = coolantColor(p, power.coolantC, running)
-            val cold = color == p.textPrimary // a stopped, cooled engine: no grade, the grey tile
-            Box(Modifier.padding(top = px(4)).height(px(GrType.ACCENT)).grTile(if (cold) p.textSecondary else color, grey = cold).padding(horizontal = px(20)), contentAlignment = Alignment.Center) {
-                // The grade's colour (owner, 2026-12-01); a cold engine only counts while it runs.
-                TempValue(power.coolantC, color)
+            TempTile(ThermoScale.COOLANT, power.coolantC, Modifier.padding(top = px(4)).height(px(GrType.ACCENT)), side = 20f)
+        }
+    }
+}
+
+/**
+ * The card's left part: the title with its [state], then the figure in a fixed slot and its [scale] in the rest of the row,
+ * so the scale's width depends neither on the title nor on the figure (owner, 2026-12-02).
+ */
+@Composable
+private fun RowScope.Reading(
+    icon: Int, iconTint: Color, title: String, state: String?, value: String, unit: String, tint: Color, scale: @Composable (Modifier) -> Unit,
+) {
+    val p = LocalGr.current
+    Column(Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HeaderIcon(icon, iconTint)
+            Spacer(Modifier.width(px(12)))
+            Text(title, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false))
+            Spacer(Modifier.width(px(14)))
+            if (state != null) StateChip(state, tint)
+        }
+        Row(Modifier.padding(top = px(4)), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.width(px(RPM_SLOT)), verticalAlignment = Alignment.Bottom) {
+                Text(
+                    value, maxLines = 1, softWrap = false,
+                    style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, tint), modifier = Modifier.cssLine(GrType.ACCENT),
+                )
+                Spacer(Modifier.width(px(10)))
+                Text(
+                    unit, maxLines = 1, softWrap = false,
+                    style = grStyle(GrType.CHIP, 600, 0.5f, tint, tnum = false), modifier = Modifier.padding(bottom = px(8)),
+                )
             }
+            scale(Modifier.weight(1f).padding(bottom = px(6)))
         }
     }
 }
@@ -144,21 +163,39 @@ internal fun TempValue(t: Int?, color: Color) {
     }
 }
 
-/** «● Running» in orange, or «Off» dimmed. */
+/** «● Running»: a state in its [tint]. */
 @Composable
-private fun EngineState(running: Boolean) {
-    val p = LocalGr.current
-    val tint = if (running) p.fuel else p.textTertiary
+private fun StateChip(text: String, tint: Color) {
     Row(
         Modifier.clip(RoundedCornerShape(px(20))).background(tint.copy(alpha = 0.10f)).padding(horizontal = px(12)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(px(8)).clip(CircleShape).background(tint))
         Spacer(Modifier.width(px(8)))
-        Text(
-            stringResource(if (running) R.string.home_gr_engine_running else R.string.home_gr_engine_off),
-            maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, 500, color = tint, tnum = false).copy(lineHeight = fs(26f)),
-        )
+        Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, 500, color = tint, tnum = false).copy(lineHeight = fs(26f)))
+    }
+}
+
+/** The place of [kw] on the power scale, 0..1. */
+internal fun powerScaleFraction(kw: Int): Float = (kw.coerceIn(POWER_FROM, POWER_TO) - POWER_FROM).toFloat() / (POWER_TO - POWER_FROM)
+
+/** The rpm scale's track, filled from the zero mark: right for what the battery gives, left for what it gets back. */
+@Composable
+private fun PowerScale(kw: Int, color: Color, modifier: Modifier) {
+    val p = LocalGr.current
+    val zero = powerScaleFraction(0)
+    val at by animatedValue(powerScaleFraction(kw), "powerScale")
+    val from = minOf(zero, at)
+    val to = maxOf(zero, at)
+    Column(modifier) {
+        if (p.dotMeters) DotMeter(RPM_DOTS_H, rows = 2) { t -> color.takeIf { to > from && t in from..to } } else Canvas(Modifier.fillMaxWidth().height(px(12))) {
+            val r = CornerRadius(size.height / 2)
+            drawRoundRect(p.track, cornerRadius = r)
+            drawRoundRect(color, Offset(from * size.width, 0f), Size((to - from) * size.width, size.height), r)
+            val mark = px(4).toPx()
+            drawRect(p.textPrimary, Offset(zero * size.width - mark / 2, -mark), Size(mark, size.height + 2 * mark))
+        }
+        RangeScaleRow((0..POWER_TO - POWER_FROM step 100).toList(), POWER_TO - POWER_FROM, Modifier.padding(top = px(8)), from = POWER_FROM)
     }
 }
 
@@ -214,10 +251,5 @@ private fun RpmScale(rpm: Int?, modifier: Modifier) {
     }
 }
 
-/** The rpm's slot beside the scale: wide enough for «8 888 RPM», so the scale never moves. */
+/** The figure's slot beside the scale: wide enough for «8 888 RPM», so the scale never moves. */
 private const val RPM_SLOT = 266f
-
-/** Coolant on its thermometer; below 70 °C the engine is cold only while it runs (stopped, it just cools). */
-internal fun coolantColor(p: GrPalette, c: Int?, running: Boolean): androidx.compose.ui.graphics.Color {
-    return if (!running && c != null && c < ThermoScale.COOLANT.comfLow) p.textPrimary else p.thermoColor(ThermoScale.COOLANT, c)
-}

@@ -42,6 +42,16 @@ internal const val TYRE_WARN_KPA = 210
 internal fun lowTyres(kpa: List<Int?>): BooleanArray =
     BooleanArray(4) { i -> kpa.getOrNull(i)?.let { it in 1 until TYRE_WARN_KPA } == true }
 
+/** The tyre that warns with the lowest pressure; null while none does. */
+internal fun lowestTyre(kpa: List<Int?>): Int? = lowTyres(kpa).let { low -> kpa.indices.filter { low[it] }.minByOrNull { kpa[it] ?: 0 } }
+
+/** FL, FR, RL, RR in the app's language. */
+@Composable
+internal fun tyreNames(): List<String> = listOf(
+    stringResource(R.string.home_gr_tire_fl), stringResource(R.string.home_gr_tire_fr),
+    stringResource(R.string.home_gr_tire_rl), stringResource(R.string.home_gr_tire_rr),
+)
+
 /**
  * «Tyres» tab (owner, 2026-12-09): the car from above, each tyre's reading inside the body by its
  * wheel — the name, the pressure in bar to two decimals (amber, with the tyre, when low) and the
@@ -51,10 +61,7 @@ internal fun lowTyres(kpa: List<Int?>): BooleanArray =
 internal fun TyresPane(data: HomeData) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val labels = listOf(
-        stringResource(R.string.home_gr_tire_fl), stringResource(R.string.home_gr_tire_fr),
-        stringResource(R.string.home_gr_tire_rl), stringResource(R.string.home_gr_tire_rr),
-    )
+    val labels = tyreNames()
     val low = lowTyres(data.tyreKpa)
     val openTyres = LocalOpenTyres.current
     Column(if (openTyres != null) Modifier.fillMaxSize().grPress(onClick = openTyres) else Modifier.fillMaxSize()) {

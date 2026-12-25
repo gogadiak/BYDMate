@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
@@ -14,6 +15,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
+import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.GraphiteLookState
+import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.AppTabsModel
 import com.bydmate.app.ui.home.LocalAppTabs
@@ -54,6 +59,22 @@ class GraphiteTouchTest {
         compose.onNodeWithText("+").performTouchInput { click(Offset(centerX, -12f)) }
         compose.onNodeWithText("−").performTouchInput { click(Offset(centerX, height + 6f)) }
         assertEquals(listOf("wiper", "+", "−"), hit)
+    }
+
+    /** The top bar's warning opens what it is about: a tyre its tab, the 12 V battery Settings; the lowest tyre is named. */
+    @Test fun alarm() {
+        val tyres = mutableStateOf(listOf<Int?>(240, 199, 251, 192))
+        compose.setContent {
+            CompositionLocalProvider(LocalAppTabs provides AppTabsModel("settings") { hit += it }, LocalGrLang provides GrLang.EN) {
+                TopBarStart(homeSample().data.copy(tyreKpa = tyres.value), v12Low = 11.8)
+            }
+        }
+        compose.onNodeWithText("RR 1.92 · 12 V 11.8").performTouchInput { click() }
+        assertEquals(1, GraphiteLookState.tripTab)
+        tyres.value = listOf(240, 242, 251, 249)
+        compose.onNodeWithText("12 V min 11.8").performTouchInput { click() }
+        assertEquals(listOf("dashboard", "settings"), hit)
+        GraphiteLookState.selectTripTab(ApplicationProvider.getApplicationContext(), 0)
     }
 
     @Test fun period() {

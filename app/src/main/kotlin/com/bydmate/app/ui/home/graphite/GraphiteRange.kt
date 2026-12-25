@@ -126,14 +126,14 @@ private fun RangeBar(total: Int?, ev: Int?, modifier: Modifier) {
     }
 }
 
-/** Tick labels at value/total of the width; the first hugs the left edge, the last the right; a middle label too close to a neighbour is skipped. */
+/** Tick labels at value/total of the width, counted from [from]; the first hugs the left edge, the last the right; a middle label too close to a neighbour is skipped. */
 @Composable
-private fun RangeScaleRow(ticks: List<Int>, total: Int, modifier: Modifier) {
+internal fun RangeScaleRow(ticks: List<Int>, total: Int, modifier: Modifier, from: Int = 0) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption)
     Layout(
-        content = { ticks.forEach { Text(grInt(it, lang), maxLines = 1, softWrap = false, style = style) } },
+        content = { ticks.forEach { Text(grInt(from + it, lang), maxLines = 1, softWrap = false, style = style) } },
         modifier = modifier.fillMaxWidth(),
     ) { measurables, c ->
         val placeables = measurables.map { it.measure(c.copy(minWidth = 0, minHeight = 0)) }
@@ -169,7 +169,7 @@ private fun RangeOdometer(data: HomeData, modifier: Modifier) {
     }
     if (rows.isEmpty()) return
     val labelStyle = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false)
-    val valueStyle = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary)
+    val valueStyle = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary) // quiet beside the total (owner, 2026-12-25)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelW = with(density) { rows.maxOf { measurer.measure(it.first, labelStyle).size.width }.toDp() }

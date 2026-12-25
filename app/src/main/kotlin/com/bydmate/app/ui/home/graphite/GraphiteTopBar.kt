@@ -56,17 +56,16 @@ import kotlinx.coroutines.delay
 private const val DATE_TICK_MS = 60_000L
 private const val LAMP_TICK_MS = 250L
 
-/** The bar's left end: the date, the drive mode and, while it runs, the engine. */
+/** The bar's left end: the date, the drive mode and, when something is wrong, what it is. */
 @Composable
-internal fun TopBarStart(data: HomeData) {
+internal fun TopBarStart(data: HomeData, v12Low: Double?) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val today = rememberToday()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(14))) {
         // No clock: the car's own status bar shows the time.
         Text(grDate(today, lang), maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, GrType.W_CHIP, color = p.textSecondary), modifier = Modifier.padding(end = px(20)))
-        // Owner (2026-11-30): the mode, always there, comes first; the engine chip, shown only while it
-        // runs, after it. A terrain mode is highlighted with its own icon and name.
+        // Owner (2026-11-30): the mode, always there, comes first. A terrain mode is highlighted with its own icon and name.
         val terrain = isTerrain(data.driveProfile)
         val names = terrainNames()
         modeChip(data.driveMode, data.driveProfile) { names[it] }?.let { text ->
@@ -76,9 +75,7 @@ internal fun TopBarStart(data: HomeData) {
                 Chip(text, lead = { GrIcon(R.drawable.gr_ic_leaf, 24f, p.electric) })
             }
         }
-        engineChip(data.engineRpm, lang)?.let { text ->
-            Chip(text, lead = { GrIcon(R.drawable.gr_ic_engine, 26f, p.fuel) })
-        }
+        AlarmChip(data.tyreKpa, v12Low)
     }
 }
 
@@ -107,7 +104,7 @@ private fun HomeTabs() {
             Row(
                 Modifier
                     .height(px(48))
-                    .grPress { if (!on) model.onSelect(screen.route) }
+                    .grPress { model.onSelect(screen.route) }
                     .clip(RoundedCornerShape(px(24)))
                     .background(if (on) p.highlight.copy(alpha = 0.14f) else Color.Transparent)
                     .padding(horizontal = px(22)),

@@ -66,15 +66,15 @@ class GraphiteViewModel @Inject constructor(
     /** The user's car name (Settings › My car) over the photo card; blank shows nothing. */
     val carName: StateFlow<String> = myCar.carName
 
-    private val v12LowFlow: StateFlow<Boolean> = batteryDao.getAll()
-        .map { com.bydmate.app.ui.battery.v12History(it).alert != null }
-        .catch { emit(false) }
+    private val v12LowFlow: StateFlow<Double?> = batteryDao.getAll()
+        .map { com.bydmate.app.ui.battery.v12History(it).alert?.lowestV }
+        .catch { emit(null) }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The daily 12 V minimum under 12.5 V on 3 of the last 5 days (Settings › «Батарея» shows the days). */
+    /** The lowest 12 V of the last 5 days when 3 of them fell under 12.5 V (Settings › «Батарея» shows the days), else null. */
     @androidx.compose.runtime.Composable
-    fun v12Low(): Boolean = v12LowFlow.collectAsStateWithLifecycle().value
+    fun v12Low(): Double? = v12LowFlow.collectAsStateWithLifecycle().value
 
     private val prefs = ctx.getSharedPreferences("bydmate_home", Context.MODE_PRIVATE)
 

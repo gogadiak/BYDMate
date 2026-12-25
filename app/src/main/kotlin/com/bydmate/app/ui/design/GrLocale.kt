@@ -55,7 +55,6 @@ internal data class GrWords(
     val mohm: String,
     val powerOn: String,
     val powerOff: String,
-    val engineRunning: String,
     val cabin: String,
     val outside: String,
     /** In GrMaterial order. */
@@ -74,7 +73,7 @@ private val WORDS_RU = GrWords(
     date = { w, d, m, y -> "$w, $d $m $y" },
     hour = "ч", minute = "мин", unitGap = " ",
     km = "км", kwh = "кВт·ч", litre = "л", kmh = "км/ч", rpm = "об/мин", kohm = "кОм", mohm = "МОм",
-    powerOn = "Включен", powerOff = "Выключен", engineRunning = "Двигатель заведён",
+    powerOn = "Включен", powerOff = "Выключен",
     cabin = "Салон", outside = "Снаружи",
     materials = listOf("Нет", "Песок", "Соты", "Топо"),
 )
@@ -89,7 +88,7 @@ private val WORDS_EN = GrWords(
     date = { w, d, m, y -> "$w, $d $m $y" },
     hour = "h", minute = "min", unitGap = " ",
     km = "km", kwh = "kWh", litre = "L", kmh = "km/h", rpm = "rpm", kohm = "kΩ", mohm = "MΩ",
-    powerOn = "On", powerOff = "Off", engineRunning = "Engine running",
+    powerOn = "On", powerOff = "Off",
     cabin = "Inside", outside = "Outside",
     materials = listOf("None", "Sand", "Comb", "Topo"),
 )

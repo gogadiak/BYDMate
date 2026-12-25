@@ -32,8 +32,8 @@ class V12NoiseFilter {
 /** The lowest confirmed 12 V of one day; [dayKey] is `yyyy-MM-dd`. */
 data class DailyV12Point(val dayKey: String, val minV: Double)
 
-/** [lowDays] of the newest [windowDays] days fell below the healthy 12 V level. */
-data class V12TrendAlert(val lowDays: Int, val windowDays: Int, val latestMinV: Double)
+/** [lowDays] of the newest [windowDays] days fell below the healthy 12 V level, [lowestV] at worst. */
+data class V12TrendAlert(val lowDays: Int, val windowDays: Int, val lowestV: Double)
 
 object DailyBatteryRules {
 
@@ -62,9 +62,8 @@ object DailyBatteryRules {
             .map { (day, list) -> DailyV12Point(day, list.minOf { it.minV }) }
             .sortedByDescending { it.dayKey }
             .take(windowDays)
-        val latest = days.firstOrNull() ?: return null
         val lowDays = days.count { it.minV < V12_HEALTHY_V }
         if (lowDays < minLowDays) return null
-        return V12TrendAlert(lowDays = lowDays, windowDays = days.size, latestMinV = latest.minV)
+        return V12TrendAlert(lowDays = lowDays, windowDays = days.size, lowestV = days.minOf { it.minV })
     }
 }

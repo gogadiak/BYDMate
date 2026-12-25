@@ -66,7 +66,6 @@ class GraphiteLocaleTest {
         assertEquals("Включен · Ready", powerChip(2, GrLang.RU))
         assertEquals("On · Ready", powerChip(2, GrLang.EN))
         assertEquals("Off", powerChip(0, GrLang.EN))
-        assertEquals("Engine running", engineChip(1240, GrLang.EN))
     }
 
     @Test fun weekLabels() {
@@ -99,7 +98,7 @@ class GraphiteLocaleTest {
         for (lang in listOf(GrLang.EN)) {
             val d = LocalDate.of(2026, 11, 16)
             val texts = listOfNotNull(
-                grDate(d, lang), grDuration(72, lang), powerChip(2, lang), powerChip(0, lang), engineChip(1, lang),
+                grDate(d, lang), grDuration(72, lang), powerChip(2, lang), powerChip(0, lang),
                 insulationText(3_500, lang), insulationText(12_000, lang),
             ) +
                 GrMaterial.entries.map { it.title(lang) } +

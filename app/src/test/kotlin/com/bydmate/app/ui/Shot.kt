@@ -14,6 +14,7 @@ import com.bydmate.app.ui.design.BYDMateTheme
 import com.bydmate.app.ui.design.GrLang
 import com.bydmate.app.ui.home.AppTabsModel
 import com.bydmate.app.ui.home.LocalAppTabs
+import com.bydmate.app.ui.home.graphite.GraphiteCardsState
 import com.bydmate.app.ui.home.graphite.GraphiteFrame
 import com.bydmate.app.ui.home.graphite.TopBar
 import com.bydmate.app.ui.home.graphite.homeSample
@@ -42,12 +43,16 @@ internal fun shoot(name: String, language: String = "en", screen: @Composable ()
     File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
 
-/** A tab under the top bar, as on the car: [route] is the open one, [extreme] fills the bar with the widest values. */
-internal fun shootPage(name: String, lang: GrLang, route: String, extreme: Boolean = false, page: @Composable () -> Unit) = shoot(name, lang.name.lowercase()) {
-    CompositionLocalProvider(LocalAppTabs provides AppTabsModel(route) {}) {
-        GraphiteFrame(bar = { TopBar(homeSample(extreme).data, pmSample(lang, extreme), online = true) }, page)
+/** A tab under the top [bar], as on the car: [route] is the open one. */
+internal fun shootPage(name: String, lang: GrLang, route: String, bar: @Composable () -> Unit = { SampleBar(lang) }, page: @Composable () -> Unit) =
+    shoot(name, lang.name.lowercase()) {
+        CompositionLocalProvider(LocalAppTabs provides AppTabsModel(route) {}) { GraphiteFrame(bar, page) }
     }
-}
+
+/** The top bar of [state]; [extreme] gives it the widest PM2.5. */
+@Composable
+internal fun SampleBar(lang: GrLang, state: GraphiteCardsState = homeSample(), extreme: Boolean = false) =
+    TopBar(state.data, pmSample(lang, extreme), online = true, v12Low = 11.8.takeIf { state.v12Low })
 
 /** A dialog's window as the car shows it: in the middle, the page behind it dimmed. */
 private fun Canvas.drawOver(window: View) {

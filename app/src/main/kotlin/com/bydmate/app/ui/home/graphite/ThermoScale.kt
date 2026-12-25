@@ -40,5 +40,18 @@ internal fun GrPalette.thermoColor(scale: ThermoScale, c: Int?): Color {
     return heat
 }
 
+/**
+ * A part's colour when it asks for attention (owner, 2026-12-25: quiet while all is well): orange to red past its
+ * comfortable band, blue for a battery below zero, which charges slowly; null while it is fine.
+ */
+internal fun GrPalette.warnColor(scale: ThermoScale, c: Int?): Color? {
+    val tone = thermoTone(scale, c ?: return null)
+    return when {
+        tone > 0f -> androidx.compose.ui.graphics.lerp(fuel, heat, tone)
+        scale == ThermoScale.BATTERY && c < 0 -> cold
+        else -> null
+    }
+}
+
 /** Outside at +3 °C and below the road may ice: the value turns blue. */
 internal const val ICE_RISK_C = 3

@@ -12,8 +12,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.test.core.app.ApplicationProvider
+import com.bydmate.app.fork.cells.motors.MotorTemps
 import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.navdata.NavManeuverCodes
+import com.bydmate.app.ui.SampleBar
 import com.bydmate.app.ui.design.GrCenterBottom
 import com.bydmate.app.ui.design.GrChart
 import com.bydmate.app.ui.design.GrLang
@@ -72,8 +74,17 @@ class GraphiteScreenshotTest {
 
     @Test fun charging() = home("home_charging_en", GrLang.EN, state = homeSample(charging = true))
 
-    /** The daily 12 V minimum warns: the footer's 12 V in red. */
-    @Test fun v12Low() = home("home_v12_low_ru", GrLang.RU, state = homeSample(v12Low = true))
+    /** A low tyre and a weak 12 V battery: both in the top bar, the footer's 12 V in red. */
+    @Test fun alarm() = listOf(GrLang.RU, GrLang.EN).forEach { home("home_alarm_${it.name.lowercase()}", it, state = homeSample(v12Low = true)) }
+
+    /** A drive on the battery with all well: no colour but the readings', the power in place of the rpm. */
+    @Test fun electric() = listOf(38.4 to GrLang.EN, -26.0 to GrLang.RU, 0.3 to GrLang.EN).forEach { (kw, lang) ->
+        val s = homeSample()
+        home("home_ev_${kw.toInt()}_${lang.name.lowercase()}", lang, state = s.copy(
+            data = s.data.copy(driveMode = "EV", engineRpm = 0, batteryPowerKw = kw, gear = 4, batteryTemp = 14, batteryTempMin = 13, batteryTempMax = 15, tyreKpa = listOf(240, 242, 251, 249)),
+            power = GrPowertrain(MotorTemps(inverterFront = 41, motorFront = 58, inverterRear = 84, motorRear = 62), coolantC = 58),
+        ))
+    }
 
     /** The owner's junction of 2026-12-25 07:36: right in 40 m, whatever the lanes are. */
     @Test fun route() = home("home_route_en", GrLang.EN, state = homeSample().copy(
@@ -135,7 +146,7 @@ class GraphiteScreenshotTest {
         val seats = look.seats
         val climate = if (extreme) ClimateState(true, true, SeatLevels(seats, listOf(2, 2, 2, 2)), 7, true, true)
         else ClimateState(true, false, SeatLevels(seats, listOf(2, 1, 0, 0)), 3, true, false)
-        shootPage(name, lang, "dashboard", extreme) {
+        shootPage(name, lang, "dashboard", { SampleBar(lang, state, extreme) }) {
             CompositionLocalProvider(LocalClimatePreview provides climate, LocalGrClock provides { NOW }) {
                 GraphiteCards(state, music, NoControls, onPeriod = {}, Modifier.fillMaxSize())
             }

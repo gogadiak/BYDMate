@@ -78,9 +78,8 @@ private const val DIVIDER_MARGIN = 26f
 private const val BATTERY_CELLS = 5
 
 /**
- * «Temperature» (the right column's stretching card): motors and inverters as four tiles with the
- * value in the part's colour (owner, 2026-12-10: no ring), the battery drawn as a pack of cells beside them, its coldest and hottest
- * cell under it. The tiles and the pack grow with the card. Colours: the thermometer of each part.
+ * «Temperature» (the right column's stretching card): motors and inverters as four tiles, the battery drawn as a pack of cells beside them, its coldest and hottest
+ * cell under it. The tiles and the pack grow with the card. Colour only as a warning: [warnColor].
  */
 @Composable
 internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier) {
@@ -131,9 +130,9 @@ private fun PartRow(label: String, rear: Boolean, motor: Int?, inverter: Int?, t
             FitText(label, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 22f, Modifier, lineBox = true)
         }
         Spacer(Modifier.width(px(CELL_GAP)))
-        ValueTile(ThermoScale.MOTOR, motor, tileW, tileH)
+        TempTile(ThermoScale.MOTOR, motor, Modifier.size(px(tileW), px(tileH)))
         Spacer(Modifier.width(px(CELL_GAP)))
-        ValueTile(ThermoScale.INVERTER, inverter, tileW, tileH)
+        TempTile(ThermoScale.INVERTER, inverter, Modifier.size(px(tileW), px(tileH)))
     }
 }
 
@@ -173,11 +172,14 @@ private val CAR_GLASS_REAR = carPath("M11.5 41 Q18 43 24.5 41 L25.5 45 Q18 47.5 
 internal fun arcFraction(scale: ThermoScale, t: Int?): Float? =
     t?.let { ((it - scale.coldEnd).toFloat() / (scale.hotEnd - scale.coldEnd)).coerceIn(0f, 1f) }
 
-/** A part's tile (owner, 2026-12-10): no ring, the value centred as the engine's coolant, the tile in the thermometer's colour. */
+/** A part's tile (owner, 2026-12-10): the value centred, white on grey, or all in the warning's colour. */
 @Composable
-private fun ValueTile(scale: ThermoScale, t: Int?, w: Float, h: Float) {
-    val color = LocalGr.current.thermoColor(scale, t)
-    Box(Modifier.size(px(w), px(h)).grTile(color), contentAlignment = Alignment.Center) { TempValue(t, color) }
+internal fun TempTile(scale: ThermoScale, t: Int?, modifier: Modifier, side: Float = 0f) {
+    val p = LocalGr.current
+    val warn = p.warnColor(scale, t)
+    Box(modifier.grTile(warn ?: p.textSecondary, grey = warn == null).padding(horizontal = px(side)), contentAlignment = Alignment.Center) {
+        TempValue(t, warn ?: p.textPrimary)
+    }
 }
 
 /** The 2 px dashed line between the parts and the battery. */
@@ -203,7 +205,8 @@ private fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val t = data.batteryTemp
-    val color = p.thermoColor(ThermoScale.BATTERY, t)
+    val warn = p.warnColor(ThermoScale.BATTERY, t)
+    val color = warn ?: p.textSecondary
     val frac = arcFraction(ThermoScale.BATTERY, t)
     val lit = frac?.let { (it * BATTERY_CELLS).roundToInt().coerceIn(1, BATTERY_CELLS) } ?: 0
     val bh = (inner - TITLE_ROW - 10 - 39 - 29 - 10).coerceIn(130f, 240f)
@@ -226,7 +229,7 @@ private fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
                 val ch = (inH - (BATTERY_CELLS - 1) * g) / BATTERY_CELLS
                 val cellR = min(6f, ch / 3) * u
                 onDrawBehind {
-                    if (t != null) drawIntoCanvas {
+                    if (warn != null) drawIntoCanvas {
                         it.nativeCanvas.drawRoundRect(2 * u, cap * u, size.width - 2 * u, size.height - 2 * u, bw * 0.18f * u, bw * 0.18f * u, glow)
                     }
                     drawRoundRect(capFill, Offset(bw * 0.32f * u, u), Size(bw * 0.36f * u, (cap + 2) * u), CornerRadius(4 * u))

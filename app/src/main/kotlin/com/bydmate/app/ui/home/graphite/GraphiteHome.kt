@@ -47,7 +47,7 @@ internal fun GraphiteHome(
     val tripAvg by vm.tripAverages.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalOpenTyres provides tyres::open) {
         GraphiteCards(
-            GraphiteCardsState(data.value, period, energy, trip, soh, tankL, power, rememberGuidance(), capacityKwh, carName, tripAvg, vm.v12Low()),
+            GraphiteCardsState(data.value, period, energy, trip, soh, tankL, power, rememberGuidance(), capacityKwh, carName, tripAvg, vm.v12Low() != null),
             music, controls, vm::select, Modifier.fillMaxSize(),
         )
     }

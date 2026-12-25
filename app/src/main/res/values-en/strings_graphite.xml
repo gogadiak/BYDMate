@@ -21,6 +21,11 @@
     <string name="home_gr_engine_title">Engine</string>
     <string name="home_gr_engine_running">Running</string>
     <string name="home_gr_engine_off">Off</string>
+    <string name="home_gr_power_title">Power</string>
+    <string name="home_gr_power_usage">Usage</string>
+    <string name="home_gr_power_recovery">Recovery</string>
+    <string name="home_gr_alarm_tyre">Tyre %1$s</string>
+    <string name="home_gr_alarm_12v">12 V min %1$s</string>
     <string name="home_gr_terrain_snow">Snow</string>
     <string name="home_gr_terrain_sand">Sand</string>
     <string name="home_gr_terrain_mud">Mud</string>

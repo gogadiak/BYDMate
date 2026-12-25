@@ -24,8 +24,6 @@ class GraphiteRulesTest {
         assertEquals("Включен", powerChip(1))
         assertEquals("Выключен", powerChip(0))
         assertNull(powerChip(null))
-        assertNull(engineChip(0))
-        assertEquals("Двигатель заведён", engineChip(1240))
         assertEquals("HEV · ECO", modeChip("HEV", "ECO"))
         assertEquals("EV · NORMAL", modeChip("EV", "NORMAL"))
         assertEquals("EV · SPORT", modeChip("EV", "SPORT"))

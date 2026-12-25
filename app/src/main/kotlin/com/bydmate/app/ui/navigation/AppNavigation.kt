@@ -95,6 +95,7 @@ fun AppNavigation(
         currentDestination?.hierarchy?.any { it.route == screen.route } == true
     }?.route
     val tabs = AppTabsModel(selectedRoute) { route ->
+        if (route == selectedRoute) return@AppTabsModel
         Trace.event(TraceArea.USER, "tab", "to" to route)
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }

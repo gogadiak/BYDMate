@@ -3,7 +3,6 @@ package com.bydmate.app.domain.battery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The daily 12 V minimum and its early warning (AndyShaman 5.1.0, battery cells and 12 V trend). */
@@ -97,7 +96,7 @@ class DailyBatteryTrackerTest {
         val alerting = listOf(
             DailyV12Point("2026-12-18", 12.2),
             DailyV12Point("2026-12-17", 12.6),
-            DailyV12Point("2026-12-16", 12.3),
+            DailyV12Point("2026-12-16", 11.9),
             DailyV12Point("2026-12-15", 12.7),
             DailyV12Point("2026-12-14", 12.4),
         )
@@ -105,6 +104,6 @@ class DailyBatteryTrackerTest {
         assertNotNull(alert)
         assertEquals(3, alert!!.lowDays)
         assertEquals(5, alert.windowDays)
-        assertEquals(12.2, alert.latestMinV, 1e-6)
+        assertEquals(11.9, alert.lowestV, 1e-6)
     }
 }

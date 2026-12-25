@@ -61,7 +61,7 @@ internal fun GraphiteFrame(bar: @Composable () -> Unit, page: @Composable () -> 
 internal fun LiveTopBar(data: State<HomeData>, vm: GraphiteViewModel) {
     val pm25 by vm.pm25.collectAsStateWithLifecycle()
     val lang = LocalGrLang.current
-    TopBar(data.value, remember(pm25, lang) { pm25Sides(pm25, lang) }, rememberOnline())
+    TopBar(data.value, remember(pm25, lang) { pm25Sides(pm25, lang) }, rememberOnline(), vm.v12Low())
 }
 
 /**
