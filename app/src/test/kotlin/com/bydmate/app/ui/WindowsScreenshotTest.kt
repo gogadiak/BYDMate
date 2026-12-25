@@ -59,7 +59,7 @@ class WindowsScreenshotTest {
 
     private fun found(addr: Int, block: DtcBlock, code: String, kind: DtcKind) = DtcFound(addr, DtcRow(code, 0x2F, kind), DtcBlockName(block, addr))
 
-    private val network = found(0x7A2, DtcBlock.BODY, "B1AB7-00", DtcKind.NOW)
+    private val network = found(0x741, DtcBlock.UNKNOWN, "B1AB7-00", DtcKind.NOW)
     private val brakes = found(0x7D0, DtcBlock.BRAKES, "C1A60-13", DtcKind.OLD)
     private val adas = found(0x7C4, DtcBlock.ADAS, "U0415-68", DtcKind.OLD)
 

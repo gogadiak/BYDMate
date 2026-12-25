@@ -1,8 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
 import android.content.Context
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,15 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.bydmate.app.R
 import com.bydmate.app.navdata.NavGuidanceHub
+import com.bydmate.app.navdata.NavManeuverCodes
 import com.bydmate.app.navdata.NavPackages
 import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.GrIcon
@@ -86,7 +84,7 @@ internal fun navArrival(now: LocalTime, etaSeconds: Int): String =
 
 /**
  * Route guidance from Yandex Navigator in the photo card's place, while a route runs: the
- * Navigator's own maneuver icon, the distance to it and the road, a camera / speed limit, and
+ * maneuver, the distance to it and the road, a camera / speed limit, and
  * arrival, distance and time left. A tap opens the Navigator.
  */
 @Composable
@@ -95,7 +93,6 @@ internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier) {
     val lang = LocalGrLang.current
     val context = LocalContext.current
     val m = stringResource(R.string.home_gr_nav_m)
-    val arrow = remember(s.maneuverPng) { s.maneuverPng?.decodeBitmap() }
     Column(
         modifier.grCard(p).clickable { openNavigator(context) }
             .padding(start = px(34), top = px(28), end = px(34), bottom = px(26)),
@@ -105,13 +102,7 @@ internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier) {
             Box(
                 Modifier.size(px(176)).clip(RoundedCornerShape(px(24))).background(p.electric.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
-            ) {
-                if (arrow != null) {
-                    Image(arrow, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(px(128)))
-                } else {
-                    GrIcon(R.drawable.gr_ic_route, 96f, p.electric)
-                }
-            }
+            ) { Maneuver(s.maneuverGaode) }
             Spacer(Modifier.width(px(30)))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -132,6 +123,32 @@ internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier) {
         NavBottom(s)
     }
 }
+
+private val LEFT_TURNS = setOf(NavManeuverCodes.GAODE_LEFT, NavManeuverCodes.GAODE_SLIGHT_LEFT, NavManeuverCodes.GAODE_HARD_LEFT, NavManeuverCodes.GAODE_UTURN)
+
+/**
+ * The maneuver [gaode], the same one the glass shows. Drawn from the code and never from a picture in the
+ * Navigator's notification: near a junction that picture is a lane, not the turn (owner, 2026-12-25).
+ */
+@Composable
+internal fun Maneuver(gaode: Int) {
+    val p = LocalGr.current
+    val icon = when (gaode) {
+        NavManeuverCodes.GAODE_STRAIGHT -> R.drawable.gr_nav_straight
+        NavManeuverCodes.GAODE_LEFT, NavManeuverCodes.GAODE_RIGHT -> R.drawable.gr_nav_turn
+        NavManeuverCodes.GAODE_SLIGHT_LEFT, NavManeuverCodes.GAODE_SLIGHT_RIGHT -> R.drawable.gr_nav_slight
+        NavManeuverCodes.GAODE_HARD_LEFT, NavManeuverCodes.GAODE_HARD_RIGHT -> R.drawable.gr_nav_sharp
+        NavManeuverCodes.GAODE_UTURN, NavManeuverCodes.GAODE_UTURN_RIGHT -> R.drawable.gr_nav_uturn
+        in NavManeuverCodes.GAODE_ROUNDABOUT_ENTER..NavManeuverCodes.GAODE_ROUNDABOUT_EXIT + MAX_EXIT -> R.drawable.gr_nav_ring
+        NavManeuverCodes.GAODE_ARRIVE, NavManeuverCodes.GAODE_WAYPOINT -> R.drawable.gr_ic_pin
+        else -> return GrIcon(R.drawable.gr_ic_route, 96f, p.electric)
+    }
+    Box(Modifier.scale(scaleX = if (gaode in LEFT_TURNS) -1f else 1f, scaleY = 1f)) { GrIcon(icon, 128f, p.textPrimary) }
+    val exit = gaode - NavManeuverCodes.GAODE_ROUNDABOUT_EXIT
+    if (exit in 1..MAX_EXIT) Text("$exit", Modifier.offset(y = px(-9)), style = grStyle(38f, 700, color = p.textPrimary))
+}
+
+private const val MAX_EXIT = 10
 
 /** Camera alert and/or speed limit, red-ringed like a road sign; nothing when neither is known. */
 @Composable
@@ -188,9 +205,6 @@ private fun NavBottom(s: NavGuidanceHub.Snapshot) {
 }
 
 private val NAV_RED = Color(0xFFFF4D3A)
-
-private fun ByteArray.decodeBitmap(): ImageBitmap? =
-    runCatching { BitmapFactory.decodeByteArray(this, 0, size)?.asImageBitmap() }.getOrNull()
 
 /** Brings the first installed app of [packages] to the front; false if none is installed. */
 private fun openFirst(context: Context, packages: Collection<String>): Boolean {

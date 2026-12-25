@@ -30,7 +30,7 @@ pkg com.byd.amapservice: absent
 pkg com.example.amapservice: 0
 --- route ---
 # Section 2: a route shaped like the log's 10-07 15:34:19-15:46:13 route (620 s, notifications only): 45 reads,
-# 5 of them with a maneuver, the rest maneuver 0; each held maneuver expires 30 s later (three expiries); the
+# 5 of them with a maneuver, the rest maneuver 0; each held maneuver goes once its turn is behind (three drops); the
 # last read is the end snapshot's 2070 m, 8000 m, 900 s. Rows are 14 s apart on the test clock. Road names
 # are made up (the log has none and they are personal data). END: silence, the route ends.
 # gaode	distance_m	road	total_m	eta_s

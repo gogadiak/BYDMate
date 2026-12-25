@@ -23,7 +23,7 @@ import java.io.ByteArrayOutputStream
 /**
  * Rich parser for Yandex guidance notifications - port of the donor
  * com.unkwn2.yandexhud RemoteViewsParser/RemoteViewsActionExtractor pair.
- * Extracts maneuver, camera alert, distances, ETA and icon PNGs from the
+ * Extracts maneuver, camera alert, distances, ETA and the camera icon from the
  * notification's RemoteViews. Lives next to the untouched legacy
  * NaviNotificationParser (fleet safety): the legacy path keeps feeding
  * NaviRouteHolder byte-for-byte.
@@ -45,7 +45,6 @@ object NaviRichNotificationParser {
         val totalDistM: Int = 0,
         val arrivalTime: String = "",
         val remainingTimeSec: Int = 0,
-        val maneuverPng: ByteArray? = null,
         val cameraAlert: String = "",
         val cameraDistanceM: Int = 0,
         val cameraIconPng: ByteArray? = null,
@@ -145,7 +144,7 @@ object NaviRichNotificationParser {
         actions.lastOrNull { it.viewName == "primaryicontinted" && it.op == Op.IMAGE_RES && it.value.isNotEmpty() }?.value
 
     /** Donor mergePreferActions: actions path wins for maneuver/camera/road/dist,
-     *  render path wins for instruction/totals/arrival/remaining/maneuver PNG.
+     *  render path wins for instruction/totals/arrival/remaining.
      *  Camera two-stage: alert only from actions; empty alert kills candidates. */
     fun mergePreferActions(actions: RichNaviInfo?, render: RichNaviInfo?): RichNaviInfo? {
         if (actions == null) return render
@@ -157,7 +156,6 @@ object NaviRichNotificationParser {
             totalDistM = render.totalDistM.takeIf { it > 0 } ?: actions.totalDistM,
             arrivalTime = render.arrivalTime.ifEmpty { actions.arrivalTime },
             remainingTimeSec = render.remainingTimeSec.takeIf { it > 0 } ?: actions.remainingTimeSec,
-            maneuverPng = render.maneuverPng ?: actions.maneuverPng,
             cameraAlert = actions.cameraAlert,
             cameraDistanceM = if (actions.cameraAlert.isEmpty()) 0
                 else actions.cameraDistanceM.takeIf { it > 0 } ?: render.cameraDistanceM,
@@ -286,10 +284,6 @@ object NaviRichNotificationParser {
     private const val F_ARRIVAL = "timeofarrivalview"
     private const val F_REMAINING = "remainingtimeview"
 
-    private val IMAGE_BLOCKLIST = listOf(
-        "traffic_light", "etaprogress", "progress", "action", "eta", "dots", "primaryicon",
-    )
-
     private val ACTION_BUTTON_TEXTS = setOf(
         "завершить маршрут", "отмена", "отменить", "закрыть",
         "без уведомлений", "выключить уведомления", "парковки", "обзор",
@@ -300,7 +294,7 @@ object NaviRichNotificationParser {
     data class NamedText(val name: String, val value: String)
 
     /** Rendered image abstraction: keeps classify JVM-testable, PNG converts lazily. */
-    data class NamedImage(val name: String, val width: Int, val height: Int, val png: () -> ByteArray?)
+    data class NamedImage(val name: String, val png: () -> ByteArray?)
 
     /**
      * Full donor parse flow: actions path + rendered-view path, merged actions-first.
@@ -351,9 +345,7 @@ object NaviRichNotificationParser {
             if (id == View.NO_ID) "" else try { resolveName(id)?.lowercase() ?: "" } catch (_: Throwable) { "" }
 
         val texts = rawTexts.map { NamedText(nameOf(it.first), it.second) }
-        val images = rawImages.map { (id, d) ->
-            NamedImage(nameOf(id), d.intrinsicWidth, d.intrinsicHeight) { toPng(d) }
-        }
+        val images = rawImages.map { (id, d) -> NamedImage(nameOf(id)) { toPng(d) } }
         classify(texts, images, isMaps)
     } catch (_: Throwable) {
         null
@@ -458,15 +450,6 @@ object NaviRichNotificationParser {
 
         if (ACTION_BUTTON_TEXTS.any { it in road.lowercase() } || road == "Навигатор запущен") road = ""
 
-        val byIconName = images.firstOrNull { it.name == "primaryicontinted" }
-            ?: images.firstOrNull { "nextmaneuver" in it.name }
-        val pngImage = byIconName ?: images
-            .filter { im -> IMAGE_BLOCKLIST.none { it in im.name } }
-            .minByOrNull { im ->
-                if (im.width <= 0 || im.height <= 0) Double.MAX_VALUE
-                else kotlin.math.abs(im.width.toDouble() / im.height.toDouble() - 1.0)
-            }
-
         return RichNaviInfo(
             instruction = instruction,
             road = road,
@@ -474,7 +457,6 @@ object NaviRichNotificationParser {
             totalDistM = distTotal,
             arrivalTime = arrival,
             remainingTimeSec = remaining,
-            maneuverPng = pngImage?.png?.invoke(),
             cameraAlert = "",
             cameraDistanceM = 0,
             cameraIconPng = cameraIconCandidate?.png?.invoke(),

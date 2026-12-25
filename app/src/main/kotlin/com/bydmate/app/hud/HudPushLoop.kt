@@ -3,6 +3,7 @@ package com.bydmate.app.hud
 import android.util.Log
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
+import com.bydmate.app.fork.hud.HudCustomIcons
 import com.bydmate.app.navdata.NavGuidanceHub
 import java.util.Calendar
 import java.util.Locale
@@ -82,7 +83,8 @@ class HudPushLoop(
         val signPng = if (speedSignEnabled() && s.speedLimit > 0) HudSpeedSign.render(s.speedLimit) else null
         // Camera takeover: the icon slot (f8) shows the camera, f9 counts down to it and the arrow (f28) is off.
         val cameraActive = s.cameraAhead
-        val baseIcon = com.bydmate.app.fork.hud.HudCustomIcons.pickIcon(s.maneuverGaode, HudIconLoader::iconFor, s.maneuverPng) // fork: own HUD icons (assets/navi_fork) first
+        // The fork's own icons first; the author's set has the few codes they lack.
+        val baseIcon = HudCustomIcons.iconFor(s.maneuverGaode) ?: HudIconLoader.iconFor(s.maneuverGaode)
         val frame = HudProtobufBuilder.buildFrameSafe(
             maneuverGaode = s.maneuverGaode,
             distanceMeters = if (cameraActive && s.cameraDistanceMeters > 0) s.cameraDistanceMeters else s.distanceMeters,

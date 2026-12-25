@@ -89,7 +89,7 @@ class NaviRichPostProcessorTest {
         // What buildExtrasFallback returned for this post before the #198 rule.
         assertEquals(
             NavGuidanceHub.RichUpdate(maneuverGaode = 0, distanceMeters = 0, road = "Тверская",
-                etaSeconds = 0, totalDistMeters = 0, maneuverPng = null, applyCamera = false),
+                etaSeconds = 0, totalDistMeters = 0, applyCamera = false),
             NaviRichPostProcessor.buildExtrasFallback("0 м", "Тверская", null, "", false, false),
         )
     }
@@ -125,7 +125,6 @@ class NaviRichPostProcessorTest {
         assertEquals(45 * 60, u.etaSeconds)
         assertFalse(u.applyCamera)
         assertEquals(0, u.totalDistMeters)
-        assertNull(u.maneuverPng)
     }
 
     private companion object {

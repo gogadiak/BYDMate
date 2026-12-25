@@ -93,7 +93,9 @@ class HudAmapClusterRouteFixtureTest {
         assertEquals(heldIcons, guide.map { it.getIntExtra("NEW_ICON", -99) })
         assertTrue(heldIcons.count { it == 0 } > route.size / 2)
         val summary = NavGuidanceHub.routeSummary(clock)
-        assertTrue(summary, summary.contains("expiries=3"))
+        // The three arrows stay to their turns (the Navigator's reads lose them up to 300 m before) and go
+        // with the first read behind them, none by the timer.
+        assertTrue(summary, summary.contains("expiries=0 drops=3"))
         assertEquals("2070 m, 8000 m, 900 s", guide.last().let {
             "${it.getIntExtra("SEG_REMAIN_DIS", -1)} m, ${it.getIntExtra("ROUTE_REMAIN_DIS", -1)} m, " +
                 "${it.getIntExtra("ROUTE_REMAIN_TIME", -1)} s"

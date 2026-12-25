@@ -145,8 +145,10 @@ private fun BlockHeader(g: DtcBlockGroup, state: DiagnosticsState, onAskErase: (
     Modifier.fillMaxWidth().heightIn(min = px(BUTTON_SMALL)), horizontalArrangement = Arrangement.spacedBy(px(16)), verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
-        GrBody(dtcBlockFull(LocalContext.current, g.block), maxLines = 1)
-        GrNote("${addrsText(g.addrs)} · ${pluralStringResource(R.plurals.diag_codes, g.rows.size, g.rows.size)}", maxLines = 1)
+        val name = dtcBlockFull(LocalContext.current, g.block)
+        val addresses = addrsText(g.addrs).takeIf { it !in name } // an unnamed module is called by its address
+        GrBody(name, maxLines = 1)
+        GrNote(listOfNotNull(addresses, pluralStringResource(R.plurals.diag_codes, g.rows.size, g.rows.size)).joinToString(" · "), maxLines = 1)
     }
     val first = g.addrs.first()
     if (state.canEraseBlock(first)) {

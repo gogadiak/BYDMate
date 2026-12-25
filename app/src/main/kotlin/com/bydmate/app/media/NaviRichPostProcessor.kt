@@ -51,7 +51,6 @@ object NaviRichPostProcessor {
             road = road,
             etaSeconds = etaSeconds,
             totalDistMeters = rich.totalDistM,
-            maneuverPng = rich.maneuverPng,
             cameraAlert = rich.cameraAlert,
             cameraDistanceMeters = rich.cameraDistanceM,
             cameraIconPng = rich.cameraIconPng,
@@ -101,7 +100,6 @@ object NaviRichPostProcessor {
             road = mergeRoad,
             etaSeconds = etaSeconds,
             totalDistMeters = 0,
-            maneuverPng = null,
             applyCamera = false,
             maneuverRaw = extrasRaw(mergeManeuver, maneuverFromText != 0, "$title $text", smallIconName),
         )

@@ -1,11 +1,19 @@
 package com.bydmate.app.ui.home.graphite
 
 import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.test.core.app.ApplicationProvider
+import com.bydmate.app.navdata.NavGuidanceHub
+import com.bydmate.app.navdata.NavManeuverCodes
 import com.bydmate.app.ui.design.GrCenterBottom
 import com.bydmate.app.ui.design.GrChart
 import com.bydmate.app.ui.design.GrLang
@@ -14,6 +22,9 @@ import com.bydmate.app.ui.design.GrScales
 import com.bydmate.app.ui.design.GrScheme
 import com.bydmate.app.ui.design.GrSeats
 import com.bydmate.app.ui.design.GraphiteLookState
+import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.grCard
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.NowPlaying
 import com.bydmate.app.ui.shootPage
 import org.junit.After
@@ -63,6 +74,25 @@ class GraphiteScreenshotTest {
 
     /** The daily 12 V minimum warns: the footer's 12 V in red. */
     @Test fun v12Low() = home("home_v12_low_ru", GrLang.RU, state = homeSample(v12Low = true))
+
+    /** The owner's junction of 2026-12-25 07:36: right in 40 m, whatever the lanes are. */
+    @Test fun route() = home("home_route_en", GrLang.EN, state = homeSample().copy(
+        guidance = NavGuidanceHub.Snapshot(
+            active = true, maneuverGaode = NavManeuverCodes.GAODE_RIGHT, distanceMeters = 40, road = "просп. Назарбаева",
+            etaSeconds = 230, totalDistMeters = 1_300, speedLimit = 60,
+        ),
+    ))
+
+    /** Every maneuver of the route card, an unknown one last. */
+    @Test fun maneuvers() = shootPage("home_maneuvers", GrLang.EN, "dashboard") {
+        Column(verticalArrangement = Arrangement.spacedBy(px(24))) {
+            listOf(11, 2, 1, 4, 3, 8, 7, 10, 9, 13, 27, 34, 48, 0).chunked(7).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(px(24))) {
+                    row.forEach { Box(Modifier.size(px(176)).grCard(LocalGr.current), contentAlignment = Alignment.Center) { Maneuver(it) } }
+                }
+            }
+        }
+    }
 
     /** The seat buttons in ventilation (owner, 2026-12-22): the front ones blue, the rear ones off. */
     @Test fun seatsVent() {

@@ -184,14 +184,13 @@ class NaviRichNotificationParserTest {
             road = "Тверская", distToManeuverM = 300, maneuverGaode = 2)
         val render = NaviRichNotificationParser.RichNaviInfo(
             instruction = "Поверните направо", road = "другая", distToManeuverM = 100,
-            totalDistM = 5000, remainingTimeSec = 600, maneuverPng = byteArrayOf(9), maneuverGaode = 1)
+            totalDistM = 5000, remainingTimeSec = 600, maneuverGaode = 1)
         val merged = NaviRichNotificationParser.mergePreferActions(actions, render)!!
         assertEquals("Поверните направо", merged.instruction)
         assertEquals("Тверская", merged.road)
         assertEquals(300, merged.distToManeuverM)
         assertEquals(5000, merged.totalDistM)
         assertEquals(600, merged.remainingTimeSec)
-        assertArrayEquals(byteArrayOf(9), merged.maneuverPng)
         assertEquals(2, merged.maneuverGaode)
     }
 
@@ -236,8 +235,7 @@ class NaviRichNotificationParserTest {
     // -- classify (render path) --
 
     private fun text(name: String, value: String) = NaviRichNotificationParser.NamedText(name, value)
-    private fun image(name: String, w: Int = 64, h: Int = 64, png: ByteArray? = byteArrayOf(1)) =
-        NaviRichNotificationParser.NamedImage(name, w, h) { png }
+    private fun image(name: String, png: ByteArray) = NaviRichNotificationParser.NamedImage(name) { png }
 
     @Test
     fun `classify reads named fields`() {
@@ -293,31 +291,11 @@ class NaviRichNotificationParserTest {
     }
 
     @Test
-    fun `classify picks maneuver png by name then squarest non-blocklisted`() {
-        val byName = NaviRichNotificationParser.classify(
-            emptyList(),
-            listOf(image("etaprogress", 200, 20, byteArrayOf(1)), image("primaryicontinted", png = byteArrayOf(7))),
-            isMaps = false)
-        assertArrayEquals(byteArrayOf(7), byName.maneuverPng)
-
-        val squarest = NaviRichNotificationParser.classify(
-            emptyList(),
-            listOf(
-                image("etaprogress", 200, 20, byteArrayOf(1)), // blocklisted
-                image("banner", 300, 100, byteArrayOf(2)),
-                image("somearrow", 60, 64, byteArrayOf(3)),    // closest to square wins
-            ),
-            isMaps = false)
-        assertArrayEquals(byteArrayOf(3), squarest.maneuverPng)
-    }
-
-    @Test
     fun `classify keeps camera icon candidate without alert`() {
         val info = NaviRichNotificationParser.classify(
             emptyList(), listOf(image("primaryicon", png = byteArrayOf(9))), isMaps = false)
         assertEquals("", info.cameraAlert)
         assertArrayEquals(byteArrayOf(9), info.cameraIconPng)
-        assertNull(info.maneuverPng) // primaryicon is blocklisted as maneuver png
     }
 
     // -- parse (full flow, Robolectric) --

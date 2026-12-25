@@ -160,4 +160,49 @@ class NavGuidanceHubStaleArrowTest {
         val s = NavGuidanceHub.snapshot(nowMs = t0 + NavGuidanceHub.MANEUVER_TIMEOUT_MS + 1_000)
         assertEquals(2, s.maneuverGaode)
     }
+
+    // The owner's drive of 2026-12-25: the Navigator's window named the turn, then the dashboard came
+    // over it and only the notification was left, whose lane hint stands in the arrow's place.
+
+    private fun toward(street: String, gaode: Int, dist: Int, source: NavGuidanceHub.Source, atMs: Long) =
+        if (source == NavGuidanceHub.Source.A11Y) {
+            NavGuidanceHub.update(NavGuidance(maneuverGaode = gaode, distanceMeters = dist, road = street), source, nowMs = atMs)
+        } else {
+            NavGuidanceHub.updateFromNotification(
+                NavGuidanceHub.RichUpdate(maneuverGaode = gaode, distanceMeters = dist, road = street), nowMs = atMs,
+            )
+        }
+
+    @Test fun `a street spelled out by the notification is the one the window shortened`() {
+        val pairs = listOf(
+            "просп. Назарбаева" to "проспект Назарбаева", "ул. Махатмы Ганди" to "улица Махатмы Ганди",
+            "б-р Мухтара Ауэзова" to "бульвар Мухтара Ауэзова", "Восточная объездная" to "Восточная Объездная",
+        )
+        pairs.forEach { (window, notification) ->
+            NavGuidanceHub.reset()
+            val t0 = 1_000_000L
+            toward(window, gaode = 2, dist = 40, NavGuidanceHub.Source.A11Y, t0)                       // 07:36:07
+            toward(notification, gaode = 0, dist = 40, NavGuidanceHub.Source.NOTIFICATION, t0 + 11_000) // 07:36:18
+            assertEquals(notification, 2, NavGuidanceHub.snapshot(nowMs = t0 + 11_000).maneuverGaode)
+        }
+    }
+
+    @Test fun `another street of the same kind is another street`() {
+        listOf("проспект Абая", "ул. Назарбаева", "просп. Назарбаева дублёр").forEach { next ->
+            NavGuidanceHub.reset()
+            toward("просп. Назарбаева", gaode = 2, dist = 40, NavGuidanceHub.Source.NOTIFICATION, 1_000)
+            toward(next, gaode = 0, dist = 40, NavGuidanceHub.Source.NOTIFICATION, 3_000)
+            assertEquals(next, 0, NavGuidanceHub.snapshot(nowMs = 3_000).maneuverGaode)
+        }
+    }
+
+    @Test fun `reads counting down to the held turn's street keep its arrow past the timeout`() {
+        val t0 = 1_000_000L
+        toward("ул. Махатмы Ганди", gaode = 2, dist = 900, NavGuidanceHub.Source.NOTIFICATION, t0)
+        val last = 2 * NavGuidanceHub.MANEUVER_TIMEOUT_MS
+        for (ms in 10_000L..last step 10_000L) {
+            toward("ул. Махатмы Ганди", gaode = 0, dist = 900 - (ms / 100).toInt(), NavGuidanceHub.Source.NOTIFICATION, t0 + ms)
+        }
+        assertEquals(2, NavGuidanceHub.snapshot(nowMs = t0 + last).maneuverGaode)
+    }
 }

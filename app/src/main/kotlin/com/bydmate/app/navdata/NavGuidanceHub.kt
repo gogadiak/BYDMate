@@ -17,6 +17,7 @@ import com.bydmate.app.diagnostics.TraceArea
  *    counted only once a source spoke without a maneuver: silent sources expire nothing (#301);
  *  - a read naming another next street without a maneuver of its own drops the held one at
  *    once (#294: a stale arrow outlived its street); a read without a street keeps it (#198);
+ *    a read still counting down to the held one's street confirms it;
  *  - a read without a maneuver whose distance jumped up, by 50 m or more and to twice the held
  *    one or more, drops the held one at once too (#294); a rounding step never doubles it;
  *  - a Navigator-window read WITHOUT guidance widgets ends nothing, as in the donor: on some
@@ -65,9 +66,6 @@ object NavGuidanceHub {
         val speedLimit: Int = 0,
         val speedLimitMs: Long = 0L,
         val lastUpdateMs: Long = 0L,
-        // Camera / PNG fields — appended with defaults so existing positional
-        // constructors remain valid (fleet-safety rule).
-        val maneuverPng: ByteArray? = null,
         val cameraAlert: String = "",
         val cameraDistanceMeters: Int = 0,
         val cameraIconPng: ByteArray? = null,
@@ -88,7 +86,6 @@ object NavGuidanceHub {
         val road: String = "",
         val etaSeconds: Int = 0,
         val totalDistMeters: Int = 0,
-        val maneuverPng: ByteArray? = null,
         val cameraAlert: String = "",
         val cameraDistanceMeters: Int = 0,
         val cameraIconPng: ByteArray? = null,
@@ -126,9 +123,8 @@ object NavGuidanceHub {
     @Volatile var lastOffTraceId: Long = 0L
         private set
 
-    /** Returns a deactivated copy with PNG/camera fields cleared. Used in all places
-     *  where active is set to false so HUD/agent never see a stale camera overlay. */
-    private fun deactivated(s: Snapshot): Snapshot = withoutCamera(s).copy(active = false, maneuverPng = null)
+    /** Used in all places where active is set to false so HUD/agent never see a stale camera overlay. */
+    private fun deactivated(s: Snapshot): Snapshot = withoutCamera(s).copy(active = false)
 
     private fun withoutCamera(s: Snapshot): Snapshot =
         s.copy(cameraAlert = "", cameraDistanceMeters = 0, cameraIconPng = null)
@@ -155,7 +151,7 @@ object NavGuidanceHub {
         }
         // A maneuver is never overwritten by a "no maneuver" read (the field-wise merge
         // keeps prev), so without an age limit a passed turn stays on the glass for the
-        // rest of the route. Icon goes with it: donor sends no f8 without a maneuver.
+        // rest of the route.
         // Distance is NOT reset - the donor keeps counting it down in that state too.
         if (maneuverExpired(s, nowMs)) {
             if (s.active) {
@@ -163,7 +159,7 @@ object NavGuidanceHub {
                 Trace.event(TraceArea.HUD, "maneuver-expired", "after_s" to ((nowMs - s.maneuverGaodeMs) / 1000).toInt(),
                     "src" to s.maneuverSource.ifEmpty { "na" })
             }
-            s = s.copy(maneuverGaode = 0, maneuverPng = null, maneuverSource = "", maneuverRaw = "")
+            s = withoutManeuver(s)
             current = s
             Log.i(TAG, "maneuver expired: no maneuver read for ${MANEUVER_TIMEOUT_MS / 1000}s")
         }
@@ -183,11 +179,8 @@ object NavGuidanceHub {
 
     @Synchronized
     fun update(data: NavGuidance, source: Source, nowMs: Long = System.currentTimeMillis()) {
-        val prev = dropOnDistanceJump(
-            dropOnStreetChange(current, data.maneuverGaode, if (data.roadIsNextStreet) data.road else "", source),
-            data.maneuverGaode, data.distanceMeters, source, nowMs,
-        )
-        maneuverExpiryArmed = data.maneuverGaode <= 0
+        val nextRoad = if (data.roadIsNextStreet) data.road else ""
+        val prev = heldAfter(data.maneuverGaode, nextRoad, data.distanceMeters, source, nowMs)
         if (!prev.active) {
             Log.i(TAG, "guidance active (source=$source)")
             traceOn(source, nowMs)
@@ -209,6 +202,7 @@ object NavGuidanceHub {
             speedLimitMs = if (data.speedLimit > 0) nowMs else prev.speedLimitMs,
             lastUpdateMs = nowMs,
         )
+        armExpiry(nowMs)
         if (source == Source.A11Y) noteA11yRead(data.maneuverGaode > 0, nowMs)
     }
 
@@ -262,7 +256,6 @@ object NavGuidanceHub {
                 countRead(prev, rich.maneuverGaode, rich.distanceMeters)
             }
         }
-        maneuverExpiryArmed = !arrowOnly && (a11yFresh || rich.maneuverGaode <= 0)
         val base = guidanceFields(prev, rich, a11yFresh, arrowOnly, nowMs)
         current = base.copy(
             active = true,
@@ -279,6 +272,12 @@ object NavGuidanceHub {
                 else -> rich.cameraIconPng ?: prev.cameraIconPng
             },
         )
+        armExpiry(nowMs)
+    }
+
+    /** The held maneuver ages from the first read at [nowMs] that did not confirm it (#301). */
+    private fun armExpiry(nowMs: Long) {
+        maneuverExpiryArmed = current.maneuverGaodeMs != nowMs
     }
 
     private fun freshA11y(readMs: Long, nowMs: Long): Boolean = readMs != 0L && nowMs - readMs <= A11Y_PRIORITY_MS
@@ -288,10 +287,8 @@ object NavGuidanceHub {
     private fun guidanceFields(
         prev: Snapshot, rich: RichUpdate, a11yFresh: Boolean, arrowOnly: Boolean, nowMs: Long,
     ): Snapshot {
-        val held = if (a11yFresh) prev else dropOnDistanceJump(
-            dropOnStreetChange(prev, rich.maneuverGaode, rich.road, Source.NOTIFICATION),
-            rich.maneuverGaode, rich.distanceMeters, Source.NOTIFICATION, nowMs,
-        )
+        val held = if (a11yFresh) prev
+            else heldAfter(rich.maneuverGaode, rich.road, rich.distanceMeters, Source.NOTIFICATION, nowMs)
         return when {
             // No drop on this lane: the a11y reads own the distance and drop or expire the arrow.
             arrowOnly -> prev.copy(
@@ -299,7 +296,6 @@ object NavGuidanceHub {
                 maneuverGaodeMs = nowMs,
                 maneuverSource = Source.NOTIFICATION.label(),
                 maneuverRaw = rich.maneuverRaw,
-                maneuverPng = rich.maneuverPng ?: prev.maneuverPng,
             )
             a11yFresh -> prev
             else -> held.copy(
@@ -311,55 +307,64 @@ object NavGuidanceHub {
                 road = rich.road.ifEmpty { held.road },
                 etaSeconds = if (rich.etaSeconds > 0) rich.etaSeconds else held.etaSeconds,
                 totalDistMeters = if (rich.totalDistMeters > 0) rich.totalDistMeters else held.totalDistMeters,
-                maneuverPng = rich.maneuverPng ?: held.maneuverPng,
             )
         }
     }
 
-    /** #294: a held maneuver belongs to the next street it was read with. A read that names
-     *  another street and carries no maneuver of its own means that turn is behind: the arrow
-     *  goes now instead of after [MANEUVER_TIMEOUT_MS]. Without a street on either side nothing
-     *  is known and the arrow stays, as on cars whose reads carry it only now and then (#198);
-     *  callers pass "" for a road that is only the current-street fallback. Records [road] as the
-     *  next street the next read is compared with; a new maneuver takes its own, "" when unknown. */
-    private fun dropOnStreetChange(prev: Snapshot, maneuverGaode: Int, road: String, source: Source): Snapshot {
+    /** #294: what a read without a maneuver ([maneuverGaode] 0) says about the held one.
+     *  - It names another next street: the turn is behind, its arrow goes now instead of after
+     *    [MANEUVER_TIMEOUT_MS]. Without a street on either side nothing is known, as on cars whose
+     *    reads carry it only now and then (#198); callers pass "" for a current-street fallback.
+     *  - Its distance [jumped] up: the next maneuver is counted now, the arrow goes with its metres.
+     *  - It still counts down to the same street: the turn is the held one, read once more. The
+     *    Navigator's lane hint replaces the arrow in its notification for the last kilometre.
+     *  Records [road] and [source] for the next read; a new maneuver takes its own street, "" when unknown. */
+    private fun heldAfter(maneuverGaode: Int, road: String, distanceMeters: Int, source: Source, nowMs: Long): Snapshot {
+        val prev = current
         val street = road.trim()
         val held = nextStreet
+        val sameSource = distanceSource == source
         if (maneuverGaode > 0 || street.isNotEmpty()) nextStreet = street
-        if (maneuverGaode > 0 || prev.maneuverGaode <= 0) return prev
-        if (street.isEmpty() || held.isEmpty() || street == held) return prev
-        Log.i(TAG, "maneuver dropped: next street changed without a maneuver " +
-            "(held=${prev.maneuverGaode} from ${prev.maneuverSource.ifEmpty { "?" }}, read by ${source.label()})")
-        if (prev.active) stats.drops++
-        return prev.copy(maneuverGaode = 0, maneuverPng = null, maneuverSource = "", maneuverRaw = "")
-    }
-
-    /** #294: on a car whose reads name no next street the passed turn shows only in the distance:
-     *  a read without a maneuver, from the source that set the held distance, at least
-     *  [DISTANCE_JUMP_M] further away AND at least twice as far means the next maneuver is counted
-     *  now, so the arrow goes with its metres instead of after [MANEUVER_TIMEOUT_MS]. Both are
-     *  needed: rounding steps grow with the distance and alone exceed the margin above 1 km,
-     *  while a passed turn close ahead multiplies the distance. A smaller rise is left to the
-     *  expiry, as before. A held maneuver already older than
-     *  that is left to the expiry: on a car the output loops take a snapshot about every second,
-     *  so an armed expiry has taken such an arrow before the jump read arrives; the read only arms
-     *  the expiry, and the next snapshot expires it and counts it as an expiry. Records [source]
-     *  as the one the next read's distance is compared within. */
-    private fun dropOnDistanceJump(
-        prev: Snapshot, maneuverGaode: Int, distanceMeters: Int, source: Source, nowMs: Long,
-    ): Snapshot {
-        val from = distanceSource
         if (distanceMeters > 0) distanceSource = source
         if (maneuverGaode > 0 || prev.maneuverGaode <= 0) return prev
-        if (nowMs - prev.maneuverGaodeMs > MANEUVER_TIMEOUT_MS) return prev
-        val heldMeters = prev.distanceMeters
-        if (from != source || heldMeters <= 0) return prev
-        if (distanceMeters - heldMeters < DISTANCE_JUMP_M || distanceMeters < 2 * heldMeters) return prev
-        Log.i(TAG, "maneuver dropped: distance jumped up without a maneuver " +
-            "(held=${prev.maneuverGaode} from ${prev.maneuverSource.ifEmpty { "?" }}, read by ${source.label()}, " +
-            "${prev.distanceMeters} m to $distanceMeters m)")
+        val bothNamed = street.isNotEmpty() && held.isNotEmpty()
+        return when {
+            bothNamed && !sameStreet(street, held) -> dropped(prev, "next street changed", source)
+            sameSource && jumped(prev, distanceMeters, nowMs) ->
+                dropped(prev, "distance jumped up, ${prev.distanceMeters} m to $distanceMeters m", source)
+            bothNamed && distanceMeters in 1..prev.distanceMeters -> prev.copy(maneuverGaodeMs = nowMs)
+            else -> prev
+        }
+    }
+
+    /** At least [DISTANCE_JUMP_M] further away AND at least twice as far, within one source: rounding
+     *  steps grow with the distance and alone exceed the margin above 1 km, while a passed turn close
+     *  ahead multiplies the distance. A maneuver already older than [MANEUVER_TIMEOUT_MS] is left to
+     *  the expiry, which the read only arms. */
+    private fun jumped(prev: Snapshot, distanceMeters: Int, nowMs: Long): Boolean =
+        nowMs - prev.maneuverGaodeMs <= MANEUVER_TIMEOUT_MS && prev.distanceMeters > 0 &&
+            distanceMeters - prev.distanceMeters >= DISTANCE_JUMP_M && distanceMeters >= 2 * prev.distanceMeters
+
+    private fun dropped(prev: Snapshot, why: String, source: Source): Snapshot {
+        Log.i(TAG, "maneuver dropped: $why without a maneuver " +
+            "(held=${prev.maneuverGaode} from ${prev.maneuverSource.ifEmpty { "?" }}, read by ${source.label()})")
         if (prev.active) stats.drops++
-        return prev.copy(maneuverGaode = 0, maneuverPng = null, maneuverSource = "", maneuverRaw = "")
+        return withoutManeuver(prev)
+    }
+
+    private fun withoutManeuver(s: Snapshot): Snapshot = s.copy(maneuverGaode = 0, maneuverSource = "", maneuverRaw = "")
+
+    /** The Navigator's window shortens what its notification spells out: «просп. Назарбаева» and
+     *  «проспект Назарбаева», «б-р» and «бульвар». Word by word: equal, or one abbreviates the other. */
+    private fun sameStreet(a: String, b: String): Boolean {
+        val x = a.lowercase().split(' ')
+        val y = b.lowercase().split(' ')
+        return x.size == y.size && x.zip(y).all { (p, q) -> p == q || p.abbreviates(q) || q.abbreviates(p) }
+    }
+
+    private fun String.abbreviates(word: String): Boolean {
+        val cut = indexOfFirst { it == '.' || it == '-' }
+        return cut > 0 && word.startsWith(substring(0, cut)) && word.endsWith(substring(cut + 1))
     }
 
     private fun Source.label(): String = name.lowercase()

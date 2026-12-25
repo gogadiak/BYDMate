@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The maneuver on the route card (owner, 2026-12-25), the geometry of tools/hud-icons/svg/0x2.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp"
+    android:height="41dp"
+    android:viewportWidth="38"
+    android:viewportHeight="41">
+    <group android:translateY="-5.2">
+        <path
+            android:pathData="M9 41 L9 24 A6 6 0 0 1 15 18 L23 18 L24.6 18"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineJoin="round" android:fillColor="#00000000" />
+        <path
+            android:pathData="M32 18 L23 10.5 L23 25.5 Z"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="1.4" android:strokeLineJoin="round" android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>
