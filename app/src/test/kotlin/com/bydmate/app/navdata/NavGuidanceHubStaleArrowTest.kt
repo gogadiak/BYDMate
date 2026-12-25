@@ -162,7 +162,7 @@ class NavGuidanceHubStaleArrowTest {
     }
 
     // The owner's drive of 2026-12-25: the Navigator's window named the turn, then the dashboard came
-    // over it and only the notification was left, whose lane hint stands in the arrow's place.
+    // over it and only the notification was left, read without an arrow and with the street spelled out.
 
     private fun toward(street: String, gaode: Int, dist: Int, source: NavGuidanceHub.Source, atMs: Long) =
         if (source == NavGuidanceHub.Source.A11Y) {

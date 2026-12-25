@@ -52,6 +52,8 @@ object NaviRichNotificationParser {
         val maneuverRes: String? = null,
     )
 
+    private const val MANEUVER_VIEW = "primaryicontinted"
+
     // Donor RemoteViewsParser regexes (the distance ones are NavGuidanceParser's)
     internal val TIME_HHMM = Regex("""\b([01]?\d|2[0-3]):([0-5]\d)\b""")
     private val DUR = Regex("""(?:(\d+)\s*ч)?\s*(?:(\d+)\s*мин)?""")
@@ -84,7 +86,7 @@ object NaviRichNotificationParser {
 
         for (a in actions) {
             when (a.viewName) {
-                "primaryicontinted" -> {
+                MANEUVER_VIEW -> {
                     if (a.op == Op.IMAGE_RES && a.value.isNotEmpty()) {
                         val g = NavManeuverCodes.fromNotificationRes(a.value)
                         if (g != 0) maneuverGaode = g
@@ -141,7 +143,7 @@ object NaviRichNotificationParser {
 
     /** The maneuver icon's resource name as posted, mapped or not; only the field log reads it. */
     internal fun maneuverResOf(actions: List<RichAction>): String? =
-        actions.lastOrNull { it.viewName == "primaryicontinted" && it.op == Op.IMAGE_RES && it.value.isNotEmpty() }?.value
+        actions.lastOrNull { it.viewName == MANEUVER_VIEW && it.op == Op.IMAGE_RES && it.value.isNotEmpty() }?.value
 
     /** Donor mergePreferActions: actions path wins for maneuver/camera/road/dist,
      *  render path wins for instruction/totals/arrival/remaining.
@@ -305,7 +307,11 @@ object NaviRichNotificationParser {
         @Suppress("DEPRECATION")
         val rv = n.bigContentView ?: n.contentView ?: n.headsUpContentView ?: return null
 
-        val fromActions = extractRichActions(rv, resolveName)
+        // Near a junction the expanded view lists the lanes; the collapsed one still has the arrow, which the
+        // Navigator itself reads off the highlighted lane.
+        @Suppress("DEPRECATION")
+        val collapsedArrow = n.contentView?.let { extractRichActions(it, resolveName) }.orEmpty().filter { it.viewName == MANEUVER_VIEW }
+        val fromActions = (collapsedArrow + extractRichActions(rv, resolveName))
             .takeIf { it.isNotEmpty() }
             ?.let { buildFromActions(it).copy(maneuverRes = maneuverResOf(it)) }
 

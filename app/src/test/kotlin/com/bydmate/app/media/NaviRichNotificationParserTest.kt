@@ -334,6 +334,33 @@ class NaviRichNotificationParserTest {
         assertEquals("notification_lane_change_sdl", info.maneuverRes)
     }
 
+    /** The Navigator near a junction (its own code, 27.0.2): lanes in the expanded view, the arrow in the collapsed one. */
+    @Test
+    fun `parse takes the arrow of the collapsed view while the expanded one lists the lanes`() {
+        val collapsed = rv()
+        collapsed.setTextViewText(android.R.id.text1, "40 м")
+        collapsed.setImageViewResource(android.R.id.icon, android.R.drawable.ic_delete)
+        val expanded = rv()
+        expanded.setTextViewText(android.R.id.text1, "40 м · проспект Назарбаева")
+        expanded.setImageViewBitmap(android.R.id.icon1, android.graphics.Bitmap.createBitmap(24, 24, android.graphics.Bitmap.Config.ARGB_8888))
+        val n = android.app.Notification.Builder(context, "test")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setCustomContentView(collapsed)
+            .setCustomBigContentView(expanded)
+            .build()
+        val info = NaviRichNotificationParser.parse(
+            context, n, "ru.yandex.yandexnavi",
+            resolver(
+                android.R.id.text1 to "titleView",
+                android.R.id.icon to "primaryIconTinted",
+                android.R.id.icon1 to "lane1",
+                android.R.drawable.ic_delete to "notification_right_sdl",
+            ))
+        assertEquals(2, info!!.maneuverGaode)
+        assertEquals(40, info.distToManeuverM)
+        assertEquals("проспект Назарбаева", info.road)
+    }
+
     @Test
     fun `parse returns null without remote views`() {
         val n = android.app.Notification.Builder(context, "test")

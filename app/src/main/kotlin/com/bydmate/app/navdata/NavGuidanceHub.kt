@@ -316,8 +316,7 @@ object NavGuidanceHub {
      *    [MANEUVER_TIMEOUT_MS]. Without a street on either side nothing is known, as on cars whose
      *    reads carry it only now and then (#198); callers pass "" for a current-street fallback.
      *  - Its distance [jumped] up: the next maneuver is counted now, the arrow goes with its metres.
-     *  - It still counts down to the same street: the turn is the held one, read once more. The
-     *    Navigator's lane hint replaces the arrow in its notification for the last kilometre.
+     *  - It still counts down to the same street: the turn is the held one, read once more.
      *  Records [road] and [source] for the next read; a new maneuver takes its own street, "" when unknown. */
     private fun heldAfter(maneuverGaode: Int, road: String, distanceMeters: Int, source: Source, nowMs: Long): Snapshot {
         val prev = current
