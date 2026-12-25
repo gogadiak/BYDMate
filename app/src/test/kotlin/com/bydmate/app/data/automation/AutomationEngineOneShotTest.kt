@@ -17,7 +17,10 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkObject
+import java.time.LocalDateTime
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -29,7 +32,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.LocalDateTime
 
 /**
  * A one-shot rule on a real Room database: it fires once, and what keeps it from firing again
@@ -44,6 +46,7 @@ class AutomationEngineOneShotTest {
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
     private val dispatcher = mockk<ActionDispatcher>(relaxed = true)
     private lateinit var db: AppDatabase
+    private val engines = mutableListOf<AutomationEngine>()
 
     private val momentValue = OneShotTrigger.format(LocalDateTime.of(2026, 10, 1, 8, 30))
     private val momentMs = OneShotTrigger.momentMs(momentValue)!!
@@ -57,6 +60,8 @@ class AutomationEngineOneShotTest {
 
     @After fun tearDown() {
         unmockkObject(ConfirmOverlayManager)
+        // An engine still reading the rules throws in the background once the database is closed.
+        runBlocking { engines.forEach { it.scope.coroutineContext.job.cancelAndJoin() } }
         db.close()
     }
 
@@ -76,7 +81,7 @@ class AutomationEngineOneShotTest {
         interactiveProvider = { true }
         liveData = { null }
         nowMs = { now }
-    }
+    }.also { engines += it }
 
     private suspend fun store(rule: RuleEntity = RuleEntity(
         name = "once",

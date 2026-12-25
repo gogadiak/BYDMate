@@ -13,6 +13,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -50,7 +52,11 @@ class ParkedRuleTest {
         ).apply { nowMs = { now } }
     }
 
-    @After fun tearDown() = db.close()
+    @After fun tearDown() {
+        // The engine still reading the rules throws in the background once the database is closed.
+        runBlocking { engine.scope.coroutineContext.job.cancelAndJoin() }
+        db.close()
+    }
 
     private suspend fun parked(atMin: Int) = tick(atMin, gear = 1, speed = 0)
 
