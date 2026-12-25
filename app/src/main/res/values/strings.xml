@@ -48,7 +48,7 @@
     <string name="adb_verdict_no_access">Нет доступа к ADB</string>
     <string name="adb_verdict_helper_down">Помощник не запустился</string>
     <string name="adb_verdict_checking">Проверяем ADB…</string>
-    <string name="adb_dialog_not_enabled_body">Без ADB не работают живые данные, управление машиной, разделение экрана, приборка и кнопка руля. История поездок доступна.</string>
+    <string name="adb_dialog_not_enabled_body">Без ADB не работают живые данные, управление машиной, приборка и кнопка руля.</string>
     <string name="adb_enable_step_1">1. Включите ADB по инструкции: GitHub BYDMate, раздел «Активация ADB»</string>
     <string name="adb_enable_step_2">2. Вернитесь в BYD Friend и нажмите «Проверить»</string>
     <string name="adb_dialog_off_after_reboot_body">На этой прошивке ADB выключается при каждой перезагрузке. BYD Friend умеет включать его сам, нужен Wi-Fi.</string>
@@ -57,8 +57,8 @@
     <string name="adb_dialog_helper_down_body">ADB работает, но помощник не отвечает. Включите запись логов (Настройки, «Сервис и данные», «Запись логов»), подождите минуту, остановите и отправьте файл разработчику.</string>
     <string name="adb_dialog_check">Проверить</string>
     <string name="welcome_adb_title">Доступ к машине через ADB</string>
-    <string name="welcome_adb_intro">Без ADB приложение показывает только историю поездок. Включите ADB один раз:</string>
-    <string name="welcome_adb_gives">Что даёт ADB: управление окнами и климатом, разделение экрана, приборка, кнопка руля.</string>
+    <string name="welcome_adb_intro">Без ADB нет данных машины и управления ею. Включите ADB один раз:</string>
+    <string name="welcome_adb_gives">Что даёт ADB: данные машины, управление окнами и климатом, приборка, кнопка руля.</string>
     <string name="welcome_adb_check_title">Проверка</string>
     <string name="welcome_adb_state_not_checked">Ещё не проверяли</string>
     <string name="welcome_adb_state_failed">ADB не включён</string>

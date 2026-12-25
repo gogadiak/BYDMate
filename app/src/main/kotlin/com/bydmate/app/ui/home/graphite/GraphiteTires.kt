@@ -28,6 +28,7 @@ import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.drawCar
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
@@ -56,7 +57,7 @@ internal fun TyresPane(data: HomeData) {
     )
     val low = lowTyres(data.tyreKpa)
     val openTyres = LocalOpenTyres.current
-    Column(if (openTyres != null) Modifier.fillMaxSize().openSource(true, openTyres) else Modifier.fillMaxSize()) {
+    Column(if (openTyres != null) Modifier.fillMaxSize().grPress(onClick = openTyres) else Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val w = maxWidth.value / px(1).value
             val h = maxHeight.value / px(1).value

@@ -46,7 +46,7 @@
     <string name="adb_verdict_no_access">No ADB access</string>
     <string name="adb_verdict_helper_down">Helper did not start</string>
     <string name="adb_verdict_checking">Checking ADB…</string>
-    <string name="adb_dialog_not_enabled_body">Without ADB, live data, car control, split screen, the instrument cluster and the steering wheel button do not work. Trip history is available.</string>
+    <string name="adb_dialog_not_enabled_body">Without ADB, live data, car control, the instrument cluster and the steering wheel button do not work.</string>
     <string name="adb_enable_step_1">1. Turn on ADB following the guide: BYDMate on GitHub, section “Enable ADB”</string>
     <string name="adb_enable_step_2">2. Return to BYD Friend and tap “Check”</string>
     <string name="adb_dialog_off_after_reboot_body">On this firmware ADB turns off at every reboot. BYD Friend can turn it back on by itself, Wi-Fi is required.</string>
@@ -55,8 +55,8 @@
     <string name="adb_dialog_helper_down_body">ADB works, but the helper does not respond. Turn on log recording (Settings, “Service &amp; Data”, “Record logs”), wait a minute, stop it and send the file to the developer.</string>
     <string name="adb_dialog_check">Check</string>
     <string name="welcome_adb_title">Car access via ADB</string>
-    <string name="welcome_adb_intro">Without ADB the app shows only trip history. Turn on ADB once:</string>
-    <string name="welcome_adb_gives">What ADB gives: window and climate control, split screen, instrument cluster, steering wheel button.</string>
+    <string name="welcome_adb_intro">Without ADB there is no car data and no control of the car. Turn on ADB once:</string>
+    <string name="welcome_adb_gives">What ADB gives: car data, window and climate control, instrument cluster, steering wheel button.</string>
     <string name="welcome_adb_check_title">Check</string>
     <string name="welcome_adb_state_not_checked">Not checked yet</string>
     <string name="welcome_adb_state_failed">ADB is off</string>

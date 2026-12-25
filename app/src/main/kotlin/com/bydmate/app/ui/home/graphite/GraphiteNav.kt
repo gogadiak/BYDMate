@@ -2,7 +2,6 @@ package com.bydmate.app.ui.home.graphite
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,13 +37,17 @@ import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.navdata.NavManeuverCodes
 import com.bydmate.app.navdata.NavPackages
 import com.bydmate.app.ui.design.CardHeader
+import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GrIcon
 import com.bydmate.app.ui.design.GrLang
+import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.InsetBox
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.fs
 import com.bydmate.app.ui.design.grCard
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
@@ -94,8 +97,8 @@ internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier) {
     val context = LocalContext.current
     val m = stringResource(R.string.home_gr_nav_m)
     Column(
-        modifier.grCard(p).clickable { openNavigator(context) }
-            .padding(start = px(34), top = px(28), end = px(34), bottom = px(26)),
+        modifier.grPress { openNavigator(context) }.grCard(p)
+            .padding(start = px(34), top = px(30), end = px(34), bottom = px(20)),
     ) {
         CardHeader(R.drawable.gr_ic_route, stringResource(R.string.home_gr_nav_title))
         Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(16)), verticalAlignment = Alignment.CenterVertically) {
@@ -104,16 +107,22 @@ internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier) {
                 contentAlignment = Alignment.Center,
             ) { Maneuver(s.maneuverGaode) }
             Spacer(Modifier.width(px(30)))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (s.distanceMeters > 0) navDistance(s.distanceMeters, lang, m) else "—",
-                    maxLines = 1, softWrap = false,
-                    style = grStyle(76f, 300, -2f, p.textPrimary).copy(lineHeight = fs(80f)),
-                )
+            Column(Modifier.weight(1f).padding(end = px(24))) {
+                val distance = if (s.distanceMeters > 0) navDistance(s.distanceMeters, lang, m) else "—"
+                Row {
+                    Text(
+                        distance.substringBeforeLast(' '), Modifier.alignByBaseline(), maxLines = 1, softWrap = false,
+                        style = grStyle(GrType.HERO, GrType.W_HERO, -2f, p.textPrimary).copy(lineHeight = fs(96f)),
+                    )
+                    Text(
+                        distance.substringAfterLast(' ', ""), Modifier.alignByBaseline().padding(start = px(14)), maxLines = 1, softWrap = false,
+                        style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary),
+                    )
+                }
                 if (s.road.isNotBlank()) {
                     Text(
                         s.road, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        style = grStyle(26f, 500, color = p.textPrimary, tnum = false).copy(lineHeight = fs(32f)),
+                        style = grStyle(GrType.SMALL, GrType.W_LABEL, color = p.textPrimary, tnum = false).copy(lineHeight = fs(40f)),
                         modifier = Modifier.padding(top = px(8)),
                     )
                 }
@@ -158,23 +167,19 @@ private fun NavCamera(s: NavGuidanceHub.Snapshot) {
     val m = stringResource(R.string.home_gr_nav_m)
     val hasCamera = s.cameraDistanceMeters > 0
     if (!hasCamera && s.speedLimit <= 0) return
-    Row(
-        Modifier.clip(RoundedCornerShape(px(18))).background(NAV_RED.copy(alpha = 0.10f)).padding(horizontal = px(16), vertical = px(10)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(px(12))) {
         if (s.speedLimit > 0) {
             Box(
-                Modifier.size(px(44)).clip(CircleShape).background(NAV_RED).padding(px(4)).clip(CircleShape).background(Color(0xFF1A1E26)),
+                Modifier.size(px(112)).clip(CircleShape).background(NAV_RED).padding(px(10)).clip(CircleShape).background(Color(0xFF1A1E26)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(grInt(s.speedLimit, lang), maxLines = 1, softWrap = false, style = grStyle(17f, 700, color = p.textPrimary))
+                FitText(grInt(s.speedLimit, lang), grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary), GrType.VALUE, GrType.CHIP, Modifier.padding(horizontal = px(12)))
             }
         }
         if (hasCamera) {
-            if (s.speedLimit > 0) Spacer(Modifier.width(px(10)))
             Text(
                 stringResource(R.string.home_gr_nav_camera) + " · " + navDistance(s.cameraDistanceMeters, lang, m),
-                maxLines = 1, softWrap = false, style = grStyle(18f, 500, color = Color(0xFFFF8A7A), tnum = false),
+                maxLines = 1, softWrap = false, style = grStyle(GrType.CHIP, GrType.W_LABEL, color = Color(0xFFFF8A7A), tnum = false),
             )
         }
     }
@@ -191,13 +196,13 @@ private fun NavBottom(s: NavGuidanceHub.Snapshot) {
         (if (s.totalDistMeters > 0) navDistance(s.totalDistMeters, lang, m) else "—") to stringResource(R.string.home_gr_nav_left),
         (if (s.etaSeconds > 0) grDuration((s.etaSeconds + 59) / 60, lang) else "—") to stringResource(R.string.home_gr_nav_time_left),
     )
-    InsetBox(20f, Modifier.fillMaxWidth().height(px(74))) {
+    InsetBox(20f, Modifier.fillMaxWidth().height(px(92))) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             cells.forEachIndexed { i, (value, label) ->
                 if (i > 0) Box(Modifier.width(px(1)).fillMaxHeight().padding(vertical = px(14)).background(p.divider))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(value, maxLines = 1, softWrap = false, style = grStyle(26f, 500, color = p.textPrimary))
-                    Text(label, maxLines = 1, softWrap = false, style = grStyle(15f, 400, color = p.textTertiary, tnum = false))
+                    Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary))
+                    Text(label, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false))
                 }
             }
         }

@@ -6,8 +6,6 @@ import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +69,7 @@ import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.GraphiteLookState
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.fs
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.grTile
 import com.bydmate.app.ui.design.px
@@ -433,8 +431,7 @@ private fun ColumnScope.FanRow(fan: Int?, onFan: (Boolean) -> Unit) {
 @Composable
 private fun FanKey(sign: String, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalGr.current
-    val source = remember { MutableInteractionSource() }
-    Box(modifier.clickable(interactionSource = source, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.grPress(onClick = onClick), contentAlignment = Alignment.Center) {
         Text(sign, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
             style = grStyle(40f, 400, color = p.textPrimary, tnum = false).copy(lineHeight = fs(48f)))
     }

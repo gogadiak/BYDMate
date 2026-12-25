@@ -107,6 +107,7 @@ import com.bydmate.app.ui.design.QUESTION_W
 import com.bydmate.app.ui.design.SocRed
 import com.bydmate.app.ui.design.TextPrimary
 import com.bydmate.app.ui.design.TextSecondary
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.highlight
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.util.appLocalizedContext
@@ -631,13 +632,13 @@ private fun ReorderArrows(onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?) {
     }
 }
 
-/** The arrows (only when the list has more than one row), a thin line, then the orange bin. */
+/** The arrows (only when the list has more than one row), a thin line, then the red bin. */
 @Composable
 internal fun RowButtons(showArrows: Boolean, onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?, onDelete: () -> Unit) {
     if (showArrows) ReorderArrows(onMoveUp = onMoveUp, onMoveDown = onMoveDown)
     Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(24.dp).background(CardBorder))
     IconButton(onClick = onDelete, modifier = Modifier.size(MIN_TOUCH)) {
-        Icon(Icons.Outlined.Delete, stringResource(R.string.automation_delete_button), tint = AccentOrange, modifier = Modifier.size(20.dp))
+        Icon(Icons.Outlined.Delete, stringResource(R.string.automation_delete_button), tint = SocRed, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -877,8 +878,8 @@ private fun IconChip(icon: ImageVector, text: String, onClick: () -> Unit) {
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .heightIn(min = FIELD_HEIGHT)
+            .grPress(onClick = onClick)
             .appTile()
-            .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

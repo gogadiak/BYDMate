@@ -79,7 +79,15 @@ class GraphiteScreenshotTest {
     @Test fun route() = home("home_route_en", GrLang.EN, state = homeSample().copy(
         guidance = NavGuidanceHub.Snapshot(
             active = true, maneuverGaode = NavManeuverCodes.GAODE_RIGHT, distanceMeters = 40, road = "просп. Назарбаева",
-            etaSeconds = 230, totalDistMeters = 1_300, speedLimit = 60,
+            etaSeconds = 230, totalDistMeters = 1_300, speedLimit = 60, cameraDistanceMeters = 250,
+        ),
+    ))
+
+    /** The widest texts of the route card: a street of two lines, kilometres everywhere, hours to go. */
+    @Test fun routeLong() = home("home_route_long_ru", GrLang.RU, state = homeSample().copy(
+        guidance = NavGuidanceHub.Snapshot(
+            active = true, maneuverGaode = NavManeuverCodes.GAODE_RIGHT, distanceMeters = 12_800, road = "улица Бауыржана Момышулы, съезд на Кульджинский тракт",
+            etaSeconds = 41_000, totalDistMeters = 1_024_000, speedLimit = 110, cameraDistanceMeters = 1_200,
         ),
     ))
 

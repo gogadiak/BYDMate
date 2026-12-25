@@ -142,7 +142,7 @@ private fun TripTyresCard(s: GraphiteCardsState, hasFuelTank: Boolean, modifier:
     TabbedCard(
         modifier,
         GrTab(R.drawable.gr_ic_route, stringResource(R.string.home_gr_trip_tab)),
-        GrTab(R.drawable.gr_ic_circle_dot, stringResource(R.string.home_gr_tyres_tab), Color(0xFF9A8CFF), alert = lowTyres(s.data.tyreKpa).any { it }),
+        GrTab(R.drawable.gr_ic_circle_dot, stringResource(R.string.home_gr_tyres_tab), alert = lowTyres(s.data.tyreKpa).any { it }),
         selected = GraphiteLookState.tripTab,
         onSelect = { GraphiteLookState.selectTripTab(ctx, it) },
     ) { tab ->

@@ -1,9 +1,12 @@
 package com.bydmate.app.ui.design
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,12 +19,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /*
@@ -37,8 +42,28 @@ private const val DISABLED_ALPHA = 0.4f
 /** A lit tile: [color] at 16 % with a 2 px rim at 35 %. */
 internal fun Modifier.grLitTile(color: Color): Modifier {
     val shape = RoundedCornerShape(px(GR_TILE_R))
-    return clip(shape).background(color.copy(alpha = 0.16f)).border(px(2), color.copy(alpha = 0.35f), shape)
+    return background(color.copy(alpha = 0.16f), shape).border(px(2), color.copy(alpha = 0.35f), shape)
 }
+
+/** How much a control shrinks under the finger: by 8 %, a wide one by no more than [PRESS_MAX] mockup px. */
+private const val PRESS_SHARE = 0.08f
+private const val PRESS_MAX = 24f
+
+/** The app's one tap: what follows in the chain shrinks while pressed and springs back; no ripple. */
+@Composable
+internal fun Modifier.grPress(enabled: Boolean = true, onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.5f), label = "press")
+    return clickable(source, indication = null, enabled = enabled, onClick = onClick).graphicsLayer {
+        val scale = 1f - press * minOf(PRESS_SHARE, px(PRESS_MAX).toPx() / size.width)
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+/** The text of a tile lit in [accent]: a little lighter than its rim, for 4.5:1 on the tile's own fill. */
+internal fun litInk(accent: Color): Color = lerp(accent, Color.White, 0.1f)
 
 /** The one button: a grey tile at rest, [accent] when [on]. [content] gets its ink: the accent when lit, else the secondary text. */
 @Composable
@@ -55,11 +80,11 @@ internal fun GrTile(
     Row(
         modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .then(if (on) Modifier.grLitTile(accent) else Modifier.grTile(rest, grey = true))
-            .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick),
+            .grPress(enabled, onClick)
+            .then(if (on) Modifier.grLitTile(accent) else Modifier.grTile(rest, grey = true)),
         horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically,
     ) {
-        val ink = if (on) accent else rest
+        val ink = if (on) litInk(accent) else rest
         CompositionLocalProvider(LocalContentColor provides ink) { content(ink) }
     }
 }
@@ -110,7 +135,7 @@ internal const val GR_TILE_R = 24f
  */
 internal fun Modifier.grTile(color: Color, grey: Boolean = false): Modifier {
     val shape = RoundedCornerShape(px(GR_TILE_R))
-    return clip(shape).background(color.copy(alpha = 0.06f)).border(px(1.5f), color.copy(alpha = if (grey) 0.10f else 0.30f), shape)
+    return background(color.copy(alpha = 0.06f), shape).border(px(1.5f), color.copy(alpha = if (grey) 0.10f else 0.30f), shape)
 }
 
 @Composable

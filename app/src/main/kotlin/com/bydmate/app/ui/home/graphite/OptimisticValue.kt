@@ -1,8 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
 import android.os.SystemClock
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,19 +8,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import com.bydmate.app.ui.home.OPTIMISTIC_MS
 import com.bydmate.app.ui.home.Optimistic
 import com.bydmate.app.ui.home.shown
 import kotlinx.coroutines.delay
-
-/** Opens the player on a tap (only [enabled]), with the press feel and no ripple. */
-@Composable
-internal fun Modifier.openSource(enabled: Boolean, onOpen: () -> Unit): Modifier {
-    if (!enabled) return this
-    val source = remember { MutableInteractionSource() }
-    return this.pressScale(source, true).clickable(interactionSource = source, indication = null, onClick = onOpen)
-}
 
 /** A polled value with a short-lived optimistic overlay (see [shown]); [expect] starts it. */
 internal class OptimisticValue<T>(val value: T, private val onExpect: (T) -> Unit) {

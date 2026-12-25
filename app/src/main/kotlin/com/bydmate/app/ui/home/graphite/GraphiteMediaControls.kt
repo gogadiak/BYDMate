@@ -3,8 +3,6 @@ package com.bydmate.app.ui.home.graphite
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,9 +10,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -24,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -35,6 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.bydmate.app.R
 import com.bydmate.app.ui.design.GrIcon
 import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.highlight
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.MusicControls
@@ -60,11 +55,9 @@ internal fun Controls(music: NowPlaying, controls: MusicControls) {
             }
         }
         CtrlButton(R.drawable.gr_ic_prev, 44f, p.textPrimary, true) { controls.previous() }
-        val playSource = remember { MutableInteractionSource() }
         Box(
-            Modifier.size(px(96)).pressScale(playSource, true).clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(p.playTop, p.playBottom)))
-                .clickable(interactionSource = playSource, indication = null) { controls.playPause() },
+            Modifier.size(px(96)).grPress { controls.playPause() }.clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(p.playTop, p.playBottom))),
             contentAlignment = Alignment.Center,
         ) {
             // Play ⇄ pause: a 200 ms cross-fade, the icons turning and growing into place.
@@ -103,26 +96,7 @@ internal fun Controls(music: NowPlaying, controls: MusicControls) {
 
 private const val ICON_MS = 200
 
-/** Shrinks to 0.92 while [source] is pressed and springs back; nothing when not [enabled]. */
-@Composable
-internal fun Modifier.pressScale(source: MutableInteractionSource, enabled: Boolean): Modifier {
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (enabled && pressed) 0.92f else 1f, spring(dampingRatio = 0.5f), label = "press")
-    return this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-}
-
 @Composable
 private fun CtrlButton(icon: Int, size: Float, tint: Color, enabled: Boolean, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    Box(
-        Modifier.size(px(88)).pressScale(source, enabled).clip(CircleShape).alpha(if (enabled) 1f else 0.4f)
-            .then(
-                if (enabled) Modifier.clickable(interactionSource = source, indication = null, onClick = onClick)
-                else Modifier,
-            ),
-        contentAlignment = Alignment.Center,
-    ) { GrIcon(icon, size, tint) }
+    Box(Modifier.size(px(88)).grPress(enabled, onClick).alpha(if (enabled) 1f else 0.4f), contentAlignment = Alignment.Center) { GrIcon(icon, size, tint) }
 }

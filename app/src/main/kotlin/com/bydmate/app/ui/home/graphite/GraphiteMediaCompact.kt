@@ -25,6 +25,7 @@ import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.MusicControls
@@ -42,7 +43,7 @@ private const val COMPACT_COVER = 226f
 internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicControls, modifier: Modifier) {
     val music = musicState.value
     val p = LocalGr.current
-    val open = Modifier.openSource(music.hasTrack) { controls.openSource() }
+    val open = Modifier.grPress(music.hasTrack) { controls.openSource() }
     CardBody(modifier, bottom = 24) {
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Cover(music.art, COMPACT_COVER, open)

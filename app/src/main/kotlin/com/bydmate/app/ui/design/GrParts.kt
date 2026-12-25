@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -37,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.offset
 import com.bydmate.app.R
 
 /*
@@ -183,17 +181,3 @@ private fun chipText(text: String, note: String?, p: GrPalette): AnnotatedString
 fun InsetBox(radius: Float, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     Box(modifier.clip(RoundedCornerShape(px(radius))), content = content)
 }
-
-/**
- * Lets [input] take touches [margin] mockup px above and below this element without moving or
- * resizing anything: the element lays out at its own size and the input sits on a box taller by
- * the margins. Compose clips touches only at clip layers, not at a parent's bounds.
- */
-internal fun Modifier.touchMarginVertical(margin: Float, input: Modifier): Modifier = this
-    .layout { measurable, constraints ->
-        val m = px(margin).roundToPx()
-        val placeable = measurable.measure(constraints.offset(vertical = 2 * m))
-        layout(placeable.width, (placeable.height - 2 * m).coerceAtLeast(0)) { placeable.place(0, -m) }
-    }
-    .then(input)
-    .padding(vertical = px(margin))

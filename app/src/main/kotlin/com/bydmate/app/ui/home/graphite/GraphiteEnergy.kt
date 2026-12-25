@@ -1,7 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,20 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -41,9 +35,9 @@ import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.fs
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
-import com.bydmate.app.ui.design.touchMarginVertical
 import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.cdrive.ChartPeriod
 import kotlin.math.roundToInt
@@ -82,49 +76,26 @@ private val TAB_LABELS = listOf(
 )
 
 private const val TABS_PAD = 4f
-private const val TABS_TOUCH_MARGIN = 20f // the 54 px block takes touches over 94 px, up to the card top
 
-/** Index of the tab under [x]: tabs of [widths] side by side from [start]; the paddings go to the end tabs. */
-internal fun tabAt(x: Float, start: Float, widths: IntArray): Int {
-    var right = start
-    for (i in widths.indices) {
-        right += widths[i]
-        if (x < right) return i
-    }
-    return widths.lastIndex
-}
-
-/**
- * Day / week / month. One tap handler over the whole block plus [TABS_TOUCH_MARGIN] above and
- * below (the tabs themselves are only 44 px tall); the tab is picked by x.
- */
+/** Day / week / month. */
 @Composable
-private fun PeriodTabs(period: ChartPeriod, onPeriod: (ChartPeriod) -> Unit) {
+internal fun PeriodTabs(period: ChartPeriod, onPeriod: (ChartPeriod) -> Unit) {
     val p = LocalGr.current
-    val widths = remember { IntArray(TAB_LABELS.size) }
-    val latest = rememberUpdatedState(onPeriod)
-    Box(
-        Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true)
-            .touchMarginVertical(TABS_TOUCH_MARGIN, Modifier.pointerInput(Unit) {
-                detectTapGestures { latest.value(TAB_LABELS[tabAt(it.x, px(TABS_PAD).toPx(), widths)].first) }
-            }),
-    ) {
-        InsetBox(22f) {
-            Row(Modifier.padding(px(TABS_PAD))) {
-                TAB_LABELS.forEachIndexed { i, (value, labelRes) ->
-                    val on = value == period
-                    Text(
-                        stringResource(labelRes), maxLines = 1, softWrap = false,
-                        style = grStyle(22f, GrType.W_CHIP, color = if (on) p.textPrimary else p.textSecondary, tnum = false)
-                            .copy(lineHeight = fs(36f)),
-                        modifier = Modifier
-                            .onSizeChanged { widths[i] = it.width }
-                            .clip(RoundedCornerShape(px(18)))
-                            // Only the chosen period is marked, by a faint fill (owner, 2.0.1: no opaque blocks).
-                            .then(if (on) Modifier.background(p.textSecondary.copy(alpha = 0.14f)) else Modifier)
-                            .padding(horizontal = px(22)),
-                    )
-                }
+    InsetBox(22f) {
+        Row(Modifier.padding(px(TABS_PAD))) {
+            TAB_LABELS.forEach { (value, labelRes) ->
+                val on = value == period
+                Text(
+                    stringResource(labelRes), maxLines = 1, softWrap = false,
+                    style = grStyle(22f, GrType.W_CHIP, color = if (on) p.textPrimary else p.textSecondary, tnum = false)
+                        .copy(lineHeight = fs(36f)),
+                    modifier = Modifier
+                        .grPress { onPeriod(value) }
+                        .clip(RoundedCornerShape(px(18)))
+                        // Only the chosen period is marked, by a faint fill (owner, 2.0.1: no opaque blocks).
+                        .then(if (on) Modifier.background(p.textSecondary.copy(alpha = 0.14f)) else Modifier)
+                        .padding(horizontal = px(22)),
+                )
             }
         }
     }

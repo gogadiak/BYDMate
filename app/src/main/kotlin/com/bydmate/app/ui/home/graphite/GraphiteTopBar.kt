@@ -2,7 +2,6 @@ package com.bydmate.app.ui.home.graphite
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -40,6 +39,7 @@ import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.blurPaint
 import com.bydmate.app.ui.design.grPill
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.highlight
 import com.bydmate.app.ui.design.px
@@ -107,9 +107,9 @@ private fun HomeTabs() {
             Row(
                 Modifier
                     .height(px(48))
+                    .grPress { if (!on) model.onSelect(screen.route) }
                     .clip(RoundedCornerShape(px(24)))
                     .background(if (on) p.highlight.copy(alpha = 0.14f) else Color.Transparent)
-                    .clickable { if (!on) model.onSelect(screen.route) }
                     .padding(horizontal = px(22)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

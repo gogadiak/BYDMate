@@ -73,18 +73,31 @@ internal object GrTint {
     val VOLT = Color(0xFFFACC15)
     val INSULATION = Color(0xFF818CF8)
     val TIRES = Color(0xFF94E2D5)
+    val TYRE_CARE = Color(0xFF9A8CFF)
     val OUTSIDE = Color(0xFFA3E635)
     val CABIN = Color(0xFF4CB8FF)
 
+    private val HEADERS = mapOf(
+        R.drawable.gr_ic_gauge to RANGE,
+        R.drawable.gr_ic_power to RANGE,
+        R.drawable.gr_ic_therm to THERM,
+        R.drawable.gr_ic_droplet to MOTOR,
+        R.drawable.gr_ic_chip to INVERTER,
+        R.drawable.gr_ic_route to TRIP,
+        R.drawable.gr_ic_navigation to TRIP,
+        R.drawable.gr_ic_globe to GEO,
+        R.drawable.gr_ic_clock to ALTITUDE,
+        R.drawable.gr_ic_pin to PIN,
+        R.drawable.gr_ic_note to MUSIC,
+        R.drawable.gr_ic_bolt to VOLT,
+        R.drawable.gr_ic_plug to VOLT,
+        R.drawable.gr_ic_shield to INSULATION,
+        R.drawable.gr_ic_wheel to TIRES,
+        R.drawable.gr_ic_circle_dot to TYRE_CARE,
+        R.drawable.gr_ic_battery to OUTSIDE,
+        R.drawable.gr_ic_car to CABIN,
+    )
+
     /** The colour of a card header's icon; null leaves the theme's grey. */
-    fun header(icon: Int): Color? = when (icon) {
-        R.drawable.gr_ic_gauge -> RANGE
-        R.drawable.gr_ic_therm -> THERM
-        R.drawable.gr_ic_route -> TRIP
-        R.drawable.gr_ic_globe -> GEO
-        R.drawable.gr_ic_note -> MUSIC
-        R.drawable.gr_ic_wheel -> TIRES
-        R.drawable.gr_ic_car -> CABIN
-        else -> null
-    }
+    fun header(icon: Int): Color? = HEADERS[icon]
 }

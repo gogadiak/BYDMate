@@ -1,6 +1,5 @@
 package com.bydmate.app.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +31,7 @@ import com.bydmate.app.ui.design.GrWindow
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.QUESTION_W
 import com.bydmate.app.ui.design.TileRow
+import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.tech.DiagnosticsViewModel
@@ -61,7 +61,7 @@ internal fun CarCard(vm: MyCarViewModel = hiltViewModel()) {
 /** [tank] null: an electric car. */
 @Composable
 internal fun CarFigures(name: String, battery: String, tank: String?, onEdit: () -> Unit) =
-    BoardCard(R.drawable.gr_ic_car, stringResource(R.string.settings_section_car), Modifier.height(px(246)).clickable(onClick = onEdit)) {
+    BoardCard(R.drawable.gr_ic_car, stringResource(R.string.settings_section_car), Modifier.height(px(246)).grPress(onClick = onEdit)) {
         val words = LocalGrLang.current.words
         TileRow {
             GrFigure(stringResource(R.string.fork_my_car_name_label), name, "", Modifier.weight(1.5f).fillMaxHeight())
