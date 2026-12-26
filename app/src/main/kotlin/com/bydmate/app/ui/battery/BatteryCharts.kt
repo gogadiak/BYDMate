@@ -4,7 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
@@ -20,13 +22,13 @@ import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.grStyle
 
-/** The daily 12 V minimum as dots joined by a line, oldest left, against the healthy 12.5 V level. */
+/** The daily 12 V minimum as dots on a line, oldest left, faded down as the dashboard's lines; the healthy 12.5 V is the floor until a day falls under it. */
 @Composable
 internal fun V12Chart(days: List<DailyV12Point>, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
     val p = LocalGr.current
     val label = chartLabel(p)
-    val bottom = minOf(days.minOf { it.minV }, V12_FLOOR_V)
+    val bottom = minOf(days.minOf { it.minV }, DailyBatteryRules.V12_HEALTHY_V)
     val top = maxOf(days.maxOf { it.minV }, V12_CEIL_V)
     Canvas(modifier) {
         val plot = size.height - LABEL_ROW_DP.dp.toPx()
@@ -35,7 +37,13 @@ internal fun V12Chart(days: List<DailyV12Point>, modifier: Modifier) {
         label(measurer, volts(DailyBatteryRules.V12_HEALTHY_V), Offset(0f, y(DailyBatteryRules.V12_HEALTHY_V) - LABEL_LIFT_DP.dp.toPx()), label)
         val step = (size.width - (AXIS_DP + DOT_DP).dp.toPx()) / (days.size - 1).coerceAtLeast(1)
         val points = days.mapIndexed { i, d -> Offset(AXIS_DP.dp.toPx() + i * step, y(d.minV)) }
-        points.zipWithNext { a, b -> drawLine(p.track, a, b, LINE_DP.dp.toPx()) }
+        val area = Path().apply {
+            moveTo(points.first().x, plot)
+            points.forEach { lineTo(it.x, it.y) }
+            lineTo(points.last().x, plot)
+        }
+        drawPath(area, Brush.verticalGradient(listOf(p.electric.copy(alpha = FILL_ALPHA), Color.Transparent), 0f, plot))
+        points.zipWithNext { a, b -> drawLine(p.electric, a, b, LINE_DP.dp.toPx()) }
         points.forEachIndexed { i, at ->
             drawCircle(if (days[i].minV < DailyBatteryRules.V12_HEALTHY_V) p.heat else p.electric, DOT_DP.dp.toPx(), at)
         }
@@ -77,6 +85,6 @@ private const val AXIS_DP = 36
 private const val DASH_DP = 4
 private const val LINE_DP = 2
 private const val DOT_DP = 4
-private const val V12_FLOOR_V = 11.8
+private const val FILL_ALPHA = 0.25f
 private const val V12_CEIL_V = 13.0
 private const val DAY_KEY_DAY = 5
