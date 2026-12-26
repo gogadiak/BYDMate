@@ -21,7 +21,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       - name: Render
-        run: ./gradlew :app:testDebugUnitTest --tests 'com.bydmate.app.ui.home.graphite.GraphiteScreenshotTest' --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --tests '*PagesScreenshotTest.ownerSettings' --tests '*PagesScreenshotTest.settings*' --tests '*BatteryHistoryTest' --stacktrace
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v7
