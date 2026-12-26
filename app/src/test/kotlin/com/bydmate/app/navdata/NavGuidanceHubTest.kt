@@ -72,11 +72,11 @@ class NavGuidanceHubTest {
             maneuverGaode = 2, distanceMeters = 250, road = "ул. Ленина"), nowMs = 1000)
         // Guidance keeps flowing without a maneuver balloon (straight stretch)
         val later = 1000 + NavGuidanceHub.MANEUVER_TIMEOUT_MS + 500
-        NavGuidanceHub.update(data(dist = 250, limit = 60), NavGuidanceHub.Source.A11Y, nowMs = later)
+        NavGuidanceHub.update(data(dist = 290, limit = 60), NavGuidanceHub.Source.A11Y, nowMs = later)
         val s = NavGuidanceHub.snapshot(nowMs = later + 1)
         assertTrue(s.active)
         assertEquals(0, s.maneuverGaode)
-        assertEquals(250, s.distanceMeters)
+        assertEquals(290, s.distanceMeters)
         assertEquals("ул. Ленина", s.road)
         assertEquals(60, s.speedLimit)   // own freshness, untouched by maneuver expiry
     }

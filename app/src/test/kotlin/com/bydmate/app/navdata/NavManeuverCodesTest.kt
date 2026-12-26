@@ -46,6 +46,17 @@ class NavManeuverCodesTest {
         assertEquals(10, gaode("Развернитесь направо"))
     }
 
+    /** The captions and the icons of the Navigator 27.0.2 for one maneuver read the same. */
+    @Test fun `a caption and its icon are one arrow`() = mapOf(
+        "Поверните правее" to "slight_right", "Направо на развилке" to "fork_right", "Сверните направо" to "exit_right",
+        "Поверните направо" to "right", "Круто поверните направо" to "hard_right", "Разворот направо" to "uturn_right",
+        "Поверните левее" to "slight_left", "Налево на развилке" to "fork_left", "Сверните налево" to "exit_left",
+        "Поверните налево" to "left", "Круто поверните налево" to "hard_left", "Разворот налево" to "uturn_left",
+        "Кольцевое движение" to "enter_roundabout", "Выезд с кольца" to "leave_roundabout",
+    ).forEach { (caption, icon) ->
+        assertEquals(caption, NavManeuverCodes.fromNotificationRes("notification_${icon}_sdl"), NavManeuverCodes.fromA11yDescription(caption))
+    }
+
     @Test fun `roundabout enter exit and numbered exit`() {
         assertEquals(13, gaode("Кольцевое движение"))
         assertEquals(13, gaode("Въезжайте на кольцо"))
@@ -75,7 +86,7 @@ class NavManeuverCodesTest {
         assertEquals(1, NavManeuverCodes.fromNotificationRes("notification_left_sdl"))
         assertEquals(11, NavManeuverCodes.fromNotificationRes("notification_straight_sdl"))
         assertEquals(3, NavManeuverCodes.fromNotificationRes("notification_fork_left_sdl"))
-        assertEquals(8, NavManeuverCodes.fromNotificationRes("notification_exit_right_sdl"))
+        assertEquals(4, NavManeuverCodes.fromNotificationRes("notification_exit_right_sdl"))
         assertEquals(13, NavManeuverCodes.fromNotificationRes("notification_enter_roundabout_sdl"))
         assertEquals(24, NavManeuverCodes.fromNotificationRes("notification_leave_roundabout_sdl"))
         assertEquals(48, NavManeuverCodes.fromNotificationRes("notification_finish_sdl"))

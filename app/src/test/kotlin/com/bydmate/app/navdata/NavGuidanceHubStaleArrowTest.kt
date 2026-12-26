@@ -126,10 +126,31 @@ class NavGuidanceHubStaleArrowTest {
         assertEquals(3, s.maneuverGaode)
     }
 
+    /** The window beside the lanes: metres and no arrow, on a street the Navigator does not name (owner, 2026-12-25). */
+    @Test fun `a countdown without the arrow keeps it up to the turn and drops it behind`() {
+        val t0 = 1_000_000L
+        a11yRead(gaode = 2, dist = 500, atMs = t0)
+        listOf(400, 300, 300, 200, 100, 50).forEachIndexed { i, metres ->
+            val at = t0 + (i + 1) * 20_000L
+            a11yRead(gaode = 0, dist = metres, atMs = at)
+            assertEquals("$metres m", 2, NavGuidanceHub.snapshot(nowMs = at + 19_000).maneuverGaode)
+        }
+        a11yRead(gaode = 0, dist = 700, atMs = t0 + 140_000)
+        assertEquals(0, NavGuidanceHub.snapshot(nowMs = t0 + 140_000).maneuverGaode)
+    }
+
+    @Test fun `the next turn's shorter countdown does not keep the passed one's arrow`() {
+        val t0 = 1_000_000L
+        a11yRead(gaode = 2, dist = 10, atMs = t0)
+        a11yRead(gaode = 0, dist = 40, atMs = t0 + 5_000)
+        a11yRead(gaode = 0, dist = 30, atMs = t0 + 10_000)
+        assertEquals(0, NavGuidanceHub.snapshot(nowMs = t0 + NavGuidanceHub.MANEUVER_TIMEOUT_MS + 1_000).maneuverGaode)
+    }
+
     @Test fun `a read without a maneuver lets the held arrow expire after the timeout`() {
         val t0 = 1_000_000L
         a11yRead(gaode = 2, dist = 300, atMs = t0)
-        a11yRead(gaode = 0, dist = 250, atMs = t0 + 5_000)
+        a11yRead(gaode = 0, dist = 340, atMs = t0 + 5_000)
         assertEquals(2, NavGuidanceHub.snapshot(nowMs = t0 + NavGuidanceHub.MANEUVER_TIMEOUT_MS).maneuverGaode)
         val s = NavGuidanceHub.snapshot(nowMs = t0 + NavGuidanceHub.MANEUVER_TIMEOUT_MS + 1_000)
         assertTrue(s.active)

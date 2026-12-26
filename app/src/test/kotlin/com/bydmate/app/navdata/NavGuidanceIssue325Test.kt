@@ -80,7 +80,7 @@ class NavGuidanceIssue325Test {
         assertEquals(4, NavGuidanceHub.snapshot(nowMs = t0 + 12_000).maneuverGaode)
     }
 
-    @Test fun `the merged arrow expires 30 s after the notification, a11y reads giving no maneuver (#325)`() {
+    @Test fun `the merged arrow stays while the a11y reads stand before the turn without a maneuver (#325)`() {
         val t0 = 1_000_000L
         hanRead(dist = 12, atMs = t0)
         NavGuidanceHub.updateFromNotification(richOf("man=2 dist=10"), nowMs = t0 + 1_000)
@@ -89,8 +89,7 @@ class NavGuidanceIssue325Test {
             t += 2_000
             hanRead(dist = 12, atMs = t)
         }
-        assertEquals("the arrow was merged first", 2, NavGuidanceHub.snapshot(nowMs = t0 + 1_000 + 29_000).maneuverGaode)
-        assertEquals(0, NavGuidanceHub.snapshot(nowMs = t0 + 1_000 + 31_000).maneuverGaode)
+        assertEquals(2, NavGuidanceHub.snapshot(nowMs = t0 + 1_000 + 31_000).maneuverGaode)
     }
 
     @Test fun `the merged arrow goes on an a11y distance jump 10 m to 800 m (#325)`() {

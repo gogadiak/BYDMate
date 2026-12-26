@@ -17,7 +17,8 @@ import com.bydmate.app.diagnostics.TraceArea
  *    counted only once a source spoke without a maneuver: silent sources expire nothing (#301);
  *  - a read naming another next street without a maneuver of its own drops the held one at
  *    once (#294: a stale arrow outlived its street); a read without a street keeps it (#198);
- *    a read still counting down to the held one's street confirms it;
+ *    a read still counting down to the held one confirms it: beside the lanes the Navigator's
+ *    window hides its arrow and leaves the metres;
  *  - a read without a maneuver whose distance jumped up, by 50 m or more and to twice the held
  *    one or more, drops the held one at once too (#294); a rounding step never doubles it;
  *  - a Navigator-window read WITHOUT guidance widgets ends nothing, as in the donor: on some
@@ -108,6 +109,8 @@ object NavGuidanceHub {
     /** True once a source entered the hub without merging a maneuver since the held one was
      *  read: only then [MANEUVER_TIMEOUT_MS] applies (#301). */
     private var maneuverExpiryArmed = false
+    /** The held maneuver's distance when it was last read or confirmed. */
+    private var turnMeters = 0
 
     /** The HUD way (1..3) the output runs, 0 while it is off: for the route-summary line only. */
     @Volatile var hudWay: Int = 0
@@ -278,6 +281,7 @@ object NavGuidanceHub {
     /** The held maneuver ages from the first read at [nowMs] that did not confirm it (#301). */
     private fun armExpiry(nowMs: Long) {
         maneuverExpiryArmed = current.maneuverGaodeMs != nowMs
+        if (!maneuverExpiryArmed) turnMeters = current.distanceMeters
     }
 
     private fun freshA11y(readMs: Long, nowMs: Long): Boolean = readMs != 0L && nowMs - readMs <= A11Y_PRIORITY_MS
@@ -316,7 +320,7 @@ object NavGuidanceHub {
      *    [MANEUVER_TIMEOUT_MS]. Without a street on either side nothing is known, as on cars whose
      *    reads carry it only now and then (#198); callers pass "" for a current-street fallback.
      *  - Its distance [jumped] up: the next maneuver is counted now, the arrow goes with its metres.
-     *  - It still counts down to the same street: the turn is the held one, read once more.
+     *  - It is no further than the held turn was: still the same countdown, the turn read once more.
      *  Records [road] and [source] for the next read; a new maneuver takes its own street, "" when unknown. */
     private fun heldAfter(maneuverGaode: Int, road: String, distanceMeters: Int, source: Source, nowMs: Long): Snapshot {
         val prev = current
@@ -331,7 +335,7 @@ object NavGuidanceHub {
             bothNamed && !sameStreet(street, held) -> dropped(prev, "next street changed", source)
             sameSource && jumped(prev, distanceMeters, nowMs) ->
                 dropped(prev, "distance jumped up, ${prev.distanceMeters} m to $distanceMeters m", source)
-            bothNamed && distanceMeters in 1..prev.distanceMeters -> prev.copy(maneuverGaodeMs = nowMs)
+            distanceMeters in 1..turnMeters -> prev.copy(maneuverGaodeMs = nowMs)
             else -> prev
         }
     }
@@ -476,6 +480,7 @@ object NavGuidanceHub {
         nextStreet = ""
         distanceSource = null
         maneuverExpiryArmed = false
+        turnMeters = 0
         lastA11yManeuverMs = 0L
         stats.reset(0L)
     }

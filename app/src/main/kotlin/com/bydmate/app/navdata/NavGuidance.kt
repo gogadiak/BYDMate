@@ -24,10 +24,11 @@ object NavGuidanceParser {
     private val ETA_HR_MIN = Regex("""(\d+)\s*ч\s*(\d+)\s*мин""", RegexOption.IGNORE_CASE)
     private val ETA_MIN = Regex("""(\d+)\s*мин""", RegexOption.IGNORE_CASE)
     private val DIGITS = Regex("""\d+""")
+    private val NOT_A_TURN = setOf(0, NavManeuverCodes.GAODE_ROUNDABOUT_ENTER, NavManeuverCodes.GAODE_ROUNDABOUT_EXIT)
 
     data class RawFields(
         val maneuverDesc: String?,   // image_maneuverballoon_maneuver contentDescription
-        val exitNumber: String?,     // exit_number_text
+        val exitNumber: String?,     // exit_number_text: «2-й съезд» or «2-й поворот»
         val distance: String?,       // text_maneuverballoon_distance
         val distanceUnit: String?,   // text_maneuverballoon_metrics
         val nextStreet: String?,     // text_nextstreet
@@ -41,7 +42,8 @@ object NavGuidanceParser {
     fun parse(raw: RawFields): NavGuidance? {
         val guidanceVisible = raw.maneuverDesc != null || raw.distance != null || raw.nextStreet != null
         if (!guidanceVisible) return null
-        val maneuverGaode = resolveManeuver(raw)
+        val exitNumber = exitNumberOf(raw)
+        val maneuverGaode = resolveManeuver(raw, exitNumber)
         return NavGuidance(
             maneuverGaode = maneuverGaode,
             distanceMeters = resolveDistance(raw.distance, raw.distanceUnit),
@@ -52,7 +54,7 @@ object NavGuidanceParser {
             maneuverRaw = when {
                 maneuverGaode == 0 -> ""
                 // The parsed number only: the widget's text may carry more than it.
-                exitNumberOf(raw) != null -> NavManeuverRaw.name("exit", exitNumberOf(raw).toString())
+                exitNumber != null -> NavManeuverRaw.name("exit", exitNumber.toString())
                 else -> NavManeuverRaw.text("desc", raw.maneuverDesc)
             },
             roadIsNextStreet = raw.nextStreet != null,
@@ -75,18 +77,21 @@ object NavGuidanceParser {
         return null
     }
 
-    private fun resolveManeuver(raw: RawFields): Int {
-        // A numbered exit (1..10) is a sufficient roundabout signal even when the balloon
-        // desc says "Поверните направо" (Yandex does that on small roundabouts).
-        val exitNum = exitNumberOf(raw)
+    private fun resolveManeuver(raw: RawFields, exitNum: Int?): Int {
         // AutoNavi CCW_N_EXIT = 24+N (right-hand traffic); flat 24 only when the
         // exit number is missing or out of the 1..10 icon range.
         if (exitNum != null) return if (exitNum in 1..10) NavManeuverCodes.GAODE_ROUNDABOUT_EXIT + exitNum else NavManeuverCodes.GAODE_ROUNDABOUT_EXIT
         return NavManeuverCodes.fromA11yDescription(raw.maneuverDesc)
     }
 
-    private fun exitNumberOf(raw: RawFields): Int? =
-        raw.exitNumber?.let { DIGITS.find(it)?.value }?.toIntOrNull()
+    /** The roundabout exit's number. The Navigator numbers any exit and any turn in the same strip under the
+     *  balloon, so the number counts only where the arrow itself is a roundabout or has no caption. */
+    private fun exitNumberOf(raw: RawFields): Int? {
+        val strip = raw.exitNumber?.lowercase() ?: return null
+        val captioned = NavManeuverCodes.fromA11yDescription(raw.maneuverDesc)
+        if (captioned !in NOT_A_TURN || "поворот" in strip || "turn" in strip) return null
+        return DIGITS.find(strip)?.value?.toIntOrNull()
+    }
 
     private fun resolveDistance(distance: String?, unit: String?): Int {
         val rawText = distance?.trim() ?: return 0

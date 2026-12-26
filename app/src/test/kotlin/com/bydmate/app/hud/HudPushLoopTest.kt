@@ -178,13 +178,13 @@ class HudPushLoopTest {
         )
         val now = 1000L + NavGuidanceHub.MANEUVER_TIMEOUT_MS + 1
         NavGuidanceHub.update(
-            NavGuidance(distanceMeters = 250, road = "A", speedLimit = 60, roadIsNextStreet = false),
+            NavGuidance(distanceMeters = 290, road = "A", speedLimit = 60, roadIsNextStreet = false),
             NavGuidanceHub.Source.A11Y, nowMs = now,
         )
         val sink = FakeSink()
         HudPushLoop(sink, nowMsProvider = { now }).tick(wasActive = true)
         val expected = HudProtobufBuilder.buildFrameSafe(
-            maneuverGaode = 0, distanceMeters = 250, road = "A",
+            maneuverGaode = 0, distanceMeters = 290, road = "A",
             etaString = null, totalDistMeters = 0, speedLimit = 60,
             maneuverIconPng = null, speedSignPng = HudSpeedSign.render(60),
         )

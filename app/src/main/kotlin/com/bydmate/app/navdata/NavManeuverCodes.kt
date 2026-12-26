@@ -46,10 +46,12 @@ object NavManeuverCodes {
             "съезд с парома" in lower || "выезд с парома" in lower -> GAODE_STRAIGHT
             "прибытие" in lower || "маршрут окончен" in lower || "конечная" in lower || "достигнут" in lower -> GAODE_ARRIVE
             "тоннель" in lower || "туннель" in lower -> GAODE_TUNNEL
-            "плавный поворот налево" in lower || "плавно налево" in lower || "держитесь левее" in lower -> GAODE_SLIGHT_LEFT
-            "плавный поворот направо" in lower || "плавно направо" in lower || "держитесь правее" in lower -> GAODE_SLIGHT_RIGHT
-            "резкий поворот налево" in lower || "резко налево" in lower -> GAODE_HARD_LEFT
-            "резкий поворот направо" in lower || "резко направо" in lower -> GAODE_HARD_RIGHT
+            "плавный поворот налево" in lower || "плавно налево" in lower || "держитесь левее" in lower ||
+                "сверните налево" in lower || "налево на развилке" in lower -> GAODE_SLIGHT_LEFT
+            "плавный поворот направо" in lower || "плавно направо" in lower || "держитесь правее" in lower ||
+                "сверните направо" in lower || "направо на развилке" in lower -> GAODE_SLIGHT_RIGHT
+            "резкий поворот налево" in lower || "резко налево" in lower || "круто поверните налево" in lower -> GAODE_HARD_LEFT
+            "резкий поворот направо" in lower || "резко направо" in lower || "круто поверните направо" in lower -> GAODE_HARD_RIGHT
             "разворот" in lower || "развернитесь" in lower ->
                 if ("направо" in lower) GAODE_UTURN_RIGHT else GAODE_UTURN
             "поверните налево" in lower || "поворот налево" in lower || "налево" in lower -> GAODE_LEFT
@@ -76,8 +78,8 @@ object NavManeuverCodes {
         "notification_fork_right_sdl" to GAODE_SLIGHT_RIGHT,
         "notification_uturn_left_sdl" to GAODE_UTURN,
         "notification_uturn_right_sdl" to GAODE_UTURN_RIGHT,
-        "notification_exit_left_sdl" to GAODE_HARD_LEFT,
-        "notification_exit_right_sdl" to GAODE_HARD_RIGHT,
+        "notification_exit_left_sdl" to GAODE_SLIGHT_LEFT,
+        "notification_exit_right_sdl" to GAODE_SLIGHT_RIGHT,
         "notification_enter_roundabout_sdl" to GAODE_ROUNDABOUT_ENTER,
         "notification_leave_roundabout_sdl" to GAODE_ROUNDABOUT_EXIT,
         "notification_finish_sdl" to GAODE_ARRIVE,
@@ -404,8 +406,8 @@ object NavManeuverCodes {
         "notification_uturn_sdl" to GAODE_UTURN,
         "notification_fork_left_sdl" to GAODE_SLIGHT_LEFT,
         "notification_fork_right_sdl" to GAODE_SLIGHT_RIGHT,
-        "notification_exit_left_sdl" to GAODE_HARD_LEFT,
-        "notification_exit_right_sdl" to GAODE_HARD_RIGHT,
+        "notification_exit_left_sdl" to GAODE_SLIGHT_LEFT,
+        "notification_exit_right_sdl" to GAODE_SLIGHT_RIGHT,
         "notification_enter_roundabout_sdl" to GAODE_ROUNDABOUT_ENTER,
         "notification_leave_roundabout_sdl" to GAODE_ROUNDABOUT_EXIT,
         "notification_finish_sdl" to GAODE_ARRIVE,
@@ -454,8 +456,8 @@ object NavManeuverCodes {
             lower.contains("uturn") -> GAODE_UTURN
             lower.contains("fork_left") -> GAODE_SLIGHT_LEFT
             lower.contains("fork_right") -> GAODE_SLIGHT_RIGHT
-            lower.contains("exit_left") -> GAODE_HARD_LEFT
-            lower.contains("exit_right") -> GAODE_HARD_RIGHT
+            lower.contains("exit_left") -> GAODE_SLIGHT_LEFT
+            lower.contains("exit_right") -> GAODE_SLIGHT_RIGHT
             lower.contains("roundabout") -> GAODE_ROUNDABOUT_ENTER
             lower.contains("finish") || lower.contains("arrive") || lower.contains("destination") -> GAODE_ARRIVE
             lower.contains("ferry") -> GAODE_FERRY

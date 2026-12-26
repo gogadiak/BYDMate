@@ -153,7 +153,7 @@ class NavManeuverCompetitorsTest {
         assertEquals(48, gaode("konec"))
         assertEquals(48, gaode("pribytie"))
         assertEquals(11, gaode("notification_go_ahead_sdl"))
-        assertEquals(8, gaode("notification_exit_right_sdl"))   // our own icon table
+        assertEquals(4, gaode("notification_exit_right_sdl"))   // our own icon table
     }
 
     @Test fun `notification icons OpenBYD knows and our table did not`() {
@@ -171,8 +171,8 @@ class NavManeuverCompetitorsTest {
     }
 
     @Test fun `what our parser read first is not overridden`() {
-        // Ours gives plain left here; OpenBYD reads a sharp left. Ours stays.
-        assertEquals(1, gaode("Круто поверните налево"))
+        // The Navigator's own caption of its hard turn.
+        assertEquals(7, gaode("Круто поверните налево"))
         // Ours sees the roundabout before the exit word.
         assertEquals(13, gaode("Кольцевое движение, второй съезд"))
         assertEquals(46, gaode("Пересадка на паром"))

@@ -1,6 +1,7 @@
 package com.bydmate.app.hud
 
 import android.content.SharedPreferences
+import com.bydmate.app.BuildConfig
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -45,7 +46,7 @@ class HudManeuverJournal(
             roundaboutNum != null -> "$amapIcon rab=$roundaboutNum"
             else -> "$amapIcon"
         }
-        val line = "$ts gaode=$maneuverGaode dist=${distanceMeters}m f28=$f28 " +
+        val line = "$ts v${BuildConfig.VERSION_NAME} gaode=$maneuverGaode dist=${distanceMeters}m f28=$f28 " +
             "amap=$amap suppress=$suppressArrow src=${source.ifEmpty { "none" }} raw=\"$raw\""
         val lines = (lines() + line).takeLast(MAX_ENTRIES)
         prefs.edit().putString(KEY_JOURNAL, lines.joinToString("\n")).apply()

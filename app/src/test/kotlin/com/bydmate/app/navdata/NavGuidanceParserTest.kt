@@ -31,10 +31,14 @@ class NavGuidanceParserTest {
         assertEquals(1200, d.distanceMeters)
     }
 
-    @Test fun `exit number forces roundabout exit`() {
-        // Exit 2 -> per-exit code 26 (24+2); flat 24 only when exit number is absent or out of range.
-        val d = NavGuidanceParser.parse(raw(maneuverDesc = "Поверните направо", exitNumber = "2", distance = "300", distanceUnit = "м"))!!
-        assertEquals(26, d.maneuverGaode)
+    /** The Navigator numbers exits and turns in one strip; the owner's glass drew a roundabout for a slight right (2026-12-25). */
+    @Test fun `a numbered exit or turn is a roundabout only at a roundabout`() {
+        fun read(desc: String?, strip: String) = NavGuidanceParser.parse(raw(maneuverDesc = desc, exitNumber = strip, distance = "300"))!!.maneuverGaode
+        assertEquals(4, read("Поверните правее", "2-й съезд"))
+        assertEquals(2, read("Поверните направо", "2-й поворот"))
+        assertEquals(26, read("Кольцевое движение", "2-й съезд"))
+        assertEquals(26, read(null, "2-й съезд"))
+        assertEquals(0, read(null, "2-й поворот"))
     }
 
     @Test fun `exit number per-exit codes and out-of-range fallback`() {
@@ -77,10 +81,10 @@ class NavGuidanceParserTest {
         assertEquals("desc:key=поверните направо",
             NavGuidanceParser.parse(raw(maneuverDesc = "Поверните направо", distance = "250"))!!.maneuverRaw)
         assertEquals("exit:2",
-            NavGuidanceParser.parse(raw(maneuverDesc = "Поверните направо", exitNumber = "2"))!!.maneuverRaw)
+            NavGuidanceParser.parse(raw(maneuverDesc = "Выезд с кольца", exitNumber = "2"))!!.maneuverRaw)
         // The exit widget's text is never logged, only the number parsed from it.
         assertEquals("exit:2",
-            NavGuidanceParser.parse(raw(maneuverDesc = "Поверните направо", exitNumber = "2 Тверская"))!!.maneuverRaw)
+            NavGuidanceParser.parse(raw(maneuverDesc = "Выезд с кольца", exitNumber = "2 Тверская"))!!.maneuverRaw)
     }
 
     @Test fun `only a next street counts as one, the status panel fallback does not`() {

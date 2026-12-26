@@ -1,4 +1,4 @@
-# phrase	a11y code	notification code: what the parser gave before the competitors' dictionaries (2026-10-02, ebae6b2b)
+# phrase	a11y code	notification code: what the parser gave before the competitors' dictionaries (2026-10-02, ebae6b2b); exits and hard turns as the Navigator draws them (2026-12-26)
    	0	0
  TO 	0	0
  to 	0	0
@@ -519,8 +519,8 @@ ninth exit	0	0
 notification_arrive_sdl	0	0
 notification_board_ferry_sdl	0	46
 notification_enter_roundabout_sdl	0	13
-notification_exit_left_sdl	0	7
-notification_exit_right_sdl	0	8
+notification_exit_left_sdl	0	3
+notification_exit_right_sdl	0	4
 notification_ferry_sdl	0	46
 notification_finish_sdl	0	48
 notification_fork_left_sdl	0	3
@@ -677,8 +677,8 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 КРУТО ВПРАВО	0	0
 КРУТО НАЛЕВО	1	0
 КРУТО НАПРАВО	2	0
-КРУТО ПОВЕРНИТЕ НАЛЕВО	1	0
-КРУТО ПОВЕРНИТЕ НАПРАВО	2	0
+КРУТО ПОВЕРНИТЕ НАЛЕВО	7	0
+КРУТО ПОВЕРНИТЕ НАПРАВО	8	0
 Кольц	0	0
 Кольцевая развязка	0	0
 Кольцевое	13	0
@@ -706,8 +706,8 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 Круто вправо	0	0
 Круто налево	1	0
 Круто направо	2	0
-Круто поверните налево	1	0
-Круто поверните направо	2	0
+Круто поверните налево	7	0
+Круто поверните направо	8	0
 ЛЕВ	0	0
 ЛЕВЕЕ	3	0
 ЛЕВЫЙ	1	0
@@ -833,8 +833,8 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 Резко вправо	0	0
 Резко налево	7	0
 Резко направо	8	0
-СВЕРНИТЕ НАЛЕВО	1	0
-СВЕРНИТЕ НАПРАВО	2	0
+СВЕРНИТЕ НАЛЕВО	3	0
+СВЕРНИТЕ НАПРАВО	4	0
 СЕДЬМОЙ	0	0
 СЪЕЗД 1	0	0
 СЪЕЗД 10	0	0
@@ -852,8 +852,8 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 СЪЕЗД ЧЕРЕЗ 300 М	0	0
 СЪЕЗД\u00A0С\u00A0КОЛЬЦА	24	0
 СЪЕЗЖАЙТЕ С КОЛЬЦА	24	0
-Сверните налево	1	0
-Сверните направо	2	0
+Сверните налево	3	0
+Сверните направо	4	0
 Седьмой	0	0
 Съезд 1	0	0
 Съезд 10	0	0
@@ -939,8 +939,8 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 круто	0	0
 круто налево	1	0
 круто направо	2	0
-круто поверните налево	1	0
-круто поверните направо	2	0
+круто поверните налево	7	0
+круто поверните направо	8	0
 лев	0	0
 левее	3	0
 левый	1	0
@@ -990,8 +990,8 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 резкий поворот направо	8	0
 резко налево	7	0
 резко направо	8	0
-сверните налево	1	0
-сверните направо	2	0
+сверните налево	3	0
+сверните направо	4	0
 седьмой	0	0
 съезд 1	0	0
 съезд 10	0	0
