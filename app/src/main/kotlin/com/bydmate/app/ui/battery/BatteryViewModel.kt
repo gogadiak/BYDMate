@@ -13,6 +13,7 @@ import com.bydmate.app.domain.battery.CellAnalyzer
 import com.bydmate.app.domain.battery.PackEvaluation
 import com.bydmate.app.service.TrackingService
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 enum class CellsPhase { COLLECTING, LIVE, UNAVAILABLE }
 
@@ -32,8 +32,8 @@ data class LiveCells(
     val evaluation: PackEvaluation? = null,
 )
 
-/** What the section shows: the stored readings, and the live cells while the window is open (else null). */
-data class BatteryUi(val cells: CellHistory, val v12: V12History, val live: LiveCells?)
+/** What the section shows: the 12 V days, and the live cells while the window is open (else null). */
+data class BatteryUi(val v12: V12History, val live: LiveCells?)
 
 /**
  * The batteries on Settings › «Машина»: the stored honest cell snapshots, the daily 12 V rows, and the live cells window. The
@@ -66,10 +66,9 @@ class BatteryViewModel @Inject constructor(
     /** The live cells are collected only while the window is open: the poll tick would redraw the section every second. */
     @Composable
     fun ui(): BatteryUi {
-        val history = cells.collectAsStateWithLifecycle().value
         val daily = v12.collectAsStateWithLifecycle().value
         val shown = if (open.collectAsStateWithLifecycle().value) live.collectAsStateWithLifecycle().value else null
-        return BatteryUi(history, daily, shown)
+        return BatteryUi(daily, shown)
     }
 
     fun openWindow() {

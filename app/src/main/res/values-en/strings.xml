@@ -1098,7 +1098,6 @@
         <item quantity="other">%d codes</item>
     </plurals>
     <string name="settings_section_service">Service</string>
-    <string name="settings_section_batteries">Batteries</string>
     <string name="settings_cells_title">Cells</string>
     <string name="settings_update_title">Update</string>
 </resources>

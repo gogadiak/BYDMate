@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
+import com.bydmate.app.ui.design.GrLang
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -10,6 +11,7 @@ class GraphiteFormatTest {
         assertEquals("13 972", grInt(13972))
         assertEquals("−7", grInt(-7))
         assertEquals("0", grInt(0))
+        assertEquals("9,059", grInt(9_059, GrLang.EN, groupFrom = 4))
     }
     @Test fun decimals() {
         assertEquals("47,3", grDec(47.3))

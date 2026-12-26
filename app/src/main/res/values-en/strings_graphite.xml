@@ -78,7 +78,8 @@
     <!-- BYD Friend 2.0.0 -->
     <string name="home_gr_trip_tab">Trip</string>
     <string name="home_gr_climate_tab">Climate</string>
-    <string name="home_gr_full_in">100%% in %1$s</string>
+    <string name="home_gr_charging_title">Charging</string>
+    <string name="home_gr_full_title" formatted="false">To 100%</string>
     <string name="home_gr_trip_avg_speed">Avg.</string>
     <string name="home_gr_trip_electricity">Electricity</string>
     <string name="home_gr_trip_fuel_tile">Fuel</string>

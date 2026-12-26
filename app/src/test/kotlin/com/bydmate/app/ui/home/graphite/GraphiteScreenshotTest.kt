@@ -72,7 +72,10 @@ class GraphiteScreenshotTest {
         }
     }
 
-    @Test fun charging() = home("home_charging_en", GrLang.EN, state = homeSample(charging = true))
+    @Test fun charging() = listOf(-6.6 to GrLang.RU, -74.1 to GrLang.EN).forEach { (kw, lang) ->
+        val s = homeSample(charging = true)
+        home("home_charging_${lang.name.lowercase()}", lang, state = s.copy(data = s.data.copy(batteryPowerKw = kw, engineRpm = 0)))
+    }
 
     /** A low tyre and a weak 12 V battery: both in the top bar, the footer's 12 V in red. */
     @Test fun alarm() = listOf(GrLang.RU, GrLang.EN).forEach { home("home_alarm_${it.name.lowercase()}", it, state = homeSample(v12Low = true)) }

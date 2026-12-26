@@ -1182,7 +1182,6 @@
         <item quantity="other">%d кода</item>
     </plurals>
     <string name="settings_section_service">Сервис</string>
-    <string name="settings_section_batteries">Батареи</string>
     <string name="settings_cells_title">Ячейки</string>
     <string name="settings_update_title">Обновление</string>
 </resources>

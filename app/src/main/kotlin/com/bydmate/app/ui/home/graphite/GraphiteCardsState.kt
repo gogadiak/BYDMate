@@ -105,7 +105,9 @@ internal fun GraphiteCards(
                 } else {
                     GalleryCard(Modifier.fillMaxWidth().weight(1f), s.carName, opensMaps = GraphiteLookState.galleryMap)
                 }
-                EngineCard(data, s.power, Modifier.fillMaxWidth().height(px(ENGINE_CARD_H)))
+                val chargeKw = data.batteryPowerKw ?: data.powerKw
+                val fullIn = ChargeEta.minutesToFull(data.chargingStatus == 2, data.socPercent, data.liveCapacityKwh ?: s.capacityKwh, chargeKw, s.soh?.toDouble())
+                EngineCard(data, s.power, fullIn, Modifier.fillMaxWidth().height(px(ENGINE_CARD_H)))
                 LocationEnergyCard(s, onPeriod, hasFuelTank, Modifier.fillMaxWidth().height(px(centerBottomH)))
             }
             Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(GAP))) {

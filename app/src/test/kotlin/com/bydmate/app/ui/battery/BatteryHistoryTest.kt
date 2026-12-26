@@ -33,7 +33,6 @@ class BatteryHistoryTest {
 
         val h = cellHistory(newestFirst)
 
-        assertEquals(listOf(30, 20, 10), h.days.map { it.deltaMv })
         assertEquals(t0 + 2 * day, h.latest?.timestamp)
         assertNull(h.laggard)
     }

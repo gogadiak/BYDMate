@@ -2,8 +2,6 @@
 <!-- Settings › «Батарея» (AndyShaman 5.1.0's battery cells and 12 V trend, in BYD Friend's own section). -->
 <resources>
     <string name="battery_cells_title">Ячейки батареи</string>
-    <string name="battery_cells_none_desc" formatted="false">Приложение само снимает ячейки до двух раз в день: машина на P, не заряжается, SoC 20–80 %</string>
-    <string name="battery_cells_spread">Разброс ячеек</string>
     <string name="battery_v12_title">Батарея 12 В</string>
     <string name="battery_v12_weak">Слабая</string>
     <string name="battery_v12_none">Данных пока нет: минимум записывается каждый день при включении машины</string>

@@ -51,7 +51,6 @@ import com.bydmate.app.ui.design.grTile
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.HomeData
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -75,9 +74,6 @@ private const val DIAL_FULL = 177f
 private const val TILE_PAD_V = 12f
 private const val TILE_PAD_H = 16f
 
-/** The charging line under the km (100% in …), mockup px. */
-private const val CHARGING_LINE = 29f
-
 /** The «%» beside a percentage, as a share of the figure's size (36 at 96). */
 private const val PERCENT_SIGN_EM = 0.375f
 
@@ -85,8 +81,8 @@ private const val PERCENT_SIGN_EM = 0.375f
 private const val SQRT_HALF = 0.70710677f
 
 /**
- * «Battery & Fuel», no title: two dials side by side — the battery (kWh left, or the charging
- * power and «100% in …» while it charges) and the tank (litres) — with the km each gives under it,
+ * «Battery & Fuel», no title: two dials side by side — the battery (kWh left; charging is the Engine card's,
+ * owner, 2026-12-26) and the tank (litres) — with the km each gives under it,
  * SOH · 12 V · insulation at the bottom. The dials grow with the card (the column's stretching one).
  */
 @Composable
@@ -94,36 +90,24 @@ internal fun BatteryFuelCard(data: HomeData, sohPercent: Float?, tankL: Double?,
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val w = lang.words
-    val charging = data.chargingStatus == 2
     val soh = sohPercent?.toDouble()
     CardBody(modifier, bottom = 24) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val inner = maxHeight.value / px(1).value
-            val dial = (inner - DIAL_ROOM - if (charging) CHARGING_LINE else 0f).coerceIn(DIAL_MIN, DIAL_MAX)
+            val dial = (inner - DIAL_ROOM).coerceIn(DIAL_MIN, DIAL_MAX)
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(px(16))) {
-                        val power = (data.batteryPowerKw ?: data.powerKw)?.let { abs(it) }
-                        val eta = ChargeEta.minutesToFull(charging, data.socPercent, data.liveCapacityKwh ?: capacityKwh, power, soh)
                         EnergyHalf(
-                            Modifier.weight(1f).fillMaxHeight(), p.electric, R.drawable.gr_ic_battery,
-                            if (charging) R.drawable.gr_ic_plug else R.drawable.gr_ic_bolt,
+                            Modifier.weight(1f).fillMaxHeight(), p.electric, R.drawable.gr_ic_battery, R.drawable.gr_ic_bolt,
                             stringResource(R.string.home_gr_battery), data.socPercent, data.evRangeKm, dial,
-                            mid = if (charging) {
-                                (power?.let { "+" + grDec(it, 1, lang) } ?: "—") to stringResource(R.string.home_gr_kw)
-                            } else {
-                                (kwhFromPercent(data.socPercent, capacityKwh, soh)?.let { grInt(it, lang) } ?: "—") to w.kwh
-                            },
-                            midTinted = charging,
-                            sub = if (charging) eta?.let { stringResource(R.string.home_gr_full_in, grDuration(it, lang)) } ?: "" else null,
+                            mid = (kwhFromPercent(data.socPercent, capacityKwh, soh)?.let { grInt(it, lang) } ?: "—") to w.kwh,
                         )
                         EnergyHalf(
                             Modifier.weight(1f).fillMaxHeight(), p.fuel, R.drawable.gr_ic_fuel, R.drawable.gr_ic_fuel,
                             stringResource(R.string.home_gr_fuel), data.fuelPercent, data.fuelRangeKm, dial,
                             mid = (litresFromPercent(data.fuelPercent, tankL)?.let { grInt(it, lang) } ?: "—") to
                                 stringResource(R.string.home_gr_litres_long),
-                            midTinted = false,
-                            sub = null,
                         )
                     }
                 }
@@ -135,8 +119,7 @@ internal fun BatteryFuelCard(data: HomeData, sohPercent: Float?, tankL: Double?,
 
 /**
  * One side in a tile of its colour (owner, 2026-12-10): its name, the dial with the percent and what is left,
- * the km under it, and the charging line. The dial's text shrinks with a dial under [DIAL_FULL]; what is left
- * sits under the ring's ends, where the opening has room for «+33.0 kW».
+ * the km under it. The dial's text shrinks with a dial under [DIAL_FULL]; what is left sits under the ring's ends.
  */
 @Composable
 private fun EnergyHalf(
@@ -149,8 +132,6 @@ private fun EnergyHalf(
     km: Int?,
     dial: Float,
     mid: Pair<String, String>,
-    midTinted: Boolean,
-    sub: String?,
 ) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
@@ -183,8 +164,7 @@ private fun EnergyHalf(
             }
             FitText(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = if (midTinted) color else p.textPrimary)) { append(mid.first) }
-                    append(" ")
+                    append(mid.first + " ")
                     withStyle(SpanStyle(color = p.caption, fontSize = fs(GrType.CAPTION * q), fontWeight = FontWeight(GrType.W_CAPTION))) {
                         append(mid.second)
                     }
@@ -198,9 +178,6 @@ private fun EnergyHalf(
             grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary).copy(lineHeight = fs(48f)), GrType.VALUE, 30f,
             Modifier.padding(top = px(8)).cssLine(48f),
         )
-        if (sub != null) {
-            FitText(sub, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = color, tnum = false).copy(lineHeight = fs(29f)), GrType.CAPTION, 18f, Modifier)
-        }
     }
 }
 

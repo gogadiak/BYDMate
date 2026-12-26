@@ -10,12 +10,8 @@ import com.bydmate.app.domain.battery.PersistentLaggard
 import com.bydmate.app.domain.battery.V12TrendAlert
 import com.bydmate.app.util.CalendarPeriods
 
-/** One bar of the daily dynamics: the cell spread of one honest snapshot. */
-data class CellDay(val timestamp: Long, val deltaMv: Int)
-
-/** The stored honest snapshots as the section shows them: [days] oldest first, [latest] the newest. */
+/** What the stored honest snapshots say beside the live cells: the newest one and a cell that keeps trailing. */
 data class CellHistory(
-    val days: List<CellDay> = emptyList(),
     val latest: CellSnapshotEntity? = null,
     val laggard: PersistentLaggard? = null,
 )
@@ -29,7 +25,6 @@ data class V12History(
 
 /** [newestFirst] as the DAO returns it. */
 internal fun cellHistory(newestFirst: List<CellSnapshotEntity>): CellHistory = CellHistory(
-    days = newestFirst.reversed().map { CellDay(it.timestamp, it.deltaMv) },
     latest = newestFirst.firstOrNull(),
     laggard = CellAnalyzer.findPersistentLaggards(
         newestFirst.map { CellAnalyzer.HonestCellRecord(it.timestamp, CellBlobCodec.decodeCellsMv(it.cellsMvBlob), it.batTempMin) },

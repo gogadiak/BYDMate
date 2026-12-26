@@ -7,10 +7,10 @@ import java.util.Locale
 
 private const val MINUS = '−'
 
-/** Groups thousands from five digits on: 1404, 13 972 (George, 2.0.1: no separator in four-digit figures). */
-private fun group(n: Long, sep: Char): String {
+/** Groups thousands from [from] digits on: 1404, 13 972 (George, 2.0.1: no separator in four-digit figures). */
+private fun group(n: Long, sep: Char, from: Int = 5): String {
     val s = n.toString()
-    if (s.length <= 4) return s
+    if (s.length < from) return s
     val sb = StringBuilder()
     s.forEachIndexed { i, c ->
         if (i > 0 && (s.length - i) % 3 == 0) sb.append(sep)
@@ -19,9 +19,10 @@ private fun group(n: Long, sep: Char): String {
     return sb.toString()
 }
 
-internal fun grInt(v: Int, lang: GrLang = GrLang.RU): String {
+/** [groupFrom] 4 for figures shown beside longer ones: the odometer's 14 480 over 9 059 (owner, 2026-12-26). */
+internal fun grInt(v: Int, lang: GrLang = GrLang.RU, groupFrom: Int = 5): String {
     val sep = lang.words.group
-    return if (v < 0) "$MINUS" + group(-v.toLong(), sep) else group(v.toLong(), sep)
+    return if (v < 0) "$MINUS" + group(-v.toLong(), sep, groupFrom) else group(v.toLong(), sep, groupFrom)
 }
 
 internal fun grDec(v: Double, digits: Int = 1, lang: GrLang = GrLang.RU): String {

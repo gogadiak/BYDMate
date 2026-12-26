@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="battery_cells_title">Battery cells</string>
-    <string name="battery_cells_none_desc" formatted="false">The app reads the cells up to twice a day by itself: car in P, not charging, SoC 20–80 %</string>
-    <string name="battery_cells_spread">Cell spread</string>
     <string name="battery_v12_title">12 V battery</string>
     <string name="battery_v12_weak">Weak</string>
     <string name="battery_v12_none">No data yet: the minimum is recorded every day the car is switched on</string>

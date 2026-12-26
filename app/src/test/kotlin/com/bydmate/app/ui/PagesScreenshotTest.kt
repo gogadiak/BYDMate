@@ -8,7 +8,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.R
 import com.bydmate.app.data.backup.AutoBackupPeriod
 import com.bydmate.app.data.local.entity.ActionDef
-import com.bydmate.app.data.local.entity.CellSnapshotEntity
 import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.domain.battery.DailyV12Point
@@ -17,10 +16,8 @@ import com.bydmate.app.ui.automation.AutomationPage
 import com.bydmate.app.ui.automation.AutomationUiState
 import com.bydmate.app.ui.automation.PageActions
 import com.bydmate.app.ui.automation.RuleViewMode
-import com.bydmate.app.ui.battery.BatteryTrends
-import com.bydmate.app.ui.battery.CellDay
-import com.bydmate.app.ui.battery.CellHistory
 import com.bydmate.app.ui.battery.V12History
+import com.bydmate.app.ui.battery.V12Trend
 import com.bydmate.app.ui.design.BoardCard
 import com.bydmate.app.ui.design.GrLang
 import com.bydmate.app.ui.design.GrScheme
@@ -59,7 +56,6 @@ import org.robolectric.annotation.GraphicsMode
 class PagesScreenshotTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val now = NOW
-    private val day = 86_400_000L
 
     @After fun ownScheme() = GraphiteLookState.selectScheme(app, GrScheme.SOFT)
 
@@ -79,25 +75,19 @@ class PagesScreenshotTest {
 
     /** A car just set up: no readings, no key, no copy, the HUD off. */
     @Test fun settingsEmpty() = shootPage("page_settings_empty_ru", GrLang.RU, "settings") {
-        Settings(CellHistory(), V12History(), null, UpdateState.Failed("HTTP 404"), SettingsUiState())
+        Settings(V12History(), null, UpdateState.Failed("HTTP 404"), SettingsUiState())
     }
 
-    private fun snapshot(deltaMv: Int) = CellSnapshotEntity(
-        timestamp = now, dayKey = "", slot = "REST", soc = 54, cellCount = 184, cellsMvBlob = ByteArray(0), tempsCBlob = ByteArray(0),
-        minMv = 3290, maxMv = 3290 + deltaMv, medianMv = 3302, deltaMv = deltaMv, minCellIdx = 88, maxCellIdx = 3, honest = true,
-    )
-
-    private val cells = CellHistory(listOf(18, 14, 16, 15, 12, 17, 14).mapIndexed { i, d -> CellDay(now - (6 - i) * day, d) }, snapshot(14))
     private val v12 = V12History((0 until 14).map { DailyV12Point("2026-12-%02d".format(it + 11), 12.7 + (it % 4) * 0.05) })
 
     @Composable
     private fun Settings(
-        cells: CellHistory = this.cells, v12: V12History = this.v12, hud: HudController.Status? = HudController.Status.ON,
+        v12: V12History = this.v12, hud: HudController.Status? = HudController.Status.ON,
         update: UpdateState = UpdateState.Idle, state: SettingsUiState = SettingsUiState(autoBackupPeriod = AutoBackupPeriod.WEEKLY, autoBackupLastTs = now),
     ) = SettingsBoard(
         left = {
             CarFigures("Leopard 5", "31.8", "83") {}
-            BatteryTrends(cells, v12, Modifier.weight(1f))
+            V12Trend(v12, Modifier.weight(1f))
             ServiceButtons({}, {}, {})
         },
         centre = { AppearanceRows("en") {} },

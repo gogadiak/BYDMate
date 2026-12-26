@@ -40,8 +40,11 @@ import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.fs
 import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.grTile
 import com.bydmate.app.ui.design.px
+import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.HomeData
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- «Engine» (owner, 2026-11-30) */
@@ -55,28 +58,36 @@ private val ENGINE_TICKS = (0..ENGINE_SCALE_RPM step 1_000).toList()
 /** Fill of the rpm scale, 0..1; 0 for an unknown or stopped engine. */
 internal fun rpmScaleFraction(rpm: Int?): Float = ((rpm ?: 0).coerceIn(0, ENGINE_SCALE_RPM)).toFloat() / ENGINE_SCALE_RPM
 
-/** The battery's power scale, kW: what a brisk drive takes and gives back; more only fills it. */
-private const val POWER_FROM = -100
-private const val POWER_TO = 200
+/** The battery's power scale, kW: what a brisk drive gives back and takes; more only fills it. */
+private val DRIVE_KW = -100..200
+
+/** The charger's scale, kW: the car's fastest charge. */
+private val CHARGE_KW = 0..100
 
 /**
  * Small card under the gallery: «Engine» with its state, the rpm large in orange and a green → red rpm scale (colour tied
- * to the rpm, not to the fill length); while the engine rests, the battery's power instead (owner, 2026-12-25). The
- * coolant °C on the right.
+ * to the rpm, not to the fill length); while the engine rests, the battery's power instead (owner, 2026-12-25), on the
+ * charger the charger's (2026-12-26). On the right the coolant °C, on the charger the time to a full battery: [fullIn] minutes.
  */
 @Composable
-internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier) {
+internal fun EngineCard(data: HomeData, power: GrPowertrain, fullIn: Int?, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val rpm = rememberQuantizedRpm(data.engineRpm?.let { kotlin.math.abs(it) })
+    val rpm = rememberQuantizedRpm(data.engineRpm?.let { abs(it) })
     val running = rpm != null && rpm > 0
-    // On the charger the battery's tile already shows the power.
-    val kw = (data.batteryPowerKw ?: data.powerKw)?.roundToInt()?.takeIf { !running && data.chargingStatus != 2 }
+    val charging = data.chargingStatus == 2
+    val battery = data.batteryPowerKw ?: data.powerKw
+    val kw = battery?.roundToInt()?.takeIf { !running }
     Row(
         modifier.grCard(p).padding(start = px(34), top = px(16), end = px(34), bottom = px(16)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (kw == null) {
+        if (charging) {
+            Reading(
+                R.drawable.gr_ic_plug, p.electric, stringResource(R.string.home_gr_charging_title), null,
+                battery?.let { grDec(abs(it), 1, lang) } ?: "—", stringResource(R.string.home_gr_kw), p.electric,
+            ) { PowerScale(battery?.let { abs(it).roundToInt() } ?: 0, CHARGE_KW, step = 50, p.electric, it) }
+        } else if (kw == null) {
             val state = stringResource(if (running) R.string.home_gr_engine_running else R.string.home_gr_engine_off)
             Reading(
                 R.drawable.gr_ic_engine, p.fuel, stringResource(R.string.home_gr_engine_title), state,
@@ -88,23 +99,54 @@ internal fun EngineCard(data: HomeData, power: GrPowertrain, modifier: Modifier)
             Reading(
                 R.drawable.gr_ic_bolt, p.electric, stringResource(R.string.home_gr_power_title), state.takeIf { kw != 0 },
                 grInt(kw, lang), stringResource(R.string.home_gr_kw), if (kw == 0) p.textTertiary else color,
-            ) { PowerScale(kw, color, it) }
+            ) { PowerScale(kw, DRIVE_KW, step = 100, color, it) }
         }
         Spacer(Modifier.width(px(30)))
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Spacer(Modifier.width(px(30)))
-        // Owner (2026-12-10): the value in a 64 px tile, as the temperature card's, the name centred over it.
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GrIcon(R.drawable.gr_ic_droplet, 26f, p.electric)
-                Spacer(Modifier.width(px(9)))
-                Text(
-                    stringResource(R.string.home_gr_coolant), maxLines = 1, softWrap = false,
-                    style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false),
-                )
+        if (charging) {
+            Aside(R.drawable.gr_ic_clock, stringResource(R.string.home_gr_full_title)) { FullInTile(fullIn) }
+        } else {
+            Aside(R.drawable.gr_ic_droplet, stringResource(R.string.home_gr_coolant)) {
+                TempTile(ThermoScale.COOLANT, power.coolantC, Modifier.padding(top = px(4)).height(px(GrType.ACCENT)), side = 20f)
             }
-            TempTile(ThermoScale.COOLANT, power.coolantC, Modifier.padding(top = px(4)).height(px(GrType.ACCENT)), side = 20f)
         }
+    }
+}
+
+/** The card's right part (owner, 2026-12-10): the value in a 64 px [tile], as the temperature card's, the [name] centred over it. */
+@Composable
+private fun Aside(icon: Int, name: String, tile: @Composable () -> Unit) {
+    val p = LocalGr.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GrIcon(icon, 26f, p.electric)
+            Spacer(Modifier.width(px(9)))
+            Text(name, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, 0.1f, p.textSecondary, tnum = false))
+        }
+        tile()
+    }
+}
+
+/** «11 min», from an hour on «3:40 h»; a dash while the charger gives no power. */
+@Composable
+private fun FullInTile(minutes: Int?) {
+    val p = LocalGr.current
+    val w = LocalGrLang.current.words
+    val (value, unit) = when {
+        minutes == null -> "—" to ""
+        minutes < 60 -> "$minutes" to w.minute
+        else -> "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}" to w.hour
+    }
+    Row(
+        Modifier.padding(top = px(4)).height(px(GrType.ACCENT)).grTile(p.textSecondary, grey = true).padding(horizontal = px(20)),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, p.textPrimary), modifier = Modifier.cssLine(GrType.ACCENT))
+        Text(
+            unit, maxLines = 1, softWrap = false,
+            style = grStyle(GrType.CHIP, 600, color = p.textSecondary, tnum = false), modifier = Modifier.padding(start = px(8), bottom = px(8)),
+        )
     }
 }
 
@@ -176,15 +218,15 @@ private fun StateChip(text: String, tint: Color) {
     }
 }
 
-/** The place of [kw] on the power scale, 0..1. */
-internal fun powerScaleFraction(kw: Int): Float = (kw.coerceIn(POWER_FROM, POWER_TO) - POWER_FROM).toFloat() / (POWER_TO - POWER_FROM)
+/** The place of [kw] in [span], 0..1. */
+internal fun powerFraction(kw: Int, span: IntRange): Float = (kw.coerceIn(span) - span.first).toFloat() / (span.last - span.first)
 
-/** The rpm scale's track, filled from the zero mark: right for what the battery gives, left for what it gets back. */
+/** The rpm scale's track over [span], filled from the zero mark: right for what the battery gives or takes from the charger, left for what it gets back. */
 @Composable
-private fun PowerScale(kw: Int, color: Color, modifier: Modifier) {
+private fun PowerScale(kw: Int, span: IntRange, step: Int, color: Color, modifier: Modifier) {
     val p = LocalGr.current
-    val zero = powerScaleFraction(0)
-    val at by animatedValue(powerScaleFraction(kw), "powerScale")
+    val zero = powerFraction(0, span)
+    val at by animatedValue(powerFraction(kw, span), "powerScale")
     val from = minOf(zero, at)
     val to = maxOf(zero, at)
     Column(modifier) {
@@ -193,9 +235,9 @@ private fun PowerScale(kw: Int, color: Color, modifier: Modifier) {
             drawRoundRect(p.track, cornerRadius = r)
             drawRoundRect(color, Offset(from * size.width, 0f), Size((to - from) * size.width, size.height), r)
             val mark = px(4).toPx()
-            drawRect(p.textPrimary, Offset(zero * size.width - mark / 2, -mark), Size(mark, size.height + 2 * mark))
+            if (zero > 0f) drawRect(p.textPrimary, Offset(zero * size.width - mark / 2, -mark), Size(mark, size.height + 2 * mark))
         }
-        RangeScaleRow((0..POWER_TO - POWER_FROM step 100).toList(), POWER_TO - POWER_FROM, Modifier.padding(top = px(8)), from = POWER_FROM)
+        RangeScaleRow((0..span.last - span.first step step).toList(), span.last - span.first, Modifier.padding(top = px(8)), from = span.first)
     }
 }
 

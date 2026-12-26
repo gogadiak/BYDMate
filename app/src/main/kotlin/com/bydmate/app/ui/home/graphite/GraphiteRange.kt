@@ -161,12 +161,8 @@ internal fun RangeScaleRow(ticks: List<Int>, total: Int, modifier: Modifier, fro
 private fun RangeOdometer(data: HomeData, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val km = lang.words.km
-    val rows = buildList {
-        data.odometerKm?.let { add(stringResource(R.string.home_gr_odo_label) to "${grInt(it, lang)} $km") }
-        data.evKm?.let { add(stringResource(R.string.home_gr_ev_label) to "${grInt(it, lang)} $km") }
-        data.engineKm?.let { add(stringResource(R.string.home_gr_hev_label) to "${grInt(it, lang)} $km") }
-    }
+    val rows = listOf(R.string.home_gr_odo_label to data.odometerKm, R.string.home_gr_ev_label to data.evKm, R.string.home_gr_hev_label to data.engineKm)
+        .mapNotNull { (label, km) -> km?.let { stringResource(label) to "${grInt(it, lang, groupFrom = 4)} ${lang.words.km}" } }
     if (rows.isEmpty()) return
     val labelStyle = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false)
     val valueStyle = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary) // quiet beside the total (owner, 2026-12-25)
