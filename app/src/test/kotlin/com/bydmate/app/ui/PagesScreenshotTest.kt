@@ -61,6 +61,18 @@ class PagesScreenshotTest {
 
     @Test fun settings() = GrLang.entries.forEach { lang -> shootPage("page_settings_${lang.name.lowercase()}", lang, "settings") { Settings() } }
 
+    @Test fun ownerSettings() {
+        GraphiteLookState.selectScheme(app, GrScheme.DIAK); GraphiteLookState.selectMaterial(app, com.bydmate.app.ui.design.GrMaterial.TOPO)
+        GraphiteLookState.selectScales(app, com.bydmate.app.ui.design.GrScales.DOTS); GraphiteLookState.selectChart(app, com.bydmate.app.ui.design.GrChart.LINES)
+        val fine = listOf(13.1, 13.0, 13.2, 12.9, 13.1, 13.0, 13.1, 13.2)
+        val low = listOf(13.0, 12.9, 12.7, 12.6, 12.4, 12.3, 12.6, 12.2)
+        mapOf("fine" to fine, "weak" to low, "first" to listOf(13.2)).forEach { (n, v) ->
+            val days = v.mapIndexed { i, x -> DailyV12Point("2026-12-%02d".format(i + 27 - v.size), x) }
+            val h = V12History(days, com.bydmate.app.domain.battery.DailyBatteryRules.detectV12LowTrend(days))
+            shootPage("owner_v12_$n", GrLang.EN, "settings") { Settings(v12 = h) }
+        }
+    }
+
     @Test fun automation() = GrLang.entries.forEach { lang ->
         RuleViewMode.entries.forEach { view ->
             shootPage("page_automation_${view.name.lowercase()}_${lang.name.lowercase()}", lang, "automation") { Automation(view) }
