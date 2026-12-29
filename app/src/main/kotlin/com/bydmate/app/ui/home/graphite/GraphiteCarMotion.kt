@@ -2,20 +2,15 @@ package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -31,7 +26,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.bydmate.app.R
-import com.bydmate.app.ui.design.GR_TILE_R
 import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.px
@@ -84,16 +78,13 @@ internal fun Motion(running: Boolean, flow: Int, power: Color) {
         if (flow != 0) dots(power, POWER_WAY, u, n * flow)
         if (running) dots(p.fuel, FUEL_WAY, u, n)
     }
-    val plate = RoundedCornerShape(px(GR_TILE_R))
-    val rim = if (running) p.fuel.copy(alpha = 0.7f) else p.textPrimary.copy(alpha = 0.16f)
-    Box(Modifier.at(500, 108, 300, 184).background(lerp(p.bg, p.fuel, if (running) 0.07f else 0f), plate).border(px(2), rim, plate), Alignment.Center) {
-        Image(painterResource(R.drawable.gr_engine), null, Modifier.size(px(ENGINE.width), px(ENGINE.height)), contentScale = ContentScale.FillBounds, colorFilter = if (running) null else AT_REST)
-    }
+    // No plate under it (owner, 2026-12-29): the engine by its own outline, with the soft shadow its picture has around it.
+    Image(painterResource(R.drawable.gr_engine), null, Modifier.at(510, 93, 280, 210), contentScale = ContentScale.FillBounds, colorFilter = if (running) null else AT_REST)
     if (running) Canvas(Modifier.fillMaxSize()) { fire(p, step.intValue, HEADS, 17f, size.width / SCENE_W) }
 }
 
-/** The engine's picture on its plate, and the heads of its cylinders on it. */
-private val ENGINE = Rect(530f, 114f, 769f, 286f)
+/** The engine within its picture, and the heads of its cylinders on it. */
+private val ENGINE = Rect(525f, 108f, 775f, 288f)
 private val HEADS = listOf(0.188f, 0.3f, 0.4075f, 0.525f).map { Offset(ENGINE.left + ENGINE.width * it, ENGINE.top + ENGINE.height * 0.427f) }
 
 /** Grey and dim. */
@@ -124,7 +115,7 @@ internal class FlowWay(private val points: List<Offset>) {
 
 /** On the Car: the battery's power along the left sill, the fuel from the tank along the right one to the engine. */
 private val POWER_WAY = FlowWay(listOf(Offset(403f, 855f), Offset(403f, 300f)))
-private val FUEL_WAY = FlowWay(listOf(Offset(897f, 860f), Offset(897f, 200f), Offset(808f, 200f)))
+private val FUEL_WAY = FlowWay(listOf(Offset(897f, 860f), Offset(897f, 230f), Offset(790f, 230f)))
 
 /** Glowing dots every [PITCH] along [way], [n] steps on (back for a negative one); [u]: px of the screen in one of the mockup. */
 internal fun DrawScope.dots(color: Color, way: FlowWay, u: Float, n: Int) {
