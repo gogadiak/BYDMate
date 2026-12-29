@@ -57,7 +57,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The scene's own box, mockup px; a lower card shows it smaller. */
-private const val SCENE_W = 1300f
+internal const val SCENE_W = 1300f
 private const val SCENE_H = 1076f
 
 /** The car's drawing in the scene. */
