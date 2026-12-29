@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -20,11 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.IntState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -33,8 +28,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -46,7 +39,6 @@ import com.bydmate.app.ui.design.CarPlan
 import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GR_TILE_R
-import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.GrTile
 import com.bydmate.app.ui.design.GrTint
 import com.bydmate.app.ui.design.GrType
@@ -63,7 +55,6 @@ import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /** The scene's own box, mockup px; a lower card shows it smaller. */
 private const val SCENE_W = 1300f
@@ -81,8 +72,8 @@ internal fun FitScene(w: Float, h: Float, modifier: Modifier, content: @Composab
 }
 
 /** Place and size in the scene, mockup px. */
-private fun Modifier.at(x: Int, y: Int, w: Int, h: Int) = offset(px(x), px(y)).size(px(w), px(h))
-private fun Modifier.at(x: Int, y: Int, w: Int) = offset(px(x), px(y)).width(px(w))
+internal fun Modifier.at(x: Int, y: Int, w: Int, h: Int) = offset(px(x), px(y)).size(px(w), px(h))
+internal fun Modifier.at(x: Int, y: Int, w: Int) = offset(px(x), px(y)).width(px(w))
 
 /**
  * The car from above over the mountains: temperatures, seats and heaters stand where they are in the car, tyres by their
@@ -146,63 +137,6 @@ private fun Scene(s: GraphiteCardsState) {
     Fan(climate, act, Modifier.at(1004, 890, 262))
 }
 
-/** Which way the battery's power runs: 1 to the motors, −1 back into the battery, 0 nowhere. */
-internal fun HomeData.powerFlow(kw: Int?): Int = when {
-    kw == null || kw == 0 -> 0
-    chargingStatus == 2 || kw < 0 -> -1
-    else -> 1
-}
-
-/** Power on the left, the engine on the right (on the charger the time to full), the coolant and the drive mode. */
-@Composable
-private fun Sides(s: GraphiteCardsState, power: PowerNow, rpm: Int) {
-    val p = LocalGr.current
-    val lang = LocalGrLang.current
-    val d = s.data
-    val charging = d.chargingStatus == 2
-    Reading(power.title, power.text, stringResource(R.string.home_gr_kw), power.color, Modifier.at(34, 424, 280)) {
-        PowerScale(power.kw ?: 0, if (charging) CHARGE_KW else DRIVE_KW, step = if (charging) 50 else 100, power.color, it)
-    }
-    Column(Modifier.at(1004, 424, 262)) {
-        if (charging) {
-            val (value, unit) = fullIn(s.fullInMinutes())
-            Reading(stringResource(R.string.home_gr_full_title), value, unit, p.textPrimary, Modifier) {}
-        } else {
-            val on = rpm > 0
-            Reading(
-                stringResource(R.string.home_gr_engine_title), if (on) grInt(rpm, lang) else stringResource(R.string.home_gr_engine_off),
-                if (on) "RPM" else "", if (on) p.fuel else p.textSecondary, Modifier,
-            ) { RpmScale(rpm, it) }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = px(22)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Label(stringResource(R.string.home_gr_coolant))
-            val c = s.power.coolantC
-            Text(grDeg(c, lang), maxLines = 1, softWrap = false, style = grStyle(GrType.VALUE, GrType.W_VALUE, color = p.warnColor(ThermoScale.COOLANT, c) ?: p.textPrimary))
-        }
-    }
-    val mode = d.driveMode ?: return
-    Column(Modifier.at(34, 904, 262)) {
-        Label(stringResource(R.string.home_gr_drive))
-        Text(mode, maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, p.modeColor(mode), tnum = false))
-    }
-}
-
-@Composable
-private fun Label(text: String) =
-    Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = LocalGr.current.textSecondary, tnum = false))
-
-/** A figure under its [title], its [scale] under it. */
-@Composable
-private fun Reading(title: String, value: String, unit: String, tint: Color, modifier: Modifier, scale: @Composable (Modifier) -> Unit) = Column(modifier) {
-    Label(title)
-    Row(Modifier.padding(top = px(6), bottom = px(14))) {
-        Text(value, Modifier.cssLine(GrType.ACCENT).alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, tint))
-        Spacer(Modifier.width(px(10)))
-        Text(unit, Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = tint, tnum = false))
-    }
-    scale(Modifier.fillMaxWidth())
-}
-
 /** A tyre by its wheel: the pressure and the temperature, on the outer side; amber when low. A tap opens «Tyre sensors». */
 @Composable
 private fun Tyre(d: HomeData, i: Int, low: Boolean, modifier: Modifier) {
@@ -250,7 +184,7 @@ private fun Pack(lit: Int, color: Color) {
 
 /** A tile that hides the drawing under it. */
 @Composable
-private fun Modifier.solid(): Modifier = background(LocalGr.current.cardBottom, RoundedCornerShape(px(GR_TILE_R)))
+internal fun Modifier.solid(): Modifier = background(LocalGr.current.cardBottom, RoundedCornerShape(px(GR_TILE_R)))
 
 @Composable
 private fun HeatKey(on: Boolean?, onClick: () -> Unit, icon: ClimateIcons, name: Int, modifier: Modifier) =
@@ -260,85 +194,3 @@ private fun HeatKey(on: Boolean?, onClick: () -> Unit, icon: ClimateIcons, name:
             FitText(stringResource(name), grStyle(GrType.CAPTION, GrType.W_CAPTION, color = ink, tnum = false), GrType.CAPTION, 18f, Modifier.padding(horizontal = px(10)))
         }
     }
-
-@Composable
-private fun Fan(climate: ClimateState, act: ClimateActions, modifier: Modifier) = Column(modifier) {
-    Label(stringResource(R.string.home_gr_cl_fan))
-    Row(Modifier.fillMaxWidth().padding(top = px(8)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        val figure = grStyle(GrType.VALUE, GrType.W_VALUE, color = LocalGr.current.textPrimary)
-        GrTile(false, { act.fan(false) }, Modifier.size(px(98)).solid()) { Text("−", style = figure) }
-        Text(climate.fan?.takeIf { climate.climateOn != false }?.toString() ?: "—", style = figure)
-        GrTile(false, { act.fan(true) }, Modifier.size(px(98)).solid()) { Text("+", style = figure) }
-    }
-}
-
-/* ---------------------------------------------------------------- motion */
-
-/** A step of the motion: a few redraws of one small layer a second, not every frame. */
-private const val STEP_MS = 140L
-
-/** The dots' pitch along a flow; a step moves them a third of it. */
-private const val PITCH = 18f
-
-/** The order an in-line four fires in. */
-private val FIRING = intArrayOf(0, 2, 3, 1)
-
-/** Counts [STEP_MS] steps while [on]; the frame clock stops it with the screen. */
-@Composable
-internal fun rememberSteps(on: Boolean): IntState {
-    val step = remember { mutableIntStateOf(0) }
-    LaunchedEffect(on) {
-        while (on) {
-            delay(STEP_MS)
-            withFrameMillis { step.intValue++ }
-        }
-    }
-    return step
-}
-
-/** The engine's cylinders, the fuel running to them and the battery's power along the other sill ([flow] as [powerFlow]). */
-@Composable
-private fun Motion(running: Boolean, flow: Int, power: Color) {
-    val p = LocalGr.current
-    val step = rememberSteps(running || flow != 0)
-    Canvas(Modifier.fillMaxSize()) {
-        val u = size.width / SCENE_W
-        val n = step.intValue
-        if (running) {
-            val c = Offset(650 * u, 256 * u)
-            drawCircle(Brush.radialGradient(listOf(p.fuel.copy(alpha = 0.42f), Color.Transparent), c, 210 * u), 210 * u, c)
-        }
-        engine(p, u, n.takeIf { running })
-        if (flow != 0) dots(power, 555f, u, n * flow) { Offset(403f, 855f - it) }
-        if (running) dots(p.fuel, 879f, u, n) { if (it < 700f) Offset(897f, 860f - it) else Offset(897f - (it - 700f), 160f) }
-    }
-}
-
-/** Dots every [PITCH] along [length], [n] steps on; [at] gives a place by its distance from the start. */
-private fun DrawScope.dots(color: Color, length: Float, u: Float, n: Int, at: (Float) -> Offset) {
-    var way = n.mod(3) * PITCH / 3
-    while (way <= length) {
-        drawCircle(color, 4.5f * u, at(way) * u)
-        way += PITCH
-    }
-}
-
-/** Four cylinders in a line, nose to cabin; [step] fires them in turn, null = the engine rests. */
-private fun DrawScope.engine(p: GrPalette, u: Float, step: Int?) {
-    val on = step != null
-    val rim = if (on) p.fuel else p.textTertiary
-    val box = Offset(594 * u, 116 * u)
-    val r = CornerRadius(GR_TILE_R * u)
-    drawRoundRect(lerp(p.cardBottom, rim, if (on) 0.2f else 0.04f), box, Size(112 * u, 280 * u), r)
-    drawRoundRect(rim.copy(alpha = if (on) 0.7f else 0.2f), box, Size(112 * u, 280 * u), r, style = Stroke(2 * u))
-    for (i in 0..3) cylinder(p, i, step, Offset(650 * u, (160 + i * 64) * u), 28 * u)
-}
-
-/** Cylinder [i] of four, [r] in radius at [c]: [step] fires them in turn, bright, then cooling over the other three; null = the engine rests. */
-internal fun DrawScope.cylinder(p: GrPalette, i: Int, step: Int?, c: Offset, r: Float) {
-    val line = Stroke(r / 9)
-    val rim = if (step != null) p.fuel else p.textTertiary.copy(alpha = 0.55f)
-    drawCircle(rim, r, c, style = line)
-    if (step == null) drawCircle(rim.copy(alpha = 0.3f), r * 0.64f, c, style = line)
-    else drawCircle(lerp(lerp(p.fuel, Color.White, 0.6f), p.fuelDeep, (step - FIRING.indexOf(i)).mod(4) / 3f), r * 0.64f, c)
-}

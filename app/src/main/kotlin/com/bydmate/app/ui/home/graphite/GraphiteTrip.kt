@@ -260,24 +260,28 @@ internal data class TripTotals(
     val kwh: String, val litres: String, val kwhPer100: Double?, val litresPer100: Double?,
 )
 
+private fun sum(a: Double?, b: Double?): Double? = if (a == null && b == null) null else (a ?: 0.0) + (b ?: 0.0)
+
+/** [v] of [km] per 100 km; null on too short a way. */
+private fun per100(v: Double?, km: Double?): Double? = if (v == null || km == null || km < PER100_MIN_KM) null else v.coerceAtLeast(0.0) / km * 100
+
+/** The average over [minutes] on the road, km/h. */
+private fun speed(km: Double?, minutes: Int?): Int? = if (km == null || minutes == null || minutes <= 0) null else (km / (minutes / 60.0)).roundToInt()
+
 /** The figures of [m]; no data reads «0», a value a real trip lacks «—». */
 internal fun tripTotals(m: TripCardModel, hasFuelTank: Boolean, lang: GrLang = GrLang.RU): TripTotals {
     val empty = m.mode == TripCardMode.EMPTY
     val none = if (empty) "0" else "—"
-    fun sum(a: Double?, b: Double?): Double? = if (a == null && b == null) null else (a ?: 0.0) + (b ?: 0.0)
     // The units stand under the values (owner, 2026-12-02).
     fun num(v: Double?) = v?.let { grDec(it.coerceAtLeast(0.0), lang = lang) } ?: none
-    val time = if (m.driveMinutes != null || empty) grDuration(m.driveMinutes ?: 0, lang) else "—"
-    val km = m.km
-    fun per100(v: Double?): Double? = if (v == null || km == null || km < PER100_MIN_KM) null else v.coerceAtLeast(0.0) / km * 100
     val kwh = sum(m.driveKwh, m.parkKwh)
     val litres = sum(m.driveL, m.parkL)
     return TripTotals(
-        km = km?.let { grDec(it, lang = lang) } ?: "0",
-        time = time,
-        speed = m.driveMinutes?.takeIf { it > 0 }?.let { min -> km?.let { grInt((it / (min / 60.0)).roundToInt(), lang) } } ?: "—",
+        km = m.km?.let { grDec(it, lang = lang) } ?: "0",
+        time = if (m.driveMinutes != null || empty) grDuration(m.driveMinutes ?: 0, lang) else "—",
+        speed = speed(m.km, m.driveMinutes)?.let { grInt(it, lang) } ?: "—",
         kwh = num(kwh),
         litres = if (hasFuelTank) num(litres) else none,
-        kwhPer100 = per100(kwh), litresPer100 = per100(litres),
+        kwhPer100 = per100(kwh, m.km), litresPer100 = per100(litres, m.km),
     )
 }

@@ -1,6 +1,5 @@
 package com.bydmate.app.ui.home.graphite
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.bydmate.app.R
 import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.navdata.NavManeuverCodes
-import com.bydmate.app.navdata.NavPackages
 import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GrIcon
@@ -232,20 +230,3 @@ private fun NavBottom(s: NavGuidanceHub.Snapshot) {
 }
 
 private val NAV_RED = Color(0xFFFF4D3A)
-
-/** Brings the first installed app of [packages] to the front; false if none is installed. */
-private fun openFirst(context: Context, packages: Collection<String>): Boolean {
-    val pm = context.packageManager
-    val intent = packages.firstNotNullOfOrNull { pm.getLaunchIntentForPackage(it) } ?: return false
-    return runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-}
-
-/** The route card's tap: the Navigator that guides, else Yandex Maps. */
-internal fun openNavigator(context: Context) {
-    if (!openFirst(context, NavPackages.YANDEX_NAVI)) openFirst(context, NavPackages.YANDEX_MAPS)
-}
-
-/** The photo card's tap (owner): Yandex Maps, else the Navigator. */
-internal fun openMaps(context: Context) {
-    if (!openFirst(context, NavPackages.YANDEX_MAPS)) openFirst(context, NavPackages.YANDEX_NAVI)
-}
