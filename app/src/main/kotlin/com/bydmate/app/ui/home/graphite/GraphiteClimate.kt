@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -62,6 +63,9 @@ import com.bydmate.app.data.vehicle.RearSeatHeat
 import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.automation.LevelFamily
+import com.bydmate.app.ui.design.CARD_HEADER_H
+import com.bydmate.app.ui.design.CardBody
+import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GrSeats
 import com.bydmate.app.ui.design.GrTile
@@ -353,6 +357,34 @@ internal fun ClimateButtons(
                     GrType.LABEL, 22f, Modifier.weight(1f, fill = false), lineBox = true,
                 )
             }
+        }
+    }
+}
+
+/** Pano's climate card: the wipers level with the title, the seats as they stand in the car, beside them the wheel and the glass over the fan. */
+@Composable
+internal fun ClimateWideCard(modifier: Modifier) = CardBody(modifier, bottom = 24) {
+    val (s, act) = rememberClimate()
+    val warm = LocalGr.current.fuel
+    val mode = GraphiteLookState.seats
+    Box(Modifier.height(px(CARD_HEADER_H))) {
+        CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_climate_tab), iconTint = warm)
+        GrTile(s.wiperService == true, act::toggleWiper, Modifier.align(Alignment.CenterEnd).requiredSize(px(320), px(68)), accent = warm) { ink ->
+            ClimateIcon(ClimateIcons.WIPER, ink, size = 44f)
+            Spacer(Modifier.width(px(14)))
+            FitText(stringResource(R.string.home_gr_cl_wiper), grStyle(GrType.TILE, GrType.W_LABEL, color = ink, tnum = false), GrType.TILE, 20f, Modifier.weight(1f, fill = false).padding(end = px(10)), lineBox = true)
+        }
+    }
+    Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(28)), Arrangement.spacedBy(px(28))) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(px(16))) {
+            for (row in 0..1) ButtonRow { for (i in row * 2..row * 2 + 1) SeatButton(s.seats.of(mode, i), i, mode, Modifier.weight(1f)) { act.cycleSeat(i) } }
+        }
+        Column(Modifier.weight(1f), Arrangement.spacedBy(px(16))) {
+            ButtonRow {
+                GrTile(s.wheel == true, act::toggleWheel, Modifier.weight(1f).fillMaxHeight(), accent = warm) { ClimateIcon(ClimateIcons.WHEEL, it) }
+                GrTile(s.rearGlass == true, act::toggleRearGlass, Modifier.weight(1f).fillMaxHeight(), accent = warm) { ClimateIcon(ClimateIcons.REAR, it) }
+            }
+            FanRow(s.fan.takeIf { s.climateOn != false }, act::fan)
         }
     }
 }

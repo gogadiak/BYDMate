@@ -15,6 +15,6 @@ class CarSceneTest {
 
     /** No choice saved, or one that is no longer offered: the dashboard stays as it was. */
     @Test fun dashboardFallsBackToBasic() {
-        assertEquals(listOf(GrDashboard.BASIC, GrDashboard.BASIC, GrDashboard.CAR), listOf(null, "gone", "car").map(GrDashboard::fromId))
+        assertEquals(listOf(GrDashboard.BASIC, GrDashboard.BASIC, GrDashboard.CAR, GrDashboard.PANO), listOf(null, "gone", "car", "pano").map(GrDashboard::fromId))
     }
 }

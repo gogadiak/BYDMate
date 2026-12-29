@@ -74,21 +74,26 @@ class GraphiteScreenshotTest {
         }
     }
 
-    /** The Car layout: its values, a drive on the battery and back into it, the charger, a route in the trip's place, every scheme. */
-    @Test fun car() {
+    /** The Car and Pano layouts: their values, a drive on the battery and back into it, the charger, a route, every scheme. */
+    @Test fun car() = layout(GrDashboard.CAR)
+
+    @Test fun pano() = layout(GrDashboard.PANO)
+
+    private fun layout(which: GrDashboard) {
         look.selectScheme(app, GrScheme.DIAK)
         look.selectScales(app, GrScales.DOTS)
-        look.selectDashboard(app, GrDashboard.CAR)
-        for (lang in listOf(GrLang.RU, GrLang.EN)) for (extreme in listOf(false, true)) home("car_${if (extreme) "extreme_" else ""}${lang.name.lowercase()}", lang, extreme)
+        look.selectDashboard(app, which)
+        val id = which.id
+        for (lang in listOf(GrLang.RU, GrLang.EN)) for (extreme in listOf(false, true)) home("${id}_${if (extreme) "extreme_" else ""}${lang.name.lowercase()}", lang, extreme)
         val s = homeSample()
         fun drive(kw: Double) = s.copy(data = s.data.copy(driveMode = "EV", engineRpm = 0, batteryPowerKw = kw, gear = 4))
-        home("car_ev", GrLang.EN, state = drive(18.0))
-        home("car_recovery", GrLang.EN, state = drive(-42.0))
-        home("car_charging", GrLang.EN, state = homeSample(charging = true).let { it.copy(data = it.data.copy(engineRpm = 0, batteryPowerKw = -74.1)) })
-        home("car_route", GrLang.EN, state = s.copy(guidance = longRoute))
+        home("${id}_ev", GrLang.EN, state = drive(18.0))
+        home("${id}_recovery", GrLang.EN, state = drive(-42.0))
+        home("${id}_charging", GrLang.EN, state = homeSample(charging = true).let { it.copy(data = it.data.copy(engineRpm = 0, batteryPowerKw = -74.1)) })
+        home("${id}_route", GrLang.EN, state = s.copy(guidance = longRoute))
         GrScheme.entries.forEach {
             look.selectScheme(app, it)
-            home("car_scheme_${it.id}", GrLang.EN)
+            home("${id}_scheme_${it.id}", GrLang.EN)
         }
     }
 

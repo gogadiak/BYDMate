@@ -260,7 +260,7 @@ private fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
                     grStyle(fsz, GrType.W_ACCENT, -1f, p.textPrimary).copy(
                         lineHeight = fs(fsz + 4), shadow = Shadow(p.cardBottom, Offset.Zero, with(LocalDensity.current) { px(10).toPx() }),
                     ),
-                    fsz, 30f, Modifier.padding(horizontal = px(8)).cssLine(fsz + 4),
+                    fsz, 20f, Modifier.cssLine(fsz + 4),
                     lineBox = true,
                 )
             }

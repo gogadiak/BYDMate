@@ -89,6 +89,7 @@
     <string name="home_gr_cl_seats_vent">Обдув сидений</string>
     <string name="home_gr_motor">Мотор</string>
     <string name="home_gr_inverter">Инвертор</string>
+    <string name="home_gr_heading">Курс</string>
     <string name="home_gr_set_dashboard">Дашборд</string>
     <string name="home_gr_drive">Режим</string>
     <string name="home_gr_cl_wipers">Дворники</string>

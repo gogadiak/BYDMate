@@ -130,14 +130,19 @@ private fun Aside(icon: Int, name: String, tile: @Composable () -> Unit) {
 
 /** «11 min», from an hour on «3:40 h»; a dash while the charger gives no power. */
 @Composable
-internal fun FullInTile(minutes: Int?) {
-    val p = LocalGr.current
+internal fun fullIn(minutes: Int?): Pair<String, String> {
     val w = LocalGrLang.current.words
-    val (value, unit) = when {
+    return when {
         minutes == null -> "—" to ""
         minutes < 60 -> "$minutes" to w.minute
         else -> "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}" to w.hour
     }
+}
+
+@Composable
+private fun FullInTile(minutes: Int?) {
+    val p = LocalGr.current
+    val (value, unit) = fullIn(minutes)
     Row(
         Modifier.padding(top = px(4)).height(px(GrType.ACCENT)).grTile(p.textSecondary, grey = true).padding(horizontal = px(20)),
         verticalAlignment = Alignment.Bottom,
@@ -216,6 +221,20 @@ private fun StateChip(text: String, tint: Color) {
         Spacer(Modifier.width(px(8)))
         Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, 500, color = tint, tnum = false).copy(lineHeight = fs(26f)))
     }
+}
+
+/** The battery's power as the Car and Pano dashboards show it: on the charger the charger's, else green out of the battery and blue back into it. */
+internal class PowerNow(val title: String, val kw: Int?, val text: String, val color: Color)
+
+@Composable
+internal fun powerNow(d: HomeData): PowerNow {
+    val p = LocalGr.current
+    val charging = d.chargingStatus == 2
+    val kw = (d.batteryPowerKw ?: d.powerKw)?.roundToInt()?.let { if (charging) abs(it) else it }
+    return PowerNow(
+        stringResource(if (charging) R.string.home_gr_charging_title else R.string.home_gr_power_title),
+        kw, kw?.let { grInt(it, LocalGrLang.current) } ?: "—", if ((kw ?: 0) < 0) p.cold else p.electric,
+    )
 }
 
 /** The place of [kw] in [span], 0..1. */

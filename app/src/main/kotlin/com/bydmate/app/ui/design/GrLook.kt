@@ -93,6 +93,9 @@ enum class GrDashboard(val id: String, val title: String) {
 
     /** The car from above in the middle, its parts and buttons in their places. */
     CAR("car", "Car"),
+
+    /** The range over a wide picture of the car, four cards under it. */
+    PANO("pano", "Pano"),
     ;
 
     companion object {

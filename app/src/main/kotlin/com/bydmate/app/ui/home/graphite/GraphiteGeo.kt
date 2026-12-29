@@ -187,6 +187,17 @@ internal fun LocationPane() {
     }
 }
 
+/** Where the car is and heads: metres above the sea and the heading as letters («NE»); null = not known. */
+internal class Place(val altitude: Int?, val heading: String?)
+
+@Composable
+internal fun rememberPlace(): Place {
+    val location by TrackingService.lastLocation.collectAsStateWithLifecycle()
+    val (n, e, s, w) = listOf(R.string.home_gr_cmp_n, R.string.home_gr_cmp_e, R.string.home_gr_cmp_s, R.string.home_gr_cmp_w).map { stringResource(it) }
+    val points = listOf(n, n + e, e, s + e, s, s + w, w, n + w)
+    return Place(location?.takeIf { it.hasAltitude() }?.altitude?.roundToInt(), headingOf(location)?.let { points[compassPoint(it)] })
+}
+
 /** The compass beside the altitude, the heading named over it (the Car dashboard's card). */
 @Composable
 internal fun LocationRow(modifier: Modifier) {

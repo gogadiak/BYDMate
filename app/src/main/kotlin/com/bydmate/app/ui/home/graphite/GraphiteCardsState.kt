@@ -91,6 +91,7 @@ internal fun GraphiteCards(
 ) = when (GraphiteLookState.dashboard) {
     GrDashboard.BASIC -> BasicCards(s, music, controls, onPeriod, modifier)
     GrDashboard.CAR -> CarCards(s, music, controls, modifier)
+    GrDashboard.PANO -> PanoCards(s, music, controls, modifier)
 }
 
 /**

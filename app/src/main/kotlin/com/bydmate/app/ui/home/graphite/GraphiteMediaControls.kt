@@ -35,8 +35,9 @@ import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.MusicControls
 import com.bydmate.app.ui.home.NowPlaying
 
+/** The player's keys; [extras]: also shuffle and like, where there is room. */
 @Composable
-internal fun Controls(music: NowPlaying, controls: MusicControls) {
+internal fun Controls(music: NowPlaying, controls: MusicControls, extras: Boolean = true) {
     val p = LocalGr.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = px(6)),
@@ -48,7 +49,7 @@ internal fun Controls(music: NowPlaying, controls: MusicControls) {
         val likeOpt = rememberOptimistic(music.liked, Triple(music.title, music.artist, music.album))
         val shuffleOn = shuffleOpt.value == true
         val liked = likeOpt.value == true
-        CtrlButton(R.drawable.gr_ic_shuffle, 34f, if (shuffleOn) p.highlight else p.textTertiary, shuffle != null) {
+        if (extras) CtrlButton(R.drawable.gr_ic_shuffle, 34f, if (shuffleOn) p.highlight else p.textTertiary, shuffle != null) {
             shuffle?.let {
                 controls.custom(it)
                 shuffleOpt.expect(shuffleOpt.value?.not())
@@ -82,7 +83,7 @@ internal fun Controls(music: NowPlaying, controls: MusicControls) {
             }
         }
         CtrlButton(R.drawable.gr_ic_next, 44f, p.textPrimary, true) { controls.next() }
-        CtrlButton(
+        if (extras) CtrlButton(
             if (liked) R.drawable.gr_ic_heart_filled else R.drawable.gr_ic_heart, 34f,
             if (liked) p.highlight else p.textTertiary, music.likeAction != null,
         ) {

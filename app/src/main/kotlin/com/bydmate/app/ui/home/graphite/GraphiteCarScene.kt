@@ -110,13 +110,13 @@ private fun Scene(s: GraphiteCardsState) {
     val d = s.data
     val (climate, act) = rememberClimate()
     val rpm = rememberQuantizedRpm(d.engineRpm?.let { abs(it) }) ?: 0
-    val kw = (d.batteryPowerKw ?: d.powerKw)?.roundToInt()
+    val power = powerNow(d)
     val low = lowTyres(d.tyreKpa)
 
     Canvas(Modifier.offset(px(CAR_X), px(CAR_Y)).size(px(CAR_W * CAR_K), px(CAR_H * CAR_K))) {
         drawCarPlan(p, CarPlan(low.map { if (it) TYRE_LOW else null }, heat = climate.rearGlass == true))
     }
-    Motion(rpm > 0, d.powerFlow(kw), if (kw != null && kw < 0 && d.chargingStatus != 2) p.cold else p.electric)
+    Motion(rpm > 0, d.powerFlow(power.kw), power.color)
     if (s.carName.isNotBlank()) CardHeader(R.drawable.gr_ic_car, s.carName.trim(), Modifier.at(34, 30, 1232), iconTint = GrTint.CABIN)
 
     val t = s.power.temps
@@ -138,7 +138,7 @@ private fun Scene(s: GraphiteCardsState) {
         }
     }
     for (i in 0..3) Tyre(d, i, low[i], Modifier.at(if (i % 2 == 0) 34 else 996, if (i < 2) 254 else 728, 270))
-    Sides(s, kw, rpm)
+    Sides(s, power, rpm)
     Fan(climate, act, Modifier.at(1004, 890, 262))
 }
 
@@ -151,25 +151,18 @@ internal fun HomeData.powerFlow(kw: Int?): Int = when {
 
 /** Power on the left, the engine on the right (on the charger the time to full), the coolant and the drive mode. */
 @Composable
-private fun Sides(s: GraphiteCardsState, kw: Int?, rpm: Int) {
+private fun Sides(s: GraphiteCardsState, power: PowerNow, rpm: Int) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val d = s.data
-    val unit = stringResource(R.string.home_gr_kw)
-    if (d.chargingStatus == 2) {
-        Reading(stringResource(R.string.home_gr_charging_title), kw?.let { grInt(abs(it), lang) } ?: "—", unit, p.electric, Modifier.at(34, 424, 280)) {
-            PowerScale(abs(kw ?: 0), CHARGE_KW, step = 50, p.electric, it)
-        }
-    } else {
-        val color = if ((kw ?: 0) < 0) p.cold else p.electric
-        Reading(stringResource(R.string.home_gr_power_title), kw?.let { grInt(it, lang) } ?: "—", unit, color, Modifier.at(34, 424, 280)) {
-            PowerScale(kw ?: 0, DRIVE_KW, step = 100, color, it)
-        }
+    val charging = d.chargingStatus == 2
+    Reading(power.title, power.text, stringResource(R.string.home_gr_kw), power.color, Modifier.at(34, 424, 280)) {
+        PowerScale(power.kw ?: 0, if (charging) CHARGE_KW else DRIVE_KW, step = if (charging) 50 else 100, power.color, it)
     }
     Column(Modifier.at(1004, 424, 262)) {
-        if (d.chargingStatus == 2) {
-            Label(stringResource(R.string.home_gr_full_title))
-            FullInTile(s.fullInMinutes())
+        if (charging) {
+            val (value, unit) = fullIn(s.fullInMinutes())
+            Reading(stringResource(R.string.home_gr_full_title), value, unit, p.textPrimary, Modifier) {}
         } else {
             val on = rpm > 0
             Reading(
