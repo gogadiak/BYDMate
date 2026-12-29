@@ -55,6 +55,7 @@ import com.bydmate.app.domain.calculator.SocInterpolator
 import com.bydmate.app.domain.tracker.TripState
 import com.bydmate.app.domain.tracker.TripTracker
 import com.bydmate.app.helper.HelperBinderHolder
+import com.bydmate.app.navdata.NavGuidanceHub
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.net.Inet4Address
@@ -1167,6 +1168,7 @@ class TrackingService : Service(), LocationListener {
                     // Before the snapshot goes out: the Tech panel maps temperatures by the
                     // verdict when it receives this very snapshot.
                     motorPresence.onSnapshot(data, SystemClock.elapsedRealtime())
+                    NavGuidanceHub.onSpeed(data.speed?.toDouble())
                     if (coldBootGuard.armed) {
                         val carKmh = data.speed?.toDouble()
                         if (carKmh != null && carKmh >= ColdBootGuard.DRIVING_KMH) {

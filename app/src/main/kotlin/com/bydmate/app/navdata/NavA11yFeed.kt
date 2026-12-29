@@ -15,6 +15,8 @@ import com.bydmate.app.cluster.SteeringWheelKeyService
 object NavA11yFeed {
     private const val TAG = "NavA11yFeed"
     private const val DEBOUNCE_MS = 500L
+    /** Without a route the window is only watched for one to start. */
+    private const val IDLE_DEBOUNCE_MS = 2_000L
     /** Cycle guard for the parent climb: a stale tree can hand back a looping chain. */
     private const val MAX_PARENT_HOPS = 64
     /** Lane-widget research dump: bounded so a deep tree cannot stall the a11y thread
@@ -83,7 +85,7 @@ object NavA11yFeed {
     /** [nowMs]: the event's time, the wall clock in production; a test gives its own. */
     fun onEvent(service: SteeringWheelKeyService, event: AccessibilityEvent?, nowMs: Long = System.currentTimeMillis()) {
         if (!enabled) return
-        if (!shouldProcess(event?.packageName?.toString(), event?.eventType ?: 0, nowMs, lastProcessMs)) return
+        if (!shouldProcess(event?.packageName?.toString(), event?.eventType ?: 0, nowMs, lastProcessMs, NavGuidanceHub.isActiveNow())) return
         lastProcessMs = nowMs
         timerKeptAlive = false
         // An unreachable window says NOTHING about the route: the navigator may be
@@ -353,10 +355,10 @@ object NavA11yFeed {
         enabled && guidanceActive && nowMs - lastMs >= TIMER_READ_MS
 
     /** Pure gate, unit-tested separately from the framework-bound onEvent. */
-    fun shouldProcess(pkg: String?, eventType: Int, nowMs: Long, lastMs: Long): Boolean {
+    fun shouldProcess(pkg: String?, eventType: Int, nowMs: Long, lastMs: Long, guided: Boolean = true): Boolean {
         if (pkg == null || pkg !in NavPackages.GUIDANCE_SOURCES) return false
         if (eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
             eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return false
-        return nowMs - lastMs >= DEBOUNCE_MS
+        return nowMs - lastMs >= if (guided) DEBOUNCE_MS else IDLE_DEBOUNCE_MS
     }
 }

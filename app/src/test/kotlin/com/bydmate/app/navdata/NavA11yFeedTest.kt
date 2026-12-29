@@ -30,6 +30,11 @@ class NavA11yFeedTest {
         assertTrue(NavA11yFeed.shouldProcess("ru.yandex.yandexnavi", contentChanged, nowMs = 1500, lastMs = 1000))
     }
 
+    @Test fun `without a route the window is read every 2 s`() {
+        assertFalse(NavA11yFeed.shouldProcess("ru.yandex.yandexnavi", contentChanged, nowMs = 2900, lastMs = 1000, guided = false))
+        assertTrue(NavA11yFeed.shouldProcess("ru.yandex.yandexnavi", contentChanged, nowMs = 3000, lastMs = 1000, guided = false))
+    }
+
     @Test fun `maps packages pass`() {
         assertTrue(NavA11yFeed.shouldProcess("ru.yandex.yandexmaps", contentChanged, nowMs = 1000, lastMs = 0))
         assertTrue(NavA11yFeed.shouldProcess("ru.yandex.yandexmaps.rustore", stateChanged, nowMs = 1000, lastMs = 0))

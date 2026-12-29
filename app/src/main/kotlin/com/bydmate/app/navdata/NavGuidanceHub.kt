@@ -3,6 +3,7 @@ package com.bydmate.app.navdata
 import android.util.Log
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
+import kotlin.math.roundToInt
 
 /** Unified guidance snapshot: ONE source of truth for both the HUD push loop and the
  *  voice agent's get_route_info. Written by NavA11yFeed (a11y thread) and the
@@ -21,6 +22,9 @@ import com.bydmate.app.diagnostics.TraceArea
  *    window hides its arrow and leaves the metres;
  *  - a read without a maneuver whose distance jumped up, by 50 m or more and to twice the held
  *    one or more, drops the held one at once too (#294); a rounding step never doubles it;
+ *  - near its turn the held maneuver is counted down by the road the car drives ([onSpeed]): its metres
+ *    go on while no source speaks, the arrow stays until the turn and goes [PASSED_M] past it; without
+ *    a speed the 30 s rule above holds;
  *  - a Navigator-window read WITHOUT guidance widgets ends nothing, as in the donor: on some
  *    cars the window loses its widgets mid-route (issue #199), so only silence ends a route;
  *  - a read whose widgets are there but carry no text keeps the route alive (keepAlive).
@@ -53,6 +57,12 @@ object NavGuidanceHub {
      *  so the distance to the next maneuver multiplies it. */
     const val DISTANCE_JUMP_M = 50
     const val A11Y_PRIORITY_MS = 10_000L
+    /** The car counts the turn down from here; further off the Navigator's figure is too round. */
+    const val COUNT_FROM_M = 500
+    /** How far past the turn the arrow goes: the last figure's rounding and the junction itself. */
+    const val PASSED_M = 50
+    /** Two speeds further apart than this leave the road between them unknown. */
+    const val SPEED_GAP_MS = 5_000L
 
     enum class Source { A11Y, NOTIFICATION }
 
@@ -111,6 +121,11 @@ object NavGuidanceHub {
     private var maneuverExpiryArmed = false
     /** The held maneuver's distance when it was last read or confirmed. */
     private var turnMeters = 0
+    /** Metres driven since [drivenSinceMs], when the distance was last read; NaN = not known. */
+    private var driven = Double.NaN
+    private var drivenSinceMs = 0L
+    private var speedMps = 0.0
+    private var speedMs = 0L
 
     /** The HUD way (1..3) the output runs, 0 while it is off: for the route-summary line only. */
     @Volatile var hudWay: Int = 0
@@ -156,6 +171,7 @@ object NavGuidanceHub {
         // keeps prev), so without an age limit a passed turn stays on the glass for the
         // rest of the route.
         // Distance is NOT reset - the donor keeps counting it down in that state too.
+        metresLeft(s, nowMs)?.let { return counted(s, it, nowMs) }
         if (maneuverExpired(s, nowMs)) {
             if (s.active) {
                 stats.expiries++
@@ -167,6 +183,40 @@ object NavGuidanceHub {
             Log.i(TAG, "maneuver expired: no maneuver read for ${MANEUVER_TIMEOUT_MS / 1000}s")
         }
         return s
+    }
+
+    /** The car's speed from its own poll, km/h: the road driven since the distance was read. */
+    @Synchronized
+    fun onSpeed(kmh: Double?, nowMs: Long = System.currentTimeMillis()) {
+        val mps = kmh?.takeIf { it.isFinite() && it >= 0 }?.div(3.6)
+        val known = mps != null && nowMs - speedMs in 0..SPEED_GAP_MS
+        val seconds = (nowMs - maxOf(speedMs, drivenSinceMs)).coerceAtLeast(0L) / 1000.0
+        driven = if (mps != null && known) driven + (mps + speedMps) / 2 * seconds else Double.NaN
+        speedMps = mps ?: 0.0
+        speedMs = if (mps != null) nowMs else 0L
+    }
+
+    /** Metres to the held turn by the road driven, below zero past it; null when it is far, when the last
+     *  figure may be the next turn's, or while the speed is not known. */
+    private fun metresLeft(s: Snapshot, nowMs: Long): Double? {
+        val near = s.active && s.maneuverGaode > 0 && s.distanceMeters in 1..minOf(turnMeters, COUNT_FROM_M)
+        return if (near && nowMs - speedMs <= SPEED_GAP_MS) (s.distanceMeters - driven).takeUnless { it.isNaN() } else null
+    }
+
+    /** [s] with [left] metres to its turn; [PASSED_M] past it the arrow goes. */
+    private fun counted(s: Snapshot, left: Double, nowMs: Long): Snapshot {
+        if (left >= -PASSED_M) return s.copy(distanceMeters = (left / ROUND_M).roundToInt().coerceAtLeast(0) * ROUND_M)
+        stats.expiries++
+        Trace.event(TraceArea.HUD, "maneuver-passed", "after_s" to ((nowMs - s.maneuverGaodeMs) / 1000).toInt(), "src" to s.maneuverSource.ifEmpty { "na" })
+        Log.i(TAG, "maneuver passed: ${driven.roundToInt()} m driven since ${s.distanceMeters} m")
+        return withoutManeuver(s).copy(distanceMeters = 0).also { current = it }
+    }
+
+    /** A read at [nowMs]: with a distance the road is counted from here; a new maneuver without one has none to count. */
+    private fun countFrom(prev: Snapshot, maneuverGaode: Int, distanceMeters: Int, nowMs: Long) {
+        if (distanceMeters <= 0 && (maneuverGaode <= 0 || maneuverGaode == prev.maneuverGaode)) return
+        driven = if (distanceMeters > 0) 0.0 else Double.NaN
+        drivenSinceMs = nowMs
     }
 
     /** The held maneuver is past [MANEUVER_TIMEOUT_MS] and a source spoke without one since it
@@ -191,6 +241,7 @@ object NavGuidanceHub {
             stats.refreshed(nowMs - prev.lastUpdateMs)
         }
         countRead(prev, data.maneuverGaode, data.distanceMeters)
+        countFrom(prev, data.maneuverGaode, data.distanceMeters, nowMs)
         current = prev.copy(
             active = true,
             maneuverGaode = if (data.maneuverGaode > 0) data.maneuverGaode else prev.maneuverGaode,
@@ -252,11 +303,13 @@ object NavGuidanceHub {
             arrowOnly -> {
                 stats.notifMan++
                 countRead(prev, rich.maneuverGaode, 0)
+                countFrom(prev, rich.maneuverGaode, 0, nowMs)
             }
             a11yFresh -> stats.notifIgnored++
             else -> {
                 stats.notifRich++
                 countRead(prev, rich.maneuverGaode, rich.distanceMeters)
+                countFrom(prev, rich.maneuverGaode, rich.distanceMeters, nowMs)
             }
         }
         val base = guidanceFields(prev, rich, a11yFresh, arrowOnly, nowMs)
@@ -481,10 +534,16 @@ object NavGuidanceHub {
         distanceSource = null
         maneuverExpiryArmed = false
         turnMeters = 0
+        driven = Double.NaN
+        drivenSinceMs = 0L
+        speedMps = 0.0
+        speedMs = 0L
         lastA11yManeuverMs = 0L
         stats.reset(0L)
     }
 
+    /** The Navigator's own step close to a turn. */
+    private const val ROUND_M = 10
     private const val OFF_SILENCE = "silence-90s"
     private const val OFF_NOTIF_GRACE = "notif-grace"
 }

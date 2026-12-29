@@ -81,6 +81,9 @@ class BackupManager(
             // reboot on firmwares that close port 5555, and every daemon-based feature dies.
             AdbRestorePreferencesImpl.PREFS_NAME,
             HudController.PREFS_NAME,
+            // The look (dashboard, scheme, scales…) and the car's name.
+            "bydmate_home",
+            "bydmate_fork_my_car",
         )
 
         /** SharedPreferences files carried by a backup. */
