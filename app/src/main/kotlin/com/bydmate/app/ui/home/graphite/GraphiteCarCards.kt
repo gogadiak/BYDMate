@@ -103,7 +103,7 @@ private fun GearBadge(gear: Int?, modifier: Modifier) {
 
 /** Figures side by side, each under its name, a thin line between them. */
 @Composable
-private fun Cells(cells: List<Triple<String, String, Color>>, align: Alignment.Horizontal, modifier: Modifier) {
+internal fun Cells(cells: List<Triple<String, String, Color>>, align: Alignment.Horizontal, modifier: Modifier) {
     val p = LocalGr.current
     Row(modifier, Arrangement.SpaceBetween, Alignment.CenterVertically) {
         cells.forEachIndexed { i, (name, value, color) ->
@@ -160,7 +160,10 @@ private fun Level(icon: Int, color: Color, name: String, percent: Int?, km: Int?
 
 /** The trip: its time and average speed in the title's line, so a long distance has the row to itself. */
 @Composable
-private fun TripCard(s: GraphiteCardsState, modifier: Modifier) = CardBody(modifier) {
+private fun TripCard(s: GraphiteCardsState, modifier: Modifier) = CardBody(modifier) { TripBlock(s, Modifier.weight(1f)) }
+
+@Composable
+internal fun TripBlock(s: GraphiteCardsState, modifier: Modifier) = Column(modifier) {
     val p = LocalGr.current
     val w = LocalGrLang.current.words
     val t = tripTotals(s.trip, s.hasFuelTank, LocalGrLang.current)

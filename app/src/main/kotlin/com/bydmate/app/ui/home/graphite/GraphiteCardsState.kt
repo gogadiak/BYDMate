@@ -92,6 +92,7 @@ internal fun GraphiteCards(
     GrDashboard.BASIC -> BasicCards(s, music, controls, onPeriod, modifier)
     GrDashboard.CAR -> CarCards(s, music, controls, modifier)
     GrDashboard.PANO -> PanoCards(s, music, controls, modifier)
+    GrDashboard.ARC -> ArcCards(s, music, controls, modifier)
 }
 
 /**

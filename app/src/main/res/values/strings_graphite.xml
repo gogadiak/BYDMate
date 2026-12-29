@@ -90,6 +90,10 @@
     <string name="home_gr_motor">Мотор</string>
     <string name="home_gr_inverter">Инвертор</string>
     <string name="home_gr_heading">Курс</string>
+    <string name="home_gr_seats_front">Передние</string>
+    <string name="home_gr_seats_rear">Задние</string>
+    <string name="home_gr_side_left">Л</string>
+    <string name="home_gr_side_right">П</string>
     <string name="home_gr_set_dashboard">Дашборд</string>
     <string name="home_gr_drive">Режим</string>
     <string name="home_gr_cl_wipers">Дворники</string>

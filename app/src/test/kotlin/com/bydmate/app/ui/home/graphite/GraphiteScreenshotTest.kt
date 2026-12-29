@@ -74,10 +74,12 @@ class GraphiteScreenshotTest {
         }
     }
 
-    /** The Car and Pano layouts: their values, a drive on the battery and back into it, the charger, a route, every scheme. */
+    /** The Car, Pano and Arc layouts: their values, a drive on the battery and back into it, the charger, a route, every scheme. */
     @Test fun car() = layout(GrDashboard.CAR)
 
     @Test fun pano() = layout(GrDashboard.PANO)
+
+    @Test fun arc() = layout(GrDashboard.ARC)
 
     private fun layout(which: GrDashboard) {
         look.selectScheme(app, GrScheme.DIAK)
@@ -91,6 +93,8 @@ class GraphiteScreenshotTest {
         home("${id}_recovery", GrLang.EN, state = drive(-42.0))
         home("${id}_charging", GrLang.EN, state = homeSample(charging = true).let { it.copy(data = it.data.copy(engineRpm = 0, batteryPowerKw = -74.1)) })
         home("${id}_route", GrLang.EN, state = s.copy(guidance = longRoute))
+        look.selectScales(app, GrScales.BARS)
+        home("${id}_bars", GrLang.EN)
         GrScheme.entries.forEach {
             look.selectScheme(app, it)
             home("${id}_scheme_${it.id}", GrLang.EN)

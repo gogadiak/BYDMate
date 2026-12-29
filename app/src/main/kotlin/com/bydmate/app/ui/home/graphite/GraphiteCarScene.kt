@@ -74,6 +74,12 @@ private const val CAR_X = 316f
 private const val CAR_Y = 22f
 private const val CAR_K = 2.06f
 
+/** [content] laid out in a [w] × [h] box, shown smaller where the room is lower. */
+@Composable
+internal fun FitScene(w: Float, h: Float, modifier: Modifier, content: @Composable () -> Unit) = BoxWithConstraints(modifier, Alignment.Center) {
+    Box(Modifier.requiredSize(px(w), px(h)).scale(minOf(1f, maxHeight / px(h)))) { content() }
+}
+
 /** Place and size in the scene, mockup px. */
 private fun Modifier.at(x: Int, y: Int, w: Int, h: Int) = offset(px(x), px(y)).size(px(w), px(h))
 private fun Modifier.at(x: Int, y: Int, w: Int) = offset(px(x), px(y)).width(px(w))
@@ -97,9 +103,7 @@ internal fun CarScene(s: GraphiteCardsState, modifier: Modifier) {
             drawRect(Brush.verticalGradient(0f to shade(0.45f), 0.25f to shade(0.1f), 0.65f to shade(0.1f), 1f to shade(0.6f)))
         }
         CompositionLocalProvider(LocalGr provides p) {
-            BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
-                Box(Modifier.requiredSize(px(SCENE_W), px(SCENE_H)).scale(minOf(1f, maxHeight / px(SCENE_H)))) { Scene(s) }
-            }
+            FitScene(SCENE_W, SCENE_H, Modifier.fillMaxSize()) { Scene(s) }
         }
     }
 }
@@ -179,7 +183,7 @@ private fun Sides(s: GraphiteCardsState, power: PowerNow, rpm: Int) {
     val mode = d.driveMode ?: return
     Column(Modifier.at(34, 904, 262)) {
         Label(stringResource(R.string.home_gr_drive))
-        Text(mode, maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, if (mode == "EV") p.electric else p.fuel, tnum = false))
+        Text(mode, maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, p.modeColor(mode), tnum = false))
     }
 }
 
@@ -281,7 +285,7 @@ private val FIRING = intArrayOf(0, 2, 3, 1)
 
 /** Counts [STEP_MS] steps while [on]; the frame clock stops it with the screen. */
 @Composable
-private fun rememberSteps(on: Boolean): IntState {
+internal fun rememberSteps(on: Boolean): IntState {
     val step = remember { mutableIntStateOf(0) }
     LaunchedEffect(on) {
         while (on) {
@@ -327,12 +331,14 @@ private fun DrawScope.engine(p: GrPalette, u: Float, step: Int?) {
     val r = CornerRadius(GR_TILE_R * u)
     drawRoundRect(lerp(p.cardBottom, rim, if (on) 0.2f else 0.04f), box, Size(112 * u, 280 * u), r)
     drawRoundRect(rim.copy(alpha = if (on) 0.7f else 0.2f), box, Size(112 * u, 280 * u), r, style = Stroke(2 * u))
-    for (i in 0..3) {
-        val c = Offset(650 * u, (160 + i * 64) * u)
-        // How long ago it fired: bright, then cooling over the other three.
-        val age = step?.let { (it - FIRING.indexOf(i)).mod(4) }
-        drawCircle(rim.copy(alpha = if (on) 1f else 0.55f), 28 * u, c, style = Stroke(3 * u))
-        if (age == null) drawCircle(rim.copy(alpha = 0.3f), 18 * u, c, style = Stroke(3 * u))
-        else drawCircle(lerp(lerp(p.fuel, Color.White, 0.6f), p.fuelDeep, age / 3f), 18 * u, c)
-    }
+    for (i in 0..3) cylinder(p, i, step, Offset(650 * u, (160 + i * 64) * u), 28 * u)
+}
+
+/** Cylinder [i] of four, [r] in radius at [c]: [step] fires them in turn, bright, then cooling over the other three; null = the engine rests. */
+internal fun DrawScope.cylinder(p: GrPalette, i: Int, step: Int?, c: Offset, r: Float) {
+    val line = Stroke(r / 9)
+    val rim = if (step != null) p.fuel else p.textTertiary.copy(alpha = 0.55f)
+    drawCircle(rim, r, c, style = line)
+    if (step == null) drawCircle(rim.copy(alpha = 0.3f), r * 0.64f, c, style = line)
+    else drawCircle(lerp(lerp(p.fuel, Color.White, 0.6f), p.fuelDeep, (step - FIRING.indexOf(i)).mod(4) / 3f), r * 0.64f, c)
 }

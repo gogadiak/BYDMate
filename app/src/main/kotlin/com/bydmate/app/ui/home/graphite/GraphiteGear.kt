@@ -20,6 +20,9 @@ internal fun GrPalette.gearColor(gear: Int?): Color = when (gear) {
     else -> textTertiary
 }
 
+/** The drive mode's colour: electricity's for EV, else the fuel's. */
+internal fun GrPalette.modeColor(mode: String): Color = if (mode == "EV") electric else fuel
+
 /** The gear letter of [gear] (1=P, 2=R, 3=N, 4=D); null when unknown. */
 internal fun gearLetter(gear: Int?): String? = when (gear) {
     1 -> "P"

@@ -96,6 +96,9 @@ enum class GrDashboard(val id: String, val title: String) {
 
     /** The range over a wide picture of the car, four cards under it. */
     PANO("pano", "Pano"),
+
+    /** One big instrument: battery, fuel, power and rpm as rings around the range. */
+    ARC("arc", "Arc"),
     ;
 
     companion object {

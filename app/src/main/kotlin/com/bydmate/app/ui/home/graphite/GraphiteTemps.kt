@@ -63,16 +63,16 @@ import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- «Temperature» (owner, 2026-12-09) */
 
-/** The row names' column (axle icon over Front / Rear). */
-private const val NAME_COL = 120f
 private const val CELL_GAP = 16f
 
 /** The column titles' row (Motors, Inverters). */
 private const val TITLE_ROW = 39f
 
-/** The battery's column, the dashed divider's margins. */
-private const val BATTERY_COL = 172f
-private const val DIVIDER_MARGIN = 26f
+/** The columns of [TempsGrid]: the row names (axle icon over Front / Rear), the battery, the dashed divider's margins; the tiles' unit. */
+internal enum class TempsColumns(val axle: Float, val battery: Float, val margin: Float, val unit: String) {
+    WIDE(120f, 172f, 26f, "°C"),
+    NARROW(76f, 120f, 16f, "°"),
+}
 
 /** Number of cells drawn in the battery. */
 private const val BATTERY_CELLS = 5
@@ -82,57 +82,57 @@ private const val BATTERY_CELLS = 5
  * cell under it. The tiles and the pack grow with the card. Colour only as a warning: [warnColor].
  */
 @Composable
-internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier) {
-    val p = LocalGr.current
+internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier) = CardBody(modifier, bottom = 24) {
+    CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title))
+    TempsGrid(data, power, TempsColumns.WIDE, Modifier.fillMaxWidth().weight(1f).padding(top = px(12)))
+}
+
+/** The four tiles and the battery beside them, filling [modifier]'s box. */
+@Composable
+internal fun TempsGrid(data: HomeData, power: GrPowertrain, cols: TempsColumns, modifier: Modifier) = BoxWithConstraints(modifier) {
     val t = power.temps
-    CardBody(modifier, bottom = 24) {
-        CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title))
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(top = px(12))) {
-            val inner = maxHeight.value / px(1).value
-            val width = maxWidth.value / px(1).value
-            val tileH = floor((inner - TITLE_ROW - 2 * CELL_GAP) / 2)
-            val tileW = floor((width - NAME_COL - 2 * CELL_GAP - 2 * DIVIDER_MARGIN - 2 - BATTERY_COL) / 2)
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(CELL_GAP))) {
-                    Row(Modifier.height(px(TITLE_ROW)), verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(Modifier.width(px(NAME_COL + CELL_GAP)))
-                        ColumnTitle(stringResource(R.string.home_gr_motors), tileW)
-                        Spacer(Modifier.width(px(CELL_GAP)))
-                        ColumnTitle(stringResource(R.string.home_gr_inverters), tileW)
-                    }
-                    PartRow(stringResource(R.string.home_gr_front), rear = false, t?.motorFront, t?.inverterFront, tileW, tileH)
-                    PartRow(stringResource(R.string.home_gr_rear), rear = true, t?.motorRear, t?.inverterRear, tileW, tileH)
-                }
-                Spacer(Modifier.width(px(DIVIDER_MARGIN)))
-                DashedDivider(Modifier.fillMaxHeight().width(px(2)))
-                Spacer(Modifier.width(px(DIVIDER_MARGIN)))
-                BatteryColumn(data, inner, Modifier.width(px(BATTERY_COL)).fillMaxHeight())
+    val inner = maxHeight.value / px(1).value
+    val width = maxWidth.value / px(1).value
+    val tile = Modifier.size(
+        px(floor((width - cols.axle - 2 * CELL_GAP - 2 * cols.margin - 2 - cols.battery) / 2)), px(floor((inner - TITLE_ROW - 2 * CELL_GAP) / 2)),
+    )
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxHeight().weight(1f), verticalArrangement = Arrangement.spacedBy(px(CELL_GAP))) {
+            Row(Modifier.height(px(TITLE_ROW)), Arrangement.spacedBy(px(CELL_GAP)), Alignment.CenterVertically) {
+                Spacer(Modifier.width(px(cols.axle)))
+                ColumnTitle(stringResource(R.string.home_gr_motors), Modifier.weight(1f))
+                ColumnTitle(stringResource(R.string.home_gr_inverters), Modifier.weight(1f))
             }
+            PartRow(rear = false, t?.motorFront, t?.inverterFront, cols, tile)
+            PartRow(rear = true, t?.motorRear, t?.inverterRear, cols, tile)
         }
+        DashedDivider(Modifier.padding(horizontal = px(cols.margin)).fillMaxHeight().width(px(2)))
+        BatteryColumn(data, inner, Modifier.width(px(cols.battery)).fillMaxHeight())
     }
 }
 
 @Composable
-private fun ColumnTitle(title: String, width: Float) {
+private fun ColumnTitle(title: String, modifier: Modifier) {
     val p = LocalGr.current
-    Box(Modifier.width(px(width)), contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         FitText(title, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 22f, Modifier, lineBox = true)
     }
 }
 
 /** «Front»: the axle icon over the name, then the motor's and the inverter's tile. */
 @Composable
-private fun PartRow(label: String, rear: Boolean, motor: Int?, inverter: Int?, tileW: Float, tileH: Float) {
+private fun PartRow(rear: Boolean, motor: Int?, inverter: Int?, cols: TempsColumns, tile: Modifier) {
     val p = LocalGr.current
-    Row(Modifier.height(px(tileH)), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.width(px(NAME_COL)), verticalArrangement = Arrangement.spacedBy(px(4))) {
+    val label = stringResource(if (rear) R.string.home_gr_rear else R.string.home_gr_front)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(px(cols.axle)), verticalArrangement = Arrangement.spacedBy(px(4))) {
             AxleCar(rear)
             FitText(label, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false), GrType.LABEL, 22f, Modifier, lineBox = true)
         }
         Spacer(Modifier.width(px(CELL_GAP)))
-        TempTile(ThermoScale.MOTOR, motor, Modifier.size(px(tileW), px(tileH)))
+        TempTile(ThermoScale.MOTOR, motor, tile, unit = cols.unit)
         Spacer(Modifier.width(px(CELL_GAP)))
-        TempTile(ThermoScale.INVERTER, inverter, Modifier.size(px(tileW), px(tileH)))
+        TempTile(ThermoScale.INVERTER, inverter, tile, unit = cols.unit)
     }
 }
 
@@ -174,11 +174,11 @@ internal fun arcFraction(scale: ThermoScale, t: Int?): Float? =
 
 /** A part's tile (owner, 2026-12-10): the value centred, white on grey, or all in the warning's colour. */
 @Composable
-internal fun TempTile(scale: ThermoScale, t: Int?, modifier: Modifier, side: Float = 0f) {
+internal fun TempTile(scale: ThermoScale, t: Int?, modifier: Modifier, side: Float = 0f, unit: String = "°C") {
     val p = LocalGr.current
     val warn = p.warnColor(scale, t)
     Box(modifier.grTile(warn ?: p.textSecondary, grey = warn == null).padding(horizontal = px(side)), contentAlignment = Alignment.Center) {
-        TempValue(t, warn ?: p.textPrimary)
+        TempValue(t, warn ?: p.textPrimary, unit)
     }
 }
 
@@ -269,12 +269,9 @@ private fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
         val max = data.batteryTempMax
         FitText(
             if (min != null && max != null) "${grInt(min, lang)}…${grDeg(max, lang)}" else "—",
-            grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 24f, Modifier.padding(top = px(10)), lineBox = true,
+            grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 20f, Modifier.padding(top = px(10)), lineBox = true,
         )
-        Text(
-            stringResource(R.string.home_gr_bat_minmax_cap), maxLines = 1, softWrap = false,
-            style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
-        )
+        FitText(stringResource(R.string.home_gr_bat_minmax_cap), grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 18f, Modifier)
     }
 }
 

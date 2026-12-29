@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -33,6 +34,7 @@ import com.bydmate.app.R
 import com.bydmate.app.fork.range.kwhFromPercent
 import com.bydmate.app.ui.design.CardBody
 import com.bydmate.app.ui.design.CardHeader
+import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GrIcon
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.GraphiteLookState
@@ -191,7 +193,7 @@ private fun TripShortCard(s: GraphiteCardsState, modifier: Modifier) = CardBody(
     val w = LocalGrLang.current.words
     val t = tripTotals(s.trip, s.hasFuelTank, LocalGrLang.current)
     CardHeader(R.drawable.gr_ic_route, stringResource(R.string.home_gr_trip_tab)) {
-        Text("${t.time} · ${t.speed} ${w.kmh}", maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
+        FitText("${t.time} · ${t.speed} ${w.kmh}", grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption), GrType.CAPTION, 18f, Modifier.widthIn(max = px(236)))
     }
     Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(20)), Arrangement.SpaceBetween) {
         Row {
