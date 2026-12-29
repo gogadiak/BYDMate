@@ -74,12 +74,16 @@ class GraphiteScreenshotTest {
         }
     }
 
-    /** The Car, Pano and Arc layouts: their values, a drive on the battery and back into it, the charger, a route, every scheme. */
+    /** Every layout but Basic: their values, a drive on the battery and back into it, the charger, a route, every scheme. */
     @Test fun car() = layout(GrDashboard.CAR)
 
     @Test fun pano() = layout(GrDashboard.PANO)
 
     @Test fun arc() = layout(GrDashboard.ARC)
+
+    @Test fun duo() = layout(GrDashboard.DUO)
+
+    @Test fun leo() = layout(GrDashboard.LEO)
 
     private fun layout(which: GrDashboard) {
         look.selectScheme(app, GrScheme.DIAK)

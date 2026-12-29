@@ -99,6 +99,12 @@ enum class GrDashboard(val id: String, val title: String) {
 
     /** One big instrument: battery, fuel, power and rpm as rings around the range. */
     ARC("arc", "Arc"),
+
+    /** Two instruments, power and rpm, the car between them. */
+    DUO("duo", "Duo"),
+
+    /** The car from the side with its engine, battery and tank alive. */
+    LEO("leo", "LEO"),
     ;
 
     companion object {

@@ -86,17 +86,17 @@ internal fun navArrival(now: LocalTime, etaSeconds: Int): String =
 /**
  * Route guidance from Yandex Navigator in the photo card's place, while a route runs: the
  * maneuver, the distance to it and the road, a camera / speed limit, and
- * arrival, distance and time left. A tap opens the Navigator. [narrow]: a side column's card, the road under the arrow.
+ * arrival, distance and time left. A tap opens the Navigator. [narrow]: a side column's card, the road under the arrow; without its [title] a low one.
  */
 @Composable
-internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier, narrow: Boolean = false) {
+internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier, narrow: Boolean = false, title: Boolean = true) {
     val p = LocalGr.current
     val context = LocalContext.current
     Column(
         modifier.grPress { openNavigator(context) }.grCard(p)
             .padding(start = px(34), top = px(30), end = px(34), bottom = px(20)),
     ) {
-        CardHeader(R.drawable.gr_ic_route, stringResource(R.string.home_gr_nav_title))
+        if (title) CardHeader(R.drawable.gr_ic_route, stringResource(R.string.home_gr_nav_title))
         val arrow = @Composable {
             Box(
                 Modifier.size(px(176)).clip(RoundedCornerShape(px(24))).background(p.electric.copy(alpha = 0.08f)),
@@ -114,7 +114,7 @@ internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier, narrow: Boo
                 NavCamera(s)
             }
         } else {
-            Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(16)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(if (title) 16 else 0)), verticalAlignment = Alignment.CenterVertically) {
                 arrow()
                 Column(Modifier.weight(1f).padding(end = px(24)), Arrangement.spacedBy(px(8))) {
                     NavDistance(s)

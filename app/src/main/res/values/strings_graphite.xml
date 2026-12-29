@@ -94,7 +94,8 @@
     <string name="home_gr_seats_rear">Задние</string>
     <string name="home_gr_side_left">Л</string>
     <string name="home_gr_side_right">П</string>
-    <string name="home_gr_set_dashboard">Дашборд</string>
+    <string name="home_gr_range_ev">На электро</string>
+    <string name="home_gr_range_fuel">На бензине</string>
     <string name="home_gr_drive">Режим</string>
     <string name="home_gr_cl_wipers">Дворники</string>
     <string name="home_gr_set_seats">Сиденья</string>

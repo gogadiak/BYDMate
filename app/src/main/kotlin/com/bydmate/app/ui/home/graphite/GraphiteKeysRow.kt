@@ -1,5 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,15 +41,12 @@ internal fun ClimateKeys(modifier: Modifier) {
     val p = LocalGr.current
     val (c, act) = rememberClimate()
     Row(modifier.grCard(p).padding(horizontal = px(38)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        for (rear in 0..1) Named(if (rear == 1) R.string.home_gr_seats_rear else R.string.home_gr_seats_front) {
-            Row(horizontalArrangement = Arrangement.spacedBy(px(14))) {
-                for (i in rear * 2..rear * 2 + 1) SidedSeat(c, i, Modifier.size(px(140), px(KEY_H))) { act.cycleSeat(i) }
-            }
+        for (rear in 0..1) {
+            Seats(rear, c, act, Modifier.size(px(140), px(KEY_H)), GrType.LABEL, 14)
+            Line(172)
         }
-        val key = Modifier.size(px(120), px(KEY_H))
-        Named(R.string.home_gr_cl_wheel) { GrTile(c.wheel == true, act::toggleWheel, key, accent = p.fuel) { ClimateIcon(ClimateIcons.WHEEL, it) } }
-        Named(R.string.home_gr_cl_glass) { GrTile(c.rearGlass == true, act::toggleRearGlass, key, accent = p.fuel) { ClimateIcon(ClimateIcons.REAR, it) } }
-        Named(R.string.home_gr_cl_wipers) { GrTile(c.wiperService == true, act::toggleWiper, key, accent = p.fuel) { ClimateIcon(ClimateIcons.WIPER, it) } }
+        HeatKeys(c, act) { name, tile -> Named(name) { tile(Modifier.size(px(120), px(KEY_H))) } }
+        Line(172)
         Named(R.string.home_gr_cl_fan) {
             Row(horizontalArrangement = Arrangement.spacedBy(px(10)), verticalAlignment = Alignment.CenterVertically) {
                 val figure = grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary)
@@ -60,9 +58,49 @@ internal fun ClimateKeys(modifier: Modifier) {
     }
 }
 
+/** The same in two rows, for a narrower card: the seats over the rest. */
 @Composable
-private fun Named(name: Int, content: @Composable ColumnScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(px(14))) {
-    Text(stringResource(name), maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = LocalGr.current.textSecondary, tnum = false))
+internal fun ClimateRows(modifier: Modifier) {
+    val (c, act) = rememberClimate()
+    Column(modifier.grCard(LocalGr.current).padding(horizontal = px(34), vertical = px(24)), Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
+            Seats(0, c, act, Modifier.size(px(196), px(ROW_H)), GrType.CAPTION, 8)
+            Line(ROW_H.toInt())
+            Seats(1, c, act, Modifier.size(px(196), px(ROW_H)), GrType.CAPTION, 8)
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            HeatKeys(c, act) { _, tile -> tile(Modifier.size(px(160), px(ROW_H))) }
+            FanRow(c.fan.takeIf { c.climateOn != false }, act::fan, Modifier.size(px(372), px(ROW_H)), keyW = 104f)
+        }
+    }
+}
+
+private const val ROW_H = 112f
+
+@Composable
+private fun Line(h: Int) = Box(Modifier.size(px(1), px(h)).background(LocalGr.current.divider))
+
+/** The front ([rear] 0) or the rear pair of seats under its name. */
+@Composable
+private fun Seats(rear: Int, c: ClimateState, act: ClimateActions, seat: Modifier, nameSize: Float, gap: Int) =
+    Named(if (rear == 1) R.string.home_gr_seats_rear else R.string.home_gr_seats_front, nameSize, gap) {
+        Row(horizontalArrangement = Arrangement.spacedBy(px(14))) {
+            for (i in rear * 2..rear * 2 + 1) SidedSeat(c, i, seat) { act.cycleSeat(i) }
+        }
+    }
+
+/** The wheel, the rear glass and the wipers: [place] gets each one's name and its tile. */
+@Composable
+private fun HeatKeys(c: ClimateState, act: ClimateActions, place: @Composable (Int, @Composable (Modifier) -> Unit) -> Unit) {
+    val warm = LocalGr.current.fuel
+    place(R.string.home_gr_cl_wheel) { GrTile(c.wheel == true, act::toggleWheel, it, accent = warm) { ink -> ClimateIcon(ClimateIcons.WHEEL, ink) } }
+    place(R.string.home_gr_cl_glass) { GrTile(c.rearGlass == true, act::toggleRearGlass, it, accent = warm) { ink -> ClimateIcon(ClimateIcons.REAR, ink) } }
+    place(R.string.home_gr_cl_wipers) { GrTile(c.wiperService == true, act::toggleWiper, it, accent = warm) { ink -> ClimateIcon(ClimateIcons.WIPER, ink) } }
+}
+
+@Composable
+private fun Named(name: Int, size: Float = GrType.LABEL, gap: Int = 14, content: @Composable ColumnScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(px(gap))) {
+    Text(stringResource(name), maxLines = 1, softWrap = false, style = grStyle(size, GrType.W_LABEL, color = LocalGr.current.textSecondary, tnum = false))
     content()
 }
 

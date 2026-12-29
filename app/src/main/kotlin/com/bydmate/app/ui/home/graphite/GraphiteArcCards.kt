@@ -34,9 +34,9 @@ import com.bydmate.app.ui.home.NowPlaying
 private const val GAP = 20f
 private const val SIDE_W = 668f
 
-/** The climate's and the player's row. */
-private const val KEYS_H = 256f
-private const val CLIMATE_W = 1500f
+/** The climate's and the player's row, on Arc and Duo. */
+internal const val KEYS_H = 256f
+internal const val KEYS_W = 1560f
 
 /** The compass with the altitude: its row, and its card while a route has the trip's place. */
 private const val PLACE_ROW_H = 182f
@@ -64,7 +64,7 @@ internal fun ArcCards(s: GraphiteCardsState, music: State<NowPlaying>, controls:
             }
         }
         Row(Modifier.fillMaxWidth().height(px(KEYS_H)), Arrangement.spacedBy(px(GAP))) {
-            ClimateKeys(Modifier.width(px(CLIMATE_W)).fillMaxHeight())
+            ClimateKeys(Modifier.width(px(KEYS_W)).fillMaxHeight())
             MediaRow(music, controls, Modifier.weight(1f).fillMaxHeight())
         }
     }

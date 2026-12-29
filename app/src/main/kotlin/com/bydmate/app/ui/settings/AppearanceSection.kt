@@ -53,8 +53,10 @@ internal fun ColumnScope.AppearanceRows(language: String, onLanguage: (String) -
     BoardCard(R.drawable.gr_ic_droplet, stringResource(R.string.settings_section_appearance), Modifier.weight(1f)) {
         val context = LocalContext.current
         val look = GraphiteLookState
-        Choice(R.string.home_gr_set_dashboard, GrDashboard.entries, look.dashboard, { it.title }) { look.selectDashboard(context, it) }
-        Row(Modifier.fillMaxWidth().weight(SCHEMES_WEIGHT), Arrangement.spacedBy(px(GR_GAP))) {
+        Row(Modifier.fillMaxWidth().weight(TILES_WEIGHT), Arrangement.spacedBy(px(GR_GAP))) {
+            GrDashboard.entries.forEach { DashboardTile(it, it == look.dashboard, Modifier.weight(1f).fillMaxHeight()) { look.selectDashboard(context, it) } }
+        }
+        Row(Modifier.fillMaxWidth().weight(TILES_WEIGHT), Arrangement.spacedBy(px(GR_GAP))) {
             GrScheme.entries.forEach { SchemeTile(it, it == look.scheme, Modifier.weight(1f).fillMaxHeight()) { look.selectScheme(context, it) } }
         }
         val lang = LocalGrLang.current
@@ -74,7 +76,8 @@ internal fun ColumnScope.AppearanceRows(language: String, onLanguage: (String) -
         Choice(R.string.settings_language_title, APP_LANGUAGES, APP_LANGUAGES.firstOrNull { it.first == language }, { it.second }) { onLanguage(it.first) }
     }
 
-private const val SCHEMES_WEIGHT = 1.55f
+/** The dashboards' and the schemes' rows are higher than a [Choice]. */
+private const val TILES_WEIGHT = 1.45f
 
 /** A row of the card: its [title], then every option as a tile of the same width. */
 @Composable

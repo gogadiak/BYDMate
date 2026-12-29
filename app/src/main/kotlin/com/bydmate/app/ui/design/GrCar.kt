@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -65,7 +64,6 @@ private object CarShapes {
     val handles = svg("M35 262 l5 0 M284 262 l5 0 M35 304 l5 0 M284 304 l5 0")
     val tailLine = svg("M60 428 L264 428")
     val tailStrip = svg("M90 470 L234 470")
-    val tailLights = svg("M43 456 Q48 472 72 475 L74 467 Q56 464 52 454 Z M281 456 Q276 472 252 475 L250 467 Q268 464 272 454 Z")
     val windshield = svg("M62 196 Q162 184 262 196 L252 244 Q162 234 72 244 Z")
     val glare = svg("M150 190 L120 242 M196 189 L166 239")
     val wipers = svg("M84 200 L148 196 M176 196 L240 200")
@@ -128,38 +126,6 @@ internal fun DrawScope.drawCar(lit: List<Color?>) {
     }
 }
 
-/** What the plan of the Car dashboard shows: the tyres with a colour in [lit] (FL, FR, RL, RR), the mirrors and the rear glass while they [heat]. */
-internal class CarPlan(val lit: List<Color?>, val heat: Boolean)
-
-/** The car as a filled plan in the scheme's own colours, for tiles laid over it; this scope is the drawing's box ([CAR_W] × [CAR_H]) scaled. */
-internal fun DrawScope.drawCarPlan(p: GrPalette, plan: CarPlan) = scale(size.width / CAR_W, size.height / CAR_H, pivot = Offset.Zero) {
-    val s = CarShapes
-    val thin = Stroke(1.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    val line = p.textTertiary
-    for (i in 0 until 4) {
-        drawRoundRect(p.cardBottom, Offset(TYRE_X[i], TYRE_Y[i]), Size(32f, 86f), CornerRadius(11f))
-        drawTyre(TYRE_X[i], TYRE_Y[i], plan.lit[i], edge = p.textTertiary, treadColor = line)
-    }
-    for (mirror in listOf(s.mirrorL, s.mirrorR)) {
-        if (plan.heat) drawPath(mirror, p.fuel.copy(alpha = 0.32f), style = Stroke(11f, join = StrokeJoin.Round))
-        drawPath(mirror, if (plan.heat) p.fuel else p.cardBottom)
-        drawPath(mirror, if (plan.heat) p.fuelDeep else line, style = thin)
-    }
-    val side = lerp(p.cardTop, p.textSecondary, 0.14f)
-    drawPath(s.body, Brush.horizontalGradient(0f to side, 0.16f to p.cardBottom, 0.84f to p.cardBottom, 1f to side, startX = 27f, endX = 297f))
-    drawPath(s.body, p.textSecondary, style = Stroke(2f))
-    for (light in listOf(s.lightL, s.lightR)) drawPath(light, Color(0xFFFFF3DC), style = Stroke(3.4f, cap = StrokeCap.Round))
-    for (path in listOf(s.creases, s.sills, s.pillars)) drawPath(path, line.copy(alpha = 0.5f), style = thin)
-    drawPath(s.windshield, line, style = thin)
-    if (plan.heat) drawPath(s.rearGlass, p.fuel.copy(alpha = 0.16f))
-    drawPath(s.rearGlass, if (plan.heat) p.fuel else line, style = thin)
-    drawPath(s.tailLights, p.heat.copy(alpha = 0.5f))
-    drawPath(s.tailLights, p.heat, style = thin)
-    drawPath(s.tailStrip, p.heat, style = Stroke(2.6f, cap = StrokeCap.Round))
-    drawOval(p.cardBottom, Offset(116f, 469f), Size(92f, 26f))
-    drawOval(line, Offset(116f, 469f), Size(92f, 26f), style = thin)
-}
-
 /** The glass, the roof and the rear of the car (its second half, split for length). */
 private fun DrawScope.drawCabin(s: CarShapes) {
     drawPath(s.windshield, EDGE, style = Stroke(1.5f))
@@ -180,16 +146,16 @@ private fun DrawScope.drawCabin(s: CarShapes) {
 }
 
 /** One tyre at ([x], [y]), 32 × 86: edge, tread and an inner rim; a [lit] one filled with its colour, with a glow. */
-private fun DrawScope.drawTyre(x: Float, y: Float, lit: Color?, edge: Color = TYRE_EDGE, treadColor: Color = TYRE_TREAD) {
+private fun DrawScope.drawTyre(x: Float, y: Float, lit: Color?) {
     val box = Rect(x, y, x + 32f, y + 86f)
     if (lit != null) {
         val glow = blurPaint(lit.copy(alpha = 0.55f), 12f) // SVG stdDeviation 6; the blur scales with the drawing
         drawIntoCanvas { it.nativeCanvas.drawRoundRect(box.left, box.top, box.right, box.bottom, 11f, 11f, glow) }
         drawRoundRect(lit, box.topLeft, box.size, CornerRadius(11f))
     }
-    drawRoundRect(lit?.let { lerp(it, Color.White, 0.35f) } ?: edge, box.topLeft, box.size, CornerRadius(11f), style = Stroke(1.6f))
+    drawRoundRect(lit?.let { lerp(it, Color.White, 0.35f) } ?: TYRE_EDGE, box.topLeft, box.size, CornerRadius(11f), style = Stroke(1.6f))
     translate(x, y) {
-        val tread = (lit?.let { lerp(it, Color.Black, 0.45f) } ?: treadColor).copy(alpha = 0.9f)
+        val tread = (lit?.let { lerp(it, Color.Black, 0.45f) } ?: TYRE_TREAD).copy(alpha = 0.9f)
         drawPath(CarShapes.tread, tread, style = Stroke(1.6f, cap = StrokeCap.Round))
     }
     val rim = if (lit != null) lerp(lit, Color.White, 0.8f).copy(alpha = 0.5f) else rgba(170, 200, 240, 0.10f)

@@ -170,7 +170,9 @@ internal fun TripBlock(s: GraphiteCardsState, modifier: Modifier) = Column(modif
     CardHeader(R.drawable.gr_ic_route, stringResource(R.string.home_gr_trip_tab)) {
         Text("${t.speed} ${w.kmh}", Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
         Spacer(Modifier.width(px(20)))
-        Text(t.time, Modifier.cssLine(40f).alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary))
+        // «13 ч 12 мин» leaves the title its place.
+        val size = if (t.time.length > 9) 34f else GrType.VALUE
+        Text(t.time, Modifier.cssLine(40f).alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(size, GrType.W_VALUE, color = p.textPrimary))
     }
     Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(16)), Arrangement.SpaceBetween) {
         Row {

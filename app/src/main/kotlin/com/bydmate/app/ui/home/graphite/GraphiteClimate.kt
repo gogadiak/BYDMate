@@ -347,7 +347,7 @@ internal fun ClimateButtons(
             }
         }
         CaptionRow(stringResource(R.string.home_gr_cl_fan))
-        FanRow(s.fan.takeIf { s.climateOn != false }, onFan)
+        FanRow(s.fan.takeIf { s.climateOn != false }, onFan, Modifier.fillMaxWidth().weight(1f))
         ButtonRow {
             GrTile(s.wiperService == true, onWiper, Modifier.weight(1f).fillMaxHeight(), accent = warm) { tint ->
                 ClimateIcon(ClimateIcons.WIPER, tint)
@@ -384,7 +384,7 @@ internal fun ClimateWideCard(modifier: Modifier) = CardBody(modifier, bottom = 2
                 GrTile(s.wheel == true, act::toggleWheel, Modifier.weight(1f).fillMaxHeight(), accent = warm) { ClimateIcon(ClimateIcons.WHEEL, it) }
                 GrTile(s.rearGlass == true, act::toggleRearGlass, Modifier.weight(1f).fillMaxHeight(), accent = warm) { ClimateIcon(ClimateIcons.REAR, it) }
             }
-            FanRow(s.fan.takeIf { s.climateOn != false }, act::fan)
+            FanRow(s.fan.takeIf { s.climateOn != false }, act::fan, Modifier.fillMaxWidth().weight(1f))
         }
     }
 }
@@ -454,13 +454,13 @@ internal fun SeatButton(level: Int?, i: Int, mode: GrSeats, modifier: Modifier, 
 
 /** − | the fan icon and speed over a 7-step scale | +, in the grey tile (owner, 2026-12-10). */
 @Composable
-private fun ColumnScope.FanRow(fan: Int?, onFan: (Boolean) -> Unit) {
+internal fun FanRow(fan: Int?, onFan: (Boolean) -> Unit, modifier: Modifier, keyW: Float = 76f) {
     val p = LocalGr.current
     Row(
-        Modifier.fillMaxWidth().weight(1f).grTile(p.textSecondary, grey = true),
+        modifier.grTile(p.textSecondary, grey = true),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FanKey("−", Modifier.width(px(76)).fillMaxHeight()) { onFan(false) }
+        FanKey("−", Modifier.width(px(keyW)).fillMaxHeight()) { onFan(false) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ClimateIcon(ClimateIcons.FAN, p.textSecondary, size = 30f)
@@ -473,7 +473,7 @@ private fun ColumnScope.FanRow(fan: Int?, onFan: (Boolean) -> Unit) {
                 }
             }
         }
-        FanKey("+", Modifier.width(px(76)).fillMaxHeight()) { onFan(true) }
+        FanKey("+", Modifier.width(px(keyW)).fillMaxHeight()) { onFan(true) }
     }
 }
 

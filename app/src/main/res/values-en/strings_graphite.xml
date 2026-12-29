@@ -94,7 +94,8 @@
     <string name="home_gr_seats_rear">Rear seats</string>
     <string name="home_gr_side_left">L</string>
     <string name="home_gr_side_right">R</string>
-    <string name="home_gr_set_dashboard">Dashboard</string>
+    <string name="home_gr_range_ev">Electric range</string>
+    <string name="home_gr_range_fuel">Fuel range</string>
     <string name="home_gr_drive">Drive</string>
     <string name="home_gr_cl_wipers">Wipers</string>
     <string name="home_gr_set_seats">Seats</string>

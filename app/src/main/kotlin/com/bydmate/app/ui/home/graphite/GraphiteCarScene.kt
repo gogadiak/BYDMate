@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -33,12 +30,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
-import com.bydmate.app.ui.design.CAR_H
-import com.bydmate.app.ui.design.CAR_W
-import com.bydmate.app.ui.design.CarPlan
 import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GR_TILE_R
+import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.GrTile
 import com.bydmate.app.ui.design.GrTint
 import com.bydmate.app.ui.design.GrType
@@ -46,24 +41,16 @@ import com.bydmate.app.ui.design.GraphiteLookState
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.caption
-import com.bydmate.app.ui.design.drawCarPlan
 import com.bydmate.app.ui.design.grCard
-import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.grTile
 import com.bydmate.app.ui.design.px
-import com.bydmate.app.ui.home.HomeData
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The scene's own box, mockup px; a lower card shows it smaller. */
 internal const val SCENE_W = 1300f
 private const val SCENE_H = 1076f
-
-/** The car's drawing in the scene. */
-private const val CAR_X = 316f
-private const val CAR_Y = 22f
-private const val CAR_K = 2.06f
 
 /** [content] laid out in a [w] × [h] box, shown smaller where the room is lower. */
 @Composable
@@ -75,6 +62,12 @@ internal fun FitScene(w: Float, h: Float, modifier: Modifier, content: @Composab
 internal fun Modifier.at(x: Int, y: Int, w: Int, h: Int) = offset(px(x), px(y)).size(px(w), px(h))
 internal fun Modifier.at(x: Int, y: Int, w: Int) = offset(px(x), px(y)).width(px(w))
 
+/** The scheme over a picture: its greys go one step up. */
+@Composable
+internal fun rememberPhotoPalette(): GrPalette = LocalGr.current.let { p ->
+    remember(p) { p.copy(textSecondary = lerp(p.textSecondary, p.textPrimary, 0.55f), textTertiary = p.textSecondary, track = p.textPrimary.copy(alpha = 0.2f)) }
+}
+
 /**
  * The car from above over the mountains: temperatures, seats and heaters stand where they are in the car, tyres by their
  * wheels, what the drive does at the sides. While the engine runs its cylinders fire under the bonnet and fuel dots run from the tank.
@@ -82,10 +75,6 @@ internal fun Modifier.at(x: Int, y: Int, w: Int) = offset(px(x), px(y)).width(px
 @Composable
 internal fun CarScene(s: GraphiteCardsState, modifier: Modifier) {
     val base = LocalGr.current
-    // Over a picture the greys go one step up.
-    val p = remember(base) {
-        base.copy(textSecondary = lerp(base.textSecondary, base.textPrimary, 0.55f), textTertiary = base.textSecondary, track = base.textPrimary.copy(alpha = 0.2f))
-    }
     Box(modifier.grCard(base, photo = true)) {
         Image(painterResource(R.drawable.gr_car_mountains), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Canvas(Modifier.fillMaxSize()) {
@@ -93,7 +82,7 @@ internal fun CarScene(s: GraphiteCardsState, modifier: Modifier) {
             drawRect(Brush.horizontalGradient(0f to shade(0.72f), 0.3f to shade(0.34f), 0.7f to shade(0.34f), 1f to shade(0.72f)))
             drawRect(Brush.verticalGradient(0f to shade(0.45f), 0.25f to shade(0.1f), 0.65f to shade(0.1f), 1f to shade(0.6f)))
         }
-        CompositionLocalProvider(LocalGr provides p) {
+        CompositionLocalProvider(LocalGr provides rememberPhotoPalette()) {
             FitScene(SCENE_W, SCENE_H, Modifier.fillMaxSize()) { Scene(s) }
         }
     }
@@ -101,16 +90,13 @@ internal fun CarScene(s: GraphiteCardsState, modifier: Modifier) {
 
 @Composable
 private fun Scene(s: GraphiteCardsState) {
-    val p = LocalGr.current
     val d = s.data
     val (climate, act) = rememberClimate()
     val rpm = rememberQuantizedRpm(d.engineRpm?.let { abs(it) }) ?: 0
     val power = powerNow(d)
     val low = lowTyres(d.tyreKpa)
 
-    Canvas(Modifier.offset(px(CAR_X), px(CAR_Y)).size(px(CAR_W * CAR_K), px(CAR_H * CAR_K))) {
-        drawCarPlan(p, CarPlan(low.map { if (it) TYRE_LOW else null }, heat = climate.rearGlass == true))
-    }
+    CarFromAbove(low, heat = climate.rearGlass == true, Modifier.at(322, 40, CAR_PHOTO_W, CAR_PHOTO_H))
     Motion(rpm > 0, d.powerFlow(power.kw), power.color)
     if (s.carName.isNotBlank()) CardHeader(R.drawable.gr_ic_car, s.carName.trim(), Modifier.at(34, 30, 1232), iconTint = GrTint.CABIN)
 
@@ -119,53 +105,35 @@ private fun Scene(s: GraphiteCardsState) {
     val inverter = stringResource(R.string.home_gr_inverter)
     Part(motor, ThermoScale.MOTOR, t?.motorFront, Modifier.at(414, 204, 168, 192))
     Part(inverter, ThermoScale.INVERTER, t?.inverterFront, Modifier.at(718, 204, 168, 192))
-    Part(motor, ThermoScale.MOTOR, t?.motorRear, Modifier.at(414, 782, 230, 120))
-    Part(inverter, ThermoScale.INVERTER, t?.inverterRear, Modifier.at(656, 782, 230, 120))
-    Part(stringResource(R.string.home_gr_battery), ThermoScale.BATTERY, d.batteryTemp, Modifier.at(566, 534, 168, 236), cells = true)
+    Part(motor, ThermoScale.MOTOR, t?.motorRear, Modifier.at(414, 779, 232, 124))
+    Part(inverter, ThermoScale.INVERTER, t?.inverterRear, Modifier.at(654, 779, 232, 124))
+    Part(stringResource(R.string.home_gr_battery), ThermoScale.BATTERY, d.batteryTemp, Modifier.at(560, 533, 176, 238), cells = true)
 
     HeatKey(climate.wheel, act::toggleWheel, ClimateIcons.WHEEL, R.string.home_gr_cl_wheel, Modifier.at(414, 416, 140, 106))
     HeatKey(climate.wiperService, act::toggleWiper, ClimateIcons.WIPER, R.string.home_gr_cl_wipers, Modifier.at(746, 416, 140, 106))
-    HeatKey(climate.rearGlass, act::toggleRearGlass, ClimateIcons.REAR, R.string.home_gr_cl_glass, Modifier.at(580, 914, 140, 104))
+    HeatKey(climate.rearGlass, act::toggleRearGlass, ClimateIcons.REAR, R.string.home_gr_cl_glass, Modifier.at(575, 914, 150, 106))
     val seats = GraphiteLookState.seats
     for (i in 0..3) {
         Box(Modifier.at(if (i % 2 == 0) 414 else 746, if (i < 2) 534 else 658, 140, 112)) {
-            SeatButton(climate.seats.of(seats, i), i, seats, Modifier.fillMaxSize()) { act.cycleSeat(i) }
+            SeatButton(climate.seats.of(seats, i), i, seats, Modifier.fillMaxSize().solid()) { act.cycleSeat(i) }
         }
     }
-    for (i in 0..3) Tyre(d, i, low[i], Modifier.at(if (i % 2 == 0) 34 else 996, if (i < 2) 254 else 728, 270))
+    for (i in 0..3) Tyre(d, i, low[i])
     Sides(s, power, rpm)
     Fan(climate, act, Modifier.at(1004, 890, 262))
 }
 
-/** A tyre by its wheel: the pressure and the temperature, on the outer side; amber when low. A tap opens «Tyre sensors». */
+/** A part of the car: its name over its temperature ([size] high), lit past the comfortable band; the battery with its [cells] between them. */
 @Composable
-private fun Tyre(d: HomeData, i: Int, low: Boolean, modifier: Modifier) {
-    val p = LocalGr.current
-    val lang = LocalGrLang.current
-    val open = LocalOpenTyres.current
-    Column(if (open != null) modifier.grPress(onClick = open) else modifier, horizontalAlignment = if (i % 2 == 0) Alignment.End else Alignment.Start) {
-        val small = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption)
-        Row {
-            Text(tyreBarText(d.tyreKpa.getOrNull(i), lang), Modifier.alignByBaseline(), maxLines = 1, softWrap = false,
-                style = grStyle(GrType.VALUE, GrType.W_VALUE, color = if (low) TYRE_LOW else p.textPrimary))
-            Spacer(Modifier.width(px(10)))
-            Text(stringResource(R.string.home_gr_bar), Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = small)
-        }
-        Text(grDeg(d.tyreC.getOrNull(i), lang), maxLines = 1, softWrap = false, style = small)
-    }
-}
-
-/** A part of the car: its name over its temperature, lit past the comfortable band; the battery with its [cells] between them. */
-@Composable
-private fun Part(name: String, scale: ThermoScale, t: Int?, modifier: Modifier, cells: Boolean = false) {
+internal fun Part(name: String, scale: ThermoScale, t: Int?, modifier: Modifier, cells: Boolean = false, size: Float = GrType.ACCENT) {
     val p = LocalGr.current
     val warn = p.warnColor(scale, t)
-    Column(modifier.grTile(warn ?: p.textSecondary, grey = warn == null), Arrangement.spacedBy(px(6), Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        Text(name, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false))
+    Column(modifier.solid().grTile(warn ?: p.textSecondary, grey = warn == null), Arrangement.spacedBy(px(6), Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        FitText(name, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 18f, Modifier.padding(horizontal = px(8)))
         if (cells) Pack(((arcFraction(scale, t) ?: 0f) * PACK_CELLS).roundToInt(), warn ?: p.textTertiary)
         FitText(
-            grDeg(t, LocalGrLang.current), grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, warn ?: p.textPrimary), GrType.ACCENT, GrType.VALUE,
-            Modifier.padding(horizontal = px(8)).cssLine(GrType.ACCENT),
+            grDeg(t, LocalGrLang.current), grStyle(size, GrType.W_ACCENT, -1f, warn ?: p.textPrimary), size, size * 0.7f,
+            Modifier.padding(horizontal = px(8)).cssLine(size),
         )
     }
 }
@@ -182,9 +150,11 @@ private fun Pack(lit: Int, color: Color) {
     }
 }
 
-/** A tile that hides the drawing under it. */
+/** A tile of dark glass: it hides the picture under it, the readings painted there included; [alpha] lets the picture through. */
 @Composable
-internal fun Modifier.solid(): Modifier = background(LocalGr.current.cardBottom, RoundedCornerShape(px(GR_TILE_R)))
+internal fun Modifier.solid(alpha: Float = 1f): Modifier = LocalGr.current.let { p ->
+    background(Brush.verticalGradient(listOf(0.18f, 0.08f).map { lerp(p.cardBottom, p.textPrimary, it).copy(alpha = alpha) }), RoundedCornerShape(px(GR_TILE_R)))
+}
 
 @Composable
 private fun HeatKey(on: Boolean?, onClick: () -> Unit, icon: ClimateIcons, name: Int, modifier: Modifier) =

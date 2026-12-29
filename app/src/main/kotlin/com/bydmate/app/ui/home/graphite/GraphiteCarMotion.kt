@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -69,17 +70,39 @@ internal fun Motion(running: Boolean, flow: Int, power: Color) {
             drawCircle(Brush.radialGradient(listOf(p.fuel.copy(alpha = 0.42f), Color.Transparent), c, 210 * u), 210 * u, c)
         }
         engine(p, u, n.takeIf { running })
-        if (flow != 0) dots(power, 555f, u, n * flow) { Offset(403f, 855f - it) }
-        if (running) dots(p.fuel, 879f, u, n) { if (it < 700f) Offset(897f, 860f - it) else Offset(897f - (it - 700f), 160f) }
+        if (flow != 0) dots(power, POWER_WAY, u, n * flow)
+        if (running) dots(p.fuel, FUEL_WAY, u, n)
     }
 }
 
-/** Dots every [PITCH] along [length], [n] steps on; [at] gives a place by its distance from the start. */
-private fun DrawScope.dots(color: Color, length: Float, u: Float, n: Int, at: (Float) -> Offset) {
-    var way = n.mod(3) * PITCH / 3
-    while (way <= length) {
-        drawCircle(color, 4.5f * u, at(way) * u)
-        way += PITCH
+/** A flow's way: a broken line through [points], mockup px. */
+internal class FlowWay(private val points: List<Offset>) {
+    private val legs = points.zipWithNext { a, b -> (b - a).getDistance() }
+    val length = legs.sum()
+
+    /** The place [way] px from the start. */
+    fun at(way: Float): Offset {
+        var left = way
+        legs.forEachIndexed { i, leg ->
+            if (left <= leg) return lerp(points[i], points[i + 1], left / leg)
+            left -= leg
+        }
+        return points.last()
+    }
+}
+
+/** On the Car: the battery's power along the left sill, the fuel from the tank along the right one to the engine. */
+private val POWER_WAY = FlowWay(listOf(Offset(403f, 855f), Offset(403f, 300f)))
+private val FUEL_WAY = FlowWay(listOf(Offset(897f, 860f), Offset(897f, 160f), Offset(718f, 160f)))
+
+/** Glowing dots every [PITCH] along [way], [n] steps on (back for a negative one); [u]: px of the screen in one of the mockup. */
+internal fun DrawScope.dots(color: Color, way: FlowWay, u: Float, n: Int) {
+    var at = n.mod(3) * PITCH / 3
+    while (at <= way.length) {
+        val c = way.at(at) * u
+        drawCircle(color.copy(alpha = 0.22f), 9f * u, c)
+        drawCircle(color, 4.5f * u, c)
+        at += PITCH
     }
 }
 
@@ -87,10 +110,10 @@ private fun DrawScope.dots(color: Color, length: Float, u: Float, n: Int, at: (F
 private fun DrawScope.engine(p: GrPalette, u: Float, step: Int?) {
     val on = step != null
     val rim = if (on) p.fuel else p.textTertiary
-    val box = Offset(594 * u, 116 * u)
+    val box = Offset(590 * u, 111 * u)
     val r = CornerRadius(GR_TILE_R * u)
-    drawRoundRect(lerp(p.cardBottom, rim, if (on) 0.2f else 0.04f), box, Size(112 * u, 280 * u), r)
-    drawRoundRect(rim.copy(alpha = if (on) 0.7f else 0.2f), box, Size(112 * u, 280 * u), r, style = Stroke(2 * u))
+    drawRoundRect(lerp(p.cardBottom, rim, if (on) 0.2f else 0.04f), box, Size(120 * u, 288 * u), r)
+    drawRoundRect(rim.copy(alpha = if (on) 0.7f else 0.2f), box, Size(120 * u, 288 * u), r, style = Stroke(2 * u))
     for (i in 0..3) cylinder(p, i, step, Offset(650 * u, (160 + i * 64) * u), 28 * u)
 }
 
