@@ -88,49 +88,71 @@ internal fun navArrival(now: LocalTime, etaSeconds: Int): String =
 /**
  * Route guidance from Yandex Navigator in the photo card's place, while a route runs: the
  * maneuver, the distance to it and the road, a camera / speed limit, and
- * arrival, distance and time left. A tap opens the Navigator.
+ * arrival, distance and time left. A tap opens the Navigator. [narrow]: a side column's card, the road under the arrow.
  */
 @Composable
-internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier) {
+internal fun NavCard(s: NavGuidanceHub.Snapshot, modifier: Modifier, narrow: Boolean = false) {
     val p = LocalGr.current
-    val lang = LocalGrLang.current
     val context = LocalContext.current
-    val m = stringResource(R.string.home_gr_nav_m)
     Column(
         modifier.grPress { openNavigator(context) }.grCard(p)
             .padding(start = px(34), top = px(30), end = px(34), bottom = px(20)),
     ) {
         CardHeader(R.drawable.gr_ic_route, stringResource(R.string.home_gr_nav_title))
-        Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(16)), verticalAlignment = Alignment.CenterVertically) {
+        val arrow = @Composable {
             Box(
                 Modifier.size(px(176)).clip(RoundedCornerShape(px(24))).background(p.electric.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) { Maneuver(s.maneuverGaode) }
             Spacer(Modifier.width(px(30)))
-            Column(Modifier.weight(1f).padding(end = px(24))) {
-                val distance = if (s.distanceMeters > 0) navDistance(s.distanceMeters, lang, m) else "—"
-                Row {
-                    Text(
-                        distance.substringBeforeLast(' '), Modifier.alignByBaseline(), maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.HERO, GrType.W_HERO, -2f, p.textPrimary).copy(lineHeight = fs(96f)),
-                    )
-                    Text(
-                        distance.substringAfterLast(' ', ""), Modifier.alignByBaseline().padding(start = px(14)), maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary),
-                    )
-                }
-                if (s.road.isNotBlank()) {
-                    Text(
-                        s.road, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        style = grStyle(GrType.SMALL, GrType.W_LABEL, color = p.textPrimary, tnum = false).copy(lineHeight = fs(40f)),
-                        modifier = Modifier.padding(top = px(8)),
-                    )
-                }
+        }
+        if (narrow) {
+            Row(Modifier.padding(top = px(16)), verticalAlignment = Alignment.CenterVertically) {
+                arrow()
+                NavDistance(s)
             }
-            NavCamera(s)
+            Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).padding(end = px(24))) { NavRoad(s) }
+                NavCamera(s)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(16)), verticalAlignment = Alignment.CenterVertically) {
+                arrow()
+                Column(Modifier.weight(1f).padding(end = px(24)), Arrangement.spacedBy(px(8))) {
+                    NavDistance(s)
+                    NavRoad(s)
+                }
+                NavCamera(s)
+            }
         }
         NavBottom(s)
     }
+}
+
+/** The distance to the maneuver, its unit small beside it. */
+@Composable
+private fun NavDistance(s: NavGuidanceHub.Snapshot) {
+    val p = LocalGr.current
+    val distance = if (s.distanceMeters > 0) navDistance(s.distanceMeters, LocalGrLang.current, stringResource(R.string.home_gr_nav_m)) else "—"
+    Row {
+        Text(
+            distance.substringBeforeLast(' '), Modifier.alignByBaseline(), maxLines = 1, softWrap = false,
+            style = grStyle(GrType.HERO, GrType.W_HERO, -2f, p.textPrimary).copy(lineHeight = fs(96f)),
+        )
+        Text(
+            distance.substringAfterLast(' ', ""), Modifier.alignByBaseline().padding(start = px(14)), maxLines = 1, softWrap = false,
+            style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary),
+        )
+    }
+}
+
+@Composable
+private fun NavRoad(s: NavGuidanceHub.Snapshot) {
+    if (s.road.isBlank()) return
+    Text(
+        s.road, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        style = grStyle(GrType.SMALL, GrType.W_LABEL, color = LocalGr.current.textPrimary, tnum = false).copy(lineHeight = fs(40f)),
+    )
 }
 
 private val LEFT_TURNS = setOf(NavManeuverCodes.GAODE_LEFT, NavManeuverCodes.GAODE_SLIGHT_LEFT, NavManeuverCodes.GAODE_HARD_LEFT, NavManeuverCodes.GAODE_UTURN)
@@ -201,7 +223,7 @@ private fun NavBottom(s: NavGuidanceHub.Snapshot) {
             cells.forEachIndexed { i, (value, label) ->
                 if (i > 0) Box(Modifier.width(px(1)).fillMaxHeight().padding(vertical = px(14)).background(p.divider))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary))
+                    FitText(value, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, GrType.NOTE, Modifier.padding(horizontal = px(8)))
                     Text(label, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false))
                 }
             }

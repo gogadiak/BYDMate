@@ -59,10 +59,10 @@ private val ENGINE_TICKS = (0..ENGINE_SCALE_RPM step 1_000).toList()
 internal fun rpmScaleFraction(rpm: Int?): Float = ((rpm ?: 0).coerceIn(0, ENGINE_SCALE_RPM)).toFloat() / ENGINE_SCALE_RPM
 
 /** The battery's power scale, kW: what a brisk drive gives back and takes; more only fills it. */
-private val DRIVE_KW = -100..200
+internal val DRIVE_KW = -100..200
 
 /** The charger's scale, kW: the car's fastest charge. */
-private val CHARGE_KW = 0..100
+internal val CHARGE_KW = 0..100
 
 /**
  * Small card under the gallery: «Engine» with its state, the rpm large in orange and a green → red rpm scale (colour tied
@@ -130,7 +130,7 @@ private fun Aside(icon: Int, name: String, tile: @Composable () -> Unit) {
 
 /** «11 min», from an hour on «3:40 h»; a dash while the charger gives no power. */
 @Composable
-private fun FullInTile(minutes: Int?) {
+internal fun FullInTile(minutes: Int?) {
     val p = LocalGr.current
     val w = LocalGrLang.current.words
     val (value, unit) = when {
@@ -223,7 +223,7 @@ internal fun powerFraction(kw: Int, span: IntRange): Float = (kw.coerceIn(span) 
 
 /** The rpm scale's track over [span], filled from the zero mark: right for what the battery gives or takes from the charger, left for what it gets back. */
 @Composable
-private fun PowerScale(kw: Int, span: IntRange, step: Int, color: Color, modifier: Modifier) {
+internal fun PowerScale(kw: Int, span: IntRange, step: Int, color: Color, modifier: Modifier) {
     val p = LocalGr.current
     val zero = powerFraction(0, span)
     val at by animatedValue(powerFraction(kw, span), "powerScale")
@@ -243,7 +243,7 @@ private fun PowerScale(kw: Int, span: IntRange, step: Int, color: Color, modifie
 
 /** 12 px track; the fill's green → yellow → red gradient spans the whole scale, so a colour is an rpm. */
 @Composable
-private fun RpmScale(rpm: Int?, modifier: Modifier) {
+internal fun RpmScale(rpm: Int?, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val frac by animatedValue(rpmScaleFraction(rpm), "rpmScale")

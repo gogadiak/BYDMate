@@ -86,6 +86,20 @@ enum class GrSeats(val id: String) {
     }
 }
 
+/** The dashboard's layout (owner, 2026-12-29); [id] is stored, [title] shown as is. */
+enum class GrDashboard(val id: String, val title: String) {
+    /** The six cards of 2.0.0. */
+    BASIC("basic", "Basic"),
+
+    /** The car from above in the middle, its parts and buttons in their places. */
+    CAR("car", "Car"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): GrDashboard = entries.firstOrNull { it.id == id } ?: BASIC
+    }
+}
+
 /** The card material in use; GrLookProvider provides it. */
 val LocalGrMaterial = staticCompositionLocalOf { GrMaterial.NONE }
 
@@ -96,6 +110,7 @@ val LocalGrMaterial = staticCompositionLocalOf { GrMaterial.NONE }
 @Suppress("TooManyFunctions") // one setter per saved choice of the look
 object GraphiteLookState {
     private const val PREFS = "bydmate_home"
+    private const val KEY_DASHBOARD = "graphite_dashboard"
     private const val KEY_SCHEME = "graphite_scheme"
     private const val KEY_MATERIAL = "graphite_material"
     private const val KEY_SCALES = "graphite_scales"
@@ -105,6 +120,8 @@ object GraphiteLookState {
     private const val KEY_GALLERY_MAP = "graphite_gallery_map"
     private const val KEY_TRIP_TAB = "graphite_trip_tab"
 
+    var dashboard: GrDashboard by mutableStateOf(GrDashboard.BASIC)
+        private set
     var scheme: GrScheme by mutableStateOf(GrScheme.SOFT)
         private set
     var material: GrMaterial by mutableStateOf(GrMaterial.SAND_FINE)
@@ -136,6 +153,7 @@ object GraphiteLookState {
     fun init(context: Context) {
         runCatching {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            dashboard = GrDashboard.fromId(prefs.getString(KEY_DASHBOARD, null))
             scheme = GrScheme.fromId(prefs.getString(KEY_SCHEME, null))
             material = GrMaterial.fromId(prefs.getString(KEY_MATERIAL, null))
             scales = GrScales.fromId(prefs.getString(KEY_SCALES, null))
@@ -145,6 +163,11 @@ object GraphiteLookState {
             galleryMap = prefs.getBoolean(KEY_GALLERY_MAP, true)
             tripTab = prefs.getInt(KEY_TRIP_TAB, 0).coerceIn(0, 1)
         }
+    }
+
+    fun selectDashboard(context: Context, value: GrDashboard) {
+        dashboard = value
+        prefs(context).edit().putString(KEY_DASHBOARD, value.id).apply()
     }
 
     fun selectScheme(context: Context, value: GrScheme) {

@@ -155,7 +155,7 @@ class GraphiteClimateViewModel @Inject constructor(
     private val dispatcher: ActionDispatcher,
     private val helper: HelperClient,
     @ApplicationContext private val context: Context,
-) : ViewModel() {
+) : ViewModel(), ClimateActions {
     private val _state = MutableStateFlow(ClimateState())
     val state: StateFlow<ClimateState> = _state.asStateFlow()
 
@@ -208,30 +208,30 @@ class GraphiteClimateViewModel @Inject constructor(
         return helper.read(RearSeatHeat.READ_DEV, fid)?.toInt()?.takeIf { it in 1..SEAT_LEVELS + 1 }?.minus(1)
     }
 
-    fun toggleWheel() {
+    override fun toggleWheel() {
         val on = _state.value.wheel == true
         send(if (on) "关闭方向盘加热" else "方向盘加热") { it.copy(wheel = !on) }
     }
 
-    fun toggleRearGlass() {
+    override fun toggleRearGlass() {
         val on = _state.value.rearGlass == true
         send(if (on) "关闭后视镜加热" else "后视镜加热") { it.copy(rearGlass = !on) }
     }
 
     /** Seat [i] (driver, passenger, rear left, rear right) to its next level, heat or ventilation as Settings say. */
-    fun cycleSeat(i: Int) {
+    override fun cycleSeat(i: Int) {
         val mode = GraphiteLookState.seats
         val level = nextSeatLevel(_state.value.seats.of(mode, i))
         send(seatFamily(mode, i).command(level)) { it.copy(seats = it.seats.with(mode, i, level)) }
     }
 
-    fun fan(up: Boolean) {
+    override fun fan(up: Boolean) {
         val s = _state.value
         val next = nextFan(s.fan, s.climateOn, up) ?: return
         send("风量$next") { it.copy(fan = next, climateOn = true) }
     }
 
-    fun toggleWiper() {
+    override fun toggleWiper() {
         val on = _state.value.wiperService == true
         send(if (on) "退出雨刮维修模式" else "雨刮维修模式") { it.copy(wiperService = !on) }
     }
@@ -272,6 +272,35 @@ class GraphiteClimateViewModel @Inject constructor(
     }
 }
 
+/** What the climate buttons do. */
+interface ClimateActions {
+    fun toggleWheel()
+    fun toggleRearGlass()
+    fun cycleSeat(i: Int)
+    fun fan(up: Boolean)
+    fun toggleWiper()
+}
+
+/** The climate as the car says, read while the caller is on screen, and its buttons' actions. */
+@Composable
+internal fun rememberClimate(): Pair<ClimateState, ClimateActions> {
+    // The screenshot test draws the buttons from a given state, without a car or Hilt.
+    LocalClimatePreview.current?.let { return it to NoClimate }
+    val vm: GraphiteClimateViewModel = hiltViewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.poll() } }
+    return state to vm
+}
+
+private object NoClimate : ClimateActions {
+    override fun toggleWheel() = Unit
+    override fun toggleRearGlass() = Unit
+    override fun cycleSeat(i: Int) = Unit
+    override fun fan(up: Boolean) = Unit
+    override fun toggleWiper() = Unit
+}
+
 /**
  * The pane: captions over rows of square-cornered buttons — the wheel and the rear glass (with the
  * mirrors), four seats (two level dots each), the fan (− speed +, a 7-step scale) and the front
@@ -279,12 +308,8 @@ class GraphiteClimateViewModel @Inject constructor(
  */
 @Composable
 internal fun ClimatePane() {
-    // The screenshot test draws the buttons from a given state, without a car or Hilt.
-    LocalClimatePreview.current?.let { preview ->
-        ClimateButtons(preview, {}, {}, {}, {}, {})
-        return
-    }
-    ClimatePaneLive(hiltViewModel())
+    val (state, act) = rememberClimate()
+    ClimateButtons(state, act::toggleWheel, act::toggleRearGlass, act::cycleSeat, act::fan, act::toggleWiper)
 }
 
 /** A fixed state for the screenshot test; null on the car. */
@@ -292,14 +317,6 @@ internal val LocalClimatePreview = staticCompositionLocalOf<ClimateState?> { nul
 
 /** The wall clock the GPS fix age is counted by; a preview gives its own. */
 internal val LocalGrClock = staticCompositionLocalOf<() -> Long> { { System.currentTimeMillis() } }
-
-@Composable
-private fun ClimatePaneLive(vm: GraphiteClimateViewModel) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.poll() } }
-    ClimateButtons(state, vm::toggleWheel, vm::toggleRearGlass, vm::cycleSeat, vm::fan, vm::toggleWiper)
-}
 
 /** The buttons for [s]; split from [ClimatePane] so the screenshot test draws it without a car. */
 @Composable
@@ -379,7 +396,7 @@ private fun ColumnScope.ButtonRow(content: @Composable RowScope.() -> Unit) {
 
 /** Seat [i]: its pictogram (the right seats mirrored) and two level dots, lit in orange for heat, blue for ventilation. */
 @Composable
-private fun SeatButton(level: Int?, i: Int, mode: GrSeats, modifier: Modifier, onClick: () -> Unit) {
+internal fun SeatButton(level: Int?, i: Int, mode: GrSeats, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalGr.current
     val l = level ?: 0
     val accent = if (mode == GrSeats.VENT) p.cold else p.fuel
@@ -470,7 +487,7 @@ private object ClimatePaths {
 
 /** One pictogram, [size] mockup px (52 for the buttons), in [tint]; [mirror] flips it left-right. */
 @Composable
-private fun ClimateIcon(icon: ClimateIcons, tint: Color, mirror: Boolean = false, size: Float = 52f) {
+internal fun ClimateIcon(icon: ClimateIcons, tint: Color, mirror: Boolean = false, size: Float = 52f) {
     Canvas(Modifier.size(px(size))) {
         val box = if (icon == ClimateIcons.FAN) 24f else 32f
         val k = this.size.width / box

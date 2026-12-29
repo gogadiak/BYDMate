@@ -213,7 +213,7 @@ private fun EnergyDial(percent: Int?, color: Color, side: Float) {
 }
 
 /** «57%» with the sign smaller and grey, or a dash. */
-private fun percentText(percent: Int?, p: GrPalette): AnnotatedString = buildAnnotatedString {
+internal fun percentText(percent: Int?, p: GrPalette): AnnotatedString = buildAnnotatedString {
     append(percent?.toString() ?: "—")
     if (percent != null) {
         withStyle(SpanStyle(fontSize = PERCENT_SIGN_EM.em, color = p.textSecondary, fontWeight = FontWeight(300), letterSpacing = 0.em)) {
@@ -222,21 +222,27 @@ private fun percentText(percent: Int?, p: GrPalette): AnnotatedString = buildAnn
     }
 }
 
-/**
- * SOH · 12 V · insulation in the grey tile (owner, 2026-12-10): names grey, values white, centred 40 apart; what the car
- * does not report is left out. The 12 V value turns red while the daily minimum warns ([v12Low], Settings › «Батарея»).
- */
+/** SOH, 12 V and insulation as name, value and colour; what the car does not report is left out. The 12 V turns red while [v12Low]. */
 @Composable
-private fun HealthRow(data: HomeData, sohPercent: Float?, v12Low: Boolean, modifier: Modifier) {
+internal fun healthCells(data: HomeData, sohPercent: Float?, v12Low: Boolean): List<Triple<String, String, Color>> {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val cells = buildList {
+    return buildList {
         sohPercent?.takeIf { it.isFinite() }?.let { add(Triple("SOH", sohText(it), p.textPrimary)) }
         data.voltage12v?.takeIf { it.isFinite() }?.let {
             add(Triple(stringResource(R.string.home_gr_footer_12v), voltageText(it, lang), if (v12Low) p.heat else p.textPrimary))
         }
         data.insulationKohm?.let { add(Triple(stringResource(R.string.home_gr_footer_insulation), insulationText(it, lang), p.textPrimary)) }
     }
+}
+
+/**
+ * SOH · 12 V · insulation in the grey tile (owner, 2026-12-10): names grey, values white, centred 40 apart.
+ */
+@Composable
+private fun HealthRow(data: HomeData, sohPercent: Float?, v12Low: Boolean, modifier: Modifier) {
+    val p = LocalGr.current
+    val cells = healthCells(data, sohPercent, v12Low)
     if (cells.isEmpty()) return
     val text = buildAnnotatedString {
         cells.forEachIndexed { i, (name, value, color) ->

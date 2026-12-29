@@ -18,6 +18,7 @@ import com.bydmate.app.navdata.NavManeuverCodes
 import com.bydmate.app.ui.SampleBar
 import com.bydmate.app.ui.design.GrCenterBottom
 import com.bydmate.app.ui.design.GrChart
+import com.bydmate.app.ui.design.GrDashboard
 import com.bydmate.app.ui.design.GrLang
 import com.bydmate.app.ui.design.GrMaterial
 import com.bydmate.app.ui.design.GrScales
@@ -48,6 +49,7 @@ class GraphiteScreenshotTest {
     private val look = GraphiteLookState
 
     @After fun ownLook() {
+        look.selectDashboard(app, GrDashboard.BASIC)
         look.selectScheme(app, GrScheme.SOFT)
         look.selectMaterial(app, GrMaterial.SAND_FINE)
         look.selectScales(app, GrScales.BARS)
@@ -69,6 +71,24 @@ class GraphiteScreenshotTest {
                 tabs(second)
                 home("home_${if (extreme) "extreme_" else ""}${if (second) 2 else 1}_${lang.name.lowercase()}", lang, extreme)
             }
+        }
+    }
+
+    /** The Car layout: its values, a drive on the battery and back into it, the charger, a route in the trip's place, every scheme. */
+    @Test fun car() {
+        look.selectScheme(app, GrScheme.DIAK)
+        look.selectScales(app, GrScales.DOTS)
+        look.selectDashboard(app, GrDashboard.CAR)
+        for (lang in listOf(GrLang.RU, GrLang.EN)) for (extreme in listOf(false, true)) home("car_${if (extreme) "extreme_" else ""}${lang.name.lowercase()}", lang, extreme)
+        val s = homeSample()
+        fun drive(kw: Double) = s.copy(data = s.data.copy(driveMode = "EV", engineRpm = 0, batteryPowerKw = kw, gear = 4))
+        home("car_ev", GrLang.EN, state = drive(18.0))
+        home("car_recovery", GrLang.EN, state = drive(-42.0))
+        home("car_charging", GrLang.EN, state = homeSample(charging = true).let { it.copy(data = it.data.copy(engineRpm = 0, batteryPowerKw = -74.1)) })
+        home("car_route", GrLang.EN, state = s.copy(guidance = longRoute))
+        GrScheme.entries.forEach {
+            look.selectScheme(app, it)
+            home("car_scheme_${it.id}", GrLang.EN)
         }
     }
 
@@ -98,12 +118,12 @@ class GraphiteScreenshotTest {
     ))
 
     /** The widest texts of the route card: a street of two lines, kilometres everywhere, hours to go. */
-    @Test fun routeLong() = home("home_route_long_ru", GrLang.RU, state = homeSample().copy(
-        guidance = NavGuidanceHub.Snapshot(
-            active = true, maneuverGaode = NavManeuverCodes.GAODE_RIGHT, distanceMeters = 12_800, road = "улица Бауыржана Момышулы, съезд на Кульджинский тракт",
-            etaSeconds = 41_000, totalDistMeters = 1_024_000, speedLimit = 110, cameraDistanceMeters = 1_200,
-        ),
-    ))
+    @Test fun routeLong() = home("home_route_long_ru", GrLang.RU, state = homeSample().copy(guidance = longRoute))
+
+    private val longRoute = NavGuidanceHub.Snapshot(
+        active = true, maneuverGaode = NavManeuverCodes.GAODE_RIGHT, distanceMeters = 12_800, road = "улица Бауыржана Момышулы, съезд на Кульджинский тракт",
+        etaSeconds = 41_000, totalDistMeters = 1_024_000, speedLimit = 110, cameraDistanceMeters = 1_200,
+    )
 
     /** Every maneuver of the route card, an unknown one last. */
     @Test fun maneuvers() = shootPage("home_maneuvers", GrLang.EN, "dashboard") {

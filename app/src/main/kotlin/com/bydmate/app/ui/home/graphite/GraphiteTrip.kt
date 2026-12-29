@@ -131,17 +131,11 @@ internal fun TripPane(model: TripCardModel, avg: TripAverages, hasFuelTank: Bool
     val lang = LocalGrLang.current
     val w = lang.words
     val totals = tripTotals(model, hasFuelTank, lang)
-    val km = model.km
-    fun sum(a: Double?, b: Double?): Double? = if (a == null && b == null) null else (a ?: 0.0) + (b ?: 0.0)
-    val kwh = sum(model.driveKwh, model.parkKwh)
-    val litres = sum(model.driveL, model.parkL)
-    fun per100(v: Double?): Double? = if (v == null || km == null || km < PER100_MIN_KM) null else v.coerceAtLeast(0.0) / km * 100
-    val speed = model.driveMinutes?.takeIf { it > 0 }?.let { m -> km?.let { (it / (m / 60.0)).roundToInt() } }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
         Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 FitText(
-                    km?.let { grDec(it, lang = lang) } ?: "0",
+                    totals.km,
                     grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary).copy(lineHeight = fs(GrType.HERO)), GrType.HERO, 56f,
                     Modifier.weight(1f, fill = false).cssLine(GrType.HERO),
                 )
@@ -159,12 +153,12 @@ internal fun TripPane(model: TripCardModel, avg: TripAverages, hasFuelTank: Bool
         }
         EnergyTile(
             p.electric, R.drawable.gr_ic_bolt, stringResource(R.string.home_gr_trip_electricity), w.kwh,
-            totals.kwh, per100(kwh), KWH_BAR_MAX, avg.kwhPer100,
+            totals.kwh, totals.kwhPer100, KWH_BAR_MAX, avg.kwhPer100,
         )
         if (hasFuelTank) {
             EnergyTile(
                 p.fuel, R.drawable.gr_ic_fuel, stringResource(R.string.home_gr_trip_fuel_tile), w.litre,
-                totals.litres, per100(litres), LITRES_BAR_MAX, avg.litresPer100,
+                totals.litres, totals.litresPer100, LITRES_BAR_MAX, avg.litresPer100,
             )
         }
         Row(
@@ -181,7 +175,7 @@ internal fun TripPane(model: TripCardModel, avg: TripAverages, hasFuelTank: Bool
             Spacer(Modifier.width(px(10)))
             Text(
                 buildAnnotatedString {
-                    append(speed?.let { grInt(it, lang) } ?: "—")
+                    append(totals.speed)
                     withStyle(SpanStyle(color = p.caption, fontSize = fs(GrType.CAPTION), fontWeight = FontWeight(GrType.W_CAPTION))) {
                         append(" " + w.kmh)
                     }
@@ -234,7 +228,7 @@ private fun EnergyTile(color: Color, icon: Int, name: String, unit: String, tota
  * with dot scales one row of 8 px dots under the same mark.
  */
 @Composable
-private fun UsageBar(color: Color, fill: Float?, mark: Float?) {
+internal fun UsageBar(color: Color, fill: Float?, mark: Float? = null) {
     val p = LocalGr.current
     val frac by animatedValue(fill?.coerceIn(0f, 1f), "usage")
     val dots = p.dotMeters
@@ -260,8 +254,11 @@ private fun UsageBar(color: Color, fill: Float?, mark: Float?) {
     }
 }
 
-/** Time on the road, kWh and litres of the whole trip (on the road and parked together). */
-internal data class TripTotals(val time: String, val kwh: String, val litres: String)
+/** The trip's km, time on the road and average speed; kWh and litres of the whole trip (on the road and parked together), also per 100 km. */
+internal data class TripTotals(
+    val km: String, val time: String, val speed: String,
+    val kwh: String, val litres: String, val kwhPer100: Double?, val litresPer100: Double?,
+)
 
 /** The figures of [m]; no data reads «0», a value a real trip lacks «—». */
 internal fun tripTotals(m: TripCardModel, hasFuelTank: Boolean, lang: GrLang = GrLang.RU): TripTotals {
@@ -271,9 +268,16 @@ internal fun tripTotals(m: TripCardModel, hasFuelTank: Boolean, lang: GrLang = G
     // The units stand under the values (owner, 2026-12-02).
     fun num(v: Double?) = v?.let { grDec(it.coerceAtLeast(0.0), lang = lang) } ?: none
     val time = if (m.driveMinutes != null || empty) grDuration(m.driveMinutes ?: 0, lang) else "—"
+    val km = m.km
+    fun per100(v: Double?): Double? = if (v == null || km == null || km < PER100_MIN_KM) null else v.coerceAtLeast(0.0) / km * 100
+    val kwh = sum(m.driveKwh, m.parkKwh)
+    val litres = sum(m.driveL, m.parkL)
     return TripTotals(
+        km = km?.let { grDec(it, lang = lang) } ?: "0",
         time = time,
-        kwh = num(sum(m.driveKwh, m.parkKwh)),
-        litres = if (hasFuelTank) num(sum(m.driveL, m.parkL)) else none,
+        speed = m.driveMinutes?.takeIf { it > 0 }?.let { min -> km?.let { grInt((it / (min / 60.0)).roundToInt(), lang) } } ?: "—",
+        kwh = num(kwh),
+        litres = if (hasFuelTank) num(litres) else none,
+        kwhPer100 = per100(kwh), litresPer100 = per100(litres),
     )
 }

@@ -95,7 +95,7 @@ internal object GeoTrail {
 
     @Synchronized
     fun add(location: Location, tripKey: Long?) {
-        val moving = location.hasBearing() && location.hasSpeed() && location.speed >= MOVING_MPS
+        val moving = location.moving()
         if (moving) heading = location.bearing
         if (tripKey != this.tripKey) {
             this.tripKey = tripKey
@@ -112,12 +112,20 @@ internal object GeoTrail {
     fun climbs(): StateFlow<Climb?> = climb
 }
 
+/** The heading to show: the fix's while [moving], else the last trusted one. */
+private fun headingOf(loc: Location?): Float? = if (loc.moving()) loc?.bearing else GeoTrail.lastHeading()
+
+private fun Location?.moving(): Boolean = this != null && hasBearing() && hasSpeed() && speed >= MOVING_MPS
+
 /** Which of the eight directions [bearing] (0 = north, clockwise) points to: 0 = N … 7 = NW. */
 internal fun compassPoint(bearing: Float): Int = (((bearing % 360f + 360f) % 360f + 22.5f) / 45f).toInt() % 8
 
 /** The compass's side and the column it stands in, mockup px. */
 private const val COMPASS = 240f
 private const val COMPASS_COL = 280f
+
+/** The compass of [LocationRow]. */
+private const val COMPASS_SMALL = 182f
 
 /** The direction under the rose: a grey tile 248 wide (16 clear of the column's sides), 12 + 39 + 12. */
 private const val MOTION_LINE = 39f
@@ -153,14 +161,14 @@ internal fun LocationPane() {
     val climb by GeoTrail.climbs().collectAsStateWithLifecycle()
     val loc = location
     val fresh = loc != null && LocalGrClock.current() - loc.time < FIX_STALE_MS
-    val moving = loc?.let { it.hasBearing() && it.hasSpeed() && it.speed >= MOVING_MPS } == true
-    val bearing = if (moving) loc?.bearing else GeoTrail.lastHeading()
+    val moving = loc.moving()
+    val bearing = headingOf(loc)
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier.width(px(COMPASS_COL)).fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
-            CompassRose(bearing, Modifier.size(px(COMPASS)))
+            CompassRose(bearing, COMPASS)
             Direction(moving, bearing, Modifier.offset(y = px(TILE_DROP)))
         }
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
@@ -176,6 +184,19 @@ internal fun LocationPane() {
                 CoordinatesBlock(loc, fresh, Modifier.padding(start = px(2)).offset(y = px(TILE_DROP)))
             }
         }
+    }
+}
+
+/** The compass beside the altitude, the heading named over it (the Car dashboard's card). */
+@Composable
+internal fun LocationRow(modifier: Modifier) {
+    val location by TrackingService.lastLocation.collectAsStateWithLifecycle()
+    val climb by GeoTrail.climbs().collectAsStateWithLifecycle()
+    val bearing = headingOf(location)
+    val title = bearing?.let { stringResource(DIRECTIONS[compassPoint(it)]) } ?: stringResource(R.string.home_gr_geo_altitude)
+    Row(modifier, Arrangement.spacedBy(px(26)), Alignment.CenterVertically) {
+        CompassRose(bearing, COMPASS_SMALL)
+        AltitudeBlock(location, climb, title)
     }
 }
 
@@ -211,11 +232,11 @@ private fun LabelRow(icon: Int, tint: Color, text: String, modifier: Modifier = 
 }
 
 @Composable
-private fun AltitudeBlock(loc: Location?, climb: Climb?) {
+private fun AltitudeBlock(loc: Location?, climb: Climb?, title: String = stringResource(R.string.home_gr_geo_altitude)) {
     val p = LocalGr.current
     val m = stringResource(R.string.home_gr_geo_m)
     Column {
-        LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, stringResource(R.string.home_gr_geo_altitude))
+        LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, title)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 // Owner (2026-12-02): no thousands separator, «1015» reads better next to the ridge than «1,015».
@@ -237,7 +258,7 @@ private fun AltitudeBlock(loc: Location?, climb: Climb?) {
                 append("   ")
                 withStyle(SpanStyle(color = p.cold)) { append("↓ ${c.downM.roundToInt()} $m") }
             }
-            Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary))
+            FitText(text, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary), GrType.LABEL, 22f, Modifier)
         }
     }
 }
@@ -279,25 +300,25 @@ private fun CoordinatesBlock(loc: Location?, fresh: Boolean, modifier: Modifier)
 }
 
 /**
- * The rose (240 × 240): a dial with no fill of its own (owner, 2.0.1), 5° ticks (every 30° longer, N red), an eight-point star, the
+ * The rose, [side] mockup px, drawn in a 240 box: a dial with no fill of its own (owner, 2.0.1), 5° ticks (every 30° longer, N red), an eight-point star, the
  * letters, and the needle with a hub. Heading up (owner, 2.0.10): the needle stands still, red up to where the car goes, blue
  * behind, and the dial turns by [bearing] under it, its letters upright. No bearing: north up, no needle.
  */
 @Composable
-private fun CompassRose(bearing: Float?, modifier: Modifier) {
+private fun CompassRose(bearing: Float?, side: Float) {
     val p = LocalGr.current
     val measurer = rememberTextMeasurer()
     val letters = listOf(
         stringResource(R.string.home_gr_cmp_n), stringResource(R.string.home_gr_cmp_e),
         stringResource(R.string.home_gr_cmp_s), stringResource(R.string.home_gr_cmp_w),
     )
-    val north = grStyle(28f, 600, color = p.heat, tnum = false)
-    val other = grStyle(26f, 600, color = p.textSecondary, tnum = false)
+    val north = grStyle(28f * side / COMPASS, 600, color = p.heat, tnum = false)
+    val other = grStyle(26f * side / COMPASS, 600, color = p.textSecondary, tnum = false)
     val layouts = remember(letters, p) {
         letters.mapIndexed { i, l -> measurer.measure(l, if (i == 0) north else other) }
     }
     val line = p.textSecondary
-    Canvas(modifier) {
+    Canvas(Modifier.size(px(side))) {
         val k = size.width / COMPASS
         fun pt(r: Float, a: Double) = Offset(120 * k + r * k * sin(a).toFloat(), 120 * k - r * k * cos(a).toFloat())
         val c = Offset(120 * k, 120 * k)

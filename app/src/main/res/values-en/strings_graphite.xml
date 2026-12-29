@@ -87,6 +87,11 @@
     <string name="home_gr_cl_glass">Glass</string>
     <string name="home_gr_cl_seats">Seats</string>
     <string name="home_gr_cl_seats_vent">Seat ventilation</string>
+    <string name="home_gr_motor">Motor</string>
+    <string name="home_gr_inverter">Inverter</string>
+    <string name="home_gr_set_dashboard">Dashboard</string>
+    <string name="home_gr_drive">Drive</string>
+    <string name="home_gr_cl_wipers">Wipers</string>
     <string name="home_gr_set_seats">Seats</string>
     <string name="home_gr_set_seats_heat">Heat</string>
     <string name="home_gr_set_seats_vent">Ventilation</string>

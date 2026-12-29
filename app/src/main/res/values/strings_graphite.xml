@@ -87,6 +87,11 @@
     <string name="home_gr_cl_glass">Стекло</string>
     <string name="home_gr_cl_seats">Сиденья</string>
     <string name="home_gr_cl_seats_vent">Обдув сидений</string>
+    <string name="home_gr_motor">Мотор</string>
+    <string name="home_gr_inverter">Инвертор</string>
+    <string name="home_gr_set_dashboard">Дашборд</string>
+    <string name="home_gr_drive">Режим</string>
+    <string name="home_gr_cl_wipers">Дворники</string>
     <string name="home_gr_set_seats">Сиденья</string>
     <string name="home_gr_set_seats_heat">Обогрев</string>
     <string name="home_gr_set_seats_vent">Обдув</string>

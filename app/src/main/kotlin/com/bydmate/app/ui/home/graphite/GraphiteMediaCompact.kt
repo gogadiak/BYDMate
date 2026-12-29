@@ -42,7 +42,6 @@ private const val COMPACT_COVER = 226f
 @Composable
 internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicControls, modifier: Modifier) {
     val music = musicState.value
-    val p = LocalGr.current
     val open = Modifier.grPress(music.hasTrack) { controls.openSource() }
     CardBody(modifier, bottom = 24) {
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -57,20 +56,26 @@ internal fun MediaCompactCard(musicState: State<NowPlaying>, controls: MusicCont
                 ) {
                     if (music.hasTrack) ProgressTimes(music)
                 }
-                Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(4)).then(open), verticalArrangement = Arrangement.Center) {
-                    if (!music.hasTrack) {
-                        FitText(stringResource(R.string.home_gr_no_music), grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textSecondary, tnum = false), GrType.SMALL, 24f, Modifier, lineBox = true)
-                    } else {
-                        FitText(music.title.orEmpty(), grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textPrimary, tnum = false), GrType.SMALL, 24f, Modifier, lineBox = true)
-                        if (!music.artist.isNullOrBlank()) {
-                            FitText(music.artist, grStyle(GrType.CHIP, GrType.W_CHIP, color = p.textSecondary, tnum = false), GrType.CHIP, 18f,
-                                Modifier.padding(top = px(2)), lineBox = true)
-                        }
-                    }
-                }
+                Track(music, Modifier.fillMaxWidth().weight(1f).padding(top = px(4)).then(open))
                 Progress(music, controls::seekTo)
                 Spacer(Modifier.height(px(6)))
                 Controls(music, controls)
+            }
+        }
+    }
+}
+
+/** The title over the artist, or «No music». */
+@Composable
+internal fun Track(music: NowPlaying, modifier: Modifier) {
+    val p = LocalGr.current
+    Column(modifier, verticalArrangement = Arrangement.Center) {
+        if (!music.hasTrack) {
+            FitText(stringResource(R.string.home_gr_no_music), grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textSecondary, tnum = false), GrType.SMALL, 24f, Modifier, lineBox = true)
+        } else {
+            FitText(music.title.orEmpty(), grStyle(GrType.SMALL, GrType.W_SMALL, -0.5f, p.textPrimary, tnum = false), GrType.SMALL, 24f, Modifier, lineBox = true)
+            if (!music.artist.isNullOrBlank()) {
+                FitText(music.artist, grStyle(GrType.CHIP, GrType.W_CHIP, color = p.textSecondary, tnum = false), GrType.CHIP, 18f, Modifier.padding(top = px(2)), lineBox = true)
             }
         }
     }

@@ -49,29 +49,10 @@ import com.bydmate.app.ui.home.HomeData
  */
 @Composable
 internal fun TotalRangeCard(data: HomeData, modifier: Modifier) {
-    val p = LocalGr.current
-    val lang = LocalGrLang.current
     val total = data.totalRangeKm?.takeIf { it > 0 }
     CardBody(modifier, bottom = 24) {
         Box(Modifier.fillMaxWidth()) {
-            Column {
-                CardHeader(R.drawable.gr_ic_gauge, stringResource(R.string.home_gr_range_title))
-                Row(Modifier.height(px(148))) {
-                    Text(
-                        total?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-                        style = grStyle(GrType.HERO_XL, GrType.W_HERO, -6f, p.textPrimary),
-                        modifier = Modifier.cssLine(GrType.HERO_XL).alignByBaseline(),
-                    )
-                    if (total != null) {
-                        Spacer(Modifier.width(px(12)))
-                        Text(
-                            lang.words.km, maxLines = 1, softWrap = false,
-                            style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
-                            modifier = Modifier.alignByBaseline(),
-                        )
-                    }
-                }
-            }
+            RangeTotal(total)
             // Laid over the title and the number: neither changes the block's height (as in the mockup).
             RangeOdometer(data, Modifier.align(Alignment.TopEnd).offset(y = px(ODOMETER_TOP)))
             RangeGear(data.gear, Modifier.align(Alignment.TopEnd).offset(y = px(GEAR_TOP)).cssLine(GrType.ACCENT))
@@ -79,6 +60,29 @@ internal fun TotalRangeCard(data: HomeData, modifier: Modifier) {
         Spacer(Modifier.weight(1f))
         RangeBar(total, data.evRangeKm, Modifier)
         if (total != null) RangeScaleRow(rangeScale(total).ticks, total, Modifier.padding(top = px(8)))
+    }
+}
+
+/** The card's title and the total under it, in the hero size. */
+@Composable
+internal fun RangeTotal(total: Int?) = Column {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    CardHeader(R.drawable.gr_ic_gauge, stringResource(R.string.home_gr_range_title))
+    Row(Modifier.height(px(148))) {
+        Text(
+            total?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
+            style = grStyle(GrType.HERO_XL, GrType.W_HERO, -6f, p.textPrimary),
+            modifier = Modifier.cssLine(GrType.HERO_XL).alignByBaseline(),
+        )
+        if (total != null) {
+            Spacer(Modifier.width(px(12)))
+            Text(
+                lang.words.km, maxLines = 1, softWrap = false,
+                style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
     }
 }
 
@@ -90,7 +94,7 @@ private const val GEAR_TOP = 134f
 
 /** EV then fuel share of [total] with a 3 px gap, rounded ends; the split eases to new values. */
 @Composable
-private fun RangeBar(total: Int?, ev: Int?, modifier: Modifier) {
+internal fun RangeBar(total: Int?, ev: Int?, modifier: Modifier) {
     val p = LocalGr.current
     val evKm = (ev ?: 0).coerceAtLeast(0)
     val fuelKm = if (total == null) 0 else (total - evKm).coerceAtLeast(0)
@@ -153,6 +157,14 @@ internal fun RangeScaleRow(ticks: List<Int>, total: Int, modifier: Modifier, fro
     }
 }
 
+/** Odometer, EV and HEV km, each with its name; what the car does not report is left out. */
+@Composable
+internal fun odometers(data: HomeData): List<Pair<String, String>> {
+    val lang = LocalGrLang.current
+    return listOf(R.string.home_gr_odo_label to data.odometerKm, R.string.home_gr_ev_label to data.evKm, R.string.home_gr_hev_label to data.engineKm)
+        .mapNotNull { (label, km) -> km?.let { stringResource(label) to grInt(it, lang, groupFrom = 4) } }
+}
+
 /**
  * Odometer, EV and HEV km as a small table (owner, 2026-12-02): the words right-aligned on one line,
  * the figures right-aligned on another.
@@ -161,8 +173,7 @@ internal fun RangeScaleRow(ticks: List<Int>, total: Int, modifier: Modifier, fro
 private fun RangeOdometer(data: HomeData, modifier: Modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val rows = listOf(R.string.home_gr_odo_label to data.odometerKm, R.string.home_gr_ev_label to data.evKm, R.string.home_gr_hev_label to data.engineKm)
-        .mapNotNull { (label, km) -> km?.let { stringResource(label) to "${grInt(it, lang, groupFrom = 4)} ${lang.words.km}" } }
+    val rows = odometers(data).map { (label, km) -> label to "$km ${lang.words.km}" }
     if (rows.isEmpty()) return
     val labelStyle = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false)
     val valueStyle = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary) // quiet beside the total (owner, 2026-12-25)

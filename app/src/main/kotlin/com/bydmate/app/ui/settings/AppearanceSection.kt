@@ -26,6 +26,7 @@ import com.bydmate.app.ui.design.BoardCard
 import com.bydmate.app.ui.design.GR_GAP
 import com.bydmate.app.ui.design.GrBody
 import com.bydmate.app.ui.design.GrChart
+import com.bydmate.app.ui.design.GrDashboard
 import com.bydmate.app.ui.design.GrMaterial
 import com.bydmate.app.ui.design.GrOption
 import com.bydmate.app.ui.design.GrScales
@@ -52,6 +53,7 @@ internal fun ColumnScope.AppearanceRows(language: String, onLanguage: (String) -
     BoardCard(R.drawable.gr_ic_droplet, stringResource(R.string.settings_section_appearance), Modifier.weight(1f)) {
         val context = LocalContext.current
         val look = GraphiteLookState
+        Choice(R.string.home_gr_set_dashboard, GrDashboard.entries, look.dashboard, { it.title }) { look.selectDashboard(context, it) }
         Row(Modifier.fillMaxWidth().weight(SCHEMES_WEIGHT), Arrangement.spacedBy(px(GR_GAP))) {
             GrScheme.entries.forEach { SchemeTile(it, it == look.scheme, Modifier.weight(1f).fillMaxHeight()) { look.selectScheme(context, it) } }
         }

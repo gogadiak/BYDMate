@@ -21,6 +21,7 @@ import com.bydmate.app.navdata.NavGuidanceHub
 import com.bydmate.app.ui.design.CardBody
 import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.GrCenterBottom
+import com.bydmate.app.ui.design.GrDashboard
 import com.bydmate.app.ui.design.GraphiteLookState
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.SIDE_COLUMN
@@ -50,7 +51,14 @@ internal data class GraphiteCardsState(
     val tripAvg: TripAverages = TripAverages(null, null),
     /** The daily 12 V minimum was under 12.5 V on 3 of the last 5 days: the footer's 12 V turns red. */
     val v12Low: Boolean = false,
-)
+) {
+    /** The petrol car's half of the figures shows. */
+    val hasFuelTank get() = data.fuelPercent != null || tankL != null
+
+    /** Minutes to a full battery on the charger. */
+    fun fullInMinutes(): Int? =
+        ChargeEta.minutesToFull(data.chargingStatus == 2, data.socPercent, data.liveCapacityKwh ?: capacityKwh, data.batteryPowerKw ?: data.powerKw, soh?.toDouble())
+}
 
 /** The «Total range» card (owner, 2026-12-09: split from «Battery & Fuel»). */
 internal const val TOTAL_RANGE_H = 302f
@@ -72,12 +80,7 @@ internal const val RIGHT_PAIR_W = 392f
 
 private const val GAP = 20f
 
-/**
- * The cards' row (owner, 2026-12-09, BYD Friend 2.0.0). One card per column stretches with the
- * screen's height, the others keep theirs: left — Total range, Battery & Fuel (stretches), the
- * player; centre — photos (stretches), Engine, Location | Energy; right — Temperature (stretches),
- * then Trip | Tyres beside Climate. A tabbed card remembers its tab.
- */
+/** The dashboard in the layout chosen in Settings. */
 @Composable
 internal fun GraphiteCards(
     s: GraphiteCardsState,
@@ -85,9 +88,27 @@ internal fun GraphiteCards(
     controls: MusicControls,
     onPeriod: (ChartPeriod) -> Unit,
     modifier: Modifier,
+) = when (GraphiteLookState.dashboard) {
+    GrDashboard.BASIC -> BasicCards(s, music, controls, onPeriod, modifier)
+    GrDashboard.CAR -> CarCards(s, music, controls, modifier)
+}
+
+/**
+ * The cards' row (owner, 2026-12-09, BYD Friend 2.0.0). One card per column stretches with the
+ * screen's height, the others keep theirs: left — Total range, Battery & Fuel (stretches), the
+ * player; centre — photos (stretches), Engine, Location | Energy; right — Temperature (stretches),
+ * then Trip | Tyres beside Climate. A tabbed card remembers its tab.
+ */
+@Composable
+private fun BasicCards(
+    s: GraphiteCardsState,
+    music: State<NowPlaying>,
+    controls: MusicControls,
+    onPeriod: (ChartPeriod) -> Unit,
+    modifier: Modifier,
 ) {
     val data = s.data
-    val hasFuelTank = data.fuelPercent != null || s.tankL != null
+    val hasFuelTank = s.hasFuelTank
     BoxWithConstraints(modifier) {
         // The row's height in mockup px (1080…1312 screens minus the top bar).
         val rowH = maxHeight.value / px(1).value
@@ -105,9 +126,7 @@ internal fun GraphiteCards(
                 } else {
                     GalleryCard(Modifier.fillMaxWidth().weight(1f), s.carName, opensMaps = GraphiteLookState.galleryMap)
                 }
-                val chargeKw = data.batteryPowerKw ?: data.powerKw
-                val fullIn = ChargeEta.minutesToFull(data.chargingStatus == 2, data.socPercent, data.liveCapacityKwh ?: s.capacityKwh, chargeKw, s.soh?.toDouble())
-                EngineCard(data, s.power, fullIn, Modifier.fillMaxWidth().height(px(ENGINE_CARD_H)))
+                EngineCard(data, s.power, s.fullInMinutes(), Modifier.fillMaxWidth().height(px(ENGINE_CARD_H)))
                 LocationEnergyCard(s, onPeriod, hasFuelTank, Modifier.fillMaxWidth().height(px(centerBottomH)))
             }
             Column(Modifier.width(px(SIDE_COLUMN)).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(px(GAP))) {
