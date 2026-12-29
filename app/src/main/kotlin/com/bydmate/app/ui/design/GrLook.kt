@@ -86,25 +86,25 @@ enum class GrSeats(val id: String) {
     }
 }
 
-/** The dashboard's layout (owner, 2026-12-29); [id] is stored, [title] shown as is. */
-enum class GrDashboard(val id: String, val title: String) {
+/** The dashboard's layout (owner, 2026-12-29); [id] is stored, [title] shown as is; [glow]: it gives light, its big figures of this weight. */
+enum class GrDashboard(val id: String, val title: String, internal val glow: Int? = null) {
     /** The six cards of 2.0.0. */
     BASIC("basic", "Basic"),
 
     /** The car from above in the middle, its parts and buttons in their places. */
-    CAR("car", "Car"),
+    CAR("car", "Car", 500),
 
     /** The range over a wide picture of the car, four cards under it. */
-    PANO("pano", "Pano"),
+    PANO("pano", "Pano", 250),
 
-    /** One big instrument: battery, fuel, power and rpm as rings around the range. */
-    ARC("arc", "Arc"),
+    /** One big instrument around the range: battery and fuel as rows of dots, power and rpm inside them. */
+    ARC("arc", "Arc", 600),
 
     /** Two instruments, power and rpm, the car between them. */
-    DUO("duo", "Duo"),
+    DUO("duo", "Duo", 400),
 
-    /** The car from the side with its engine, battery and tank alive. */
-    LEO("leo", "LEO"),
+    /** The car standing on its wheels, a plate with a line to each of its parts. */
+    LEO("leo", "LEO", 600),
     ;
 
     companion object {

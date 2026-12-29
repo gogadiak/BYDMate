@@ -47,6 +47,7 @@ import com.bydmate.app.ui.design.fs
 import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.heroStyle
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import java.time.LocalTime
@@ -135,7 +136,7 @@ private fun NavDistance(s: NavGuidanceHub.Snapshot) {
     Row {
         Text(
             distance.substringBeforeLast(' '), Modifier.alignByBaseline(), maxLines = 1, softWrap = false,
-            style = grStyle(GrType.HERO, GrType.W_HERO, -2f, p.textPrimary).copy(lineHeight = fs(96f)),
+            style = heroStyle(GrType.HERO, -2f, p.textSecondary).copy(lineHeight = fs(96f)),
         )
         Text(
             distance.substringAfterLast(' ', ""), Modifier.alignByBaseline().padding(start = px(14)), maxLines = 1, softWrap = false,

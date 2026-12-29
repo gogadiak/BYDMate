@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,87 +25,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
-import com.bydmate.app.service.TrackingService
+import com.bydmate.app.ui.design.CARD_HEADER_H
 import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GrIcon
 import com.bydmate.app.ui.design.GrTint
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.LocalGr
-import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.grTile
+import com.bydmate.app.ui.design.heroStyle
 import com.bydmate.app.ui.design.px
-import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 
 /* ---------------------------------------------------------------- «Geography» (owner, 2026-12-01) */
-
-/** A heading is only trusted while moving: GPS bearing at a standstill is noise. */
-private const val MOVING_MPS = 1.5f
-
-/** A fix older than this counts as lost (the dot goes grey). */
-private const val FIX_STALE_MS = 30_000L
-
-/** GPS altitude jitters by several metres: a change counts once it passes this. */
-internal const val CLIMB_DEAD_BAND_M = 10.0
-
-/**
- * Metres up and down in the trip so far, from GPS altitudes; [refM] is the altitude the next change is measured from.
- * Standing, the reference follows the altitude without counting: a parked GPS drifts.
- */
-internal data class Climb(val upM: Double = 0.0, val downM: Double = 0.0, val refM: Double? = null) {
-    fun after(altM: Double, moving: Boolean): Climb {
-        val ref = refM ?: return copy(refM = altM)
-        val d = altM - ref
-        return when {
-            !moving -> copy(refM = altM)
-            d >= CLIMB_DEAD_BAND_M -> copy(upM = upM + d, refM = altM)
-            d <= -CLIMB_DEAD_BAND_M -> copy(downM = downM - d, refM = altM)
-            else -> this
-        }
-    }
-}
-
-/**
- * The last trusted heading and the trip's climb, process-wide so leaving the home keeps them. Fed by [LiveTrip] from
- * TrackingService's GPS fixes (every 2 s / 8 m), whatever is on screen; a new trip ([tripKey]) starts the climb over.
- */
-internal object GeoTrail {
-    private var heading: Float? = null
-    private var tripKey: Long? = null
-    private val climb = MutableStateFlow<Climb?>(null)
-
-    @Synchronized
-    fun add(location: Location, tripKey: Long?) {
-        val moving = location.moving()
-        if (moving) heading = location.bearing
-        if (tripKey != this.tripKey) {
-            this.tripKey = tripKey
-            climb.value = tripKey?.let { Climb() }
-        }
-        if (location.hasAltitude()) climb.value = climb.value?.after(location.altitude, moving)
-    }
-
-    /** The heading while moving last, null before the first. */
-    @Synchronized
-    fun lastHeading(): Float? = heading
-
-    /** The open trip's climb; null with no trip open. */
-    fun climbs(): StateFlow<Climb?> = climb
-}
-
-/** The heading to show: the fix's while [moving], else the last trusted one. */
-private fun headingOf(loc: Location?): Float? = if (loc.moving()) loc?.bearing else GeoTrail.lastHeading()
-
-private fun Location?.moving(): Boolean = this != null && hasBearing() && hasSpeed() && speed >= MOVING_MPS
-
-/** Which of the eight directions [bearing] (0 = north, clockwise) points to: 0 = N … 7 = NW. */
-internal fun compassPoint(bearing: Float): Int = (((bearing % 360f + 360f) % 360f + 22.5f) / 45f).toInt() % 8
 
 /** The compass's side and the column it stands in, mockup px. */
 internal const val COMPASS = 240f
@@ -114,6 +47,7 @@ private const val COMPASS_COL = 280f
 
 /** The compass of [LocationRow]. */
 private const val COMPASS_SMALL = 182f
+private const val COMPASS_TITLED = 174f
 
 /** The direction under the rose: a grey tile 248 wide (16 clear of the column's sides), 12 + 39 + 12. */
 private const val MOTION_LINE = 39f
@@ -131,12 +65,6 @@ private const val TILE_DROP = 8f
  * the altitude starts level with the rose and the coordinates sit on the direction's line (owner, 2.0.1). */
 private const val LOCATION_STACK = COMPASS + DIR_TILE
 
-/** Names of [compassPoint]'s eight directions. */
-private val DIRECTIONS = intArrayOf(
-    R.string.home_gr_dir_n, R.string.home_gr_dir_ne, R.string.home_gr_dir_e, R.string.home_gr_dir_se,
-    R.string.home_gr_dir_s, R.string.home_gr_dir_sw, R.string.home_gr_dir_w, R.string.home_gr_dir_nw,
-)
-
 /**
  * «Location» tab (owner, 2026-12-09): a compass rose with the heading's needle (red to it, blue
  * behind) and the direction under it (owner, 2026-12-10); beside it the altitude (the hero) over a faint ridge,
@@ -145,19 +73,14 @@ private val DIRECTIONS = intArrayOf(
 @Composable
 internal fun LocationPane() {
     val p = LocalGr.current
-    val location by TrackingService.lastLocation.collectAsStateWithLifecycle()
-    val climb by GeoTrail.climbs().collectAsStateWithLifecycle()
-    val loc = location
-    val fresh = loc != null && LocalGrClock.current() - loc.time < FIX_STALE_MS
-    val moving = loc.moving()
-    val bearing = headingOf(loc)
+    val place = rememberPlace()
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier.width(px(COMPASS_COL)).fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
-            CompassRose(bearing, COMPASS)
-            Direction(moving, bearing, Modifier.offset(y = px(TILE_DROP)))
+            CompassRose(place.heading?.bearing, COMPASS)
+            Direction(place, Modifier.offset(y = px(TILE_DROP)))
         }
         Box(Modifier.width(px(1)).fillMaxHeight().background(p.divider))
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = px(32))) {
@@ -167,38 +90,31 @@ internal fun LocationPane() {
                 Modifier.align(Alignment.Center).fillMaxWidth().height(px(LOCATION_STACK)),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                AltitudeBlock(loc, climb)
+                AltitudeBlock(place) { LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, stringResource(R.string.home_gr_geo_altitude)) }
                 // 2 px further in than the altitude: 34 from the divider, as the card's 34 on the right.
-                CoordinatesBlock(loc, fresh, Modifier.padding(start = px(2)).offset(y = px(TILE_DROP)))
+                CoordinatesBlock(place, Modifier.padding(start = px(2)).offset(y = px(TILE_DROP)))
             }
         }
     }
 }
 
-/** Where the car is and heads: metres above the sea and the heading as letters («NE»); null = not known. */
-internal class Place(val altitude: Int?, val heading: String?)
-
+/**
+ * The compass beside the altitude, the heading named over it. Under a card's own header ([titled]) the heading has its
+ * degrees, and the figure the word «Altitude».
+ */
 @Composable
-internal fun rememberPlace(): Place {
-    val location by TrackingService.lastLocation.collectAsStateWithLifecycle()
-    val names = listOf(R.string.home_gr_cmp_n, R.string.home_gr_cmp_e, R.string.home_gr_cmp_s, R.string.home_gr_cmp_w).map { stringResource(it) }
-    val heading = headingOf(location)?.let { compassPoint(it) }?.let { i ->
-        // Between two sides north or south is named first: «NE», «SW».
-        if (i % 2 == 0) names[i / 2] else names[if (i in 3..5) 2 else 0] + names[if (i < 4) 1 else 3]
-    }
-    return Place(location?.takeIf { it.hasAltitude() }?.altitude?.roundToInt(), heading)
-}
-
-/** The compass beside the altitude, the heading named over it (the Car dashboard's card). */
-@Composable
-internal fun LocationRow(modifier: Modifier) {
-    val location by TrackingService.lastLocation.collectAsStateWithLifecycle()
-    val climb by GeoTrail.climbs().collectAsStateWithLifecycle()
-    val bearing = headingOf(location)
-    val title = bearing?.let { stringResource(DIRECTIONS[compassPoint(it)]) } ?: stringResource(R.string.home_gr_geo_altitude)
+internal fun LocationRow(modifier: Modifier, titled: Boolean = false) {
+    val place = rememberPlace()
+    val altitude = stringResource(R.string.home_gr_geo_altitude)
     Row(modifier, Arrangement.spacedBy(px(26)), Alignment.CenterVertically) {
-        CompassRose(bearing, COMPASS_SMALL)
-        AltitudeBlock(location, climb, title)
+        CompassRose(place.heading?.bearing, if (titled) COMPASS_TITLED else COMPASS_SMALL)
+        if (!titled) AltitudeBlock(place) { LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, place.heading?.direction ?: altitude) }
+        else AltitudeBlock(place, altitude) {
+            Row(Modifier.height(px(CARD_HEADER_H)), Arrangement.spacedBy(px(12)), Alignment.CenterVertically) {
+                Label(place.heading?.direction ?: "—", color = LocalGr.current.textPrimary)
+                place.heading?.degrees?.let { Label(it) }
+            }
+        }
     }
 }
 
@@ -207,8 +123,9 @@ internal fun LocationRow(modifier: Modifier) {
  * standing, the P and the last heading in grey; «Standing» while no heading is known.
  */
 @Composable
-private fun Direction(moving: Boolean, bearing: Float?, modifier: Modifier) {
+private fun Direction(place: Place, modifier: Modifier) {
     val p = LocalGr.current
+    val moving = place.moving
     Row(
         modifier.width(px(DIR_TILE_W)).height(px(DIR_TILE)).grTile(p.textSecondary, grey = true).padding(horizontal = px(TILE_PAD)),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
@@ -216,7 +133,7 @@ private fun Direction(moving: Boolean, bearing: Float?, modifier: Modifier) {
         GrIcon(if (moving) R.drawable.gr_ic_navigation else R.drawable.gr_ic_parking, 24f, if (moving) p.electric else p.textSecondary)
         Spacer(Modifier.width(px(10)))
         FitText(
-            stringResource(if (bearing != null) DIRECTIONS[compassPoint(bearing)] else R.string.home_gr_geo_parked),
+            place.heading?.direction ?: stringResource(R.string.home_gr_geo_parked),
             grStyle(GrType.LABEL, GrType.W_LABEL, color = if (moving) p.textPrimary else p.textSecondary, tnum = false),
             GrType.LABEL, 22f, Modifier.weight(1f, fill = false).cssLine(MOTION_LINE), lineBox = true,
         )
@@ -234,16 +151,14 @@ private fun LabelRow(icon: Int, tint: Color, text: String, modifier: Modifier = 
 }
 
 @Composable
-private fun AltitudeBlock(loc: Location?, climb: Climb?, title: String = stringResource(R.string.home_gr_geo_altitude)) {
+private fun AltitudeBlock(place: Place, name: String? = null, title: @Composable () -> Unit) {
     val p = LocalGr.current
-    val m = stringResource(R.string.home_gr_geo_m)
     Column {
-        LabelRow(R.drawable.gr_ic_mountain, GrTint.ALTITUDE, title)
+        title()
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                // Owner (2026-12-02): no thousands separator, «1015» reads better next to the ridge than «1,015».
-                loc?.takeIf { it.hasAltitude() }?.altitude?.roundToInt()?.toString() ?: "—", maxLines = 1, softWrap = false,
-                style = grStyle(GrType.HERO, GrType.W_HERO, -3f, p.textPrimary),
+                place.altitude, maxLines = 1, softWrap = false,
+                style = heroStyle(GrType.HERO, -3f, p.textSecondary),
                 modifier = Modifier.cssLine(GrType.HERO),
             )
             Text(
@@ -251,18 +166,23 @@ private fun AltitudeBlock(loc: Location?, climb: Climb?, title: String = stringR
                 style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false),
                 modifier = Modifier.padding(start = px(10), bottom = px(16)),
             )
+            if (name != null) Caption(name, Modifier.padding(start = px(10), bottom = px(19)))
         }
-        // The trip's metres up and down (owner, 2026-12-17), as the 1.0.x climb line: green up, blue down; no
-        // thousands separator, as the altitude.
-        climb?.let { c ->
-            val text = buildAnnotatedString {
-                withStyle(SpanStyle(color = p.electric)) { append("↑ ${c.upM.roundToInt()} $m") }
-                append("   ")
-                withStyle(SpanStyle(color = p.cold)) { append("↓ ${c.downM.roundToInt()} $m") }
-            }
-            FitText(text, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary), GrType.LABEL, 22f, Modifier)
-        }
+        place.climb?.let { ClimbLine(it, GrType.LABEL) }
     }
+}
+
+/** The trip's metres up and down (owner, 2026-12-17): green up, blue down; no thousands separator, as the altitude. */
+@Composable
+internal fun ClimbLine(climb: Climb, size: Float) {
+    val p = LocalGr.current
+    val m = stringResource(R.string.home_gr_geo_m)
+    val text = buildAnnotatedString {
+        withStyle(SpanStyle(color = p.electric)) { append("↑ ${climb.upM.roundToInt()} $m") }
+        append("   ")
+        withStyle(SpanStyle(color = p.cold)) { append("↓ ${climb.downM.roundToInt()} $m") }
+    }
+    FitText(text, grStyle(size, GrType.W_LABEL, color = p.textSecondary), size, 20f, Modifier)
 }
 
 /**
@@ -270,14 +190,8 @@ private fun AltitudeBlock(loc: Location?, climb: Climb?, title: String = stringR
  * coordinates as one block as wide as the wider of them, centred, so «GPS · OK» ends on the last letter.
  */
 @Composable
-private fun CoordinatesBlock(loc: Location?, fresh: Boolean, modifier: Modifier) {
+private fun CoordinatesBlock(place: Place, modifier: Modifier) {
     val p = LocalGr.current
-    val lang = LocalGrLang.current
-    val text = if (loc == null) stringResource(R.string.home_gr_geo_no_fix) else {
-        val lat = stringResource(if (loc.latitude >= 0) R.string.home_gr_lat_n else R.string.home_gr_lat_s, grDec(abs(loc.latitude), 4, lang))
-        val lon = stringResource(if (loc.longitude >= 0) R.string.home_gr_lon_e else R.string.home_gr_lon_w, grDec(abs(loc.longitude), 4, lang))
-        "$lat · $lon"
-    }
     Box(
         modifier.fillMaxWidth().grTile(p.textSecondary, grey = true).padding(horizontal = px(16), vertical = px(TILE_PAD)),
         contentAlignment = Alignment.TopCenter,
@@ -286,17 +200,23 @@ private fun CoordinatesBlock(loc: Location?, fresh: Boolean, modifier: Modifier)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 LabelRow(R.drawable.gr_ic_pin, GrTint.PIN, stringResource(R.string.home_gr_geo_coords), Modifier.weight(1f))
                 Spacer(Modifier.width(px(12)))
-                GrIcon(R.drawable.gr_ic_satellite, 24f, p.textSecondary)
-                Spacer(Modifier.width(px(8)))
-                Text(
-                    buildAnnotatedString {
-                        append("GPS · ")
-                        withStyle(SpanStyle(color = if (fresh) p.electric else p.textTertiary)) { append(if (fresh) "OK" else "—") }
-                    },
-                    maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
-                )
+                GpsState(place.fresh)
             }
-            FitText(text, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(top = px(4)).cssLine(MOTION_LINE))
+            FitText(place.coordinates, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), GrType.SMALL, 22f, Modifier.padding(top = px(4)).cssLine(MOTION_LINE))
         }
     }
+}
+
+/** «GPS · OK». */
+@Composable
+internal fun GpsState(fresh: Boolean) = Row(Modifier, Arrangement.spacedBy(px(8)), Alignment.CenterVertically) {
+    val p = LocalGr.current
+    GrIcon(R.drawable.gr_ic_satellite, 24f, p.textSecondary)
+    Text(
+        buildAnnotatedString {
+            append("GPS · ")
+            withStyle(SpanStyle(color = if (fresh) p.electric else p.textTertiary)) { append(if (fresh) "OK" else "—") }
+        },
+        maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false),
+    )
 }

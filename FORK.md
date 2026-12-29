@@ -61,8 +61,7 @@
   ```
 
 - **Шрифт Inter** (`res/font/gr_inter.ttf`, Inter Variable) распространяется по SIL Open Font License 1.1, текст лицензии в APK — `assets/licenses/inter-OFL.txt` (копия — `tools/graphite/fonts/OFL.txt`). Им пишут главная Graphite и скины Graphite, Graphite Pro и OLED.
-- **Горы на дашборде Car** `res/drawable-nodpi/gr_car_mountains.webp` (1300×1076): Benjamin Voros, Unsplash https://unsplash.com/photos/yrwpJwDNSHE, опубликовано до 8 июня 2017 года под CC0. Снимок обрезан, приглушён и затемнён.
-- **Машины на дашбордах Car, Duo и LEO** `res/drawable-nodpi/gr_car_top.webp`, `gr_duo.webp`, `gr_leo.webp`, `gr_leo_engine.webp`, `gr_engine.webp`: сделаны из картинок владельца форка (29.12.2026), очищены от вписанных цифр и увеличены моделью Real-ESRGAN x4plus.
+- **Картинки дашбордов** `res/drawable-nodpi/`: Car — `gr_car_top.webp`, `gr_engine.webp` (крышка мотора) и `gr_engine_lit.webp` (белая маска её контура и знака, красится цветом топлива); Pano — `gr_pano.webp`; Duo — `gr_duo.webp`; Arc — `gr_arc.webp`; LEO — `gr_leo.webp` (последние три с прозрачностью, стоят на фоне любой схемы). Сделаны из картинок владельца форка (29.12.2026), очищены от вписанных цифр, линий и значков и увеличены моделью Real-ESRGAN x4plus.
 - **Права на фото.** Фото леопарда взяты из референсов владельца. Для публичного релиза замени все пять `gr_photo_*` на пресс-фото с подтверждёнными правами (размер 920×440, тот же скрипт), иначе их выпускать нельзя.
 
 ### Оптимизации опроса машины

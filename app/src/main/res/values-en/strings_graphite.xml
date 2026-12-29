@@ -121,4 +121,16 @@
     <string name="home_gr_set_gallery">Photo card</string>
     <string name="home_gr_set_gallery_photos">Photos</string>
     <string name="home_gr_set_gallery_route">With route</string>
+    <string name="home_gr_controls">Controls</string>
+    <string name="home_gr_seat_fl">Front left</string>
+    <string name="home_gr_seat_fr">Front right</string>
+    <string name="home_gr_seat_rl">Rear left</string>
+    <string name="home_gr_seat_rr">Rear right</string>
+    <string name="home_gr_mileage">Mileage</string>
+    <string name="home_gr_offroad">Off-road</string>
+    <string name="home_gr_tachometer">Tachometer</string>
+    <string name="home_gr_front_motor">Front motor</string>
+    <string name="home_gr_front_inverter">Front inverter</string>
+    <string name="home_gr_rear_motor">Rear motor</string>
+    <string name="home_gr_rear_inverter">Rear inverter</string>
 </resources>

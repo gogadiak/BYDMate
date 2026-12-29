@@ -33,14 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +65,7 @@ import com.bydmate.app.ui.design.CARD_HEADER_H
 import com.bydmate.app.ui.design.CardBody
 import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.FitText
+import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.GrSeats
 import com.bydmate.app.ui.design.GrTile
 import com.bydmate.app.ui.design.GrType
@@ -366,7 +365,6 @@ internal fun ClimateButtons(
 internal fun ClimateWideCard(modifier: Modifier) = CardBody(modifier, bottom = 24) {
     val (s, act) = rememberClimate()
     val warm = LocalGr.current.fuel
-    val mode = GraphiteLookState.seats
     Box(Modifier.height(px(CARD_HEADER_H))) {
         CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_climate_tab), iconTint = warm)
         GrTile(s.wiperService == true, act::toggleWiper, Modifier.align(Alignment.CenterEnd).requiredSize(px(320), px(68)), accent = warm) { ink ->
@@ -377,7 +375,7 @@ internal fun ClimateWideCard(modifier: Modifier) = CardBody(modifier, bottom = 2
     }
     Row(Modifier.fillMaxWidth().weight(1f).padding(top = px(28)), Arrangement.spacedBy(px(28))) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(px(16))) {
-            for (row in 0..1) ButtonRow { for (i in row * 2..row * 2 + 1) SeatButton(s.seats.of(mode, i), i, mode, Modifier.weight(1f)) { act.cycleSeat(i) } }
+            for (row in 0..1) ButtonRow { for (i in row * 2..row * 2 + 1) SidedSeat(s, i, Modifier.weight(1f).fillMaxHeight()) { act.cycleSeat(i) } }
         }
         Column(Modifier.weight(1f), Arrangement.spacedBy(px(16))) {
             ButtonRow {
@@ -429,58 +427,78 @@ private fun ColumnScope.ButtonRow(content: @Composable RowScope.() -> Unit) {
 /** Seat [i]: its pictogram (the right seats mirrored) and two level dots, lit in orange for heat, blue for ventilation. */
 @Composable
 internal fun SeatButton(level: Int?, i: Int, mode: GrSeats, modifier: Modifier, onClick: () -> Unit) {
-    val p = LocalGr.current
+    GrTile((level ?: 0) > 0, onClick, modifier.fillMaxHeight(), accent = mode.accent(LocalGr.current)) { tint -> SeatFace(level, i, mode, tint) }
+}
+
+/** The colour of what the seats do: warm or cool. */
+internal fun GrSeats.accent(p: GrPalette): Color = if (this == GrSeats.VENT) p.cold else p.fuel
+
+/** What a seat's key shows, in [tint]. */
+@Composable
+internal fun SeatFace(level: Int?, i: Int, mode: GrSeats, tint: Color, size: Float = 52f, gap: Float = 14f, dot: Float = 8f) {
     val l = level ?: 0
-    val accent = if (mode == GrSeats.VENT) p.cold else p.fuel
-    GrTile(l > 0, onClick, modifier.fillMaxHeight(), accent = accent) { tint ->
-        ClimateIcon(if (mode == GrSeats.VENT) ClimateIcons.SEAT_VENT else ClimateIcons.SEAT, tint, mirror = i % 2 == 1)
-        Spacer(Modifier.width(px(14)))
-        Column(verticalArrangement = Arrangement.spacedBy(px(6))) {
-            for (dot in SEAT_LEVELS downTo 1) {
-                val lit = l >= dot
-                Box(
-                    Modifier.size(px(8)).clip(CircleShape).background(
-                        when {
-                            lit -> accent
-                            l > 0 -> accent.copy(alpha = 0.3f)
-                            else -> p.track
-                        },
-                    ),
-                )
-            }
+    val accent = mode.accent(LocalGr.current)
+    ClimateIcon(if (mode == GrSeats.VENT) ClimateIcons.SEAT_VENT else ClimateIcons.SEAT, tint, mirror = i % 2 == 1, size = size)
+    Spacer(Modifier.width(px(gap)))
+    Column(verticalArrangement = Arrangement.spacedBy(px(6))) {
+        for (i in SEAT_LEVELS downTo 1) {
+            val color = if (l >= i) accent else if (l > 0) accent.copy(alpha = 0.3f) else LocalGr.current.track
+            Box(Modifier.size(px(dot)).clip(CircleShape).background(color))
         }
     }
 }
 
-/** − | the fan icon and speed over a 7-step scale | +, in the grey tile (owner, 2026-12-10). */
+/** − | the fan icon and speed over a 7-step scale | +, in the grey tile (owner, 2026-12-10); [tiled]: «−» and «+» on tiles of their own. */
 @Composable
-internal fun FanRow(fan: Int?, onFan: (Boolean) -> Unit, modifier: Modifier, keyW: Float = 76f) {
+internal fun FanRow(fan: Int?, onFan: (Boolean) -> Unit, modifier: Modifier, keyW: Float = 76f, tiled: Boolean = false) {
     val p = LocalGr.current
     Row(
         modifier.grTile(p.textSecondary, grey = true),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FanKey("−", Modifier.width(px(keyW)).fillMaxHeight()) { onFan(false) }
+        val key = Modifier.width(px(keyW)).fillMaxHeight()
+        FanKey("−", key, tiled) { onFan(false) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ClimateIcon(ClimateIcons.FAN, p.textSecondary, size = 30f)
                 Spacer(Modifier.width(px(10)))
                 Text(fan?.toString() ?: "—", maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary))
             }
-            Row(Modifier.padding(top = px(4)), horizontalArrangement = Arrangement.spacedBy(px(4))) {
-                for (i in 1..FAN_MAX) {
-                    Box(Modifier.size(px(16), px(6)).clip(RoundedCornerShape(px(3))).background(if (fan != null && i <= fan) p.fuel else p.track))
-                }
-            }
+            FanSteps(fan, Modifier.padding(top = px(4)).width(px(136)))
         }
-        FanKey("+", Modifier.width(px(keyW)).fillMaxHeight()) { onFan(true) }
+        FanKey("+", key, tiled) { onFan(true) }
+    }
+}
+
+/** The same with no pictogram, for a tile under the fan's name: − | speed | + over the scale. */
+@Composable
+internal fun FanTile(fan: Int?, onFan: (Boolean) -> Unit, modifier: Modifier) {
+    val p = LocalGr.current
+    Column(modifier.grTile(p.textSecondary, grey = true)) {
+        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            val key = Modifier.width(px(98)).fillMaxHeight()
+            val line = @Composable { Box(Modifier.size(px(1), px(52)).background(p.divider)) }
+            FanKey("−", key) { onFan(false) }
+            line()
+            Text(fan?.toString() ?: "—", Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1, style = grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary))
+            line()
+            FanKey("+", key) { onFan(true) }
+        }
+        FanSteps(fan, Modifier.fillMaxWidth().padding(start = px(20), end = px(20), bottom = px(16)))
     }
 }
 
 @Composable
-private fun FanKey(sign: String, modifier: Modifier, onClick: () -> Unit) {
+private fun FanSteps(fan: Int?, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(px(4))) {
+    val p = LocalGr.current
+    for (i in 1..FAN_MAX) Box(Modifier.weight(1f).height(px(6)).clip(RoundedCornerShape(px(3))).background(if (fan != null && i <= fan) p.fuel else p.track))
+}
+
+@Composable
+private fun FanKey(sign: String, modifier: Modifier, tiled: Boolean = false, onClick: () -> Unit) {
     val p = LocalGr.current
     Box(modifier.grPress(onClick = onClick), contentAlignment = Alignment.Center) {
+        if (tiled) Box(Modifier.size(px(88)).grTile(p.textSecondary, grey = true))
         Text(sign, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
             style = grStyle(40f, 400, color = p.textPrimary, tnum = false).copy(lineHeight = fs(48f)))
     }
@@ -493,28 +511,27 @@ internal enum class ClimateIcons { WHEEL, REAR, SEAT, SEAT_VENT, FAN, WIPER }
 private const val WAVE = "M3 0.8 q1.6 1.4 0 2.8 q-1.6 1.4 0 2.8 q1.6 1.4 0 2.8"
 
 private object ClimatePaths {
-    private fun svg(d: String): Path = PathParser().parsePathString(d).toPath()
-    val wave = svg(WAVE)
-    val wheelRim = svg("M7 19a9 9 0 1 0 18 0a9 9 0 1 0 -18 0")
-    val wheelHub = svg("M13.4 19a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0")
-    val wheelSpokes = svg("M7.3 18 L13.4 18.6 M24.7 18 L18.6 18.6 M16 21.6 L16 28")
-    val rear = svg("M4 11 Q16 7.5 28 11 L26 26 Q16 28 6 26 Z")
-    val rearWaves = svg(
+    val wave = svgPath(WAVE)
+    val wheelRim = svgPath("M7 19a9 9 0 1 0 18 0a9 9 0 1 0 -18 0")
+    val wheelHub = svgPath("M13.4 19a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0")
+    val wheelSpokes = svgPath("M7.3 18 L13.4 18.6 M24.7 18 L18.6 18.6 M16 21.6 L16 28")
+    val rear = svgPath("M4 11 Q16 7.5 28 11 L26 26 Q16 28 6 26 Z")
+    val rearWaves = svgPath(
         "M11 23 q1.6 -1.4 0 -2.8 q-1.6 -1.4 0 -2.8 q1.6 -1.4 0 -2.8 M16 23 q1.6 -1.4 0 -2.8 q-1.6 -1.4 0 -2.8 q1.6 -1.4 0 -2.8 " +
             "M21 23 q1.6 -1.4 0 -2.8 q-1.6 -1.4 0 -2.8 q1.6 -1.4 0 -2.8",
     )
-    val mirrorL = svg("M2.3 3.5h2.5a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1 -1.5 1.5h-2.5a1.5 1.5 0 0 1 -1.5 -1.5v-1a1.5 1.5 0 0 1 1.5 -1.5z")
-    val mirrorR = svg("M27.2 3.5h2.5a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1 -1.5 1.5h-2.5a1.5 1.5 0 0 1 -1.5 -1.5v-1a1.5 1.5 0 0 1 1.5 -1.5z")
-    val headrest = svg("M7 2h2a2 2 0 0 1 2 2v0.5a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2v-0.5a2 2 0 0 1 2 -2z")
-    val seat = svg("M6.2 8.5 L8.6 19.5 Q9 21 10.6 21 L24 21 Q26 21 26 23 L26 24 Q26 26 24 26 L9.5 26 Q6.6 26 6 23 L3.8 10.5 Q3.4 8.5 5.2 8.5 Z")
-    val fanHub = svg("M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0")
-    val fanBlades = svg(
+    val mirrorL = svgPath("M2.3 3.5h2.5a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1 -1.5 1.5h-2.5a1.5 1.5 0 0 1 -1.5 -1.5v-1a1.5 1.5 0 0 1 1.5 -1.5z")
+    val mirrorR = svgPath("M27.2 3.5h2.5a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1 -1.5 1.5h-2.5a1.5 1.5 0 0 1 -1.5 -1.5v-1a1.5 1.5 0 0 1 1.5 -1.5z")
+    val headrest = svgPath("M7 2h2a2 2 0 0 1 2 2v0.5a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2v-0.5a2 2 0 0 1 2 -2z")
+    val seat = svgPath("M6.2 8.5 L8.6 19.5 Q9 21 10.6 21 L24 21 Q26 21 26 23 L26 24 Q26 26 24 26 L9.5 26 Q6.6 26 6 23 L3.8 10.5 Q3.4 8.5 5.2 8.5 Z")
+    val fanHub = svgPath("M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0")
+    val fanBlades = svgPath(
         "M12 10 C10 6 11 2.5 13.6 3 C16.2 3.5 15.2 7.5 12.7 10.3 M13.8 13 C18.2 12.6 21.2 14.6 20.2 17 C19.3 19.4 15.5 17.8 13.4 14.1 " +
             "M10.3 13 C7.9 16.7 4.5 17.9 3.5 15.5 C2.6 13 6.2 11.4 10.2 11.7",
     )
-    val wiperArc = svg("M3 26 Q16 4 29 26")
-    val wiperBlade = svg("M16 27 L9.5 11")
-    val wiperArrow = svg("M22 9 v-6 M19.5 5.5 l2.5 -2.5 l2.5 2.5")
+    val wiperArc = svgPath("M3 26 Q16 4 29 26")
+    val wiperBlade = svgPath("M16 27 L9.5 11")
+    val wiperArrow = svgPath("M22 9 v-6 M19.5 5.5 l2.5 -2.5 l2.5 2.5")
 }
 
 /** One pictogram, [size] mockup px (52 for the buttons), in [tint]; [mirror] flips it left-right. */

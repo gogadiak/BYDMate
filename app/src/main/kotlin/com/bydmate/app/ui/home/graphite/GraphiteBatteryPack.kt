@@ -25,12 +25,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import com.bydmate.app.R
 import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GrLang
 import com.bydmate.app.ui.design.GrType
+import com.bydmate.app.ui.design.LocalGlow
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.blurPaint
@@ -59,6 +61,7 @@ internal fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
     val warn = p.warnColor(ThermoScale.BATTERY, t)
     val color = warn ?: p.textSecondary
     val frac = arcFraction(ThermoScale.BATTERY, t)
+    val bright = LocalGlow.current != null && warn != null
     val lit = frac?.let { (it * BATTERY_CELLS).roundToInt().coerceIn(1, BATTERY_CELLS) } ?: 0
     val bh = (inner - TEMPS_TITLE_ROW - 10 - 39 - 29 - 10).coerceIn(130f, 240f)
     val bw = (bh * 0.62f).roundToInt().toFloat()
@@ -70,9 +73,9 @@ internal fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
         Box(
             Modifier.padding(top = px(10)).size(px(bw), px(bh)).drawWithCache {
                 val u = px(1).toPx()
-                val glow = blurPaint(color.copy(alpha = 0.25f), 16f * u)
+                val glow = blurPaint(color.copy(alpha = if (bright) 0.4f else 0.25f), 16f * u)
                 // The body as the tiles: the reading's colour at 6 % with a 1.5 px rim at 30 % (owner, 2.0.1).
-                val edge = color.copy(alpha = 0.30f)
+                val edge = color.copy(alpha = if (bright) 0.7f else 0.30f)
                 val capFill = color.copy(alpha = 0.30f)
                 val top = cap + 6
                 val inH = bh - top - 14
@@ -92,7 +95,7 @@ internal fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
                         val on = i >= BATTERY_CELLS - lit
                         val y = (top + 8 + i * (ch + g)) * u
                         val box = Size((bw - 24) * u, (ch - 2) * u)
-                        val fill = if (on) color.copy(alpha = 0.22f + i * 0.12f) else p.track
+                        val fill = if (!on) p.track else if (bright) color else color.copy(alpha = 0.22f + i * 0.12f)
                         drawRoundRect(fill, Offset(12 * u, y), box, CornerRadius(cellR))
                         drawRoundRect(
                             if (on) color.copy(alpha = 0.7f) else p.textSecondary.copy(alpha = 0.18f), Offset(12 * u, y), box,
@@ -126,12 +129,12 @@ internal fun BatteryColumn(data: HomeData, inner: Float, modifier: Modifier) {
     }
 }
 
-/** "42°" with the degree sign [unitEm] of the figure and grey, or a dash. */
+/** "42°" with the degree sign [unitEm] of the figure, raised to its top and grey, or a dash. */
 private fun degreeText(t: Int?, lang: GrLang, color: Color, unit: Color, unitEm: Float): AnnotatedString = buildAnnotatedString {
     if (t == null) {
         append("—")
         return@buildAnnotatedString
     }
     withStyle(SpanStyle(color = color)) { append(grInt(t, lang)) }
-    withStyle(SpanStyle(color = unit, fontSize = unitEm.em, fontWeight = FontWeight(400))) { append("°") }
+    withStyle(SpanStyle(color = unit, fontSize = unitEm.em, fontWeight = FontWeight(400), baselineShift = BaselineShift(0.38f))) { append("°") }
 }

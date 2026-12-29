@@ -13,42 +13,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.bydmate.app.R
 import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.LocalGr
-import com.bydmate.app.ui.design.px
-import com.bydmate.app.ui.home.HomeData
 import kotlinx.coroutines.delay
 
-/* ---------------------------------------------------------------- what moves on a dashboard: the cylinders and the power */
+/* ---------------------------------------------------------------- what moves on a dashboard: the engine */
 
 /** A step of the motion: a few redraws of one small layer a second, not every frame. */
 private const val STEP_MS = 140L
 
-/** The dots' pitch along a flow; a step moves them a third of it. */
-private const val PITCH = 18f
-
 /** The order an in-line four fires in. */
 private val FIRING = intArrayOf(0, 2, 3, 1)
-
-/** Which way the battery's power runs: 1 to the motors, −1 back into the battery, 0 nowhere. */
-internal fun HomeData.powerFlow(kw: Int?): Int = when {
-    kw == null || kw == 0 -> 0
-    chargingStatus == 2 || kw < 0 -> -1
-    else -> 1
-}
 
 /** Counts [STEP_MS] steps while [on]; the frame clock stops it with the screen. */
 @Composable
@@ -63,69 +47,18 @@ internal fun rememberSteps(on: Boolean): IntState {
     return step
 }
 
-/** Under the Car's bonnet the engine, the fuel running to it and the battery's power along the other sill ([flow] as [powerFlow]). */
+/** Under the Car's bonnet the engine's cover (the owner's own, DMO): grey, and while it runs its outline and emblem are lit and the bonnet with them. */
 @Composable
-internal fun Motion(running: Boolean, flow: Int, power: Color) {
-    val p = LocalGr.current
-    val step = rememberSteps(running || flow != 0)
-    Canvas(Modifier.fillMaxSize()) {
+internal fun Engine(running: Boolean) {
+    val hot = LocalGr.current.fuel
+    val cover = Modifier.at(487, 90, 325, 220)
+    if (running) Canvas(Modifier.fillMaxSize()) {
         val u = size.width / SCENE_W
-        val n = step.intValue
-        if (running) {
-            val c = Offset(650 * u, 200 * u)
-            drawCircle(Brush.radialGradient(listOf(p.fuel.copy(alpha = 0.5f), Color.Transparent), c, 250 * u), 250 * u, c)
-        }
-        if (flow != 0) dots(power, POWER_WAY, u, n * flow)
-        if (running) dots(p.fuel, FUEL_WAY, u, n)
+        val c = Offset(650 * u, 180 * u)
+        drawCircle(Brush.radialGradient(listOf(hot.copy(alpha = 0.42f), Color.Transparent), c, 250 * u), 250 * u, c)
     }
-    // No plate under it (owner, 2026-12-29): the engine by its own outline, with the soft shadow its picture has around it.
-    Image(painterResource(R.drawable.gr_engine), null, Modifier.at(510, 93, 280, 210), contentScale = ContentScale.FillBounds, colorFilter = if (running) null else AT_REST)
-    if (running) Canvas(Modifier.fillMaxSize()) { fire(p, step.intValue, HEADS, 17f, size.width / SCENE_W) }
-}
-
-/** The engine within its picture, and the heads of its cylinders on it. */
-private val ENGINE = Rect(525f, 108f, 775f, 288f)
-private val HEADS = listOf(0.188f, 0.3f, 0.4075f, 0.525f).map { Offset(ENGINE.left + ENGINE.width * it, ENGINE.top + ENGINE.height * 0.427f) }
-
-/** Grey and dim. */
-private val AT_REST = ColorFilter.colorMatrix(ColorMatrix(FloatArray(20) { i -> if (i == 18) 1f else if (i < 15) floatArrayOf(0.19f, 0.36f, 0.07f, 0f, 0f)[i % 5] else 0f }))
-
-/** The fire of a four in a line on its picture: [step] lights its [heads], nose to gearbox, in turn, each cools over the other three. */
-internal fun DrawScope.fire(p: GrPalette, step: Int, heads: List<Offset>, r: Float, u: Float) = heads.forEachIndexed { i, head ->
-    val heat = floatArrayOf(0.9f, 0.4f, 0.12f, 0f)[(step - FIRING.indexOf(i)).mod(4)]
-    val light = Brush.radialGradient(0f to lerp(p.fuel, Color.White, 0.75f).copy(alpha = heat), 0.5f to p.fuel.copy(alpha = heat * 0.6f), 1f to Color.Transparent, center = head * u, radius = r * u)
-    drawCircle(light, r * u, head * u, blendMode = BlendMode.Plus)
-}
-
-/** A flow's way: a broken line through [points], mockup px. */
-internal class FlowWay(private val points: List<Offset>) {
-    private val legs = points.zipWithNext { a, b -> (b - a).getDistance() }
-    val length = legs.sum()
-
-    /** The place [way] px from the start. */
-    fun at(way: Float): Offset {
-        var left = way
-        legs.forEachIndexed { i, leg ->
-            if (left <= leg) return lerp(points[i], points[i + 1], left / leg)
-            left -= leg
-        }
-        return points.last()
-    }
-}
-
-/** On the Car: the battery's power along the left sill, the fuel from the tank along the right one to the engine. */
-private val POWER_WAY = FlowWay(listOf(Offset(403f, 855f), Offset(403f, 300f)))
-private val FUEL_WAY = FlowWay(listOf(Offset(897f, 860f), Offset(897f, 230f), Offset(790f, 230f)))
-
-/** Glowing dots every [PITCH] along [way], [n] steps on (back for a negative one); [u]: px of the screen in one of the mockup. */
-internal fun DrawScope.dots(color: Color, way: FlowWay, u: Float, n: Int) {
-    var at = n.mod(3) * PITCH / 3
-    while (at <= way.length) {
-        val c = way.at(at) * u
-        drawCircle(color.copy(alpha = 0.22f), 9f * u, c)
-        drawCircle(color, 4.5f * u, c)
-        at += PITCH
-    }
+    Image(painterResource(R.drawable.gr_engine), null, cover)
+    if (running) Image(painterResource(R.drawable.gr_engine_lit), null, cover, colorFilter = ColorFilter.tint(hot))
 }
 
 /** Cylinder [i] of four, [r] in radius at [c]: [step] fires them in turn, bright, then cooling over the other three; null = the engine rests. */

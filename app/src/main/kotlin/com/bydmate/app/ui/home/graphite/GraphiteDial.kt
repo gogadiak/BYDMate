@@ -1,184 +1,208 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
-import com.bydmate.app.fork.range.kwhFromPercent
+import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
-import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.heroStyle
+import com.bydmate.app.ui.design.lit
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-/* ---------------------------------------------------------------- the instrument of the Arc dashboard */
+/* ---------------------------------------------------------------- the instrument of the Arc dashboard (owner's picture, 2026-12-29) */
 
 /** The instrument's box and its centre, mockup px. */
 private const val DIAL_W = 1120f
 private const val DIAL_H = 800f
 private const val CX = 560f
-private const val CY = 470f
+private const val CY = 471f
 
-/** The rings run clockwise from the lower left over the top to the lower right, degrees from three o'clock. */
-private const val RING_FROM = 150f
-private const val RING_SWEEP = 240f
-
-/** The battery's and the fuel's rings: one side each, a gap at the top. */
-private const val SOURCE_SWEEP = 115f
+/** Each half rises from the bottom, the left one drawn, the right one its mirror: how far round the scale goes and how far the source's dots. */
+private const val SCALE = 79f
+private const val SOURCE = 115f
 private const val SOURCE_DOTS = 60
 
-private const val POWER_R = 350f
-private const val RPM_R = 326f
+/** The dots' two rows; the band of the scale and the bright line at its inner edge; the line of the zones inside it, which closes over the top. */
+private const val DOTS_R = 422f
+private const val BAND_R = 368f
+private const val BAND_W = 68f
+private const val EDGE_R = 334f
+private const val ZONE_R = 317f
 
-/** Battery, fuel, power and rpm as rings around the range. */
+/** Battery and fuel as rows of dots, the power and the engine's rpm inside them, round the range; the car on its wire ground under them. */
 @Composable
 internal fun Dial(s: GraphiteCardsState, modifier: Modifier) = FitScene(DIAL_W, DIAL_H, modifier) {
     val p = LocalGr.current
-    val d = s.data
-    val rpm = rememberQuantizedRpm(d.engineRpm?.let { abs(it) }) ?: 0
-    val power = powerNow(d)
-    val span = if (d.chargingStatus == 2) CHARGE_KW else DRIVE_KW
-    val at by animatedValue(powerFraction(power.kw ?: 0, span), "arcPower")
-    val turns by animatedValue(rpmScaleFraction(rpm), "arcRpm")
-    val step = rememberSteps(rpm > 0)
-    Canvas(Modifier.fillMaxSize()) {
-        val u = size.width / DIAL_W
-        source(d.socPercent, p.electric, p.track, p.dotMeters, left = true)
-        if (s.hasFuelTank) source(d.fuelPercent, p.fuel, p.track, p.dotMeters, left = false)
-        val zero = powerFraction(0, span)
-        ring(POWER_R, 0f, 1f, p.track, 8f)
-        if (at != zero) ring(POWER_R, minOf(zero, at), maxOf(zero, at), power.color, 12f)
-        drawLine(p.textPrimary, place(POWER_R - 14, zero), place(POWER_R + 14, zero), 5 * u)
-        if (rpm > 0) {
-            val c = Offset(CX * u, 200 * u)
-            drawCircle(Brush.radialGradient(listOf(p.fuel.copy(alpha = 0.34f), Color.Transparent), c, 198 * u), 198 * u, c)
-            ring(RPM_R, 0f, 1f, p.fuel.copy(alpha = 0.18f), 7f)
-            ring(RPM_R, 0f, turns, p.fuel, 7f)
-        }
-        for (i in 0..3) cylinder(p, i, step.intValue.takeIf { rpm > 0 }, Offset((476 + i * 56) * u, 186 * u), 20 * u)
-    }
-    Box(Modifier.fillMaxSize()) {
-        ScaleMark(span.first, 326, 624)
-        if (span.first < 0) ScaleMark(0, 372, 236)
-        ScaleMark(span.last, 802, 624)
-        Readings(s, power, rpm)
-        Source(d.socPercent, d.evRangeKm, stringResource(R.string.home_gr_battery), kwhFromPercent(d.socPercent, s.capacityKwh, s.soh?.toDouble()), LocalGrLang.current.words.kwh, left = true)
-        if (s.hasFuelTank) {
-            Source(d.fuelPercent, d.fuelRangeKm, stringResource(R.string.home_gr_fuel), litresFromPercent(d.fuelPercent, s.tankL), stringResource(R.string.home_gr_litres_long), left = false)
-        }
+    val lang = LocalGrLang.current
+    val rpm = rememberQuantizedRpm(s.data.engineRpm?.let { abs(it) }) ?: 0
+    val power = powerNow(s.data)
+    Image(painterResource(R.drawable.gr_arc), null, Modifier.at(0, 450, 1120, 370))
+    val kw = GaugeScale(power.span, if (power.span == CHARGE_KW) 25 else 50, 0, p.cold, p.electric) { grInt(it, lang) }
+    val revs = GaugeScale(0..ENGINE_SCALE_RPM, 1_000, RED_RPM, p.fuel, p.heat) { "${it / 1_000}" }
+    Half(kw, power.kw, s.battery(), left = true)
+    Half(revs, rpm.takeIf { it > 0 }, s.tank(), left = false)
+    Cylinders(rpm > 0, Modifier.at(451, 176, 218, 50))
+    val engine = engineNow(s, rpm)
+    Names(power.shown, engine)
+    Readings(s, power.shown, engine)
+    Source(s.battery(), left = true)
+    s.tank()?.let { Source(it, left = false) }
+}
+
+/** The engine's four, each a circle that lights as it fires; a layer of their own, as they move all the time. */
+@Composable
+private fun Cylinders(running: Boolean, modifier: Modifier) {
+    val p = LocalGr.current
+    val step = rememberSteps(running)
+    Canvas(modifier.graphicsLayer()) {
+        val u = size.height / 50
+        for (i in 0..3) cylinder(p, i, step.intValue.takeIf { running }, Offset((25 + i * 56) * u, 25 * u), 20 * u)
     }
 }
 
-/** The place of [at] (0..1) on a full ring of radius [r]. */
-private fun DrawScope.place(r: Float, at: Float): Offset = polar(r, RING_FROM + RING_SWEEP * at)
-
-private fun DrawScope.polar(r: Float, degrees: Float): Offset {
-    val u = size.width / DIAL_W
-    val a = Math.toRadians(degrees.toDouble())
-    return Offset((CX + r * cos(a).toFloat()) * u, (CY + r * sin(a).toFloat()) * u)
+/** One half: how full its [source] is on the outside, [value] on [dial] inside with its needle, null = at rest. */
+@Composable
+private fun Half(dial: GaugeScale, value: Int?, source: Store?, left: Boolean) {
+    val p = LocalGr.current
+    fun DrawScope.half(draw: DrawScope.() -> Unit) {
+        val u = size.width / CX
+        translate(if (left) size.width else 0f, CY * u) { scale(if (left) u else -u, u, Offset.Zero) { draw() } }
+    }
+    val box = Modifier.at(if (left) 0 else 560, 0, 560, 800)
+    Canvas(box) {
+        half {
+            arc(ZONE_R, FROM + SCALE, 270f - FROM - SCALE, SolidColor(p.textPrimary.copy(alpha = 0.2f)), Stroke(5f))
+            face(dial, value != null, source?.color ?: dial.low)
+        }
+    }
+    val zero = dial.place(0)
+    val at by animatedValue(dial.place(value ?: 0), "arc")
+    val full by animatedValue(source?.share, "arcSource")
+    Canvas(box.graphicsLayer()) {
+        half {
+            if (source != null) stock(full, source.color, p)
+            if (value == null) return@half
+            for (z in dial.parts(zero, at)) {
+                along(z, BAND_R, SolidColor(z.color.copy(alpha = 0.26f)), BAND_W, SCALE)
+                halo(6f) { w, a -> along(z, EDGE_R, SolidColor(lerp(z.color, Color.White, 0.2f).copy(alpha = a)), w, SCALE) }
+            }
+            val c = dial.color(value)
+            val angle = FROM + SCALE * at
+            halo(6f) { w, a -> drawLine(if (a < 1f) c.copy(alpha = a) else lerp(c, Color.White, 0.75f), polar(405f, angle), polar(307f, angle), w, StrokeCap.Round) }
+        }
+    }
+    val figures = grStyle(GrType.CAPTION, GrType.W_VALUE, color = if (value != null) p.textPrimary else p.textSecondary)
+    dial.Labels(Offset(CX, CY), 364f, figures, SCALE, mirrored = !left)
 }
 
-private fun DrawScope.ring(r: Float, from: Float, to: Float, color: Color, width: Float) =
-    arc(r, RING_FROM + RING_SWEEP * from, RING_SWEEP * (to - from), color, width)
-
-private fun DrawScope.arc(r: Float, from: Float, sweep: Float, color: Color, width: Float) {
-    val u = size.width / DIAL_W
-    drawArc(color, from, sweep, false, Offset((CX - r) * u, (CY - r) * u), Size(2 * r * u, 2 * r * u), style = Stroke(width * u, cap = StrokeCap.Round))
+/** What stands still: the light of the zones, the marks, and outside them a thin line of the source's [outer] colour with a notch in its middle. */
+private fun DrawScope.face(dial: GaugeScale, on: Boolean, outer: Color) {
+    val dim = if (on) 1f else 0.3f
+    for (z in dial.parts(0f, 1f)) {
+        fun shade(a: Float) = z.color.copy(alpha = a * dim)
+        along(z, BAND_R, Brush.radialGradient(0.83f to shade(0.34f), 0.93f to shade(0.1f), 1f to shade(0.3f), center = Offset.Zero, radius = BAND_R + BAND_W / 2), BAND_W, SCALE)
+        along(z, EDGE_R, SolidColor(shade(0.45f)), 3f, SCALE)
+        along(z, ZONE_R, SolidColor(z.color.copy(alpha = maxOf(dim, 0.5f) * if (z.to - z.from < 0.5f) 0.9f else 0.3f)), 5f, SCALE)
+    }
+    dial.marks { at, main, c ->
+        val a = FROM + SCALE * at
+        drawLine(c.copy(alpha = maxOf(dim, 0.45f) * if (main) 1f else 0.6f), polar(401f, a), polar(if (main) 391f else 395f, a), if (main) 4f else 2f)
+    }
+    val line = Brush.verticalGradient(0f to outer.copy(alpha = 0f), 0.5f to outer.copy(alpha = 0.8f), 1f to outer.copy(alpha = 0f), startY = -241f, endY = 169f)
+    arc(457f, 158f, 52f, line, Stroke(4f))
+    drawPath(NOTCH, outer.copy(alpha = 0.8f))
 }
 
-/** How full a source is, up its side of the instrument: two rows of dots, or a solid band with bar scales. */
-private fun DrawScope.source(percent: Int?, color: Color, track: Color, dots: Boolean, left: Boolean) {
-    val from = if (left) RING_FROM else RING_FROM + RING_SWEEP
-    val way = if (left) 1 else -1
-    val full = (percent ?: 0) / 100f
-    if (!dots) {
-        arc(420f, from, way * SOURCE_SWEEP, track, 20f)
-        if (full > 0f) arc(420f, from, way * SOURCE_SWEEP * full, color, 20f)
+private val NOTCH = svgPath("M-457 -46L-444 -38L-457 -30Z")
+
+/** How [full] the source is: two rows of dots, or a solid band with bar scales. */
+private fun DrawScope.stock(full: Float, color: Color, p: GrPalette) {
+    val track = p.textPrimary.copy(alpha = 0.13f)
+    // The dots themselves are drawn below: their light only.
+    if (full > 0f) halo(24f) { w, a -> if (a < 1f || !p.dotMeters) arc(DOTS_R, FROM, SOURCE * full, SolidColor(color.copy(alpha = if (a < 1f) a * 0.6f else 1f)), Stroke(w)) }
+    if (!p.dotMeters) {
+        arc(DOTS_R, FROM + SOURCE * full, SOURCE * (1f - full), SolidColor(track), Stroke(24f))
         return
     }
-    val lit = (full * SOURCE_DOTS).roundToInt()
-    for (i in 0 until SOURCE_DOTS) {
-        val a = from + way * SOURCE_SWEEP * i / (SOURCE_DOTS - 1)
-        for (r in listOf(410f, 430f)) drawCircle(if (i < lit) color else track, 5 * size.width / DIAL_W, polar(r, a))
+    val on = (full * SOURCE_DOTS).roundToInt()
+    for (i in 0 until SOURCE_DOTS) rotate(FROM + SOURCE * i / (SOURCE_DOTS - 1), Offset.Zero) {
+        for (r in listOf(412f, 433f)) drawRoundRect(if (i < on) color else track, Offset(r - 4.5f, -4.5f), Size(9f, 9f), CornerRadius(2.5f))
     }
 }
 
-/** A figure of the power scale, centred on [x]. */
+/** What the halves show, beside them, and in what units. */
 @Composable
-private fun ScaleMark(value: Int, x: Int, y: Int) = Box(Modifier.offset(px(x - 50), px(y)).width(px(100)), Alignment.Center) {
-    Text(grInt(value, LocalGrLang.current), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = LocalGr.current.caption))
+private fun Names(power: Shown, engine: Shown) {
+    val p = LocalGr.current
+    val style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.electric, tnum = false)
+    Box(Modifier.at(0, 136, 222), Alignment.TopEnd) { OneLine(power.title, style.lit(p.electric)) }
+    OneLine(engine.title, style.copy(color = engine.color).lit(engine.color), Modifier.at(898, 136, 220))
+    Box(Modifier.at(0, 416, 88), Alignment.TopEnd) { Caption(power.unit, color = p.textSecondary) }
+    Caption("×1000", Modifier.at(1032, 416, 90), p.textSecondary)
 }
 
-/** Inside the rings: the range, the power beside the engine (on the charger beside the time to full), the gear and the mode. */
+/** Inside the halves: the range, under it the power, the gear and the engine. */
 @Composable
-private fun BoxScope.Readings(s: GraphiteCardsState, power: PowerNow, rpm: Int) {
+private fun Readings(s: GraphiteCardsState, power: Shown, engine: Shown) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val d = s.data
-    Column(Modifier.align(Alignment.TopCenter).padding(top = px(226)), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.home_gr_range_title), maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
-        Text(d.totalRangeKm?.takeIf { it > 0 }?.let { grInt(it, lang) } ?: "—", Modifier.cssLine(206f), maxLines = 1, softWrap = false, style = grStyle(212f, GrType.W_HERO, -9f, p.textPrimary))
-        Text(lang.words.km, maxLines = 1, softWrap = false, style = grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false))
+    Column(Modifier.at(280, 232, 560), horizontalAlignment = Alignment.CenterHorizontally) {
+        Label(stringResource(R.string.home_gr_range_title))
+        val total = s.data.totalRangeKm?.takeIf { it > 0 }?.let { grInt(it, lang) } ?: "—"
+        OneLine(total, heroStyle(206f, -7f, p.textSecondary).polished(p), Modifier.padding(top = px(8)).cssLine(186f))
+        OneLine(lang.words.km, grStyle(GrType.HERO_UNIT, GrType.W_CAPTION, color = p.textSecondary, tnum = false), Modifier.cssLine(44f))
     }
-    Row(Modifier.align(Alignment.TopCenter).padding(top = px(540)), Arrangement.spacedBy(px(56))) {
-        Measured(power.text, stringResource(R.string.home_gr_kw), power.color)
-        if (d.chargingStatus == 2) fullIn(s.fullInMinutes()).let { (value, unit) -> Measured(value, unit, p.textPrimary) }
-        if (rpm > 0) Measured(grInt(rpm, lang), "RPM", p.fuel)
-    }
-    Row(Modifier.align(Alignment.TopCenter).padding(top = px(664)), Arrangement.spacedBy(px(22))) {
-        gearLetter(d.gear)?.let { Text(it, Modifier.cssLine(104f).alignByBaseline(), maxLines = 1, style = grStyle(104f, GrType.W_ACCENT, color = p.gearColor(d.gear), tnum = false)) }
-        d.driveMode?.let { Text(it, Modifier.alignByBaseline(), maxLines = 1, style = grStyle(GrType.VALUE, GrType.W_VALUE, color = p.modeColor(it), tnum = false)) }
-    }
+    Box(Modifier.at(200, 527, 296, 72), Alignment.CenterEnd) { Measure(power.text, power.unit, power.color, size = 56f) }
+    GearBadge(s.data.gear, 78, Modifier.offset(px(521), px(524)))
+    Box(Modifier.at(624, 527, 296, 72), Alignment.CenterStart) { Measure(engine.text, engine.unit, engine.color, size = 56f) }
 }
 
+/** The battery at the left foot, the fuel at the right: the percent on the outer side, the km beside it, what is left under them. */
 @Composable
-private fun Measured(value: String, unit: String, color: Color) = Row {
-    Text(value, Modifier.cssLine(GrType.ACCENT).alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color))
-    Text(unit, Modifier.padding(start = px(12)).alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = color, tnum = false))
-}
-
-/** The battery at the left end of its ring, the fuel at the right: the percent on the outer side, the km beside it, the [amount] left under them. */
-@Composable
-private fun BoxScope.Source(percent: Int?, km: Int?, name: String, amount: Int?, unit: String, left: Boolean) {
+private fun Source(source: Store, left: Boolean) = Column(Modifier.at(if (left) 20 else 640, 656, 460), horizontalAlignment = if (left) Alignment.Start else Alignment.End) {
     val p = LocalGr.current
-    val lang = LocalGrLang.current
-    val figure = @Composable { Text(percent?.let { "$it%" } ?: "—", maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, p.textPrimary)) }
-    Column(
-        Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(start = px(24), top = px(694), end = px(24)),
-        horizontalAlignment = if (left) Alignment.Start else Alignment.End,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(px(14))) {
-            if (left) Box(Modifier.alignByBaseline()) { figure() }
-            if (km != null) Text("${grInt(km, lang)} ${lang.words.km}", Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary))
-            if (!left) Box(Modifier.alignByBaseline()) { figure() }
-        }
-        Text(listOfNotNull(name, amount?.let { "${grInt(it, lang)} $unit" }).joinToString(" · "), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
+    GrIcon(source.icon, 40f, source.color)
+    Row(horizontalArrangement = Arrangement.spacedBy(px(14))) {
+        val parts = listOf<@Composable (Modifier) -> Unit>(
+            { Measure(source.text, "", source.color, it, size = 72f) },
+            { m -> source.km?.let { OneLine(it, grStyle(34f, GrType.W_VALUE, color = p.textPrimary), m) } },
+        )
+        for (part in if (left) parts else parts.asReversed()) part(Modifier.alignByBaseline())
     }
+    Caption(listOfNotNull(source.name, source.left).joinToString(" · "), Modifier.padding(top = px(6)), p.textSecondary)
 }

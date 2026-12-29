@@ -30,6 +30,7 @@ import com.bydmate.app.ui.design.fs
 import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.grTile
+import com.bydmate.app.ui.design.lit
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.HomeData
@@ -180,7 +181,7 @@ internal fun TempValue(t: Int?, color: Color, unit: String = "°C") {
     Row {
         Text(
             t?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-            style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color),
+            style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color).let { if (color == p.textPrimary) it else it.lit(color) },
             modifier = Modifier.cssLine(GrType.ACCENT),
         )
         if (t != null) {
@@ -206,18 +207,43 @@ private fun StateChip(text: String, tint: Color) {
     }
 }
 
-/** The battery's power as the Car and Pano dashboards show it: on the charger the charger's, else green out of the battery and blue back into it. */
-internal class PowerNow(val title: String, val kw: Int?, val text: String, val color: Color)
+/** The battery's power now: on the charger the charger's, else green out of the battery and blue back into it; [span] is the scale it runs on. */
+internal class PowerNow(val kw: Int?, val span: IntRange, val shown: Shown) {
+    /** The places of zero and of the power on the scale, 0..1. */
+    val zero = powerFraction(0, span)
+    val at = powerFraction(kw ?: 0, span)
+}
+
+/** A reading as every dashboard shows it: its name, the figure, the unit and the colour of what it means. */
+internal class Shown(val title: String, val text: String, val unit: String, val color: Color)
 
 @Composable
 internal fun powerNow(d: HomeData): PowerNow {
     val p = LocalGr.current
     val charging = d.chargingStatus == 2
     val kw = (d.batteryPowerKw ?: d.powerKw)?.roundToInt()?.let { if (charging) abs(it) else it }
-    return PowerNow(
-        stringResource(if (charging) R.string.home_gr_charging_title else R.string.home_gr_power_title),
-        kw, kw?.let { grInt(it, LocalGrLang.current) } ?: "—", if ((kw ?: 0) < 0) p.cold else p.electric,
-    )
+    val title = stringResource(if (charging) R.string.home_gr_charging_title else R.string.home_gr_power_title)
+    return PowerNow(kw, if (charging) CHARGE_KW else DRIVE_KW, Shown(title, kw?.let { grInt(it, LocalGrLang.current) } ?: "—", stringResource(R.string.home_gr_kw), if ((kw ?: 0) < 0) p.cold else p.electric))
+}
+
+/** The engine's place: its [rpm], «Off» at rest, on the charger the time to full. */
+@Composable
+internal fun engineNow(s: GraphiteCardsState, rpm: Int): Shown {
+    val p = LocalGr.current
+    if (s.data.chargingStatus == 2) return fullIn(s.fullInMinutes()).let { (value, unit) -> Shown(stringResource(R.string.home_gr_full_title), value, unit, p.electric) }
+    val title = stringResource(R.string.home_gr_engine_title)
+    return if (rpm > 0) Shown(title, grInt(rpm, LocalGrLang.current), "RPM", if (rpm < RED_RPM) p.fuel else p.heat)
+    else Shown(title, stringResource(R.string.home_gr_engine_off), "", p.textSecondary)
+}
+
+/** From here an rpm is shown in the alarm's red. */
+internal const val RED_RPM = 5_000
+
+@Composable
+internal fun coolantNow(s: GraphiteCardsState): Shown {
+    val p = LocalGr.current
+    val c = s.power.coolantC
+    return Shown(stringResource(R.string.home_gr_coolant), grDeg(c, LocalGrLang.current), "", p.warnColor(ThermoScale.COOLANT, c) ?: p.textPrimary)
 }
 
 /** The figure's slot beside the scale: wide enough for «8 888 RPM», so the scale never moves. */

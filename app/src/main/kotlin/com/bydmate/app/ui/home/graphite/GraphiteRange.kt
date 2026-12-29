@@ -36,6 +36,7 @@ import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.heroStyle
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.HomeData
@@ -72,7 +73,7 @@ internal fun RangeTotal(total: Int?) = Column {
     Row(Modifier.height(px(148))) {
         Text(
             total?.let { grInt(it, lang) } ?: "—", maxLines = 1, softWrap = false,
-            style = grStyle(GrType.HERO_XL, GrType.W_HERO, -6f, p.textPrimary),
+            style = heroStyle(GrType.HERO_XL, -6f, p.electric),
             modifier = Modifier.cssLine(GrType.HERO_XL).alignByBaseline(),
         )
         if (total != null) {

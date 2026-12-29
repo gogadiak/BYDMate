@@ -13,10 +13,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
@@ -24,7 +30,9 @@ import com.bydmate.app.ui.design.GrLang
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
+import com.bydmate.app.ui.design.blurPaint
 import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.drawNativeRoundRect
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
 
@@ -108,3 +116,66 @@ internal fun RpmScale(rpm: Int?, modifier: Modifier) {
         }
     }
 }
+
+/* ---------------------------------------------------------------- the lit scales of the Car (owner's pictures, 2026-12-29) */
+
+/** A level: the empty tube with a mark every tenth, its filled part a lit capsule in its own frame. */
+@Composable
+internal fun LevelBar(color: Color, fill: Float, modifier: Modifier = Modifier) {
+    val p = LocalGr.current
+    Canvas(modifier.fillMaxWidth().height(px(26))) {
+        val u = size.height / 26
+        val tube = CornerRadius(8 * u)
+        drawRoundRect(p.track, Offset(0f, 5 * u), Size(size.width, 16 * u), tube)
+        drawRoundRect(p.track, Offset(0f, 5 * u), Size(size.width, 16 * u), tube, Stroke(2 * u))
+        if (fill > 0f) {
+            val w = (size.width * fill).coerceIn(size.height, size.width)
+            val shine = Brush.horizontalGradient(listOf(lerp(color, Color.Black, 0.15f), lerp(color, Color.White, 0.3f)), endX = w)
+            drawNativeRoundRect(Rect(0f, 0f, w, size.height), size.height / 2, blurPaint(color.copy(alpha = 0.7f), 20 * u, stroke = 5 * u))
+            drawRoundRect(p.cardBottom, size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2))
+            drawRoundRect(shine, size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2), style = Stroke(2.5f * u))
+            drawRoundRect(shine, Offset(6 * u, 6 * u), Size(w - 12 * u, 14 * u), CornerRadius(7 * u))
+        }
+        for (i in 1..9) drawRect(p.textPrimary.copy(alpha = 0.35f), Offset(size.width * i / 10 - u, 9 * u), Size(2 * u, 8 * u))
+    }
+}
+
+/** A lit stretch of a [Ladder], 0..1 along it. */
+internal data class Zone(val from: Float, val to: Float, val color: Color)
+
+/** The zone that lights segment [i] of [n]: any part of it is enough, so the smallest reading shows. */
+internal fun List<Zone>.at(i: Int, n: Int): Zone? = firstOrNull { it.from * n < i + 1 - TOUCH && it.to * n > i + TOUCH }
+
+private const val TOUCH = 0.001f
+
+/** Segments in a frame, lit in the colours of [zones]; a [vertical] one goes from the bottom up. [mark]: a white line across, the scale's zero. */
+@Composable
+internal fun Ladder(zones: List<Zone>, modifier: Modifier, vertical: Boolean = false, mark: Float? = null) {
+    val p = LocalGr.current
+    val lit = zones.filter { it.from < it.to }
+    Canvas(modifier) {
+        val u = px(1).toPx()
+        val length = if (vertical) size.height else size.width
+        fun part(from: Float, to: Float, inset: Float) =
+            if (vertical) Rect(inset, length - to, size.width - inset, length - from) else Rect(from, inset, to, size.height - inset)
+        for (z in lit) drawNativeRoundRect(part(length * z.from, length * z.to, 2 * u), 6 * u, blurPaint(z.color.copy(alpha = 0.45f), 26 * u))
+        frame(p.textPrimary.copy(alpha = 0.2f), u)
+        for (z in lit) part(length * z.from, length * z.to, -u).let { clipRect(it.left, it.top, it.right, it.bottom) { frame(z.color, u) } }
+        val pad = 7 * u
+        val n = ((length - 2 * pad) / (SEGMENT * u)).toInt()
+        val step = (length - 2 * pad) / n
+        for (i in 0 until n) {
+            val z = lit.at(i, n)
+            val at = pad + i * step
+            val color = z?.run { lerp(p.cardBottom, color, 0.6f + 0.4f * (((i + 1f) / n - from) / (to - from)).coerceIn(0f, 1f)) } ?: p.track
+            part(at + step * 0.25f, at + step * 0.75f, 6 * u).let { drawRoundRect(color, it.topLeft, it.size, CornerRadius(2 * u)) }
+        }
+        if (mark != null) part(length * mark - 1.5f * u, length * mark + 1.5f * u, -5 * u).let { drawRect(p.textPrimary, it.topLeft, it.size) }
+    }
+}
+
+/** The pitch of a [Ladder]'s segments, mockup px. */
+private const val SEGMENT = 11f
+
+private fun DrawScope.frame(color: Color, u: Float) =
+    drawRoundRect(color, Offset(u, u), Size(size.width - 2 * u, size.height - 2 * u), CornerRadius(8 * u), Stroke(2 * u))

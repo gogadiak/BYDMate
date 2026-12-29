@@ -4,6 +4,7 @@ import android.graphics.BlurMaskFilter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -16,11 +17,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 
 /** The card radius of the mockup (SPEC §5), in mockup px: 17 dp. */
 internal const val GR_CARD_RADIUS = 34f
@@ -70,13 +74,17 @@ private fun cardSurface(p: GrPalette, radius: Float, material: GrMaterial): Modi
 
 /* ---------------------------------------------------------------- blur helpers */
 
-/** A native paint whose shape is blurred like a CSS shadow / glow with blur [cssBlur] (device px). */
-internal fun blurPaint(color: Color, cssBlur: Float): android.graphics.Paint =
+/** A native paint whose shape, or its outline [stroke] wide, is blurred like a CSS shadow / glow with blur [cssBlur] (device px). */
+internal fun blurPaint(color: Color, cssBlur: Float, stroke: Float? = null): android.graphics.Paint =
     android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color.toArgb()
         // CSS blur B is a Gaussian with sigma B/2; BlurMaskFilter radius r has sigma 0.57735·r + 0.5.
         val radius = ((cssBlur / 2f - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
         maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
+        if (stroke != null) {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = stroke
+        }
     }
 
 internal fun DrawScope.drawNativeRoundRect(r: Rect, radius: Float, paint: android.graphics.Paint) {
@@ -102,6 +110,32 @@ internal fun Modifier.grPill(fill: Color, edge: Color, radius: Float): Modifier 
         onDrawBehind {
             drawRoundRect(fill, cornerRadius = CornerRadius(r))
             drawPath(highlight, edge)
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- the lit look (owner's pictures, 2026-12-29) */
+
+/** Where the figures, tiles and bars give light: the weight of that dashboard's big figures; null on the others. */
+internal val LocalGlow = staticCompositionLocalOf<Int?> { null }
+
+/** This text with a soft light of [color] around it, where the dashboard glows. */
+@Composable
+internal fun TextStyle.lit(color: Color): TextStyle =
+    if (LocalGlow.current != null) copy(shadow = Shadow(color.copy(alpha = 0.6f), Offset.Zero, with(LocalDensity.current) { px(26).toPx() })) else this
+
+/** [grTile], where the dashboard glows with a bright rim that lights both its sides. */
+@Composable
+internal fun Modifier.glowTile(color: Color, radius: Float = GR_TILE_R): Modifier = this then if (LocalGlow.current == null) Modifier.grTile(color) else remember(color, radius) {
+    Modifier.drawWithCache {
+        val u = px(1).toPx()
+        val r = CornerRadius(px(radius).toPx())
+        val halo = blurPaint(color.copy(alpha = 0.5f), 26 * u, stroke = 7 * u)
+        val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.17f), color.copy(alpha = 0.07f)))
+        onDrawBehind {
+            drawRoundRect(fill, cornerRadius = r)
+            drawNativeRoundRect(Rect(Offset.Zero, size), r.x, halo)
+            drawRoundRect(color.copy(alpha = 0.85f), cornerRadius = r, style = Stroke(2.5f * u))
         }
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -18,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.bydmate.app.R
+import com.bydmate.app.ui.design.LocalGlow
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
@@ -44,12 +46,14 @@ internal fun CompassRose(bearing: Float?, side: Float) {
         letters.mapIndexed { i, l -> measurer.measure(l, if (i == 0) north else other) }
     }
     val line = p.textSecondary
+    val glow = LocalGlow.current != null
     Canvas(Modifier.size(px(side))) {
         val k = size.width / COMPASS
         fun pt(r: Float, a: Double) = Offset(120 * k + r * k * sin(a).toFloat(), 120 * k - r * k * cos(a).toFloat())
         val c = Offset(120 * k, 120 * k)
         val turn = -(bearing ?: 0f)
-        drawCircle(line.copy(alpha = 0.22f), 116 * k, c, style = Stroke(2.5f * k))
+        if (glow) drawCircle(Brush.verticalGradient(listOf(line.copy(alpha = 0.75f), line.copy(alpha = 0.2f))), 115 * k, c, style = Stroke(6 * k))
+        else drawCircle(line.copy(alpha = 0.22f), 116 * k, c, style = Stroke(2.5f * k))
         rotate(turn, c) { dial(line, p.heat, ::pt, c, k) }
         // Letters by their baselines as the mockup sets them: N (120, 48), E (194, 129), S (120, 210), W (46, 129); each
         // goes round with the dial and stays upright.
@@ -59,21 +63,22 @@ internal fun CompassRose(bearing: Float?, side: Float) {
             val at = c + (mid - c).turned(turn)
             drawText(l, topLeft = Offset(at.x - l.size.width / 2f, at.y - l.size.height / 2f))
         }
-        if (bearing != null) {
-            val head = Path().apply {
-                val tip = pt(78f, 0.0); val l = pt(10f, PI / 2); val r = pt(10f, -PI / 2)
-                moveTo(tip.x, tip.y); lineTo(l.x, l.y); lineTo(r.x, r.y); close()
-            }
-            val tail = Path().apply {
-                val tip = pt(78f, PI); val l = pt(10f, PI / 2); val r = pt(10f, -PI / 2)
-                moveTo(tip.x, tip.y); lineTo(l.x, l.y); lineTo(r.x, r.y); close()
-            }
-            drawPath(tail, p.cold)
-            drawPath(head, p.heat)
+        if (bearing != null) for ((way, color) in listOf(PI to p.cold, 0.0 to p.heat)) {
+            val tip = pt(78f, way)
+            val right = pt(10f, PI / 2)
+            drawPath(triangle(tip, right, pt(10f, -PI / 2)), color)
+            if (glow) drawPath(triangle(tip, right, c), Color.Black.copy(alpha = 0.3f)) // its far side in the shade
         }
         drawCircle(p.cardTop, 11 * k, c)
         drawCircle(line, 11 * k, c, style = Stroke(3 * k))
     }
+}
+
+private fun triangle(a: Offset, b: Offset, c: Offset) = Path().apply {
+    moveTo(a.x, a.y)
+    lineTo(b.x, b.y)
+    lineTo(c.x, c.y)
+    close()
 }
 
 /** The turning part of the rose: rings, ticks (N red) and the star, north up. */

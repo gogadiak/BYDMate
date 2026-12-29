@@ -75,6 +75,11 @@ fun grStyle(size: Float, weight: Int, tracking: Float = 0f, color: Color, tnum: 
     fontFeatureSettings = if (tnum) "tnum, cv11, ss01" else "cv11, ss01",
 )
 
+/** A big figure: thin, or where the dashboard glows of its weight, in the light of [halo]. */
+@Composable
+internal fun heroStyle(size: Float, tracking: Float, halo: Color): TextStyle =
+    grStyle(size, LocalGlow.current ?: GrType.W_HERO, tracking, LocalGr.current.textPrimary).lit(halo)
+
 /**
  * Card with the common padding (30 top/bottom, 34 sides): every header sits at the same height.
  * [bottom] lets a crowded card take a little off its bottom only.

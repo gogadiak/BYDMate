@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,7 @@ import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.GrCenterBottom
 import com.bydmate.app.ui.design.GrDashboard
 import com.bydmate.app.ui.design.GraphiteLookState
+import com.bydmate.app.ui.design.LocalGlow
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.SIDE_COLUMN
 import com.bydmate.app.ui.design.px
@@ -88,13 +90,17 @@ internal fun GraphiteCards(
     controls: MusicControls,
     onPeriod: (ChartPeriod) -> Unit,
     modifier: Modifier,
-) = when (GraphiteLookState.dashboard) {
-    GrDashboard.BASIC -> BasicCards(s, music, controls, onPeriod, modifier)
-    GrDashboard.CAR -> CarCards(s, music, controls, modifier)
-    GrDashboard.PANO -> PanoCards(s, music, controls, modifier)
-    GrDashboard.ARC -> ArcCards(s, music, controls, modifier)
-    GrDashboard.DUO -> DuoCards(s, music, controls, modifier)
-    GrDashboard.LEO -> LeoCards(s, music, controls, modifier)
+) = GraphiteLookState.dashboard.let { board ->
+    CompositionLocalProvider(LocalGlow provides board.glow) {
+        when (board) {
+            GrDashboard.BASIC -> BasicCards(s, music, controls, onPeriod, modifier)
+            GrDashboard.CAR -> CarCards(s, music, controls, modifier)
+            GrDashboard.PANO -> PanoCards(s, music, controls, modifier)
+            GrDashboard.ARC -> ArcCards(s, music, controls, modifier)
+            GrDashboard.DUO -> DuoCards(s, music, controls, modifier)
+            GrDashboard.LEO -> LeoCards(s, music, controls, modifier)
+        }
+    }
 }
 
 /**

@@ -1,6 +1,8 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import com.bydmate.app.ui.design.px
@@ -16,3 +18,6 @@ internal fun Modifier.cssLine(line: Float): Modifier = layout { measurable, cons
     val h = px(line).roundToPx()
     layout(placeable.width, h) { placeable.place(0, (h - placeable.height) / 2) }
 }
+
+/** A shape as the mockup writes it: an SVG path. */
+internal fun svgPath(d: String): Path = PathParser().parsePathString(d).toPath()

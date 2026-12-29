@@ -1,13 +1,19 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.glowTile
 import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.lit
+import com.bydmate.app.ui.design.px
 
 /* ---------------------------------------------------------------- the gear letter (owner, 2026-12-01) */
 
@@ -43,3 +49,21 @@ internal fun RangeGear(gear: Int?, modifier: Modifier) {
         modifier = modifier,
     )
 }
+
+/** The gear in a lit tile, [side] mockup px. */
+@Composable
+internal fun GearBadge(gear: Int?, side: Int, modifier: Modifier = Modifier) {
+    val color = LocalGr.current.gearColor(gear)
+    Badge(gearLetter(gear) ?: return, color, side * 0.66f, modifier.size(px(side)).glowTile(color))
+}
+
+/** The drive mode in a lit tile beside the gear's. */
+@Composable
+internal fun ModeBadge(mode: String?, modifier: Modifier = Modifier) {
+    val color = LocalGr.current.modeColor(mode ?: return)
+    Badge(mode, color, 38f, modifier.size(px(122), px(64)).glowTile(color, 18f))
+}
+
+@Composable
+private fun Badge(text: String, color: Color, size: Float, modifier: Modifier) =
+    Box(modifier, Alignment.Center) { OneLine(text, grStyle(size, 700, color = color, tnum = false).lit(color)) }

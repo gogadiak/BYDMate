@@ -13,11 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,21 +26,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
-import com.bydmate.app.fork.range.kwhFromPercent
 import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.GrIcon
+import com.bydmate.app.ui.design.GrTint
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.GraphiteLookState
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
-import com.bydmate.app.ui.design.caption
 import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.heroStyle
+import com.bydmate.app.ui.design.lit
 import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.MusicControls
@@ -53,12 +54,13 @@ private const val GAP = 20f
 /** The cards' row; the picture takes the rest. */
 private const val CARDS_H = 376f
 
-/** The picture's width: it stands at the right edge and fades into the figures on the left. */
+/** The box of what stands over the picture, and the picture itself: at the right edge, fading into the figures on the left. */
+private const val PANO_W = 2496f
+private const val PANO_H = 680f
 private const val PICTURE_W = 1840f
 
-/** The figures' side margin over the picture and the block on the left. */
-private const val SIDE = 52f
-private const val LEFT_W = 1000f
+/** The figures' margins. */
+private const val SIDE = 52
 
 /** The Pano layout: the range over a wide picture of the car, the drive's figures on it, then Temperature, Trip, Climate and Media. */
 @Composable
@@ -79,105 +81,93 @@ private fun Panorama(s: GraphiteCardsState, modifier: Modifier) {
     val filter = remember(p.look, p.photoTint) { ColorFilter.colorMatrix(ColorMatrix(photoMatrix(p.look, p.photoTint))) }
     Box(modifier.grCard(p, photo = true)) {
         Image(
-            painterResource(R.drawable.gr_photo_river), null, Modifier.align(Alignment.CenterEnd).width(px(PICTURE_W)).fillMaxHeight(),
+            painterResource(R.drawable.gr_pano), null, Modifier.align(Alignment.CenterEnd).width(px(PICTURE_W)).fillMaxHeight(),
             contentScale = ContentScale.Crop, colorFilter = filter,
         )
         Canvas(Modifier.fillMaxSize()) {
             fun shade(a: Float) = p.bg.copy(alpha = a)
-            drawRect(Brush.horizontalGradient(0.26f to p.bg, 0.4f to shade(0.72f), 0.6f to shade(0f)))
-            drawRect(Brush.verticalGradient(0f to shade(0.7f), 0.24f to shade(0f), 0.6f to shade(0f), 1f to shade(0.92f)))
+            drawRect(Brush.horizontalGradient(0.263f to p.bg, 0.38f to shade(0.7f), 0.54f to shade(0f)))
+            drawRect(Brush.verticalGradient(0f to shade(0.55f), 0.24f to shade(0f), 0.58f to shade(0f), 0.84f to shade(0.62f), 1f to shade(0.9f)))
         }
-        Range(s, Modifier.width(px(SIDE + LEFT_W)).fillMaxHeight().padding(start = px(SIDE), top = px(44), bottom = px(46)))
-        Health(s, Modifier.align(Alignment.TopEnd).padding(top = px(40), end = px(SIDE)))
-        gearLetter(s.data.gear)?.let {
-            Text(it, Modifier.align(Alignment.TopEnd).padding(top = px(104), end = px(SIDE)).cssLine(120f), maxLines = 1, style = grStyle(120f, GrType.W_ACCENT, color = p.gearColor(s.data.gear), tnum = false))
+        FitScene(PANO_W, PANO_H, Modifier.fillMaxSize()) {
+            Range(s)
+            GearBadge(s.data.gear, 104, Modifier.offset(px(2340), px(104)))
+            CompositionLocalProvider(LocalGr provides rememberPhotoPalette()) {
+                Health(s, Modifier.at(1244, 38, 1200))
+                Drive(s)
+            }
+            // A running route stands on the picture, as it takes Basic's photo card.
+            if (s.guidance.active && GraphiteLookState.galleryMap) NavCard(s.guidance, Modifier.at(1196, 92, 1060, 384))
         }
-        // A running route stands on the picture, as it takes Basic's photo card.
-        if (s.guidance.active && GraphiteLookState.galleryMap) NavCard(s.guidance, Modifier.align(Alignment.TopEnd).offset(px(-240), px(104)).size(px(1060), px(412)))
-        Drive(s, Modifier.align(Alignment.BottomEnd).padding(end = px(SIDE), bottom = px(46)))
     }
 }
 
 /** The total and its split bar, then what the battery and the tank hold. */
 @Composable
-private fun Range(s: GraphiteCardsState, modifier: Modifier) = Column(modifier) {
+private fun Range(s: GraphiteCardsState) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
-    val d = s.data
-    val total = d.totalRangeKm?.takeIf { it > 0 }
-    CardHeader(R.drawable.gr_ic_gauge, stringResource(R.string.home_gr_range_title))
-    Row(Modifier.padding(top = px(18))) {
-        Text(total?.let { grInt(it, lang) } ?: "—", Modifier.cssLine(236f).alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(290f, GrType.W_HERO, -12f, p.textPrimary))
-        Spacer(Modifier.width(px(24)))
-        Text(lang.words.km, Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(48f, 300, color = p.textSecondary, tnum = false))
+    val total = s.data.totalRangeKm?.takeIf { it > 0 }
+    CardHeader(R.drawable.gr_ic_gauge, stringResource(R.string.home_gr_range_title), Modifier.at(SIDE, 40, 700))
+    Row(Modifier.at(SIDE, 84, 900)) {
+        OneLine(total?.let { grInt(it, lang) } ?: "—", heroStyle(290f, -12f, p.electric), Modifier.cssLine(246f).alignByBaseline())
+        OneLine(lang.words.km, grStyle(48f, 300, color = p.textSecondary, tnum = false), Modifier.padding(start = px(30)).alignByBaseline())
     }
-    Spacer(Modifier.weight(1f))
-    RangeBar(total, d.evRangeKm, Modifier)
-    Row(Modifier.padding(top = px(34)), Arrangement.spacedBy(px(84))) {
-        val kwh = kwhFromPercent(d.socPercent, s.capacityKwh, s.soh?.toDouble())?.let { "${grInt(it, lang)} ${lang.words.kwh}" }
-        Source(R.drawable.gr_ic_bolt, p.electric, stringResource(R.string.home_gr_battery), d.socPercent, d.evRangeKm, kwh)
-        if (s.hasFuelTank) {
-            val litres = litresFromPercent(d.fuelPercent, s.tankL)?.let { "${grInt(it, lang)} ${stringResource(R.string.home_gr_litres_long)}" }
-            Source(R.drawable.gr_ic_fuel, p.fuel, stringResource(R.string.home_gr_fuel), d.fuelPercent, d.fuelRangeKm, litres)
-        }
-    }
+    RangeLadder(total, s.data.evRangeKm, Modifier.at(SIDE, 352, 888))
+    Source(s.battery(), R.drawable.gr_ic_bolt, Modifier.at(SIDE, 454, 424))
+    s.tank()?.let { Source(it, it.icon, Modifier.at(516, 454, 424)) }
 }
 
 @Composable
-private fun Source(icon: Int, color: Color, name: String, percent: Int?, km: Int?, left: String?) = Column {
+private fun Source(source: Store, icon: Int, modifier: Modifier) = Column(modifier) {
     val p = LocalGr.current
-    val lang = LocalGrLang.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        GrIcon(icon, 28f, color)
-        Spacer(Modifier.width(px(10)))
-        Text(name, maxLines = 1, softWrap = false, style = grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary, tnum = false))
+    val full by animatedValue(source.share, "panoSource")
+    Ladder(listOf(Zone(0f, full, source.color)), Modifier.fillMaxWidth().height(px(22)))
+    Row(Modifier.padding(top = px(18)), verticalAlignment = Alignment.CenterVertically) {
+        GrIcon(icon, 28f, source.color)
+        Label(source.name, Modifier.padding(start = px(10)))
     }
-    Row(Modifier.padding(top = px(12)), Arrangement.spacedBy(px(18))) {
-        Text(percent?.let { "$it%" } ?: "—", Modifier.cssLine(GrType.ACCENT).alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, p.textPrimary))
-        if (km != null) Text("${grInt(km, lang)} ${lang.words.km}", Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary))
-        if (left != null) Text(left, Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption))
+    // «100% 820 km 83 liters» is a little wider than the bar.
+    Row(Modifier.padding(top = px(14)).wrapContentWidth(Alignment.Start, unbounded = true), Arrangement.spacedBy(px(16))) {
+        Measure(source.text, "", source.color, Modifier.alignByBaseline())
+        source.km?.let { OneLine(it, grStyle(GrType.SMALL, GrType.W_SMALL, color = p.textPrimary), Modifier.alignByBaseline()) }
+        source.left?.let { Caption(it, Modifier.alignByBaseline()) }
     }
 }
-
-/** The greys over the picture go one step up. */
-@Composable
-private fun overPicture(): Color = LocalGr.current.let { lerp(it.textSecondary, it.textPrimary, 0.5f) }
 
 /** SOH, 12 V and insulation in a line over the gear. */
 @Composable
-private fun Health(s: GraphiteCardsState, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(px(36))) {
+private fun Health(s: GraphiteCardsState, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(px(36), Alignment.End)) {
     healthCells(s.data, s.soh, s.v12Low).forEach { (name, value, color) ->
         Row {
-            Text(name, Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = overPicture(), tnum = false))
-            Spacer(Modifier.width(px(10)))
-            Text(value, Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = color))
+            Caption(name, Modifier.alignByBaseline(), LocalGr.current.textSecondary)
+            OneLine(value, grStyle(GrType.SMALL, GrType.W_SMALL, color = color).lit(Color.Black), Modifier.padding(start = px(10)).alignByBaseline())
         }
     }
 }
 
-/** What the drive does now: power (on the charger with the time to full), coolant, the engine while it runs, altitude, heading. */
+/** What the drive does now, straight on the picture like the line over it (owner, 2026-12-29); under the altitude and the heading where the car is. */
 @Composable
-private fun Drive(s: GraphiteCardsState, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(px(56))) {
+private fun Drive(s: GraphiteCardsState) {
     val p = LocalGr.current
-    val lang = LocalGrLang.current
-    val power = powerNow(s.data)
     val place = rememberPlace()
     val rpm = rememberQuantizedRpm(s.data.engineRpm?.let { abs(it) }) ?: 0
-    val coolant = s.power.coolantC
-    Figure(power.title, power.text, stringResource(R.string.home_gr_kw), power.color)
-    if (s.data.chargingStatus == 2) fullIn(s.fullInMinutes()).let { (value, unit) -> Figure(stringResource(R.string.home_gr_full_title), value, unit, p.textPrimary) }
-    Figure(stringResource(R.string.home_gr_coolant), grDeg(coolant, lang), "", p.warnColor(ThermoScale.COOLANT, coolant) ?: p.textPrimary)
-    if (rpm > 0) Figure(stringResource(R.string.home_gr_engine_title), grInt(rpm, lang), "RPM", p.fuel)
-    Figure(stringResource(R.string.home_gr_geo_altitude), place.altitude?.toString() ?: "—", stringResource(R.string.home_gr_geo_m), p.textPrimary)
-    Figure(stringResource(R.string.home_gr_heading), place.heading ?: "—", "", p.textPrimary)
+    Figure(powerNow(s.data).shown, Modifier.at(1380, 488, 230))
+    Figure(coolantNow(s), Modifier.at(1622, 488, 180))
+    Figure(engineNow(s, rpm), Modifier.at(1816, 488, 270))
+    Figure(Shown(stringResource(R.string.home_gr_geo_altitude), place.altitude, stringResource(R.string.home_gr_geo_m), p.textPrimary), Modifier.at(2098, 488, 220))
+    Figure(Shown(stringResource(R.string.home_gr_heading), place.heading?.letters ?: "—", "", p.textPrimary), Modifier.at(2324, 488, 140))
+    Row(Modifier.at(1380, 602, 1064), Arrangement.End, Alignment.CenterVertically) {
+        GpsState(place.fresh)
+        Spacer(Modifier.width(px(48)))
+        GrIcon(R.drawable.gr_ic_pin, 26f, GrTint.PIN)
+        OneLine(place.coordinates, grStyle(GrType.TILE, GrType.W_SMALL, color = p.textPrimary).lit(Color.Black), Modifier.padding(start = px(10)))
+    }
 }
 
 @Composable
-private fun Figure(name: String, value: String, unit: String, color: Color) = Column {
-    val small = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = overPicture(), tnum = false)
-    Text(name, maxLines = 1, softWrap = false, style = small)
-    Row(Modifier.padding(top = px(8))) {
-        Text(value, Modifier.cssLine(GrType.ACCENT).alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, color))
-        if (unit.isNotEmpty()) Text(unit, Modifier.padding(start = px(10)).alignByBaseline(), maxLines = 1, softWrap = false, style = small)
-    }
+private fun Figure(r: Shown, modifier: Modifier) = Column(modifier) {
+    val p = LocalGr.current
+    OneLine(r.title, grStyle(GrType.CAPTION, GrType.W_CHIP, color = p.textSecondary, tnum = false).lit(Color.Black))
+    Measure(r.text, r.unit, r.color, Modifier.padding(top = px(5)), light = if (r.color == p.textPrimary) Color.Black else r.color)
 }

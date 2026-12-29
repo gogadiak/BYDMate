@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.isSpecified
+import kotlin.math.roundToInt
 
 internal fun fitFontSize(maxSize: Float, minSize: Float, step: Float = 2f, fits: (Float) -> Boolean): Float {
     var s = maxSize
@@ -113,7 +115,7 @@ private class FitPolicy(
         shift = if (line == null) 0f else line.firstBaseline - r.firstBaseline
         val w = r.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
         val h = (line?.size?.height ?: r.size.height).coerceIn(constraints.minHeight, constraints.maxHeight)
-        return layout(w, h) {}
+        return layout(w, h, mapOf(FirstBaseline to (r.firstBaseline + shift).roundToInt())) {}
     }
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =

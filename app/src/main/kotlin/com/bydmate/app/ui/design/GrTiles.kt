@@ -81,7 +81,7 @@ internal fun GrTile(
         modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .grPress(enabled, onClick)
-            .then(if (on) Modifier.grLitTile(accent) else Modifier.grTile(rest, grey = true)),
+            .then(if (!on) Modifier.grTile(rest, grey = true) else if (LocalGlow.current != null) Modifier.glowTile(accent) else Modifier.grLitTile(accent)),
         horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = if (on) litInk(accent) else rest

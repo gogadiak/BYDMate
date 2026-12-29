@@ -20,12 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.ui.design.CardBody
@@ -33,6 +31,7 @@ import com.bydmate.app.ui.design.CardHeader
 import com.bydmate.app.ui.design.FitText
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.glowTile
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.grTile
 import com.bydmate.app.ui.design.px
@@ -140,10 +139,9 @@ private fun AxleCar(rear: Boolean) {
     }
 }
 
-private fun carPath(d: String): Path = PathParser().parsePathString(d).toPath()
-private val CAR_BODY = carPath("M18 2 Q29 2 29.5 10 V46 Q29.5 52 24 52 H12 Q6.5 52 6.5 46 V10 Q7 2 18 2 Z")
-private val CAR_GLASS_FRONT = carPath("M10 17 Q18 13 26 17 L24.5 22 Q18 20 11.5 22 Z")
-private val CAR_GLASS_REAR = carPath("M11.5 41 Q18 43 24.5 41 L25.5 45 Q18 47.5 10.5 45 Z")
+private val CAR_BODY = svgPath("M18 2 Q29 2 29.5 10 V46 Q29.5 52 24 52 H12 Q6.5 52 6.5 46 V10 Q7 2 18 2 Z")
+private val CAR_GLASS_FRONT = svgPath("M10 17 Q18 13 26 17 L24.5 22 Q18 20 11.5 22 Z")
+private val CAR_GLASS_REAR = svgPath("M11.5 41 Q18 43 24.5 41 L25.5 45 Q18 47.5 10.5 45 Z")
 
 /** Fill of [t] on [scale]'s thermometer, from its cold end (0) to its hot end (1). */
 internal fun arcFraction(scale: ThermoScale, t: Int?): Float? =
@@ -154,7 +152,8 @@ internal fun arcFraction(scale: ThermoScale, t: Int?): Float? =
 internal fun TempTile(scale: ThermoScale, t: Int?, modifier: Modifier, side: Float = 0f, unit: String = "°C") {
     val p = LocalGr.current
     val warn = p.warnColor(scale, t)
-    Box(modifier.grTile(warn ?: p.textSecondary, grey = warn == null).padding(horizontal = px(side)), contentAlignment = Alignment.Center) {
+    val tile = if (warn != null) Modifier.glowTile(warn) else Modifier.grTile(p.textSecondary, grey = true)
+    Box(modifier.then(tile).padding(horizontal = px(side)), contentAlignment = Alignment.Center) {
         TempValue(t, warn ?: p.textPrimary, unit)
     }
 }

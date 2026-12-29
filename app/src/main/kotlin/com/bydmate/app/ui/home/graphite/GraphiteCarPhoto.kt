@@ -1,14 +1,11 @@
 package com.bydmate.app.ui.home.graphite
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
@@ -18,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -31,12 +27,12 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import com.bydmate.app.R
-import com.bydmate.app.ui.design.GR_TILE_R
 import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.blurPaint
 import com.bydmate.app.ui.design.caption
+import com.bydmate.app.ui.design.glowTile
 import com.bydmate.app.ui.design.grPress
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
@@ -50,8 +46,8 @@ internal const val CAR_PHOTO_W = 659
 internal const val CAR_PHOTO_H = 1026
 
 /** Where the picture shows the tyres (FL, FR, RL, RR) and the mirrors. */
-private val TYRES = listOf(Rect(4f, 172f, 50f, 350f), Rect(603f, 172f, 650f, 350f), Rect(4f, 643f, 50f, 826f), Rect(603f, 643f, 650f, 826f))
-private val MIRRORS = listOf(Rect(16f, 378f, 66f, 440f), Rect(588f, 378f, 638f, 440f))
+private val TYRES = listOf(Rect(20f, 171f, 51f, 349f), Rect(603f, 171f, 634f, 349f), Rect(20f, 643f, 51f, 826f), Rect(603f, 643f, 634f, 826f))
+private val MIRRORS = listOf(Rect(16f, 378f, 65f, 440f), Rect(589f, 378f, 638f, 440f))
 
 /** The car; a [low] tyre and, while they [heat], the mirrors glow orange: the same picture once more, tinted. */
 @Composable
@@ -79,7 +75,7 @@ private fun glowMatrix(color: Color): ColorMatrix = ColorMatrix(
     floatArrayOf(color.red, color.green, color.blue).flatMap { c -> listOf(0.51f * c, 1f * c, 0.19f * c, 0f, 38f * c) }.toFloatArray() + floatArrayOf(0f, 0f, 0f, 1f, 0f),
 )
 
-/** Tyre [i] by its wheel: the pressure and the temperature, on the outer side; a [low] one on an orange plate at the wheel. A tap opens «Tyre sensors». */
+/** Tyre [i] by its wheel: the pressure and the temperature, on the outer side; a [low] one in a lit orange tile. A tap opens «Tyre sensors». */
 @Composable
 internal fun Tyre(d: HomeData, i: Int, low: Boolean) {
     val p = LocalGr.current
@@ -87,19 +83,17 @@ internal fun Tyre(d: HomeData, i: Int, low: Boolean) {
     val open = LocalOpenTyres.current
     val tap = if (open != null) Modifier.grPress(onClick = open) else Modifier
     val top = if (i < 2) 254 else 728
+    val side = if (left) 88 else 984
     if (!low) {
-        TyreFigures(d, i, p.textPrimary, Modifier.at(if (left) 34 else 996, top, 270).then(tap))
+        TyreFigures(d, i, p.textPrimary, Modifier.at(side, top, SIDE_ROOM).then(tap))
         return
     }
     val ink = lerp(p.fuel, Color.White, 0.45f)
-    val glass = listOf(p.fuel.copy(alpha = 0.45f), lerp(p.cardBottom, p.fuel, 0.2f))
-    val shape = if (left) RoundedCornerShape(topStart = px(GR_TILE_R), bottomStart = px(GR_TILE_R)) else RoundedCornerShape(topEnd = px(GR_TILE_R), bottomEnd = px(GR_TILE_R))
     Row(
-        Modifier.at(if (left) 34 else 974, top - 16, 292, 124).then(tap)
-            .background(Brush.horizontalGradient(if (left) glass.reversed() else glass), shape).border(px(3), p.fuel, shape).padding(horizontal = px(24)),
+        Modifier.at(if (left) side - 4 else side, top - 16, SIDE_ROOM + 4, 124).then(tap).glowTile(p.fuel).padding(horizontal = px(18)),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        val warning = @Composable { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = ink, modifier = Modifier.size(px(48))) }
+        val warning = @Composable { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = ink, modifier = Modifier.size(px(40))) }
         if (left) warning()
         TyreFigures(d, i, ink, Modifier)
         if (!left) warning()

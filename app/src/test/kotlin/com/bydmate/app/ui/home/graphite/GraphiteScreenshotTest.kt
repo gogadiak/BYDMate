@@ -74,7 +74,7 @@ class GraphiteScreenshotTest {
         }
     }
 
-    /** Every layout but Basic: their values, a drive on the battery and back into it, the charger, a route, every scheme. */
+    /** Every layout but Basic: their values, a drive on the battery and back into it, the charger, a route, hardly anything left, nothing read; every scheme, every material. */
     @Test fun car() = layout(GrDashboard.CAR)
 
     @Test fun pano() = layout(GrDashboard.PANO)
@@ -97,13 +97,30 @@ class GraphiteScreenshotTest {
         home("${id}_recovery", GrLang.EN, state = drive(-42.0))
         home("${id}_charging", GrLang.EN, state = homeSample(charging = true).let { it.copy(data = it.data.copy(engineRpm = 0, batteryPowerKw = -74.1)) })
         home("${id}_route", GrLang.EN, state = s.copy(guidance = longRoute))
+        home("${id}_low", GrLang.EN, state = s.copy(data = s.data.copy(socPercent = 3, fuelPercent = 2, evRangeKm = 4, fuelRangeKm = 9, totalRangeKm = 13)))
+        home("${id}_unread", GrLang.EN, state = unread(s))
         look.selectScales(app, GrScales.BARS)
         home("${id}_bars", GrLang.EN)
         GrScheme.entries.forEach {
             look.selectScheme(app, it)
             home("${id}_scheme_${it.id}", GrLang.EN)
         }
+        GrMaterial.entries.forEachIndexed { i, m ->
+            look.selectScheme(app, GrScheme.entries[i])
+            look.selectMaterial(app, m)
+            home("${id}_material_${m.id}", GrLang.EN)
+        }
     }
+
+    /** An electric car that has not answered yet: nothing is known, no tank. */
+    private fun unread(s: GraphiteCardsState) = s.copy(
+        data = s.data.copy(
+            socPercent = null, fuelPercent = null, evRangeKm = null, fuelRangeKm = null, totalRangeKm = null, batteryTemp = null, batteryTempMin = null, batteryTempMax = null,
+            powerKw = null, engineRpm = null, gear = null, driveMode = null, odometerKm = null, evKm = null, engineKm = null, voltage12v = null, insulationKohm = null,
+            tyreKpa = emptyList(), tyreC = emptyList(),
+        ),
+        tankL = null, power = GrPowertrain(), soh = null,
+    )
 
     @Test fun charging() = listOf(-6.6 to GrLang.RU, -74.1 to GrLang.EN).forEach { (kw, lang) ->
         val s = homeSample(charging = true)

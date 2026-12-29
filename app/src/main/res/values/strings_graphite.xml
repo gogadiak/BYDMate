@@ -121,4 +121,16 @@
     <string name="home_gr_set_gallery">Фото</string>
     <string name="home_gr_set_gallery_photos">Только фото</string>
     <string name="home_gr_set_gallery_route">С маршрутом</string>
+    <string name="home_gr_controls">Управление</string>
+    <string name="home_gr_seat_fl">Переднее левое</string>
+    <string name="home_gr_seat_fr">Переднее правое</string>
+    <string name="home_gr_seat_rl">Заднее левое</string>
+    <string name="home_gr_seat_rr">Заднее правое</string>
+    <string name="home_gr_mileage">Пробег</string>
+    <string name="home_gr_offroad">Бездорожье</string>
+    <string name="home_gr_tachometer">Тахометр</string>
+    <string name="home_gr_front_motor">Перед. мотор</string>
+    <string name="home_gr_front_inverter">Перед. инвертор</string>
+    <string name="home_gr_rear_motor">Задний мотор</string>
+    <string name="home_gr_rear_inverter">Задний инвертор</string>
 </resources>

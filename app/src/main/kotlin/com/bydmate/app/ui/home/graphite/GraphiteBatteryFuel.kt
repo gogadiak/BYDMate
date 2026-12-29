@@ -236,6 +236,17 @@ internal fun healthCells(data: HomeData, sohPercent: Float?, v12Low: Boolean): L
     }
 }
 
+/** The icon of a figure of [healthCells] or [odometers], by its name. */
+@Composable
+internal fun factIcon(name: String): Int = when (name) {
+    "SOH" -> R.drawable.gr_ic_heart
+    stringResource(R.string.home_gr_footer_12v) -> R.drawable.gr_ic_battery
+    stringResource(R.string.home_gr_odo_label) -> R.drawable.gr_ic_road
+    stringResource(R.string.home_gr_ev_label) -> R.drawable.gr_ic_bolt
+    stringResource(R.string.home_gr_hev_label) -> R.drawable.gr_ic_engine
+    else -> R.drawable.gr_ic_shield
+}
+
 /**
  * SOH · 12 V · insulation in the grey tile (owner, 2026-12-10): names grey, values white, centred 40 apart.
  */
