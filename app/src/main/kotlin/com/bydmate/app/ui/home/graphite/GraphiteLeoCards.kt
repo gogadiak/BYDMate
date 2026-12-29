@@ -71,8 +71,7 @@ internal fun LeoCards(s: GraphiteCardsState, music: State<NowPlaying>, controls:
                     val power = powerNow(s.data)
                     CarFromSide(s, power, running = rpm > 0)
                     RangeAndGear(s.data)
-                    EngineFigures(s, rpm)
-                    InTheWindows(s, power)
+                    EngineFigures(s, rpm, power)
                     BatteryLine(s)
                     Health(s)
                 }
@@ -114,9 +113,9 @@ private fun Caption(text: String, modifier: Modifier = Modifier) =
 private fun Value(text: String, color: Color, modifier: Modifier = Modifier) =
     Text(text, modifier.cssLine(GrType.VALUE), maxLines = 1, softWrap = false, style = grStyle(GrType.VALUE, GrType.W_VALUE, color = color))
 
-/** Over the bonnet: the rpm with a small dial (on the charger the time to full) and the coolant. */
+/** Over the bonnet: the rpm with a small dial and the coolant; on the charger the time to full and the power. */
 @Composable
-private fun EngineFigures(s: GraphiteCardsState, rpm: Int) = Column(Modifier.at(560, 40, 400), Arrangement.spacedBy(px(8))) {
+private fun EngineFigures(s: GraphiteCardsState, rpm: Int, power: PowerNow) = Column(Modifier.at(560, 40, 400), Arrangement.spacedBy(px(8))) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val charging = s.data.chargingStatus == 2
@@ -137,8 +136,9 @@ private fun EngineFigures(s: GraphiteCardsState, rpm: Int) = Column(Modifier.at(
     }
     Row(horizontalArrangement = Arrangement.spacedBy(px(10))) {
         val c = s.power.coolantC
-        Caption(stringResource(R.string.home_gr_coolant), Modifier.alignByBaseline())
-        Text(grDeg(c, lang), Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = p.warnColor(ThermoScale.COOLANT, c) ?: p.textPrimary))
+        val (value, color) = if (charging) "${power.text} ${stringResource(R.string.home_gr_kw)}" to power.color else grDeg(c, lang) to (p.warnColor(ThermoScale.COOLANT, c) ?: p.textPrimary)
+        Caption(if (charging) power.title else stringResource(R.string.home_gr_coolant), Modifier.alignByBaseline())
+        Text(value, Modifier.alignByBaseline(), maxLines = 1, softWrap = false, style = grStyle(GrType.SMALL, GrType.W_SMALL, color = color))
     }
 }
 
@@ -159,24 +159,6 @@ private fun RpmDial(rpm: Int) {
         val a = PI * (1 + at)
         drawLine(ink, c, c + Offset(cos(a).toFloat(), sin(a).toFloat()) * (34 * u), 4 * u, StrokeCap.Round)
         drawCircle(ink, 6 * u, c)
-    }
-}
-
-/** On the front door's glass the power, on the rear one's the fuel. */
-@Composable
-private fun InTheWindows(s: GraphiteCardsState, power: PowerNow) {
-    val lang = LocalGrLang.current
-    val fuel = LocalGr.current.fuel
-    val gap = Arrangement.spacedBy(px(6))
-    Column(Modifier.at(1124, 128, 170), gap) {
-        Caption(power.title)
-        FitText("${power.text} ${stringResource(R.string.home_gr_kw)}", grStyle(40f, GrType.W_VALUE, color = power.color), 40f, 26f, Modifier)
-    }
-    if (!s.hasFuelTank) return
-    Column(Modifier.at(1364, 128, 170), gap) {
-        Caption(stringResource(R.string.home_gr_fuel))
-        FitText(s.data.fuelPercent?.let { "$it%" } ?: "—", grStyle(40f, GrType.W_VALUE, color = fuel), 40f, 26f, Modifier)
-        litresFromPercent(s.data.fuelPercent, s.tankL)?.let { Caption("${grInt(it, lang)} ${lang.words.litre}") }
     }
 }
 

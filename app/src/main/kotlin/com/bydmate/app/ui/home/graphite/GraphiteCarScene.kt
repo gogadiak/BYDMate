@@ -103,8 +103,8 @@ private fun Scene(s: GraphiteCardsState) {
     val t = s.power.temps
     val motor = stringResource(R.string.home_gr_motor)
     val inverter = stringResource(R.string.home_gr_inverter)
-    Part(motor, ThermoScale.MOTOR, t?.motorFront, Modifier.at(414, 204, 168, 192))
-    Part(inverter, ThermoScale.INVERTER, t?.inverterFront, Modifier.at(718, 204, 168, 192))
+    Part(motor, ThermoScale.MOTOR, t?.motorFront, Modifier.at(414, 302, 232, 104))
+    Part(inverter, ThermoScale.INVERTER, t?.inverterFront, Modifier.at(654, 302, 232, 104))
     Part(motor, ThermoScale.MOTOR, t?.motorRear, Modifier.at(414, 779, 232, 124))
     Part(inverter, ThermoScale.INVERTER, t?.inverterRear, Modifier.at(654, 779, 232, 124))
     Part(stringResource(R.string.home_gr_battery), ThermoScale.BATTERY, d.batteryTemp, Modifier.at(560, 533, 176, 238), cells = true)

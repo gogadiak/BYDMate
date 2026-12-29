@@ -4,7 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -24,12 +27,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
@@ -40,6 +45,7 @@ import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.px
+import com.bydmate.app.ui.design.words
 import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- the car from the side (owner's picture, 2026-12-29) */
@@ -48,6 +54,9 @@ import kotlin.math.roundToInt
 private val BATTERY = Rect(1014f, 432f, 1396f, 534f)
 private val TANK = Rect(1667f, 288f, 1887f, 396f)
 private const val CELLS = 10
+
+/** The heads of the painted engine's cylinders. */
+private val HEADS = listOf(678f, 712f, 744f, 780f).map { Offset(it, 375f) }
 
 /** The fuel to the engine, the engine's current to the front inverter, the battery's to the wheels. */
 private val FUEL_LINE = FlowWay(listOf(Offset(1655f, 350f), Offset(858f, 350f)))
@@ -81,6 +90,7 @@ internal fun CarFromSide(s: GraphiteCardsState, power: PowerNow, running: Boolea
         val u = size.width / LEO_W
         val n = step.intValue
         if (running) for (way in listOf(FUEL_LINE, GENERATOR)) dots(p.fuel, way, u, n)
+        if (running) fire(p, n, HEADS, 24f, u)
         for (way in listOf(TO_FRONT, TO_REAR)) if (flow != 0) dots(power.color, way, u, n * flow)
         battery(p, u, charge)
         tank(p, u, fuel)
@@ -89,6 +99,7 @@ internal fun CarFromSide(s: GraphiteCardsState, power: PowerNow, running: Boolea
     val inverter = stringResource(R.string.home_gr_inverter)
     Part(inverter, ThermoScale.INVERTER, t?.inverterFront, Modifier.at(878, 438, 120, 98), size = GrType.VALUE)
     Part(inverter, ThermoScale.INVERTER, t?.inverterRear, Modifier.at(1410, 438, 120, 98), size = GrType.VALUE)
+    if (s.hasFuelTank) InTank(d.fuelPercent, litresFromPercent(d.fuelPercent, s.tankL))
     HubTemp(t?.motorFront, 710)
     HubTemp(t?.motorRear, 1682)
 }
@@ -130,8 +141,22 @@ private fun DrawScope.tank(p: GrPalette, u: Float, level: Float) {
         close()
     }
     val walls = Path().apply { addRoundRect(RoundRect(inner.left * u, inner.top * u, inner.right * u, inner.bottom * u, CornerRadius(16 * u))) }
-    val light = Brush.verticalGradient(listOf(lerp(p.fuel, Color.White, 0.35f), p.fuel), top * u, inner.bottom * u)
-    clipPath(walls) { drawPath(fuel, light) }
+    // Dark enough for the figures on it, its surface bright.
+    val light = Brush.verticalGradient(listOf(0.12f, 0.42f).map { lerp(p.fuel, Color.Black, it) }, top * u, inner.bottom * u)
+    clipPath(walls) {
+        drawPath(fuel, light)
+        drawPath(fuel, lerp(p.fuel, Color.White, 0.35f), style = Stroke(5 * u))
+    }
+}
+
+/** How full the tank is, on the fuel in it. */
+@Composable
+private fun InTank(percent: Int?, litres: Int?) = Column(Modifier.at(TANK.left.toInt(), TANK.top.toInt(), TANK.width.toInt(), TANK.height.toInt()), Arrangement.Center, Alignment.CenterHorizontally) {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val shadow = Shadow(p.bg, Offset.Zero, with(LocalDensity.current) { px(8).toPx() })
+    Text(percent?.let { "$it%" } ?: "—", Modifier.cssLine(46f), maxLines = 1, softWrap = false, style = grStyle(GrType.VALUE, GrType.W_VALUE, color = p.textPrimary).copy(shadow = shadow))
+    if (litres != null) Text("${grInt(litres, lang)} ${lang.words.litre}", maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_LABEL, color = p.textPrimary).copy(shadow = shadow))
 }
 
 /** A motor's temperature in the hub of its wheel, centred on [x]. */

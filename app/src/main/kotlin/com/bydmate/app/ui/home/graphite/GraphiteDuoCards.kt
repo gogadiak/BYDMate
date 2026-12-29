@@ -154,41 +154,57 @@ private fun RangeAndGear(d: HomeData, p: GrPalette) {
     }
 }
 
-/** The rest of the readings in two lines: motors, inverters, coolant; the trip, the altitude with the heading, 12 V. */
+/** The rest of the readings in two lines: motors and inverters, front and rear, the coolant; the trip, SOH, insulation, 12 V. */
 @Composable
-private fun Facts(s: GraphiteCardsState, modifier: Modifier) = Row(modifier.grCard(LocalGr.current, 28f).padding(horizontal = px(30)), Arrangement.spacedBy(px(18)), Alignment.CenterVertically) {
+private fun Facts(s: GraphiteCardsState, modifier: Modifier) = Column(modifier.grCard(LocalGr.current, 28f).padding(horizontal = px(30)), Arrangement.spacedBy(px(12), Alignment.CenterVertically)) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val t = s.power.temps
-    val trip = tripTotals(s.trip, s.hasFuelTank, lang)
-    val place = rememberPlace()
-    val m = stringResource(R.string.home_gr_geo_m)
-    fun pair(scale: ThermoScale, a: Int?, b: Int?) = buildAnnotatedString {
-        withStyle(SpanStyle(p.warnColor(scale, a) ?: p.textPrimary)) { append(grDeg(a, lang)) }
-        withStyle(SpanStyle(p.textTertiary)) { append(" / ") }
-        withStyle(SpanStyle(p.warnColor(scale, b) ?: p.textPrimary)) { append(grDeg(b, lang)) }
+    val coolant = s.power.coolantC
+    val row = Modifier.fillMaxWidth()
+    Row(row, Arrangement.SpaceBetween) {
+        Fact(R.drawable.gr_ic_engine, stringResource(R.string.home_gr_motors), axles(ThermoScale.MOTOR, t?.motorFront, t?.motorRear))
+        Fact(R.drawable.gr_ic_chip, stringResource(R.string.home_gr_inverters), axles(ThermoScale.INVERTER, t?.inverterFront, t?.inverterRear))
+        Fact(R.drawable.gr_ic_droplet, stringResource(R.string.home_gr_coolant), AnnotatedString(grDeg(coolant, lang), SpanStyle(p.warnColor(ThermoScale.COOLANT, coolant) ?: p.textPrimary)))
     }
-    val column = Arrangement.spacedBy(px(12))
-    Column(Modifier.weight(1f), column) {
-        Fact(R.drawable.gr_ic_engine, stringResource(R.string.home_gr_motors), pair(ThermoScale.MOTOR, t?.motorFront, t?.motorRear))
-        Fact(R.drawable.gr_ic_route, stringResource(R.string.home_gr_trip_tab), AnnotatedString("${trip.km} ${lang.words.km} · ${trip.time}"))
-    }
-    Column(Modifier.width(px(350)), column) {
-        Fact(R.drawable.gr_ic_chip, stringResource(R.string.home_gr_inverters), pair(ThermoScale.INVERTER, t?.inverterFront, t?.inverterRear))
-        Fact(R.drawable.gr_ic_mountain, stringResource(R.string.home_gr_geo_altitude), AnnotatedString(listOfNotNull("${place.altitude ?: "—"} $m", place.heading).joinToString(" · ")))
-    }
-    Column(Modifier.width(px(200)), column) {
-        val c = s.power.coolantC
-        Fact(R.drawable.gr_ic_droplet, stringResource(R.string.home_gr_coolant), AnnotatedString(grDeg(c, lang), SpanStyle(p.warnColor(ThermoScale.COOLANT, c) ?: p.textPrimary)))
-        val volts = s.data.voltage12v?.takeIf { it.isFinite() }?.let { voltageText(it, lang) } ?: "—"
-        Fact(R.drawable.gr_ic_battery, stringResource(R.string.home_gr_footer_12v), AnnotatedString(volts, SpanStyle(if (s.v12Low) p.heat else p.textPrimary)))
+    Row(row, Arrangement.spacedBy(px(24))) {
+        val trip = tripTotals(s.trip, s.hasFuelTank, lang)
+        Fact(R.drawable.gr_ic_route, "", AnnotatedString("${trip.km} ${lang.words.km} · ${trip.time}"), Modifier.weight(1f))
+        val volts = stringResource(R.string.home_gr_footer_12v)
+        healthCells(s.data, s.soh, s.v12Low).forEach { (name, value, color) ->
+            val icon = when (name) {
+                "SOH" -> R.drawable.gr_ic_heart
+                volts -> R.drawable.gr_ic_battery
+                else -> R.drawable.gr_ic_shield
+            }
+            Fact(icon, name, AnnotatedString(value, SpanStyle(color)))
+        }
     }
 }
 
+/** «F 31° / R 14°»: the front and the rear axle's temperature on [scale]. */
 @Composable
-private fun Fact(icon: Int, name: String, value: AnnotatedString) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(px(12)), Alignment.CenterVertically) {
+private fun axles(scale: ThermoScale, front: Int?, rear: Int?): AnnotatedString {
+    val p = LocalGr.current
+    val lang = LocalGrLang.current
+    val f = stringResource(R.string.home_gr_axle_front)
+    val r = stringResource(R.string.home_gr_axle_rear)
+    return buildAnnotatedString {
+        fun axle(letter: String, t: Int?) {
+            withStyle(SpanStyle(p.textSecondary)) { append("$letter ") }
+            withStyle(SpanStyle(p.warnColor(scale, t) ?: p.textPrimary)) { append(grDeg(t, lang)) }
+        }
+        axle(f, front)
+        withStyle(SpanStyle(p.textTertiary)) { append(" / ") }
+        axle(r, rear)
+    }
+}
+
+/** An icon, its [name] unless the figure says enough, the [value]. */
+@Composable
+private fun Fact(icon: Int, name: String, value: AnnotatedString, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(px(12)), Alignment.CenterVertically) {
     val p = LocalGr.current
     GrIcon(icon, 28f, p.textSecondary)
-    Text(name, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.textSecondary, tnum = false))
+    if (name.isNotEmpty()) Text(name, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.textSecondary, tnum = false))
     FitText(value, grStyle(GrType.TILE, GrType.W_SMALL, color = p.textPrimary), GrType.TILE, 20f, Modifier.weight(1f, fill = false), lineBox = true)
 }

@@ -1,28 +1,40 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.bydmate.app.R
 import com.bydmate.app.ui.design.GR_TILE_R
 import com.bydmate.app.ui.design.GrPalette
 import com.bydmate.app.ui.design.LocalGr
+import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.home.HomeData
 import kotlinx.coroutines.delay
 
@@ -57,7 +69,7 @@ internal fun rememberSteps(on: Boolean): IntState {
     return step
 }
 
-/** The engine's cylinders, the fuel running to them and the battery's power along the other sill ([flow] as [powerFlow]). */
+/** Under the Car's bonnet the engine, the fuel running to it and the battery's power along the other sill ([flow] as [powerFlow]). */
 @Composable
 internal fun Motion(running: Boolean, flow: Int, power: Color) {
     val p = LocalGr.current
@@ -66,13 +78,32 @@ internal fun Motion(running: Boolean, flow: Int, power: Color) {
         val u = size.width / SCENE_W
         val n = step.intValue
         if (running) {
-            val c = Offset(650 * u, 256 * u)
-            drawCircle(Brush.radialGradient(listOf(p.fuel.copy(alpha = 0.42f), Color.Transparent), c, 210 * u), 210 * u, c)
+            val c = Offset(650 * u, 200 * u)
+            drawCircle(Brush.radialGradient(listOf(p.fuel.copy(alpha = 0.5f), Color.Transparent), c, 250 * u), 250 * u, c)
         }
-        engine(p, u, n.takeIf { running })
         if (flow != 0) dots(power, POWER_WAY, u, n * flow)
         if (running) dots(p.fuel, FUEL_WAY, u, n)
     }
+    val plate = RoundedCornerShape(px(GR_TILE_R))
+    val rim = if (running) p.fuel.copy(alpha = 0.7f) else p.textPrimary.copy(alpha = 0.16f)
+    Box(Modifier.at(500, 108, 300, 184).background(lerp(p.bg, p.fuel, if (running) 0.07f else 0f), plate).border(px(2), rim, plate), Alignment.Center) {
+        Image(painterResource(R.drawable.gr_engine), null, Modifier.size(px(ENGINE.width), px(ENGINE.height)), contentScale = ContentScale.FillBounds, colorFilter = if (running) null else AT_REST)
+    }
+    if (running) Canvas(Modifier.fillMaxSize()) { fire(p, step.intValue, HEADS, 17f, size.width / SCENE_W) }
+}
+
+/** The engine's picture on its plate, and the heads of its cylinders on it. */
+private val ENGINE = Rect(530f, 114f, 769f, 286f)
+private val HEADS = listOf(0.188f, 0.3f, 0.4075f, 0.525f).map { Offset(ENGINE.left + ENGINE.width * it, ENGINE.top + ENGINE.height * 0.427f) }
+
+/** Grey and dim. */
+private val AT_REST = ColorFilter.colorMatrix(ColorMatrix(FloatArray(20) { i -> if (i == 18) 1f else if (i < 15) floatArrayOf(0.19f, 0.36f, 0.07f, 0f, 0f)[i % 5] else 0f }))
+
+/** The fire of a four in a line on its picture: [step] lights its [heads], nose to gearbox, in turn, each cools over the other three. */
+internal fun DrawScope.fire(p: GrPalette, step: Int, heads: List<Offset>, r: Float, u: Float) = heads.forEachIndexed { i, head ->
+    val heat = floatArrayOf(0.9f, 0.4f, 0.12f, 0f)[(step - FIRING.indexOf(i)).mod(4)]
+    val light = Brush.radialGradient(0f to lerp(p.fuel, Color.White, 0.75f).copy(alpha = heat), 0.5f to p.fuel.copy(alpha = heat * 0.6f), 1f to Color.Transparent, center = head * u, radius = r * u)
+    drawCircle(light, r * u, head * u, blendMode = BlendMode.Plus)
 }
 
 /** A flow's way: a broken line through [points], mockup px. */
@@ -93,7 +124,7 @@ internal class FlowWay(private val points: List<Offset>) {
 
 /** On the Car: the battery's power along the left sill, the fuel from the tank along the right one to the engine. */
 private val POWER_WAY = FlowWay(listOf(Offset(403f, 855f), Offset(403f, 300f)))
-private val FUEL_WAY = FlowWay(listOf(Offset(897f, 860f), Offset(897f, 160f), Offset(718f, 160f)))
+private val FUEL_WAY = FlowWay(listOf(Offset(897f, 860f), Offset(897f, 200f), Offset(808f, 200f)))
 
 /** Glowing dots every [PITCH] along [way], [n] steps on (back for a negative one); [u]: px of the screen in one of the mockup. */
 internal fun DrawScope.dots(color: Color, way: FlowWay, u: Float, n: Int) {
@@ -104,17 +135,6 @@ internal fun DrawScope.dots(color: Color, way: FlowWay, u: Float, n: Int) {
         drawCircle(color, 4.5f * u, c)
         at += PITCH
     }
-}
-
-/** Four cylinders in a line, nose to cabin; [step] fires them in turn, null = the engine rests. */
-private fun DrawScope.engine(p: GrPalette, u: Float, step: Int?) {
-    val on = step != null
-    val rim = if (on) p.fuel else p.textTertiary
-    val box = Offset(590 * u, 111 * u)
-    val r = CornerRadius(GR_TILE_R * u)
-    drawRoundRect(lerp(p.cardBottom, rim, if (on) 0.2f else 0.04f), box, Size(120 * u, 288 * u), r)
-    drawRoundRect(rim.copy(alpha = if (on) 0.7f else 0.2f), box, Size(120 * u, 288 * u), r, style = Stroke(2 * u))
-    for (i in 0..3) cylinder(p, i, step, Offset(650 * u, (160 + i * 64) * u), 28 * u)
 }
 
 /** Cylinder [i] of four, [r] in radius at [c]: [step] fires them in turn, bright, then cooling over the other three; null = the engine rests. */
