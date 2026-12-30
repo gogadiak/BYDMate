@@ -48,7 +48,7 @@ internal fun ArcCards(s: GraphiteCardsState, music: State<NowPlaying>, controls:
         Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(px(GAP))) {
             val side = Modifier.width(px(SIDE_W)).fillMaxHeight()
             CarHealthCard(s, side)
-            Dial(s, Modifier.weight(1f).fillMaxHeight())
+            Dial(s, Modifier.weight(1f).fillMaxHeight().grCard(LocalGr.current).padding(vertical = px(24)))
             Column(side, Arrangement.spacedBy(px(GAP))) {
                 val card = Modifier.fillMaxWidth().weight(1f)
                 if (s.guidance.active && GraphiteLookState.galleryMap) NavCard(s.guidance, card, narrow = true)
@@ -71,7 +71,7 @@ internal fun ArcCards(s: GraphiteCardsState, music: State<NowPlaying>, controls:
 private fun CarHealthCard(s: GraphiteCardsState, modifier: Modifier) = CardBody(modifier, bottom = 34) {
     val p = LocalGr.current
     val coolant = s.power.coolantC
-    CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title))
+    TempsHeader(s.data, s.power)
     TempsGrid(s.data, s.power, TempsColumns.NARROW, Modifier.fillMaxWidth().height(px(324)).padding(top = px(12)))
     Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(12)), Arrangement.SpaceBetween) {
         val line = @Composable { Box(Modifier.fillMaxWidth().height(px(1)).background(p.divider)) }
@@ -81,7 +81,7 @@ private fun CarHealthCard(s: GraphiteCardsState, modifier: Modifier) = CardBody(
             TempValue(coolant, p.warnColor(ThermoScale.COOLANT, coolant) ?: p.textPrimary, "°")
         }
         line()
-        Cells(healthCells(s.data, s.soh, s.v12Low), Alignment.CenterHorizontally, Modifier.fillMaxWidth().height(px(100)).grTile(p.textSecondary, grey = true).padding(horizontal = px(30)))
+        Cells(healthCells(s.data, s.soh, s.v12Low), Alignment.CenterHorizontally, Modifier.fillMaxWidth().height(px(100)).grTile().padding(horizontal = px(30)))
         val mileage = odometers(s.data).map { (name, km) -> Triple(name, "$km ${LocalGrLang.current.words.km}", p.textPrimary) }
         if (mileage.isNotEmpty()) Label(stringResource(R.string.home_gr_mileage))
         Cells(mileage, Alignment.Start, Modifier.fillMaxWidth())

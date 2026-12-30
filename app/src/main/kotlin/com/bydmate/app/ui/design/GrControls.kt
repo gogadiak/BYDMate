@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 @Composable
 internal fun GrFigure(caption: String, value: String, unit: String, modifier: Modifier = Modifier, ink: Color = LocalGr.current.textPrimary) {
     val p = LocalGr.current
-    Column(modifier.grTile(p.textSecondary, grey = true).padding(horizontal = px(22), vertical = px(14)), Arrangement.Center) {
+    Column(modifier.grTile().padding(horizontal = px(22), vertical = px(14)), Arrangement.Center) {
         Text(caption, maxLines = 1, overflow = TextOverflow.Ellipsis, style = grStyle(GrType.NOTE, GrType.W_CAPTION, color = p.caption, tnum = false))
         Row(verticalAlignment = Alignment.Bottom) {
             FitText(value, grStyle(FIGURE, GrType.W_SMALL, color = ink), FIGURE, 24f, Modifier.weight(1f, fill = false), lineBox = true)
@@ -43,7 +43,7 @@ internal fun GrField(
     val p = LocalGr.current
     if (label.isNotEmpty()) GrNote(label, Modifier.padding(bottom = px(8)))
     BasicTextField(
-        value, onChange, Modifier.fillMaxWidth().height(px(FIELD_H)).grTile(if (bad) p.heat else p.textSecondary, grey = !bad), singleLine = true,
+        value, onChange, Modifier.fillMaxWidth().height(px(FIELD_H)).grTile(p.heat.takeIf { bad }), singleLine = true,
         textStyle = grStyle(GrType.TILE, GrType.W_LABEL, color = p.textPrimary), cursorBrush = SolidColor(p.highlight), keyboardOptions = keyboard,
         decorationBox = { field -> Box(Modifier.padding(horizontal = px(22)), contentAlignment = Alignment.CenterStart) { field() } },
     )
@@ -52,7 +52,7 @@ internal fun GrField(
 /** A quiet block inside a card or a window: a [color]'s tile around [content], grey by default. */
 @Composable
 internal fun GrBlock(modifier: Modifier = Modifier, color: Color? = null, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.fillMaxWidth().grTile(color ?: LocalGr.current.textSecondary, grey = color == null).padding(horizontal = px(26), vertical = px(18)),
+    modifier.fillMaxWidth().grTile(color).padding(horizontal = px(26), vertical = px(18)),
     Arrangement.spacedBy(px(10)), content = content,
 )
 

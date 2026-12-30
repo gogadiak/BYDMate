@@ -17,9 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
@@ -37,8 +36,8 @@ import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.lit
 import com.bydmate.app.ui.design.px
+import com.bydmate.app.ui.home.HomeData
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** The scene's own box, mockup px; a lower card shows it smaller. */
 internal const val SCENE_W = 1300f
@@ -85,7 +84,7 @@ private fun Scene(s: GraphiteCardsState) {
 
 /**
  * What stands on the body itself, straight on the picture and within its lines, where the owner put it (2026-12-29): the
- * front motor and inverter in the bonnet's rear corners, wheel and wipers in the windscreen, the battery in the hatch, the
+ * coolant on the engine's cover, the front motor and inverter in the bonnet's rear corners, wheel and wipers in the windscreen, the battery in the hatch, the
  * seats beside it on the roof, the rear motor and inverter behind them, the rear glass at the tail.
  */
 @Composable
@@ -97,7 +96,8 @@ private fun OnTheCar(s: GraphiteCardsState, climate: ClimateState, act: ClimateA
     Part(inverter, ThermoScale.INVERTER, t?.inverterFront, Modifier.at(746, 223, 154, 100))
     Part(motor, ThermoScale.MOTOR, t?.motorRear, Modifier.at(486, 790, 136, 100))
     Part(inverter, ThermoScale.INVERTER, t?.inverterRear, Modifier.at(678, 790, 136, 100))
-    Part(stringResource(R.string.home_gr_battery), ThermoScale.BATTERY, s.data.batteryTemp, Modifier.at(572, 528, 155, 228), cells = true)
+    Part(stringResource(R.string.home_gr_coolant), ThermoScale.COOLANT, s.power.coolantC, Modifier.at(549, 160, 201, 94))
+    Part(stringResource(R.string.home_gr_battery), ThermoScale.BATTERY, s.data.batteryTemp, Modifier.at(572, 528, 155, 228)) { Pack(s.data) }
     HeatKey(climate.wheel, act::toggleWheel, ClimateIcons.WHEEL, R.string.home_gr_cl_wheel, Modifier.at(442, 336, 182, 136))
     HeatKey(climate.wiperService, act::toggleWiper, ClimateIcons.WIPER, R.string.home_gr_cl_wipers, Modifier.at(676, 336, 182, 136))
     RearGlassKey(climate.rearGlass == true, act::toggleRearGlass, Modifier.at(477, 916, 346, 100))
@@ -113,14 +113,14 @@ private fun OnTheCar(s: GraphiteCardsState, climate: ClimateState, act: ClimateA
 /** The temperatures on the body, mockup px: a step under the readings beside it. */
 private const val ON_CAR = 54f
 
-/** A part of the car: its name over its temperature, lit past the comfortable band; the battery with its [cells] between them. */
+/** A part of the car: its name over its temperature, lit past the comfortable band; [between] them the battery has its cells. */
 @Composable
-private fun Part(name: String, scale: ThermoScale, t: Int?, modifier: Modifier, cells: Boolean = false) {
+private fun Part(name: String, scale: ThermoScale, t: Int?, modifier: Modifier, between: @Composable () -> Unit = {}) {
     val p = LocalGr.current
     val warn = p.warnColor(scale, t)
     Column(modifier, Arrangement.spacedBy(px(6), Alignment.CenterVertically), Alignment.CenterHorizontally) {
         FitText(name, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption, tnum = false), GrType.CAPTION, 18f, Modifier.padding(horizontal = px(8)))
-        if (cells) Pack(((arcFraction(scale, t) ?: 0f) * PACK_CELLS).roundToInt(), warn ?: p.textTertiary)
+        between()
         FitText(
             grDeg(t, LocalGrLang.current), grStyle(ON_CAR, GrType.W_ACCENT, -1f, warn ?: p.textPrimary).lit(warn ?: Color.Black), ON_CAR, 38f,
             Modifier.padding(horizontal = px(4)).cssLine(ON_CAR),
@@ -128,15 +128,11 @@ private fun Part(name: String, scale: ThermoScale, t: Int?, modifier: Modifier, 
     }
 }
 
-private const val PACK_CELLS = 5
-
-/** The battery's cells, lit from the bottom as far as the temperature goes on its thermometer. */
+/** The battery's charge in its cells, in the colour of its temperature. */
 @Composable
-private fun Pack(lit: Int, color: Color) {
-    val off = LocalGr.current.track
-    Canvas(Modifier.size(px(84), px(88))) {
-        val u = size.width / 84
-        for (i in 0 until PACK_CELLS) drawRoundRect(if (i >= PACK_CELLS - lit) color else off, Offset(0f, i * 18 * u), Size(size.width, 14 * u), CornerRadius(4 * u))
-    }
+private fun Pack(d: HomeData) {
+    val p = LocalGr.current
+    val lit = Brush.horizontalGradient(p.packColors(d.batteryTemp))
+    Canvas(Modifier.size(px(84), px(86))) { chargeCells(d.socPercent, size.toRect(), size.height * 4 / 86, lit, p.track) }
 }
 

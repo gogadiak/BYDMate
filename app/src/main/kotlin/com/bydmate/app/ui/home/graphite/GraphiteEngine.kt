@@ -1,6 +1,8 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,7 +27,6 @@ import com.bydmate.app.ui.design.GrType
 import com.bydmate.app.ui.design.HeaderIcon
 import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
-import com.bydmate.app.ui.design.fs
 import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.grStyle
 import com.bydmate.app.ui.design.grTile
@@ -128,7 +128,7 @@ private fun FullInTile(minutes: Int?) {
     val p = LocalGr.current
     val (value, unit) = fullIn(minutes)
     Row(
-        Modifier.padding(top = px(4)).height(px(GrType.ACCENT)).grTile(p.textSecondary, grey = true).padding(horizontal = px(20)),
+        Modifier.padding(top = px(4)).height(px(GrType.ACCENT)).grTile().padding(horizontal = px(20)),
         verticalAlignment = Alignment.Bottom,
     ) {
         Text(value, maxLines = 1, softWrap = false, style = grStyle(GrType.ACCENT, GrType.W_ACCENT, -1f, p.textPrimary), modifier = Modifier.cssLine(GrType.ACCENT))
@@ -187,7 +187,7 @@ internal fun TempValue(t: Int?, color: Color, unit: String = "°C") {
         if (t != null) {
             Text(
                 unit, maxLines = 1, softWrap = false,
-                style = grStyle(GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary, tnum = false),
+                style = grStyle(if (unit.length > 1) GrType.CAPTION else GrType.SMALL, GrType.W_CAPTION, color = p.textSecondary, tnum = false),
                 modifier = Modifier.padding(start = px(3), top = px(8)),
             )
         }
@@ -196,15 +196,12 @@ internal fun TempValue(t: Int?, color: Color, unit: String = "°C") {
 
 /** «● Running»: a state in its [tint]. */
 @Composable
-private fun StateChip(text: String, tint: Color) {
-    Row(
-        Modifier.clip(RoundedCornerShape(px(20))).background(tint.copy(alpha = 0.10f)).padding(horizontal = px(12)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(px(8)).clip(CircleShape).background(tint))
-        Spacer(Modifier.width(px(8)))
-        Text(text, maxLines = 1, softWrap = false, style = grStyle(GrType.CAPTION, 500, color = tint, tnum = false).copy(lineHeight = fs(26f)))
-    }
+internal fun StateChip(text: String, tint: Color) = Row(
+    Modifier.height(px(38)).clip(CircleShape).background(tint.copy(alpha = 0.13f)).border(px(1.5f), tint.copy(alpha = 0.32f), CircleShape).padding(horizontal = px(15)),
+    Arrangement.spacedBy(px(9)), Alignment.CenterVertically,
+) {
+    Box(Modifier.size(px(9)).lamp(tint, lit = true))
+    OneLine(text, grStyle(GrType.CAPTION, 500, color = tint, tnum = false))
 }
 
 /** The battery's power now: on the charger the charger's, else green out of the battery and blue back into it; [span] is the scale it runs on. */

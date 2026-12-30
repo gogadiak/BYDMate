@@ -99,7 +99,7 @@ internal fun RangeLadder(total: Int?, ev: Int?, modifier: Modifier = Modifier) =
 /** [Cells] on the grey tile at the foot of a card. */
 @Composable
 private fun Plate(cells: List<Triple<String, String, Color>>) =
-    Cells(cells, Alignment.CenterHorizontally, Modifier.fillMaxWidth().height(px(100)).grTile(LocalGr.current.textSecondary, grey = true).padding(horizontal = px(26)))
+    Cells(cells, Alignment.CenterHorizontally, Modifier.fillMaxWidth().height(px(100)).grTile().padding(horizontal = px(26)))
 
 /** Figures side by side, each under its icon and name, a thin line between them. */
 @Composable

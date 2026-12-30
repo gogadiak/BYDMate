@@ -162,7 +162,7 @@ internal fun TripPane(model: TripCardModel, avg: TripAverages, hasFuelTank: Bool
             )
         }
         Row(
-            Modifier.fillMaxWidth().height(px(64)).grTile(p.textSecondary, grey = true).padding(horizontal = px(16)),
+            Modifier.fillMaxWidth().height(px(64)).grTile().padding(horizontal = px(16)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Owner (2026-12-10): the gauge before a short «Avg.» / «Ср.», all at full size.

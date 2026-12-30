@@ -14,7 +14,6 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -54,10 +53,10 @@ private const val RIGHT = 2104
 @Composable
 internal fun DuoCards(s: GraphiteCardsState, music: State<NowPlaying>, controls: MusicControls, modifier: Modifier) =
     Column(modifier, Arrangement.spacedBy(px(GAP))) {
-        FitScene(DUO_W, DUO_H, Modifier.fillMaxWidth().weight(1f)) { Instruments(s) }
+        FitScene(DUO_W, DUO_H, Modifier.fillMaxWidth().weight(1f).grCard(LocalGr.current).padding(px(14))) { Instruments(s) }
         Row(Modifier.fillMaxWidth().height(px(KEYS_H)).grCard(LocalGr.current).padding(start = px(36), end = px(22)), Arrangement.spacedBy(px(24)), Alignment.CenterVertically) {
             ClimateKeys(Modifier.width(px(KEYS_W)))
-            MediaRow(music, controls, Modifier.weight(1f).height(px(212)).grTile(LocalGr.current.textSecondary, grey = true))
+            MediaRow(music, controls, Modifier.weight(1f).height(px(212)).grTile())
         }
     }
 
@@ -66,7 +65,7 @@ private fun Instruments(s: GraphiteCardsState) {
     val p = LocalGr.current
     val d = s.data
     val routed = s.guidance.active && GraphiteLookState.galleryMap
-    if (!routed) Image(painterResource(R.drawable.gr_duo), null, Modifier.at(743, 296, 1009, 378), contentScale = ContentScale.FillBounds)
+    if (!routed) Image(painterResource(R.drawable.gr_duo), null, Modifier.at(979, 336, 560, 338))
     PowerGauge(s)
     EngineGauge(s)
     Column(Modifier.at(798, 0, 900), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -132,7 +131,7 @@ private fun Pocket(cx: Int, source: Store, facts: List<String>) = Column(Modifie
 
 /** The rest of the readings in two lines: motors and inverters, front and rear, the coolant; the trip, SOH, insulation, 12 V. */
 @Composable
-private fun Facts(s: GraphiteCardsState, modifier: Modifier) = Column(modifier.glass(radius = 28f).padding(horizontal = px(30)), Arrangement.spacedBy(px(14), Alignment.CenterVertically)) {
+private fun Facts(s: GraphiteCardsState, modifier: Modifier) = Column(modifier.grTile().padding(horizontal = px(30)), Arrangement.spacedBy(px(14), Alignment.CenterVertically)) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val t = s.power.temps

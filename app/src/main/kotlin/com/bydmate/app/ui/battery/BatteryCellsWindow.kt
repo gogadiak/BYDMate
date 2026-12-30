@@ -88,7 +88,7 @@ private fun Tile(number: Int, mv: Int, level: CellTileLevel?, modifier: Modifier
         CellTileLevel.CRIT -> p.heat
         else -> null
     }
-    Column(modifier.grTile(tint ?: p.textSecondary, grey = tint == null).padding(vertical = px(4)), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.grTile(tint).padding(vertical = px(4)), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("$number", style = grStyle(CELL_NUMBER, GrType.W_CAPTION, color = p.caption))
         Text(if (mv > 0) "$mv" else "—", style = grStyle(GrType.CHIP, GrType.W_LABEL, color = tint ?: p.textPrimary))
     }

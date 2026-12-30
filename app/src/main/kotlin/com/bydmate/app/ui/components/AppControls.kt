@@ -40,7 +40,7 @@ internal fun Modifier.appTile(on: Boolean = false, needs: Boolean = false): Modi
     return when {
         needs -> grTile(p.fuel)
         on -> grLitTile(p.highlight)
-        else -> grTile(p.textSecondary, grey = true)
+        else -> grTile()
     }
 }
 

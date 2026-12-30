@@ -45,7 +45,6 @@ import com.bydmate.app.ui.design.px
 import com.bydmate.app.ui.design.words
 import com.bydmate.app.ui.home.MusicControls
 import com.bydmate.app.ui.home.NowPlaying
-import kotlin.math.abs
 
 /* ---------------------------------------------------------------- the Pano dashboard (owner, 2026-12-29) */
 
@@ -62,14 +61,14 @@ private const val PICTURE_W = 1840f
 /** The figures' margins. */
 private const val SIDE = 52
 
-/** The Pano layout: the range over a wide picture of the car, the drive's figures on it, then Temperature, Trip, Climate and Media. */
+/** The Pano layout: the range over a wide picture of the car, the trip's figures on it, then Temperature, Engine, Climate and Media. */
 @Composable
 internal fun PanoCards(s: GraphiteCardsState, music: State<NowPlaying>, controls: MusicControls, modifier: Modifier) =
     Column(modifier, Arrangement.spacedBy(px(GAP))) {
         Panorama(s, Modifier.fillMaxWidth().weight(1f))
         Row(Modifier.fillMaxWidth().height(px(CARDS_H)), Arrangement.spacedBy(px(GAP))) {
-            TempsCard(s.data, s.power, Modifier.width(px(780)).fillMaxHeight(), TempsColumns.MIDDLE)
-            TripShortCard(s, Modifier.width(px(480)).fillMaxHeight())
+            TempsCard(s.data, s.power, Modifier.width(px(780)).fillMaxHeight())
+            EngineCard(s, Modifier.width(px(480)).fillMaxHeight())
             ClimateWideCard(Modifier.width(px(740)).fillMaxHeight())
             MediaShortCard(music, controls, Modifier.weight(1f).fillMaxHeight())
         }
@@ -146,15 +145,16 @@ private fun Health(s: GraphiteCardsState, modifier: Modifier) = Row(modifier, Ar
     }
 }
 
-/** What the drive does now, straight on the picture like the line over it (owner, 2026-12-29); under the altitude and the heading where the car is. */
+/** The trip straight on the picture like the line over it (owner, 2026-12-30), then the altitude and the heading, under them where the car is. */
 @Composable
 private fun Drive(s: GraphiteCardsState) {
     val p = LocalGr.current
     val place = rememberPlace()
-    val rpm = rememberQuantizedRpm(s.data.engineRpm?.let { abs(it) }) ?: 0
-    Figure(powerNow(s.data).shown, Modifier.at(1380, 488, 230))
-    Figure(coolantNow(s), Modifier.at(1622, 488, 180))
-    Figure(engineNow(s, rpm), Modifier.at(1816, 488, 270))
+    val w = LocalGrLang.current.words
+    val t = tripTotals(s.trip, s.hasFuelTank, LocalGrLang.current)
+    Figure(Shown("${stringResource(R.string.home_gr_trip_tab)} · ${t.time} · ${t.speed} ${w.kmh}", t.km, w.km, p.textPrimary), Modifier.at(1230, 488, 378))
+    Figure(Shown(per100Text(t.kwhPer100, w.kwh), t.kwh, w.kwh, p.electric), Modifier.at(1616, 488, 260))
+    if (s.hasFuelTank) Figure(Shown(per100Text(t.litresPer100, w.litre), t.litres, w.litre, p.fuel), Modifier.at(1892, 488, 190))
     Figure(Shown(stringResource(R.string.home_gr_geo_altitude), place.altitude, stringResource(R.string.home_gr_geo_m), p.textPrimary), Modifier.at(2098, 488, 220))
     Figure(Shown(stringResource(R.string.home_gr_heading), place.heading?.letters ?: "—", "", p.textPrimary), Modifier.at(2324, 488, 140))
     Row(Modifier.at(1380, 602, 1064), Arrangement.End, Alignment.CenterVertically) {

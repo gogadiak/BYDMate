@@ -30,16 +30,16 @@ import androidx.compose.ui.text.TextStyle
 internal const val GR_CARD_RADIUS = 34f
 
 /**
- * The card surface (SPEC §5): a CardTop→CardBottom gradient under the material's texture ([LocalGrMaterial]), a 1 px
- * CardEdge contour and a CardEdgeTop top highlight drawn over the content (so they stay on top of a photo), clipped to
- * [radius], with a `0 24 48 −12` CardOuterGlow shadow. A [photo] card (the gallery) is covered by its picture: no texture.
+ * The card surface (SPEC §5; glass after the owner's pictures of 2026-12-30): a CardTop→CardBottom gradient under the
+ * material's texture ([LocalGrMaterial]) and the light on it, a 2 px metal edge over the content (so it stays on top of a
+ * photo), clipped to [radius], with a `0 24 48 −12` CardOuterGlow shadow. A [photo] card is covered by its picture: no texture, no light, a calmer edge.
  *
  * Remembered per key: a fresh drawWithCache lambda on every call would make an unequal modifier, so each recomposition
  * (the live cards recompose about once a second) would rebuild paints, paths and brushes.
  */
 @Composable
 fun Modifier.grCard(p: GrPalette, radius: Float = GR_CARD_RADIUS, photo: Boolean = false): Modifier {
-    val material = if (photo) GrMaterial.NONE else LocalGrMaterial.current
+    val material = LocalGrMaterial.current.takeIf { !photo }
     return this then remember(p, radius, material) {
         cardShadow(p, radius).clip(RoundedCornerShape(px(radius))).then(cardSurface(p, radius, material))
     }
@@ -54,21 +54,20 @@ private fun cardShadow(p: GrPalette, radius: Float): Modifier = Modifier.drawWit
     onDrawBehind { drawNativeRoundRect(rect, r, shadow) }
 }
 
-private fun cardSurface(p: GrPalette, radius: Float, material: GrMaterial): Modifier = Modifier.drawWithCache {
+/** [material] null: under a photo. */
+private fun cardSurface(p: GrPalette, radius: Float, material: GrMaterial?): Modifier = Modifier.drawWithCache {
     val u = px(1).toPx()
     val r = px(radius).toPx()
     val fill = Brush.verticalGradient(listOf(p.cardTop, p.cardBottom))
-    val texture = materialBrush(material)
-    val topRim = topHighlightPath(size, r, u)
+    val texture = material?.let { materialBrush(it) }
+    val light = if (material != null) size.light(0f to 0.075f, 0.38f to 0.018f, 0.6f to 0f) else null
+    val rim = size.rim(if (material != null) 1f else 0.5f)
     onDrawWithContent {
         drawRect(fill)
         texture?.let { drawRect(it) }
+        light?.let { drawRect(it) }
         drawContent()
-        drawRoundRect(
-            p.cardEdge, topLeft = Offset(u / 2, u / 2), size = Size(size.width - u, size.height - u),
-            cornerRadius = CornerRadius(r - u / 2), style = Stroke(u),
-        )
-        drawPath(topRim, p.cardEdgeTop)
+        drawRim(rim, r, u)
     }
 }
 
@@ -91,7 +90,7 @@ internal fun DrawScope.drawNativeRoundRect(r: Rect, radius: Float, paint: androi
     drawIntoCanvas { it.nativeCanvas.drawRoundRect(r.left, r.top, r.right, r.bottom, radius, radius, paint) }
 }
 
-private fun roundRectPath(rect: Rect, radius: Float): Path =
+internal fun roundRectPath(rect: Rect, radius: Float): Path =
     Path().apply { addRoundRect(RoundRect(rect, CornerRadius(radius.coerceAtLeast(0f)))) }
 
 /** CSS `inset 0 1px 0 color`: the 1 px band along the top that the box shifted down uncovers. */
@@ -130,12 +129,12 @@ internal fun Modifier.glowTile(color: Color, radius: Float = GR_TILE_R): Modifie
     Modifier.drawWithCache {
         val u = px(1).toPx()
         val r = CornerRadius(px(radius).toPx())
-        val halo = blurPaint(color.copy(alpha = 0.5f), 26 * u, stroke = 7 * u)
-        val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.17f), color.copy(alpha = 0.07f)))
+        val halo = blurPaint(color.copy(alpha = 0.6f), 28 * u, stroke = 7 * u)
+        val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.26f), color.copy(alpha = 0.14f)))
         onDrawBehind {
             drawRoundRect(fill, cornerRadius = r)
             drawNativeRoundRect(Rect(Offset.Zero, size), r.x, halo)
-            drawRoundRect(color.copy(alpha = 0.85f), cornerRadius = r, style = Stroke(2.5f * u))
+            drawRoundRect(color.copy(alpha = 0.9f), cornerRadius = r, style = Stroke(2 * u))
         }
     }
 }

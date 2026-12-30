@@ -1,12 +1,20 @@
 package com.bydmate.app.ui.design
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import java.util.Random
 import kotlin.math.abs
 import kotlin.math.floor
@@ -145,3 +153,23 @@ private object TextureImages {
     private fun TextureTile.toImage(): ImageBitmap =
         android.graphics.Bitmap.createBitmap(argb, width, height, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
 }
+
+/* ---------------------------------------------------------------- glass (owner's pictures, 2026-12-30) */
+
+/** White light on a surface from above and a little from the left: its [strengths] along the way. */
+internal fun Size.light(vararg strengths: Pair<Float, Float>): Brush {
+    val way = Offset(0.42f, 0.91f)
+    val reach = way * ((width * way.x + height * way.y) / 2)
+    return white(center - reach, center + reach, strengths.asList())
+}
+
+/** The metal edge: bright at the top left, calm in the middle, a little light at the bottom right; [strength] 1 at its full. */
+internal fun Size.rim(strength: Float = 1f): Brush =
+    white(Offset.Zero, Offset(width, height), listOf(0f to 0.4f * strength, 0.45f to 0.12f * strength, 1f to 0.25f * strength))
+
+private fun white(from: Offset, to: Offset, strengths: List<Pair<Float, Float>>): Brush =
+    ShaderBrush(LinearGradientShader(from, to, strengths.map { (_, alpha) -> Color.White.copy(alpha = alpha) }, strengths.map { it.first }))
+
+/** A 2 px [rim] just inside a box of [radius]; [u] is a mockup px. */
+internal fun DrawScope.drawRim(rim: Brush, radius: Float, u: Float) =
+    drawRoundRect(rim, Offset(u, u), Size(size.width - 2 * u, size.height - 2 * u), CornerRadius(radius - u), style = Stroke(2 * u))

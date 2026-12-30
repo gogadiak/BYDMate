@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,7 +39,7 @@ internal fun TripShortCard(s: GraphiteCardsState, modifier: Modifier) = CardBody
     val w = LocalGrLang.current.words
     val t = tripTotals(s.trip, s.hasFuelTank, LocalGrLang.current)
     CardHeader(R.drawable.gr_ic_route, stringResource(R.string.home_gr_trip_tab)) {
-        FitText("${t.time} · ${t.speed} ${w.kmh}", grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption), GrType.CAPTION, 18f, Modifier.widthIn(max = px(236)))
+        FitText("${t.time} · ${t.speed} ${w.kmh}", grStyle(GrType.CAPTION, GrType.W_CAPTION, color = p.caption), GrType.CAPTION, 18f, Modifier.widthIn(max = px(222)))
     }
     Column(Modifier.fillMaxWidth().weight(1f).padding(top = px(20)), Arrangement.SpaceBetween) {
         Distance(t.km)
@@ -56,28 +57,36 @@ private fun Used(total: String, unit: String, per100: Double?, color: Color, sid
     Per100(per100, unit)
 }
 
-/** The trip's km, a card's main figure. */
+/** The trip's km. */
 @Composable
-internal fun Distance(km: String) = Row {
+internal fun Distance(km: String) = MainFigure(km, LocalGrLang.current.words.km, LocalGr.current.textPrimary, LocalGr.current.textSecondary)
+
+/** A card's main figure in [color] and in its [light]. */
+@Composable
+internal fun MainFigure(text: String, unit: String, color: Color, light: Color = color) = Row {
     val p = LocalGr.current
-    OneLine(km, heroStyle(GrType.HERO, -3f, p.textSecondary), Modifier.alignByBaseline())
-    OneLine(LocalGrLang.current.words.km, grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false), Modifier.padding(start = px(14)).alignByBaseline())
+    OneLine(text, heroStyle(GrType.HERO, -3f, light).copy(color = color), Modifier.alignByBaseline())
+    if (unit.isNotEmpty()) OneLine(unit, grStyle(GrType.HERO_UNIT, 300, color = p.textSecondary, tnum = false), Modifier.padding(start = px(14)).alignByBaseline())
 }
 
 /** «16.9 kWh/100 km». */
 @Composable
-internal fun Per100(value: Double?, unit: String) {
-    val lang = LocalGrLang.current
-    val text = "${value?.let { grDec(it, lang = lang) } ?: "—"} $unit${stringResource(R.string.home_gr_per100)} ${lang.words.km}"
-    FitText(text, grStyle(GrType.CAPTION, GrType.W_CAPTION, color = LocalGr.current.caption), GrType.CAPTION, 18f, Modifier)
+internal fun Per100(value: Double?, unit: String) =
+    FitText(per100Text(value, unit), grStyle(GrType.CAPTION, GrType.W_CAPTION, color = LocalGr.current.caption), GrType.CAPTION, 18f, Modifier)
+
+@Composable
+internal fun per100Text(value: Double?, unit: String): String = LocalGrLang.current.let { lang ->
+    "${value?.let { grDec(it, lang = lang) } ?: "—"} $unit${stringResource(R.string.home_gr_per100)} ${lang.words.km}"
 }
 
-/** The player: the track, then previous, play and next; a tap on the track opens the player. */
+/** The player: the track, its place, then previous, play and next; a tap on the track opens the player. */
 @Composable
 internal fun MediaShortCard(musicState: State<NowPlaying>, controls: MusicControls, modifier: Modifier) = CardBody(modifier) {
     val music = musicState.value
     val open = Modifier.grPress(music.hasTrack) { controls.openSource() }
     CardHeader(R.drawable.gr_ic_note, music.sourceLabel ?: stringResource(R.string.home_gr_media_title), open)
     Track(music, Modifier.fillMaxWidth().weight(1f).then(open))
+    Wave(music, controls::seekTo)
+    Spacer(Modifier.height(px(14)))
     Controls(music, controls, extras = false)
 }

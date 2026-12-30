@@ -24,7 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -81,7 +86,7 @@ internal fun GrTile(
         modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .grPress(enabled, onClick)
-            .then(if (!on) Modifier.grTile(rest, grey = true) else if (LocalGlow.current != null) Modifier.glowTile(accent) else Modifier.grLitTile(accent)),
+            .then(if (!on) Modifier.grTile() else if (LocalGlow.current != null) Modifier.glowTile(accent) else Modifier.grLitTile(accent)),
         horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = if (on) litInk(accent) else rest
@@ -129,13 +134,28 @@ internal fun GrToggle(
 internal const val GR_TILE_R = 24f
 
 /**
- * The one tile (owner, 2026-12-10, «все рамки в едином стиле»): [color] at 6 % and a 1.5 px rim,
- * 30 % for a reading's colour, 10 % for a [grey] tile (the scheme's secondary text); radius 24.
- * No opaque fill, so the card and its material show through on every scheme.
+ * The one tile (owner, 2026-12-10, «все рамки в едином стиле»), radius 24: glass (his pictures, 2026-12-30), or for a
+ * reading's [tint] that colour at 6 % and a 1.5 px rim at 30 %. The card and its material show through on every scheme.
  */
-internal fun Modifier.grTile(color: Color, grey: Boolean = false): Modifier {
+internal fun Modifier.grTile(tint: Color? = null): Modifier {
+    if (tint == null) return then(GLASS)
     val shape = RoundedCornerShape(px(GR_TILE_R))
-    return background(color.copy(alpha = 0.06f), shape).border(px(1.5f), color.copy(alpha = if (grey) 0.10f else 0.30f), shape)
+    return background(tint.copy(alpha = 0.06f), shape).border(px(1.5f), tint.copy(alpha = 0.30f), shape)
+}
+
+/** The light on the pane, its metal edge and a shadow round it, none of it under the pane. */
+private val GLASS = Modifier.drawWithCache {
+    val u = px(1).toPx()
+    val r = GR_TILE_R * u
+    val pane = roundRectPath(Rect(Offset.Zero, size), r)
+    val shadow = blurPaint(Color.Black.copy(alpha = 0.35f), 18 * u)
+    val light = size.light(0f to 0.14f, 0.55f to 0.055f, 1f to 0.035f)
+    val rim = size.rim()
+    onDrawBehind {
+        clipPath(pane, ClipOp.Difference) { drawNativeRoundRect(Rect(Offset(0f, 8 * u), size), r, shadow) }
+        drawPath(pane, light)
+        drawRim(rim, r, u)
+    }
 }
 
 @Composable

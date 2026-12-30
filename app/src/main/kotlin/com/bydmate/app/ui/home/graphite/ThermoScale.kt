@@ -1,7 +1,6 @@
 package com.bydmate.app.ui.home.graphite
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import com.bydmate.app.ui.design.GrPalette
 
@@ -39,6 +38,9 @@ internal fun GrPalette.thermoColor(scale: ThermoScale, c: Int?): Color {
     }
     return heat
 }
+
+/** How hot the hottest of [parts] is past its comfortable band, 0 while none is; null when the car gives no temperature. Cold does not count. */
+internal fun overheat(parts: List<Pair<ThermoScale, Int?>>): Float? = parts.mapNotNull { (scale, c) -> c?.let { thermoTone(scale, it).coerceAtLeast(0f) } }.maxOrNull()
 
 /**
  * A part's colour when it asks for attention (owner, 2026-12-25: quiet while all is well): orange to red past its

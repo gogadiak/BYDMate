@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -63,22 +64,21 @@ internal class GaugeScale(private val span: IntRange, private val step: Int, pri
         listOf(Zone(from, minOf(to, at), low), Zone(maxOf(from, at), to, high)).filter { it.from < it.to }
     }
 
-    /** Every mark's place (0..1), whether it is a labelled one, its colour. */
-    inline fun marks(draw: (at: Float, main: Boolean, color: Color) -> Unit) {
-        val n = (span.last - span.first) * 5 / step
-        for (i in 0..n) draw(i / n.toFloat(), i % 5 == 0, color(span.first + i * step / 5))
+    /** Every mark's place (0..1), whether it is a labelled one, its colour; [parts] of a step between two labels. */
+    inline fun marks(parts: Int = 5, draw: (at: Float, main: Boolean, color: Color) -> Unit) {
+        val n = (span.last - span.first) * parts / step
+        for (i in 0..n) draw(i / n.toFloat(), i % parts == 0, color(span.first + i * step / parts))
     }
 
-    /** The labels, [r] from [centre], on a scale [sweep] degrees round, or on its mirror image; a dark rim keeps them off the needle. */
+    /** The labels, [r] from [centre], on a scale [sweep] degrees round starting at [from], or on its mirror image; a soft shade keeps them off the needle. */
     @Composable
-    fun Labels(centre: Offset, r: Float, style: TextStyle, sweep: Float = SWEEP, mirrored: Boolean = false) {
-        val rim = with(LocalDensity.current) { style.copy(LocalGr.current.metal(0.03f), drawStyle = Stroke(px(6).toPx(), join = StrokeJoin.Round)) }
+    fun Labels(centre: Offset, r: Float, style: TextStyle, sweep: Float = SWEEP, mirrored: Boolean = false, from: Float = FROM) {
+        val shaded = style.copy(shadow = Shadow(LocalGr.current.metal(0.03f), Offset.Zero, with(LocalDensity.current) { px(7).toPx() }))
         for (v in span step step) {
-            val c = polar(r, FROM + sweep * place(v))
+            val c = polar(r, from + sweep * place(v))
             val at = Modifier.offset(px(centre.x + (if (mirrored) -c.x else c.x) - 60), px(centre.y + c.y - 24))
             Box(at.size(px(120), px(48)), Alignment.Center) {
-                OneLine(label(v), rim)
-                OneLine(label(v), style)
+                repeat(3) { OneLine(label(v), shaded) }
             }
         }
     }

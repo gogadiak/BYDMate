@@ -30,4 +30,13 @@ class ThermoToneTest {
     }
 
     @Test fun `an inverter past its raised line goes red`() = assertTrue(thermoTone(ThermoScale.INVERTER, 85) > 0.7f)
+
+    @Test fun `only heat raises the alarm, cold and no data do not`() {
+        assertEquals(null, overheat(listOf(ThermoScale.MOTOR to null)))
+        assertEquals(0f, overheat(listOf(ThermoScale.BATTERY to -30, ThermoScale.MOTOR to 100, ThermoScale.INVERTER to null)))
+        assertEquals(0.5f, overheat(listOf(ThermoScale.BATTERY to -30, ThermoScale.MOTOR to 120)))
+    }
+
+    @Test fun `seventy percent fill three cells and a half`() =
+        assertEquals(listOf(1f, 1f, 1f, 0.5f, 0f), (0..4).map { cellFill(70, it) })
 }

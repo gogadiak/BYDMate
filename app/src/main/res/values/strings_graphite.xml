@@ -17,6 +17,8 @@
     <string name="home_gr_no_music">Нет музыки</string>
     <string name="home_gr_set_material">Материал</string>
     <string name="home_gr_temps_title">Температура</string>
+    <string name="home_gr_temps_normal">Норма</string>
+    <string name="home_gr_temps_high">Перегрев</string>
     <string name="home_gr_coolant">ОЖ</string>
     <string name="home_gr_engine_title">Двигатель</string>
     <string name="home_gr_engine_running">Работает</string>

@@ -127,7 +127,7 @@ private fun Direction(place: Place, modifier: Modifier) {
     val p = LocalGr.current
     val moving = place.moving
     Row(
-        modifier.width(px(DIR_TILE_W)).height(px(DIR_TILE)).grTile(p.textSecondary, grey = true).padding(horizontal = px(TILE_PAD)),
+        modifier.width(px(DIR_TILE_W)).height(px(DIR_TILE)).grTile().padding(horizontal = px(TILE_PAD)),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         GrIcon(if (moving) R.drawable.gr_ic_navigation else R.drawable.gr_ic_parking, 24f, if (moving) p.electric else p.textSecondary)
@@ -168,13 +168,13 @@ private fun AltitudeBlock(place: Place, name: String? = null, title: @Composable
             )
             if (name != null) Caption(name, Modifier.padding(start = px(10), bottom = px(19)))
         }
-        place.climb?.let { ClimbLine(it, GrType.LABEL) }
+        place.climb?.let { ClimbLine(it) }
     }
 }
 
 /** The trip's metres up and down (owner, 2026-12-17): green up, blue down; no thousands separator, as the altitude. */
 @Composable
-internal fun ClimbLine(climb: Climb, size: Float) {
+private fun ClimbLine(climb: Climb) {
     val p = LocalGr.current
     val m = stringResource(R.string.home_gr_geo_m)
     val text = buildAnnotatedString {
@@ -182,7 +182,7 @@ internal fun ClimbLine(climb: Climb, size: Float) {
         append("   ")
         withStyle(SpanStyle(color = p.cold)) { append("↓ ${climb.downM.roundToInt()} $m") }
     }
-    FitText(text, grStyle(size, GrType.W_LABEL, color = p.textSecondary), size, 20f, Modifier)
+    FitText(text, grStyle(GrType.LABEL, GrType.W_LABEL, color = p.textSecondary), GrType.LABEL, 20f, Modifier)
 }
 
 /**
@@ -193,7 +193,7 @@ internal fun ClimbLine(climb: Climb, size: Float) {
 private fun CoordinatesBlock(place: Place, modifier: Modifier) {
     val p = LocalGr.current
     Box(
-        modifier.fillMaxWidth().grTile(p.textSecondary, grey = true).padding(horizontal = px(16), vertical = px(TILE_PAD)),
+        modifier.fillMaxWidth().grTile().padding(horizontal = px(16), vertical = px(TILE_PAD)),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.width(IntrinsicSize.Max)) {

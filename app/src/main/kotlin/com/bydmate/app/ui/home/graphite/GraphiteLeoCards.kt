@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,6 +44,7 @@ import com.bydmate.app.ui.design.LocalGr
 import com.bydmate.app.ui.design.LocalGrLang
 import com.bydmate.app.ui.design.grCard
 import com.bydmate.app.ui.design.grStyle
+import com.bydmate.app.ui.design.grTile
 import com.bydmate.app.ui.design.heroStyle
 import com.bydmate.app.ui.design.lit
 import com.bydmate.app.ui.design.px
@@ -69,15 +69,10 @@ private const val TACHO_W = 560f
 @Composable
 internal fun LeoCards(s: GraphiteCardsState, music: State<NowPlaying>, controls: MusicControls, modifier: Modifier) =
     Column(modifier, Arrangement.spacedBy(px(GAP))) {
-        val p = LocalGr.current
-        Box(Modifier.fillMaxWidth().weight(1f).grCard(p, photo = true).background(p.bg)) {
-            FitScene(LEO_W, LEO_H, Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalGr provides rememberPhotoPalette()) {
-                    CarWithPlates(s)
-                    CarFigures(s)
-                }
-                RangeAndGear(s.data)
-            }
+        FitScene(LEO_W, LEO_H, Modifier.fillMaxWidth().weight(1f).grCard(LocalGr.current)) {
+            CarWithCallouts(s)
+            CarFigures(s)
+            RangeAndGear(s.data)
         }
         Row(Modifier.fillMaxWidth().height(px(CARDS_H)), Arrangement.spacedBy(px(GAP))) {
             // A running route takes the trip's and the tachometer's place.
@@ -119,7 +114,7 @@ private fun CarFigures(s: GraphiteCardsState) {
         healthCells(s.data, s.soh, s.v12Low).forEach { (name, value, color) -> add(Fact(factIcon(name), p.textSecondary, name, value, color)) }
         odometers(s.data).firstOrNull()?.let { (name, value) -> add(Fact(factIcon(name), p.textSecondary, name, "$value $km")) }
     }
-    Column(Modifier.at(2186, 24, 286, 668).glass(radius = 28f).padding(horizontal = px(24), vertical = px(4))) {
+    Column(Modifier.at(2186, 24, 286, 668).grTile().padding(horizontal = px(24), vertical = px(4))) {
         rows.forEachIndexed { i, r ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(px(1)).background(p.divider))
             Column(Modifier.fillMaxWidth().weight(1f), Arrangement.Center, Alignment.End) {

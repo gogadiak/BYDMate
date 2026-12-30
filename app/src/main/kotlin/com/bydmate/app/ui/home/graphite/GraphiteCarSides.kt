@@ -49,14 +49,11 @@ internal fun Sides(s: GraphiteCardsState, rpm: Int) {
     val power = powerNow(d)
     val zero = power.zero
     val kw by animatedValue(power.at, "powerScale")
-    val revs by animatedValue(rpmScaleFraction(rpm), "rpmScale")
-    Ladder(listOf(Zone(minOf(zero, kw), maxOf(zero, kw), power.shown.color)), Modifier.at(306, 398, 24, 278), vertical = true, mark = zero.takeIf { it > 0f })
-    val red = rpmScaleFraction(RED_RPM)
-    Ladder(listOf(Zone(0f, minOf(revs, red), p.fuel), Zone(red, maxOf(revs, red), p.heat)), Modifier.at(970, 398, 24, 278), vertical = true)
+    Ladder(listOf(Zone(minOf(zero, kw), maxOf(zero, kw), power.shown.color)), Modifier.at(34, 259, 24, 556), vertical = true, mark = zero.takeIf { it > 0f })
+    RpmLadder(rpm, Modifier.at(1242, 259, 24, 556), vertical = true)
 
-    Reading(power.shown, Modifier.at(58, 474, SIDE_ROOM), Alignment.End)
-    Reading(engineNow(s, rpm), Modifier.at(1014, 410, SIDE_ROOM))
-    Reading(coolantNow(s), Modifier.at(1014, 554, SIDE_ROOM))
+    Reading(power.shown, Modifier.at(82, 474, SIDE_ROOM))
+    Reading(engineNow(s, rpm), Modifier.at(990, 474, SIDE_ROOM), Alignment.End)
     val mode = d.driveMode ?: return
     Reading(Shown(stringResource(R.string.home_gr_drive), mode, "", p.modeColor(mode)), Modifier.at(34, 904, SIDE_ROOM))
 }

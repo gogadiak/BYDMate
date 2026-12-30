@@ -1,6 +1,8 @@
 package com.bydmate.app.ui.home.graphite
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -11,9 +13,9 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import com.bydmate.app.ui.design.GrPalette
@@ -68,21 +70,37 @@ internal fun Measure(value: String, unit: String, color: Color, modifier: Modifi
     if (unit.isNotEmpty()) Caption(unit, Modifier.padding(start = px(10)).alignByBaseline(), color)
 }
 
-/** A plate of the scheme's dark glass over a picture, its rim grey or alight in [tint]. */
+/** A little lamp: a dot or a step of a scale in [color]; [lit]: it gives light. */
 @Composable
-internal fun Modifier.glass(tint: Color? = null, radius: Float = 22f): Modifier = LocalGr.current.let { p ->
-    this then remember(p, tint, radius) {
-        Modifier.drawWithCache {
-            val u = px(1).toPx()
-            val r = CornerRadius(radius * u)
-            val around = blurPaint(tint?.copy(alpha = 0.3f) ?: Color.Black.copy(alpha = 0.45f), 26 * u)
-            val fill = Brush.verticalGradient(listOf(0.13f to 0.88f, 0.04f to 0.92f).map { (light, a) -> p.metal(light).let { if (tint == null) it else lerp(it, tint, 0.14f) }.copy(alpha = a) })
-            val rim = (tint ?: p.textPrimary).copy(alpha = if (tint == null) 0.16f else 0.7f)
-            onDrawBehind {
-                drawNativeRoundRect(Rect(Offset(0f, if (tint == null) 8 * u else 0f), size), r.x, around)
-                drawRoundRect(fill, cornerRadius = r)
-                drawRoundRect(rim, cornerRadius = r, style = Stroke(1.5f * u))
-            }
+internal fun Modifier.lamp(color: Color, lit: Boolean): Modifier = this then remember(color, lit) {
+    Modifier.drawWithCache {
+        val glow = blurPaint(color, 7 * px(1).toPx())
+        onDrawBehind {
+            if (lit) drawNativeRoundRect(Rect(Offset.Zero, size), size.height / 2, glow)
+            drawRoundRect(color, cornerRadius = CornerRadius(size.height / 2))
         }
     }
+}
+
+/** A thin level [share] full, coloured along its way as [scale] and alight in [light]; [mark]: with a tick at its end, as the place on a scale. Null: unread, the way alone. */
+@Composable
+internal fun LevelBar(share: Float?, scale: List<Color>, light: Color, modifier: Modifier, mark: Boolean = false) {
+    val track = LocalGr.current.track
+    Box(modifier.height(px(8)).then(remember(share, scale, light, track, mark) {
+        Modifier.drawWithCache {
+            val u = px(1).toPx()
+            val r = size.height / 2
+            val lit = Size((size.width * (share ?: 0f)).coerceAtLeast(size.height), size.height)
+            val fill = Brush.horizontalGradient(scale, 0f, size.width)
+            val glow = blurPaint(light.copy(alpha = 0.7f), 12 * u)
+            val tick = Offset((size.width * (share ?: 0f) - 2 * u).coerceIn(0f, size.width - 4 * u), -5 * u)
+            onDrawBehind {
+                drawRoundRect(track, cornerRadius = CornerRadius(r))
+                if (share == null) return@onDrawBehind
+                drawNativeRoundRect(Rect(Offset.Zero, lit), r, glow)
+                drawRoundRect(fill, size = lit, cornerRadius = CornerRadius(r))
+                if (mark) drawRoundRect(lerp(light, Color.White, 0.6f), tick, Size(4 * u, size.height + 10 * u), CornerRadius(2 * u))
+            }
+        }
+    }))
 }

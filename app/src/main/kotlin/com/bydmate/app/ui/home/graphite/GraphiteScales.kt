@@ -174,6 +174,15 @@ internal fun Ladder(zones: List<Zone>, modifier: Modifier, vertical: Boolean = f
     }
 }
 
+/** The engine's [rpm] on a [Ladder], red from [RED_RPM]. */
+@Composable
+internal fun RpmLadder(rpm: Int, modifier: Modifier, vertical: Boolean = false) {
+    val p = LocalGr.current
+    val revs by animatedValue(rpmScaleFraction(rpm), "rpmScale")
+    val red = rpmScaleFraction(RED_RPM)
+    Ladder(listOf(Zone(0f, minOf(revs, red), p.fuel), Zone(red, maxOf(revs, red), p.heat)), modifier, vertical)
+}
+
 /** The pitch of a [Ladder]'s segments, mockup px. */
 private const val SEGMENT = 11f
 

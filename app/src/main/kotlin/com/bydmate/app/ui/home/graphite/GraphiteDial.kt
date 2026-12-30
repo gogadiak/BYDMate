@@ -64,14 +64,14 @@ private const val BAND_W = 68f
 private const val EDGE_R = 334f
 private const val ZONE_R = 317f
 
-/** Battery and fuel as rows of dots, the power and the engine's rpm inside them, round the range; the car on its wire ground under them. */
+/** Battery and fuel as rows of dots, the power and the engine's rpm inside them, round the range; the car under them. */
 @Composable
 internal fun Dial(s: GraphiteCardsState, modifier: Modifier) = FitScene(DIAL_W, DIAL_H, modifier) {
     val p = LocalGr.current
     val lang = LocalGrLang.current
     val rpm = rememberQuantizedRpm(s.data.engineRpm?.let { abs(it) }) ?: 0
     val power = powerNow(s.data)
-    Image(painterResource(R.drawable.gr_arc), null, Modifier.at(0, 450, 1120, 370))
+    Image(painterResource(R.drawable.gr_arc), null, Modifier.at(350, 624, 420, 196))
     val kw = GaugeScale(power.span, if (power.span == CHARGE_KW) 25 else 50, 0, p.cold, p.electric) { grInt(it, lang) }
     val revs = GaugeScale(0..ENGINE_SCALE_RPM, 1_000, RED_RPM, p.fuel, p.heat) { "${it / 1_000}" }
     Half(kw, power.kw, s.battery(), left = true)

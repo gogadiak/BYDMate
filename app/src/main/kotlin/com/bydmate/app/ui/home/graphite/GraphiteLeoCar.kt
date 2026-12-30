@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,8 +27,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntRect
@@ -48,82 +45,75 @@ import kotlin.math.roundToInt
 
 /* ---------------------------------------------------------------- the car and its parts (owner's picture, 2026-12-29) */
 
-/** The Leopard 5 on its wire ground, a plate with a line to each part: mockup px of the LEO card. */
+/** The Leopard 5 on the card's own background, a callout with a line to each part: mockup px of the LEO card. */
 @Composable
-internal fun CarWithPlates(s: GraphiteCardsState) {
-    Image(painterResource(R.drawable.gr_leo), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+internal fun CarWithCallouts(s: GraphiteCardsState) {
+    Image(painterResource(R.drawable.gr_leo), null, Modifier.at(540, 36, 1410, 680))
     val t = s.power.temps
     val names = listOf(R.string.home_gr_front_inverter, R.string.home_gr_front_motor, R.string.home_gr_rear_inverter, R.string.home_gr_rear_motor).map { stringResource(it) }
-    PartPlate(stringResource(R.string.home_gr_coolant), ThermoScale.COOLANT, s.power.coolantC, IntRect(560, 106, 748, 206), way(748, 156, 778, 156, 867, 277))
-    PartPlate(names[0], ThermoScale.INVERTER, t?.inverterFront, IntRect(292, 328, 504, 428), way(504, 378, 570, 378))
-    PartPlate(names[1], ThermoScale.MOTOR, t?.motorFront, IntRect(330, 560, 520, 660), way(520, 610, 566, 610, 622, 566))
-    PartPlate(names[2], ThermoScale.INVERTER, t?.inverterRear, IntRect(1956, 306, 2162, 406), way(1956, 356, 1812, 356))
-    PartPlate(names[3], ThermoScale.MOTOR, t?.motorRear, IntRect(1956, 500, 2162, 600), way(1956, 550, 1936, 550, 1900, 456))
-    PlacePlate()
-    s.tank(LocalGrLang.current.words.litre)?.let { FuelPlate(it) }
-    BatteryPlate(s.battery(), s.data.batteryTemp)
+    PartCallout(stringResource(R.string.home_gr_coolant), ThermoScale.COOLANT, s.power.coolantC, IntRect(560, 106, 748, 206), way(748, 156, 778, 156, 867, 277))
+    PartCallout(names[0], ThermoScale.INVERTER, t?.inverterFront, IntRect(292, 328, 504, 428), way(504, 378, 570, 378))
+    PartCallout(names[1], ThermoScale.MOTOR, t?.motorFront, IntRect(330, 560, 520, 660), way(520, 610, 566, 610, 622, 566))
+    PartCallout(names[2], ThermoScale.INVERTER, t?.inverterRear, IntRect(1956, 306, 2162, 406), way(1956, 356, 1812, 356))
+    PartCallout(names[3], ThermoScale.MOTOR, t?.motorRear, IntRect(1956, 500, 2162, 600), way(1956, 550, 1936, 550, 1900, 456))
+    AltitudeCallout()
+    s.tank(LocalGrLang.current.words.litre)?.let { FuelCallout(it) }
+    BatteryCallout(s.battery(), s.data.batteryTemp)
 }
 
 private fun way(vararg xy: Int): List<Offset> = xy.toList().chunked(2) { (x, y) -> Offset(x.toFloat(), y.toFloat()) }
 
-/** A plate in [box] and under it its line along [way] to the part, in [color]; [tint]: the plate is lit too. */
+/** A callout in [box], no plate behind it, and its calm line along [way] to the part, in [color]; its text stands at the line's end. */
 @Composable
-private fun Plate(box: IntRect, way: List<Offset>, color: Color, tint: Color? = null, content: @Composable ColumnScope.() -> Unit) = Column(
+private fun Callout(box: IntRect, way: List<Offset>, color: Color, content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.at(box.left, box.top, box.width, box.height).drawBehind {
         val u = size.width / box.width
         translate(-box.left * u, -box.top * u) {
             scale(u, u, Offset.Zero) {
                 val line = Path().apply { way.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
-                halo(2.5f, 10f) { w, a -> drawPath(line, color.copy(alpha = a), style = Stroke(w, join = StrokeJoin.Round)) }
-                drawCircle(color.copy(alpha = 0.3f), 13f, way.last())
-                drawCircle(lerp(color, Color.White, 0.35f), 6.5f, way.last())
+                drawPath(line, color.copy(alpha = 0.45f), style = Stroke(2f, join = StrokeJoin.Round))
+                drawCircle(color.copy(alpha = 0.7f), 5f, way.last())
             }
         }
-    }.glass(tint).padding(horizontal = px(20)),
-    Arrangement.spacedBy(px(2), Alignment.CenterVertically), content = content,
+    }.padding(horizontal = px(14)),
+    Arrangement.spacedBy(px(2), Alignment.CenterVertically),
+    if (way.first().x == box.right.toFloat()) Alignment.End else Alignment.Start,
+    content,
 )
 
-/** A part's temperature; past its comfortable band the plate and the line turn with it. */
+/** A part's temperature; past its comfortable band the figure and the line turn with it. */
 @Composable
-private fun PartPlate(name: String, scale: ThermoScale, t: Int?, box: IntRect, way: List<Offset>) {
+private fun PartCallout(name: String, scale: ThermoScale, t: Int?, box: IntRect, way: List<Offset>) {
     val p = LocalGr.current
     val warn = p.warnColor(scale, t)
-    Plate(box, way, warn ?: p.electric, warn) {
-        PlateName(name)
-        PlateFigure(grDeg(t, LocalGrLang.current), warn ?: p.textPrimary)
+    Callout(box, way, warn ?: p.electric) {
+        CalloutName(name)
+        CalloutFigure(grDeg(t, LocalGrLang.current), warn ?: p.textPrimary)
     }
 }
 
 @Composable
-private fun PlateName(name: String) = FitText(name, grStyle(GrType.CAPTION, GrType.W_CHIP, color = LocalGr.current.textSecondary, tnum = false), GrType.CAPTION, 18f, Modifier)
+private fun CalloutName(name: String) = FitText(name, grStyle(GrType.CAPTION, GrType.W_CHIP, color = LocalGr.current.textSecondary, tnum = false), GrType.CAPTION, 18f, Modifier)
 
 @Composable
-private fun PlateFigure(text: String, color: Color) =
+private fun CalloutFigure(text: String, color: Color) =
     Measure(text, "", color, size = GrType.VALUE, light = if (color == LocalGr.current.textPrimary) Color.Transparent else color)
 
-/** The altitude, the heading and the trip's metres up and down: no line, the car is there as a whole. */
+/** The altitude: no line, the car is there as a whole. */
 @Composable
-private fun PlacePlate() {
-    val p = LocalGr.current
-    val place = rememberPlace()
-    Column(Modifier.at(800, 24, 256, 132).glass().padding(horizontal = px(20)), Arrangement.spacedBy(px(2), Alignment.CenterVertically)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(px(10)), verticalAlignment = Alignment.CenterVertically) {
-            GrIcon(R.drawable.gr_ic_mountain, 28f, GrTint.ALTITUDE)
-            Measure(place.altitude, "", p.textPrimary, size = 36f, light = Color.Transparent)
-            Caption(stringResource(R.string.home_gr_geo_m), Modifier.padding(top = px(8)), p.textSecondary)
-        }
-        PlateName(place.heading?.let { "${it.direction} ${it.degrees}" }.orEmpty())
-        place.climb?.let { ClimbLine(it, GrType.CAPTION) }
-    }
+private fun AltitudeCallout() = Row(Modifier.at(800, 40, 256, 60), Arrangement.spacedBy(px(10)), Alignment.CenterVertically) {
+    GrIcon(R.drawable.gr_ic_mountain, 32f, GrTint.ALTITUDE)
+    CalloutFigure(rememberPlace().altitude, LocalGr.current.textPrimary)
+    Caption(stringResource(R.string.home_gr_geo_m), Modifier.padding(top = px(12)), LocalGr.current.textSecondary)
 }
 
 @Composable
-private fun FuelPlate(tank: Store) = Plate(IntRect(1950, 86, 2170, 226), way(1950, 156, 1924, 156, 1812, 289), tank.color, tank.color) {
+private fun FuelCallout(tank: Store) = Callout(IntRect(1950, 86, 2170, 226), way(1950, 156, 1924, 156, 1812, 289), tank.color) {
     Row(horizontalArrangement = Arrangement.spacedBy(px(14)), verticalAlignment = Alignment.CenterVertically) {
         GrIcon(tank.icon, 42f, tank.color)
         Column {
-            PlateName(tank.name)
-            PlateFigure(tank.text, tank.color)
+            CalloutName(tank.name)
+            CalloutFigure(tank.text, tank.color)
             tank.left?.let { Caption(it, color = LocalGr.current.textPrimary) }
         }
     }
@@ -131,15 +121,15 @@ private fun FuelPlate(tank: Store) = Plate(IntRect(1950, 86, 2170, 226), way(195
 
 /** The battery between the axles: its charge as cells, then the percent, the kWh and its temperature. */
 @Composable
-private fun BatteryPlate(battery: Store, t: Int?) = Plate(IntRect(1222, 590, 1634, 704), way(1428, 590, 1428, 524), battery.color) {
+private fun BatteryCallout(battery: Store, t: Int?) = Callout(IntRect(1222, 590, 1634, 704), way(1502, 590, 1502, 524), battery.color) {
     val p = LocalGr.current
     val full by animatedValue(battery.share, "leoBattery")
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        PlateName(battery.name)
+        CalloutName(battery.name)
         Canvas(Modifier.size(px(226), px(36))) { scale(size.height / 36, size.height / 36, Offset.Zero) { cells(full, battery.color, p) } }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(px(20))) {
-        PlateFigure(battery.text, battery.color)
+        CalloutFigure(battery.text, battery.color)
         Spacer(Modifier.weight(1f))
         val small = grStyle(GrType.TILE, GrType.W_VALUE, color = p.textPrimary)
         battery.left?.let { OneLine(it, small, Modifier.align(Alignment.CenterVertically)) }

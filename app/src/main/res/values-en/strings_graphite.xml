@@ -17,6 +17,8 @@
     <string name="home_gr_no_music">No music</string>
     <string name="home_gr_set_material">Material</string>
     <string name="home_gr_temps_title">Temperature</string>
+    <string name="home_gr_temps_normal">Normal</string>
+    <string name="home_gr_temps_high">High</string>
     <string name="home_gr_coolant">Coolant</string>
     <string name="home_gr_engine_title">Engine</string>
     <string name="home_gr_engine_running">Running</string>

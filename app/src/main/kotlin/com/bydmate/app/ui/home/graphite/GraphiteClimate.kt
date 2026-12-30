@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -433,18 +430,24 @@ internal fun SeatButton(level: Int?, i: Int, mode: GrSeats, modifier: Modifier, 
 /** The colour of what the seats do: warm or cool. */
 internal fun GrSeats.accent(p: GrPalette): Color = if (this == GrSeats.VENT) p.cold else p.fuel
 
-/** What a seat's key shows, in [tint]. */
+/** What a seat's key shows, in [tint]: the pictogram and its level; a right seat is the left one's mirror image, dots and all. */
 @Composable
 internal fun SeatFace(level: Int?, i: Int, mode: GrSeats, tint: Color, size: Float = 52f, gap: Float = 14f, dot: Float = 8f) {
     val l = level ?: 0
     val accent = mode.accent(LocalGr.current)
-    ClimateIcon(if (mode == GrSeats.VENT) ClimateIcons.SEAT_VENT else ClimateIcons.SEAT, tint, mirror = i % 2 == 1, size = size)
-    Spacer(Modifier.width(px(gap)))
-    Column(verticalArrangement = Arrangement.spacedBy(px(6))) {
-        for (i in SEAT_LEVELS downTo 1) {
-            val color = if (l >= i) accent else if (l > 0) accent.copy(alpha = 0.3f) else LocalGr.current.track
-            Box(Modifier.size(px(dot)).clip(CircleShape).background(color))
+    val right = i % 2 == 1
+    val dots = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(px(6))) {
+            for (n in SEAT_LEVELS downTo 1) {
+                val color = if (l >= n) accent else if (l > 0) accent.copy(alpha = 0.3f) else LocalGr.current.track
+                Box(Modifier.size(px(dot)).lamp(color, lit = l >= n))
+            }
         }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(px(gap)), verticalAlignment = Alignment.CenterVertically) {
+        if (right) dots()
+        ClimateIcon(if (mode == GrSeats.VENT) ClimateIcons.SEAT_VENT else ClimateIcons.SEAT, tint, mirror = right, size = size)
+        if (!right) dots()
     }
 }
 
@@ -453,7 +456,7 @@ internal fun SeatFace(level: Int?, i: Int, mode: GrSeats, tint: Color, size: Flo
 internal fun FanRow(fan: Int?, onFan: (Boolean) -> Unit, modifier: Modifier, keyW: Float = 76f, tiled: Boolean = false) {
     val p = LocalGr.current
     Row(
-        modifier.grTile(p.textSecondary, grey = true),
+        modifier.grTile(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val key = Modifier.width(px(keyW)).fillMaxHeight()
@@ -474,7 +477,7 @@ internal fun FanRow(fan: Int?, onFan: (Boolean) -> Unit, modifier: Modifier, key
 @Composable
 internal fun FanTile(fan: Int?, onFan: (Boolean) -> Unit, modifier: Modifier) {
     val p = LocalGr.current
-    Column(modifier.grTile(p.textSecondary, grey = true)) {
+    Column(modifier.grTile()) {
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
             val key = Modifier.width(px(98)).fillMaxHeight()
             val line = @Composable { Box(Modifier.size(px(1), px(52)).background(p.divider)) }
@@ -491,14 +494,14 @@ internal fun FanTile(fan: Int?, onFan: (Boolean) -> Unit, modifier: Modifier) {
 @Composable
 private fun FanSteps(fan: Int?, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(px(4))) {
     val p = LocalGr.current
-    for (i in 1..FAN_MAX) Box(Modifier.weight(1f).height(px(6)).clip(RoundedCornerShape(px(3))).background(if (fan != null && i <= fan) p.fuel else p.track))
+    for (i in 1..FAN_MAX) (fan != null && i <= fan).let { on -> Box(Modifier.weight(1f).height(px(6)).lamp(if (on) p.fuel else p.track, on)) }
 }
 
 @Composable
 private fun FanKey(sign: String, modifier: Modifier, tiled: Boolean = false, onClick: () -> Unit) {
     val p = LocalGr.current
     Box(modifier.grPress(onClick = onClick), contentAlignment = Alignment.Center) {
-        if (tiled) Box(Modifier.size(px(88)).grTile(p.textSecondary, grey = true))
+        if (tiled) Box(Modifier.size(px(88)).grTile())
         Text(sign, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
             style = grStyle(40f, 400, color = p.textPrimary, tnum = false).copy(lineHeight = fs(48f)))
     }

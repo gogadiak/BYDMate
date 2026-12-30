@@ -505,7 +505,7 @@ private fun WheelCar(lit: List<Color?>, reach: Int) {
 /** A wheel's tile: grey while calm, [tint]ed when it needs a look or changes. */
 @Composable
 private fun WheelTile(tint: Color?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.widthIn(min = px(TILE_MIN_WIDTH)).grTile(tint ?: LocalGr.current.textSecondary, grey = tint == null).padding(horizontal = px(22), vertical = px(14)),
+    modifier.widthIn(min = px(TILE_MIN_WIDTH)).grTile(tint).padding(horizontal = px(22), vertical = px(14)),
     Arrangement.spacedBy(px(6)), content = content,
 )
 

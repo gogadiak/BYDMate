@@ -12,8 +12,6 @@ data class GrPalette(
     val bgGlow: Color,
     val cardTop: Color,
     val cardBottom: Color,
-    val cardEdge: Color,
-    val cardEdgeTop: Color,
     val cardOuterGlow: Color,
     val divider: Color,
     val track: Color,

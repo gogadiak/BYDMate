@@ -20,10 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.ui.design.CardBody
@@ -49,7 +53,6 @@ internal const val TEMPS_TITLE_ROW = 39f
 /** The columns of [TempsGrid]: the row names (axle icon over Front / Rear), the battery, the dashed divider's margins; the tiles' unit. */
 internal enum class TempsColumns(val axle: Float, val battery: Float, val margin: Float, val unit: String) {
     WIDE(120f, 172f, 26f, "°C"),
-    MIDDLE(120f, 172f, 26f, "°"),
     NARROW(76f, 120f, 16f, "°"),
 }
 
@@ -59,8 +62,22 @@ internal enum class TempsColumns(val axle: Float, val battery: Float, val margin
  */
 @Composable
 internal fun TempsCard(data: HomeData, power: GrPowertrain, modifier: Modifier, cols: TempsColumns = TempsColumns.WIDE) = CardBody(modifier, bottom = 24) {
-    CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title))
+    TempsHeader(data, power)
     TempsGrid(data, power, cols, Modifier.fillMaxWidth().weight(1f).padding(top = px(12)))
+}
+
+/** The card's name and whether all is well: «Normal», or «High» once a part is past its comfortable band. */
+@Composable
+internal fun TempsHeader(data: HomeData, power: GrPowertrain) = CardHeader(R.drawable.gr_ic_therm, stringResource(R.string.home_gr_temps_title)) {
+    val p = LocalGr.current
+    val t = power.temps
+    val hot = overheat(
+        listOf(
+            ThermoScale.MOTOR to t?.motorFront, ThermoScale.MOTOR to t?.motorRear,
+            ThermoScale.INVERTER to t?.inverterFront, ThermoScale.INVERTER to t?.inverterRear, ThermoScale.BATTERY to data.batteryTemp,
+        ),
+    ) ?: return@CardHeader
+    if (hot > 0f) StateChip(stringResource(R.string.home_gr_temps_high), lerp(p.fuel, p.heat, hot)) else StateChip(stringResource(R.string.home_gr_temps_normal), p.electric)
 }
 
 /** The four tiles and the battery beside them, filling [modifier]'s box. */
@@ -83,7 +100,7 @@ internal fun TempsGrid(data: HomeData, power: GrPowertrain, cols: TempsColumns, 
             PartRow(rear = true, t?.motorRear, t?.inverterRear, cols, tile)
         }
         DashedDivider(Modifier.padding(horizontal = px(cols.margin)).fillMaxHeight().width(px(2)))
-        BatteryColumn(data, inner, Modifier.width(px(cols.battery)).fillMaxHeight())
+        BatteryColumn(data, inner, cols, Modifier.width(px(cols.battery)).fillMaxHeight())
     }
 }
 
@@ -112,33 +129,35 @@ private fun PartRow(rear: Boolean, motor: Int?, inverter: Int?, cols: TempsColum
     }
 }
 
-/** The car from above (36 × 54), nose up, the wheels of its axle lit (owner, 2.0.1, variant C). */
+/** The car from above (36 × 54), nose up, the wheels of its axle lit (owner, 2.0.1, variant C), and the lights at that end (his picture, 2026-12-30). */
 @Composable
 private fun AxleCar(rear: Boolean) {
     val p = LocalGr.current
     Canvas(Modifier.size(px(36), px(54))) {
         val u = px(1).toPx()
-        val on = p.textPrimary
-        val off = p.textSecondary.copy(alpha = 0.35f)
-        fun wheels(y: Float, lit: Boolean) {
-            for (x in listOf(1f, 29f)) {
-                val tl = Offset(x * u, y * u)
-                val sz = Size(6 * u, 12 * u)
-                if (lit) drawRoundRect(on, tl, sz, CornerRadius(2.5f * u))
-                drawRoundRect(if (lit) on else off, tl, sz, CornerRadius(2.5f * u), style = Stroke(1.8f * u))
-            }
-        }
-        wheels(8f, !rear)
-        wheels(34f, rear)
         scale(u, u, pivot = Offset.Zero) {
+            if (!rear) drawPath(BEAMS, Brush.verticalGradient(listOf(Color.Transparent, HEADLIGHT.copy(alpha = 0.5f)), startY = -13f, endY = 3f))
+            for ((y, lit) in listOf(8f to !rear, 34f to rear)) for (x in listOf(1f, 29f)) {
+                if (lit) lamp(HEADLIGHT, Offset(x, y), Size(6f, 12f)) else drawRoundRect(p.textSecondary.copy(alpha = 0.35f), Offset(x, y), Size(6f, 12f), CornerRadius(2.5f))
+            }
             drawPath(CAR_BODY, p.cardBottom)
             drawPath(CAR_BODY, p.textSecondary, style = Stroke(2.2f, join = StrokeJoin.Round))
             drawPath(CAR_GLASS_FRONT, p.textSecondary.copy(alpha = 0.30f))
             drawPath(CAR_GLASS_REAR, p.textSecondary.copy(alpha = 0.30f))
+            for (x in listOf(9.5f, 20.5f)) lamp(if (rear) p.heat else HEADLIGHT, Offset(x, if (rear) 49f else 4.5f), Size(6f, 2.6f))
         }
     }
 }
 
+/** A part of the car that gives light. */
+private fun DrawScope.lamp(color: Color, at: Offset, size: Size) {
+    val r = CornerRadius(minOf(size.width, size.height) * 0.42f)
+    halo(0f, 5f) { w, a -> if (a < 1f) drawRoundRect(color.copy(alpha = a), at, size, r, style = Stroke(w)) }
+    drawRoundRect(color, at, size, r)
+}
+
+private val HEADLIGHT = Color(0xFFDFF1FF)
+private val BEAMS = svgPath("M9 3L3 -13H13L14 2ZM27 3L33 -13H23L22 2Z")
 private val CAR_BODY = svgPath("M18 2 Q29 2 29.5 10 V46 Q29.5 52 24 52 H12 Q6.5 52 6.5 46 V10 Q7 2 18 2 Z")
 private val CAR_GLASS_FRONT = svgPath("M10 17 Q18 13 26 17 L24.5 22 Q18 20 11.5 22 Z")
 private val CAR_GLASS_REAR = svgPath("M11.5 41 Q18 43 24.5 41 L25.5 45 Q18 47.5 10.5 45 Z")
@@ -152,7 +171,7 @@ internal fun arcFraction(scale: ThermoScale, t: Int?): Float? =
 internal fun TempTile(scale: ThermoScale, t: Int?, modifier: Modifier, side: Float = 0f, unit: String = "°C") {
     val p = LocalGr.current
     val warn = p.warnColor(scale, t)
-    val tile = if (warn != null) Modifier.glowTile(warn) else Modifier.grTile(p.textSecondary, grey = true)
+    val tile = if (warn != null) Modifier.glowTile(warn) else Modifier.grTile()
     Box(modifier.then(tile).padding(horizontal = px(side)), contentAlignment = Alignment.Center) {
         TempValue(t, warn ?: p.textPrimary, unit)
     }

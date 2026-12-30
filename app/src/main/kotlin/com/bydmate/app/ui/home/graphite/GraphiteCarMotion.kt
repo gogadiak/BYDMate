@@ -47,7 +47,7 @@ internal fun rememberSteps(on: Boolean): IntState {
     return step
 }
 
-/** Under the Car's bonnet the engine's cover (the owner's own, DMO): grey, and while it runs its outline and emblem are lit and the bonnet with them. */
+/** Under the Car's bonnet the engine's cover (the owner's own): grey, and while it runs its outline and emblem are lit and the bonnet with them. */
 @Composable
 internal fun Engine(running: Boolean) {
     val hot = LocalGr.current.fuel

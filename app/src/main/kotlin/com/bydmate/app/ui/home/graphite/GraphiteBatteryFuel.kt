@@ -111,7 +111,7 @@ internal fun BatteryFuelCard(data: HomeData, sohPercent: Float?, tankL: Double?,
                         )
                     }
                 }
-                HealthRow(data, sohPercent, v12Low, Modifier.padding(top = px(12)).fillMaxWidth().height(px(64)).grTile(p.textSecondary, grey = true))
+                HealthRow(data, sohPercent, v12Low, Modifier.padding(top = px(12)).fillMaxWidth().height(px(64)).grTile())
             }
         }
     }
