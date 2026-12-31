@@ -84,6 +84,7 @@ internal object GrTint {
         R.drawable.gr_ic_route to TRIP,
         R.drawable.gr_ic_navigation to TRIP,
         R.drawable.gr_ic_globe to GEO,
+        R.drawable.gr_ic_radar to GEO,
         R.drawable.gr_ic_clock to ALTITUDE,
         R.drawable.gr_ic_pin to PIN,
         R.drawable.gr_ic_note to MUSIC,

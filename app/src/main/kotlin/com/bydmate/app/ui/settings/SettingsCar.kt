@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.CarCrash
+import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material.icons.outlined.TireRepair
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,22 +76,25 @@ private fun CarField(label: Int, value: String, keyboard: KeyboardType, onChange
     value, onChange, Modifier.padding(bottom = px(20)).fillMaxWidth(), stringResource(label), keyboard = KeyboardOptions(keyboardType = keyboard),
 )
 
-/** What looks into the car: the live cells, the tyre sensors, the modules' faults. */
+/** What looks into the car: the live cells, the tyre sensors, the modules' faults, and what else it has. */
 @Composable
 internal fun ServiceCard(
     batteries: BatteryViewModel = hiltViewModel(), tyres: TyreIdsViewModel = hiltViewModel(), faults: DiagnosticsViewModel = hiltViewModel(),
 ) {
-    ServiceButtons(batteries::openWindow, tyres::open, faults::open)
+    ServiceButtons(batteries::openWindow, tyres::open, faults::open, {})
     TyreWindow(tyres)
     DiagnosticsWindow(faults)
 }
 
 @Composable
-internal fun ServiceButtons(onCells: () -> Unit, onTyres: () -> Unit, onFaults: () -> Unit) =
-    BoardCard(R.drawable.gr_ic_gauge, stringResource(R.string.settings_section_service), Modifier.height(px(218))) {
+internal fun ServiceButtons(onCells: () -> Unit, onTyres: () -> Unit, onFaults: () -> Unit, onExplore: () -> Unit) =
+    BoardCard(R.drawable.gr_ic_gauge, stringResource(R.string.settings_section_service), Modifier.height(px(292))) {
         TileRow { tile ->
             GrButton(Icons.Outlined.BatteryChargingFull, stringResource(R.string.settings_cells_title), onCells, tile)
             GrButton(Icons.Outlined.TireRepair, stringResource(R.string.settings_tyre_sensors_title), onTyres, tile)
+        }
+        TileRow { tile ->
             GrButton(Icons.Outlined.CarCrash, stringResource(R.string.settings_diag_title), onFaults, tile)
+            GrButton(Icons.Outlined.Radar, stringResource(R.string.explore_title), onExplore, tile)
         }
     }

@@ -94,8 +94,9 @@ private fun Body(state: DiagnosticsState, onAskErase: (Int) -> Unit) {
     }
 }
 
+/** How far a job is: [text] over its bar. */
 @Composable
-private fun Progress(text: String, done: Int, total: Int) {
+internal fun Progress(text: String, done: Int, total: Int) {
     val p = LocalGr.current
     GrBody(text, color = p.textSecondary)
     LinearProgressIndicator(

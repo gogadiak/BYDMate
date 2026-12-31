@@ -41,6 +41,9 @@ import com.bydmate.app.ui.settings.SettingsUiState
 import com.bydmate.app.ui.settings.TrackTile
 import com.bydmate.app.ui.settings.UpdateState
 import com.bydmate.app.ui.settings.UpdateTile
+import com.bydmate.app.ui.tech.ExploreDialog
+import com.bydmate.app.ui.tech.ExploreReport
+import com.bydmate.app.ui.tech.ExploreState
 import io.mockk.mockk
 import org.junit.After
 import org.junit.Test
@@ -78,6 +81,24 @@ class PagesScreenshotTest {
         Settings(V12History(), null, UpdateState.Failed("HTTP 404"), SettingsUiState())
     }
 
+    /** «Разведка» over the page: before a run, on the modules, and with its report. */
+    @Test fun explore() {
+        GraphiteLookState.selectScheme(app, GrScheme.DIAK)
+        val states = mapOf(
+            "never" to ExploreState(onPark = true), "not_p" to ExploreState(onPark = false),
+            "running" to ExploreState(onPark = true, progress = 17 to 38, modules = true),
+            "report" to ExploreState(
+                onPark = true, report = ExploreReport(listOf(127, 214, 96, 803), listOf(24, 5, 6, 3), "31.12 23:52", "bydfriend_explore_20261231_2352.zip"),
+            ),
+        )
+        for (lang in GrLang.entries) for ((name, state) in states) {
+            shootPage("explore_${name}_${lang.name.lowercase()}", lang, "settings") {
+                Settings()
+                ExploreDialog(state, {}, {}, {})
+            }
+        }
+    }
+
     private val v12 = V12History((0 until 14).map { DailyV12Point("2026-12-%02d".format(it + 11), 12.7 + (it % 4) * 0.05) })
 
     @Composable
@@ -88,7 +109,7 @@ class PagesScreenshotTest {
         left = {
             CarFigures("Leopard 5", "31.8", "83") {}
             V12Trend(v12, Modifier.weight(1f))
-            ServiceButtons({}, {}, {})
+            ServiceButtons({}, {}, {}, {})
         },
         centre = { AppearanceRows("en") {} },
         right = {
