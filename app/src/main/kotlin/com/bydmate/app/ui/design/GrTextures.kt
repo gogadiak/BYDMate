@@ -16,9 +16,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import java.util.Random
+import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.floor
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** A repeating texture tile: [argb] row by row, non-premultiplied, white or black at some alpha. */
@@ -80,55 +85,67 @@ internal object GrTextures {
     private const val HONEYCOMB_WALL = 20 // ≈ 8 %
 }
 
-/** The contour lines' strength: white at ≈ 9 %, as the brand's map lines on near-black. */
-internal const val TOPO_MAX = 24
+/** The map lines' strength: white at ≈ 12 %, a little under the brand's 16 % on a bare ground, as words stand on them here. */
+internal const val TOPO_MAX = 30
+
+/** The levels the map climbs across the tile (twice as many down it, so its bands lean as the brand's), how far the hills bend the bands, and a line's width in pixels. */
+private const val TOPO_LEVELS = 7
+private const val TOPO_BEND = 2.6f
+private const val TOPO_LINE = 3.6f
 
 /**
- * Topography (owner, 2026-12-14, the DIAK background): thin antialiased contour lines of a smooth
- * three-octave height field, 1024² and seamless (the lattices wrap), so a card shows one map, not a pattern.
+ * Topography: Flow of the owner's brandbook (2026-12-31), bands of contour lines that run round hills and here and there
+ * break off. 1024² and seamless: the hills repeat, and the next tile's lines are [TOPO_LEVELS] whole levels on.
  */
 internal fun topoTile(): TextureTile {
     val n = 1024
-    val rnd = Random(14)
-    val octaves = listOf(3 to 1f, 6 to 0.4f, 12 to 0.12f).map { (cells, w) -> Triple(cells, w, lattice(cells, rnd)) }
-    val h = FloatArray(n * n) { i ->
-        octaves.sumOf { (cells, w, lat) -> (w * noise(lat, cells, i % n, i / n, n)).toDouble() }.toFloat() * TOPO_LEVELS
-    }
-    fun at(x: Int, y: Int) = h[Math.floorMod(y, n) * n + Math.floorMod(x, n)]
-    val px = IntArray(n * n) { i ->
+    val rnd = Random(TOPO_SEED)
+    val large = hills(n, 137f, rnd)
+    val small = hills(n, 69f, rnd)
+    val broken = hills(n, 114f, rnd)
+    val bend = FloatArray(n * n) { TOPO_BEND * (large[it] + 0.35f * small[it]) }
+    fun at(x: Int, y: Int) = bend[(y and n - 1) * n + (x and n - 1)]
+    val climb = TOPO_LEVELS / n.toFloat()
+    return TextureTile(n, n, IntArray(n * n) { i ->
         val x = i % n
         val y = i / n
-        val v = h[i]
-        val gx = (at(x + 1, y) - at(x - 1, y)) / 2f
-        val gy = (at(x, y + 1) - at(x, y - 1)) / 2f
-        val grad = sqrt(gx * gx + gy * gy).coerceAtLeast(1e-4f)
-        val d = abs(v - Math.round(v)) / grad // pixels to the nearest contour
-        val a = (1f - d / TOPO_HALF_WIDTH).coerceIn(0f, 1f)
-        (((TOPO_MAX * a).toInt()) shl 24) or 0xFFFFFF
-    }
-    return TextureTile(n, n, px)
+        val h = climb * (x + 2 * y) + bend[i]
+        val level = Math.round(h)
+        val steep = hypot(climb + (at(x + 1, y) - at(x - 1, y)) / 2f, 2 * climb + (at(x, y + 1) - at(x, y - 1)) / 2f)
+        val away = abs(h - level) / steep.coerceAtLeast(1e-4f) // pixels to the nearest line
+        val whole = (broken[i] + 0.9f * sin(2.4f * Math.floorMod(level, TOPO_LEVELS)) + 1.6f) / 0.5f
+        val alpha = TOPO_MAX * (TOPO_LINE / 2 - away + 0.5f).coerceIn(0f, 1f) * smooth(whole.coerceIn(0f, 1f))
+        (alpha.roundToInt() shl 24) or 0xFFFFFF
+    })
 }
 
-/** Contours across the height field's range, and the line's half width in pixels. */
-private const val TOPO_LEVELS = 5f
-private const val TOPO_HALF_WIDTH = 0.9f
+private const val TOPO_SEED = 37L
 
-// Value-noise helpers, kept at file level (outside GrTextures) so the object stays small (detekt TooManyFunctions).
-
-private fun lattice(cells: Int, rnd: Random) = FloatArray(cells * cells) { rnd.nextFloat() * 2f - 1f }
-
-/** Smooth value noise over a [cells]² lattice that wraps, sampled at pixel ([x], [y]) of an [n]² tile. */
-private fun noise(lat: FloatArray, cells: Int, x: Int, y: Int, n: Int): Float {
-    val fx = (x + 0.5f) * cells / n
-    val fy = (y + 0.5f) * cells / n
-    val x0 = floor(fx).toInt()
-    val y0 = floor(fy).toInt()
-    val tx = smooth(fx - x0)
-    val ty = smooth(fy - y0)
-    fun at(i: Int, j: Int) = lat[Math.floorMod(j, cells) * cells + Math.floorMod(i, cells)]
-    val top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx
-    val bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx
-    return top + (bottom - top) * ty
+/** A random relief that repeats every [n] pixels (a power of two): whole waves every way, those shorter than some [size] pixels faint. Its deviation is one. */
+private fun hills(n: Int, size: Float, rnd: Random): FloatArray {
+    val wave = FloatArray(n) { sin(2 * PI * it / n).toFloat() }
+    fun sine(i: Int) = wave[i and n - 1]
+    fun cosine(i: Int) = sine(i + n / 4)
+    val reach = ceil(n / (2 * size)).toInt()
+    val relief = FloatArray(n * n)
+    var power = 0f
+    for (across in -reach..reach) {
+        val c = FloatArray(n)
+        val s = FloatArray(n)
+        for (down in 0..reach) {
+            val high = if (across == 0 && down == 0) 0f else exp(-2 * (PI * size / n).pow(2) * (across * across + down * down)).toFloat()
+            val a = high * rnd.nextGaussian().toFloat()
+            val b = high * rnd.nextGaussian().toFloat()
+            power += (a * a + b * b) / 2
+            for (y in 0 until n) {
+                c[y] += a * cosine(down * y) + b * sine(down * y)
+                s[y] += b * cosine(down * y) - a * sine(down * y)
+            }
+        }
+        for (i in relief.indices) relief[i] += c[i / n] * cosine(across * i) + s[i / n] * sine(across * i)
+    }
+    val deviation = sqrt(power)
+    return FloatArray(n * n) { relief[it] / deviation }
 }
 
 private fun smooth(t: Float) = t * t * (3f - 2f * t)

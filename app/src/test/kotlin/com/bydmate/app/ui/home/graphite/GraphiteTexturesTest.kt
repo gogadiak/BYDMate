@@ -38,15 +38,18 @@ class GraphiteTexturesTest {
         assertTrue("wall $wall", wall > t.argb.size / 20)
     }
 
-    /** The honeycomb tile repeats cleanly: its wrap-around seams change no more than any inner step. */
-    @Test fun honeycombIsSeamless() {
-        val t = GrTextures.honeycomb()
+    /** A tile repeats cleanly: its wrap-around seams change no more than any inner step. */
+    private fun seamless(t: TextureTile) {
         fun at(x: Int, y: Int) = t.argb[Math.floorMod(y, t.height) * t.width + Math.floorMod(x, t.width)]
         fun colStep(x: Int) = (0 until t.height).count { at(x, it) != at(x + 1, it) }
         fun rowStep(y: Int) = (0 until t.width).count { at(it, y) != at(it, y + 1) }
         assertTrue(colStep(t.width - 1) <= (0 until t.width - 1).maxOf { colStep(it) })
         assertTrue(rowStep(t.height - 1) <= (0 until t.height - 1).maxOf { rowStep(it) })
     }
+
+    @Test fun honeycombIsSeamless() = seamless(GrTextures.honeycomb())
+
+    @Test fun topoIsSeamless() = seamless(topoTile())
 
     @Test fun capsStaySubtle() {
         assertEquals(40, GrTextures.SAND_FINE_MAX)

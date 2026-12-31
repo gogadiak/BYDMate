@@ -20,11 +20,9 @@ class GraphiteAssetsTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     /** Every pictogram the app ships. */
-    private val icons = R.drawable::class.java.fields.map { it.name }.filter { it.startsWith("gr_ic_") }
-    private val photos = listOf("canyon", "lake", "forest", "pass", "coast", "river", "snow", "dunes", "green", "sunset")
+    private val icons = drawables("gr_ic_")
 
-    private fun photoId(n: String) =
-        ctx.resources.getIdentifier("gr_photo_$n", "drawable", ctx.packageName)
+    private fun drawables(prefix: String) = R.drawable::class.java.fields.map { it.name }.filter { it.startsWith(prefix) }
 
     /** Robolectric's BitmapFactory does not decode WebP, so read the size from the RIFF header. */
     private fun webpSize(b: ByteArray): Pair<Int, Int> {
@@ -57,25 +55,18 @@ class GraphiteAssetsTest {
         }
     }
 
+    /** The six pictures, each in the size of Basic's photo card and of Pano's: no scaling on the car's screen, and light. */
     @Test
-    fun photosAre920x440() {
-        for (n in photos) {
-            val id = photoId(n)
-            assertTrue("missing gr_photo_$n", id != 0)
-            val (w, h) = ctx.resources.openRawResource(id).use { webpSize(it.readBytes()) }
-            assertEquals("gr_photo_$n width", 920, w)
-            assertEquals("gr_photo_$n height", 440, h)
+    fun photosFitTheirCards() {
+        fun check(prefix: String, size: Pair<Int, Int>, limit: Int): List<String> = drawables(prefix).map { n ->
+            val bytes = ctx.resources.openRawResource(R.drawable::class.java.getField(n).getInt(null)).use { it.readBytes() }
+            assertEquals(n, size, webpSize(bytes))
+            assertTrue("$n is ${bytes.size} bytes", bytes.size <= limit)
+            n.removePrefix(prefix)
         }
-    }
-
-    @Test
-    fun photosAreLight() {
-        for (n in photos) {
-            val id = photoId(n)
-            assertTrue("missing gr_photo_$n", id != 0)
-            val size = ctx.resources.openRawResource(id).use { it.available() }
-            assertTrue("gr_photo_$n is $size bytes", size in 1..150_000)
-        }
+        val basic = check("gr_photo_", 920 to 440, 150_000)
+        assertEquals(6, basic.size)
+        assertEquals(basic, check("gr_pano_", 1464 to 452, 220_000))
     }
 
     @Test

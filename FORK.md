@@ -54,15 +54,11 @@
   python3 tools/graphite/icons.py tools/graphite/icons app/src/main/res/drawable
   ```
 
-- **Фото галереи** `res/drawable-nodpi/gr_photo_*.webp` берутся из `tools/graphite/img_src/` (`leopard_*.jpg`). `tools/graphite/photos.sh` обрезает их до 920×440 по точкам кадрирования из макета (`GraphitePhotos.java`) и сохраняет как lossy WebP не больше 60 КБ (качество 80, затем 72 и 65). Нужны cwebp из libwebp и Java 17. Скрипт пересоздаёт все `gr_photo_*`:
-
-  ```bash
-  CWEBP_DIR=<папка с cwebp> tools/graphite/photos.sh
-  ```
+- **Фото машины**: шесть картинок владельца форка (31.12.2026), каждая в двух размерах в `res/drawable-nodpi/`: `gr_photo_*.webp` 920×440 (карточка фото в Basic) и `gr_pano_*.webp` 1464×452 (Pano). Меняются каждые 2 минуты в случайном порядке, без повтора подряд (`GraphiteGallery.kt`).
 
 - **Шрифт Inter** (`res/font/gr_inter.ttf`, Inter Variable) распространяется по SIL Open Font License 1.1, текст лицензии в APK — `assets/licenses/inter-OFL.txt` (копия — `tools/graphite/fonts/OFL.txt`). Им пишут главная Graphite и скины Graphite, Graphite Pro и OLED.
-- **Картинки дашбордов** `res/drawable-nodpi/`: Car — `gr_car_top.webp`, `gr_engine.webp` (крышка мотора, гладкая: на ней пишется температура ОЖ) и `gr_engine_lit.webp` (белая маска её контура и знака, красится цветом топлива); Pano — `gr_pano.webp`; Duo — `gr_duo.webp`; Arc — `gr_arc.webp`; LEO — `gr_leo.webp` (последние три без земли, с одной тенью, стоят на карточке любой схемы). Сделаны из картинок владельца форка (29.12.2026), очищены от вписанных цифр, линий и значков и увеличены моделью Real-ESRGAN x4plus.
-- **Права на фото.** Фото леопарда взяты из референсов владельца. Для публичного релиза замени все пять `gr_photo_*` на пресс-фото с подтверждёнными правами (размер 920×440, тот же скрипт), иначе их выпускать нельзя.
+- **Картинки дашбордов** `res/drawable-nodpi/`: Car — `gr_car_top.webp`, `gr_engine.webp` (крышка мотора, гладкая: на ней пишется температура ОЖ) и `gr_engine_lit.webp` (белая маска её контура и знака, красится цветом топлива); Duo — `gr_duo.webp`; Arc — `gr_arc.webp`; LEO — `gr_leo.webp` (последние три без земли, с одной тенью, стоят на карточке любой схемы). Сделаны из картинок владельца форка (29.12.2026), очищены от вписанных цифр, линий и значков и увеличены моделью Real-ESRGAN x4plus.
+- **Фактура Topo** — Flow из брендбука владельца («Фактура Топография»), рисуется кодом: `topoTile()` в `ui/design/GrTextures.kt`.
 
 ### Оптимизации опроса машины
 - **Якорь зарядки.** `AutoserviceChargingDetector` записывает якорь стоянки в базу только при изменении SOC, сдвиге пробега на 0,2 км или раз в минуту, а не каждую секунду.

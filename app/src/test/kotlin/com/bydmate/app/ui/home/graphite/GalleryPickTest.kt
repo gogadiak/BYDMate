@@ -13,8 +13,8 @@ class GalleryPickTest {
     }
 
     @Test
-    fun photoEveryMinute() {
-        assertEquals(60_000L, PHOTO_PERIOD_MS)
+    fun photoEveryTwoMinutes() {
+        assertEquals(120_000L, PHOTO_PERIOD_MS)
     }
 
     @Test

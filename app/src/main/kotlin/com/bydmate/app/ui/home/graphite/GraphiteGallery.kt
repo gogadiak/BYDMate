@@ -47,19 +47,10 @@ import com.bydmate.app.ui.design.px
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
-
-
+/** The owner's six pictures (2026-12-31) in the size of Basic's photo card. */
 private val Photos = intArrayOf(
-    R.drawable.gr_photo_canyon,
-    R.drawable.gr_photo_lake,
-    R.drawable.gr_photo_forest,
-    R.drawable.gr_photo_pass,
-    R.drawable.gr_photo_coast,
-    R.drawable.gr_photo_river,
-    R.drawable.gr_photo_snow,
-    R.drawable.gr_photo_dunes,
-    R.drawable.gr_photo_green,
-    R.drawable.gr_photo_sunset,
+    R.drawable.gr_photo_river, R.drawable.gr_photo_forest, R.drawable.gr_photo_snow,
+    R.drawable.gr_photo_sunset, R.drawable.gr_photo_ford, R.drawable.gr_photo_mud,
 )
 
 private const val FADE_MS = 1400
@@ -116,26 +107,41 @@ internal fun nextPhoto(current: Int, count: Int, rnd: Random): Int {
     return if (n >= current) n + 1 else n
 }
 
-/** A new photo every minute (owner, 2026-11-30). */
-internal const val PHOTO_PERIOD_MS = 60_000L
+/** A new photo every two minutes (owner, 2026-12-31). */
+internal const val PHOTO_PERIOD_MS = 120_000L
+
+/** Which of [count] photos shows: a random one, another every [PHOTO_PERIOD_MS]. */
+@Composable
+internal fun rememberPhoto(count: Int): Int {
+    var index by remember { mutableIntStateOf(Random.nextInt(count)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(PHOTO_PERIOD_MS)
+            index = nextPhoto(index, count, Random.Default)
+        }
+    }
+    return index
+}
+
+/** The [photo] in the scheme's tint, fading into the next one. */
+@Composable
+internal fun FadingPhoto(photo: Int, modifier: Modifier) {
+    val p = LocalGr.current
+    val filter = remember(p.look, p.photoTint) { ColorFilter.colorMatrix(ColorMatrix(photoMatrix(p.look, p.photoTint))) }
+    Crossfade(photo, modifier, tween(FADE_MS), label = "photo") {
+        Image(painterResource(it), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filter)
+    }
+}
 
 /**
- * The photo card: a random photo, a new one every minute, slow zoom. Owner (2026-12-01): the title is the
+ * The photo card: a random photo, then another ([rememberPhoto]), slow zoom. Owner (2026-12-01): the title is the
  * car's name from Settings › My car (nothing when blank), and a tap opens the navigator only while
  * «Маршрут в блоке фото» is on.
  */
 @Composable
 fun GalleryCard(modifier: Modifier, carName: String = "", opensMaps: Boolean = true) {
     val p = LocalGr.current
-    var index by remember { mutableIntStateOf(Random.nextInt(Photos.size)) }
-    LaunchedEffect(Unit) {
-        val rnd = Random.Default
-        while (true) {
-            delay(PHOTO_PERIOD_MS)
-            index = nextPhoto(index, Photos.size, rnd)
-        }
-    }
-    val filter = remember(p.look, p.photoTint) { ColorFilter.colorMatrix(ColorMatrix(photoMatrix(p.look, p.photoTint))) }
+    val index = rememberPhoto(Photos.size)
     // A step every 1.5 s (0.00045 of scale, 0.4 px on the card, invisible) instead of a frame every
     // vsync: the card is redrawn ~0.7 times a second, not 60. Read only in graphicsLayer, so
     // no recomposition; the loop waits on the frame clock, which is paused while the screen is stopped.
@@ -153,15 +159,7 @@ fun GalleryCard(modifier: Modifier, carName: String = "", opensMaps: Boolean = t
     val context = LocalContext.current
     val tap = if (opensMaps) Modifier.clickable { openMaps(context) } else Modifier
     Box(modifier.grCard(p, photo = true).then(tap)) {
-        Crossfade(
-            targetState = index, animationSpec = tween(FADE_MS), label = "photo",
-            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom },
-        ) { i ->
-            Image(
-                painterResource(Photos[i]), contentDescription = null, contentScale = ContentScale.Crop,
-                colorFilter = filter, modifier = Modifier.fillMaxSize(),
-            )
-        }
+        FadingPhoto(Photos[index], Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom })
         Box(
             Modifier.fillMaxSize().drawWithCache {
                 val linear = Brush.verticalGradient(
